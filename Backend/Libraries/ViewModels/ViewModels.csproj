@@ -1,7 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<TargetFramework>net9.0</TargetFramework>
-		<LangVersion>13</LangVersion>
+		<TargetFramework>net11.0</TargetFramework>
 		<RootNamespace>GaiaProject.ViewModels</RootNamespace>
 		<AssemblyName>GaiaProject.ViewModels</AssemblyName>
 	</PropertyGroup>

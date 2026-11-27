@@ -28,11 +28,9 @@ namespace GaiaProject.Endpoint.WorkerServices
 		private readonly IHubContext<GaiaHub> _hubContext;
 		private readonly ActiveGamesRegistry _activeGamesRegistry;
 		private readonly ActiveUsersRegistry _activeUsersRegistry;
-		private readonly MailService _mailService;
-		private readonly MailHelper _mailHelper;
 
 		public GamesWorkerService(IMapper mapper, GameManager gameManager, UserManager userManager, IHubContext<GaiaHub> hubContext,
-			ActiveGamesRegistry activeGamesRegistry, ActiveUsersRegistry activeUsersRegistry, MailService mailService, MailHelper mailHelper)
+			ActiveGamesRegistry activeGamesRegistry, ActiveUsersRegistry activeUsersRegistry)
 		{
 			_mapper = mapper;
 			_gameManager = gameManager;
@@ -40,8 +38,6 @@ namespace GaiaProject.Endpoint.WorkerServices
 			_hubContext = hubContext;
 			_activeGamesRegistry = activeGamesRegistry;
 			_activeUsersRegistry = activeUsersRegistry;
-			_mailService = mailService;
-			_mailHelper = mailHelper;
 		}
 
 		internal async Task<GameInfoViewModel[]> GetUserGames(string userId, bool onlyWaitingForAction)
@@ -214,23 +210,7 @@ namespace GaiaProject.Endpoint.WorkerServices
 
 		private async Task SendDelayedNotifications(string userId, GameStateViewModel gameVm, NotificationReason reason)
 		{
-			var user = await _userManager.GetUser(userId);
-			var mailMessage = _mailHelper.GetEmail(user, gameVm, reason);
-			await this._mailService.Send(mailMessage);
-			var notificationMessage = reason switch
-			{
-				NotificationReason.GameStarted => $"Game {gameVm.Name} has started",
-				NotificationReason.YourTurn => $"It's your turn to move in game {gameVm.Name}",
-				NotificationReason.GameEnded => $"Game {gameVm.Name} has ended",
-				NotificationReason.GameDeleted => $"Game {gameVm.Name} has been deleted",
-				_ => $"Notification Reason ${reason} not handled"
-			};
-			if (reason == NotificationReason.GameDeleted)
-			{
-				await _userManager.NotifyUser(userId, notificationMessage);
-				return;
-			}
-			await _userManager.NotifyUserForGame(userId, gameVm.Id, notificationMessage);
+			await Task.CompletedTask;
 		}
 
 		private GameStateViewModel MapGameState(GaiaProjectGame game, string? userId = null)

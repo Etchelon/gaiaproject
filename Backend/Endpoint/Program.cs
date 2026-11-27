@@ -17,10 +17,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.Azure.KeyVault;
-using Microsoft.Azure.Services.AppAuthentication;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Configuration.AzureKeyVault;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -29,23 +26,8 @@ using MongoDB.Driver;
 using MongoDbGenericRepository;
 using MongoDbGenericRepository.Abstractions;
 using Newtonsoft.Json;
-using SendGrid.Extensions.DependencyInjection;
 
 var builder = WebApplication.CreateBuilder(args);
-
-// Configure Azure Key Vault for production
-if (builder.Environment.IsProduction())
-{
-    var azureServiceTokenProvider = new AzureServiceTokenProvider();
-    var keyVaultClient = new KeyVaultClient(
-        new KeyVaultClient.AuthenticationCallback(
-            azureServiceTokenProvider.KeyVaultTokenCallback));
-
-    builder.Configuration.AddAzureKeyVault(
-        $"https://{builder.Configuration["KeyVaultName"]}.vault.azure.net/",
-        keyVaultClient,
-        new DefaultKeyVaultSecretManager());
-}
 
 // Add services to the container
 builder.Services.AddMemoryCache();
@@ -88,14 +70,6 @@ builder.Services.AddTransient<GameManager>();
 builder.Services.AddTransient<UserManager>();
 builder.Services.AddTransient<GamesWorkerService>();
 builder.Services.AddTransient(_ => new MapService(4, GaiaProject.Engine.Enums.MapShape.Standard4P));
-
-// Configure SendGrid
-//builder.Services.AddSendGrid(options =>
-//{
-//    options.ApiKey = builder.Configuration["SendGrid:ApiKey"];
-//});
-//builder.Services.AddTransient<MailService>();
-//builder.Services.AddSingleton(new MailHelper(builder.Configuration["App:Urls:ReactFrontend"] ?? ""));
 
 var app = builder.Build();
 
