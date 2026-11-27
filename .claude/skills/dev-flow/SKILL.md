@@ -105,9 +105,10 @@ skips the plan and is implemented directly.
 **Adds:**
 - superpowers:test-driven-development applies where a test project covers
   the code: the game rules in `Backend/Libraries/Engine` have
-  `Backend/Test/Engine.Test` (xunit). The Endpoint, the Core library and the
-  Svelte app have no tests: there the proof is the build plus the running
-  app (`local-dev`).
+  `Backend/Test/Engine.Test` (xunit). The Endpoint is covered by `Backend/Test/Endpoint.Test`, which replays
+  recorded games and compares what the API answers. The Core library and
+  the Svelte app have no tests: there the proof is the build plus the
+  running app (`local-dev`).
 - An implementer that touches a controller, a ViewModel, a hub message, a
   table model or the schema invokes `api-contract`.
 - Nobody runs `local-ci` between tasks. A task that needs the human waits
@@ -181,5 +182,5 @@ being asked, never pushes to `main`.
 | "writing-plans tells me to ask which execution approach" | Not in this repository: dev-flow overrides it. Subagent-driven, always; start it, don't ask. |
 | "The plan is written, I'll wait for the human to approve it" | No human plan review unless they asked for one; their review was the spec. Start SDD in the same turn. |
 | "local-ci after each task, to be safe" | It proves nothing mid-plan. The last task runs it once. |
-| "It builds, so it works" | Nothing tests the Endpoint or the Svelte app. Start them with `local-dev` and look, or say it was not checked. |
+| "It builds, so it works" | Nothing tests the Core library or the Svelte app, and the Endpoint's test only replays recorded games. Start them with `local-dev` and look, or say it was not checked. |
 | "The work is done, I'll open the pull request" | One pull request, for the whole migration, when the owner says so. It deploys a preview on opening and production on merge. |

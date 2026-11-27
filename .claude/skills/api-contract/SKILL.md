@@ -106,7 +106,18 @@ cd <repo> && dotnet build ./Backend/Endpoint/ --configuration Release
 cd <repo>/Frontend/ProjectSvelte && npm run check
 ```
 
-Each proves one side is consistent with itself, never that the two agree.
+```bash
+cd <repo> && dotnet test ./Backend/Test/Endpoint.Test/ --configuration Release
+```
+
+The replay test fails when a change alters what `Game/{id}` or `Action`
+answer for a recorded game. A deliberate contract change means
+re-recording, in the same commit: `npm run walk`, delete the old file in
+`Backend/Test/Endpoint.Test/Recordings/`, then
+`npm run recording:add -- <game id> <name>` under the same name.
+
+Each of the first two proves one side is consistent with itself, never that
+the two agree.
 For that, reread the changed pair side by side, then call the route in the
 running app (`local-dev`) or say in the report that it was not called.
 

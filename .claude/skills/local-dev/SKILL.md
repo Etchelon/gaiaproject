@@ -90,6 +90,24 @@ Supabase being down does not stop the API: it starts anyway and fetches the
 sign-in keys later, so the failure shows up on the first request that needs
 Supabase. Start the stack, no API restart needed.
 
+## Recordings and the walk
+
+- Every game played against the local API is recorded, one line per request,
+  to `.recordings/<game id>.jsonl` (git-ignored). The setting is
+  `Recording:Directory` in `appsettings.Development.json`; outside
+  Development nothing is recorded.
+- `npm run recording:add -- <game id> <name>`, from the repository root,
+  turns a local recording into the replay test
+  `Backend/Test/Endpoint.Test/Recordings/<name>.jsonl.gz`. It refuses a
+  name that exists.
+- Do not edit a profile while its game is being recorded: profiles are
+  recorded once, when the game is created.
+- `npm run walk`, from the repository root, plays the opening of a
+  two-player game in two headless browsers. It needs the local Supabase,
+  the API on http://localhost:5080 and the Svelte app on
+  http://localhost:3000 running. It prints `walk: 12 steps` and
+  `walk: game <id>`, and writes screenshots to `.walk/` (git-ignored).
+
 ## Stop
 
 Stop the background tasks this session started. Then check that ports 3000

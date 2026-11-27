@@ -11,7 +11,8 @@ on a push to `main`, and `azure-static-web-apps-green-water-02c972703.yml`
 builds and deploys the Svelte app on a push to `main` and on a pull request
 to it. Nothing runs on `develop/upgrade`, so this skill is the only check a
 commit gets there. It runs the build steps of those two workflows, plus the
-two checks no workflow runs: the Engine tests and `svelte-check`. For the
+three checks no workflow runs: the Engine tests, the Endpoint replay
+test and `svelte-check`. For the
 build steps the workflow files are the source of truth: when this skill and
 a workflow disagree, follow the workflow and fix this skill in the same
 change.
@@ -75,6 +76,7 @@ Run the sides one after the other. Stop at the first failing step that
 ```bash
 dotnet build ./Backend/Endpoint/ --configuration Release       # the workflow's build step
 dotnet test ./Backend/Test/Engine.Test/ --configuration Release # no workflow runs it
+dotnet test ./Backend/Test/Endpoint.Test/ --configuration Release # replays the recorded games in memory; needs no Supabase
 ```
 
 `supabase/**` changed: add, from the repository root,
@@ -94,10 +96,12 @@ an export of the commit, so `bin/` and `obj/` never land in the repository:
 rm -rf <scratchpad>/be-ci && mkdir -p <scratchpad>/be-ci && git -C <repo> archive HEAD Backend | tar -x -C <scratchpad>/be-ci
 docker run --rm -v <scratchpad>/be-ci:/src -w /src mcr.microsoft.com/dotnet/sdk:11.0 dotnet build ./Backend/Endpoint/ --configuration Release
 docker run --rm -v <scratchpad>/be-ci:/src -w /src mcr.microsoft.com/dotnet/sdk:11.0 dotnet test ./Backend/Test/Engine.Test/ --configuration Release --filter "Category!=LocalSupabase"
+docker run --rm -v <scratchpad>/be-ci:/src -w /src mcr.microsoft.com/dotnet/sdk:11.0 dotnet test ./Backend/Test/Endpoint.Test/ --configuration Release
 ```
 
 The container cannot reach the local Supabase, so the `LocalSupabase` tests
-are filtered out there: report the test line as `pass (without LocalSupabase)`.
+are filtered out there: report the Engine test line as `pass (without LocalSupabase)`.
+The Endpoint test needs no Supabase and runs whole.
 
 **frontend**, each line prefixed with `cd <repo>/Frontend/ProjectSvelte && `,
 in this order:
