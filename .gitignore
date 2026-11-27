@@ -9,3 +9,4 @@ linuxapp/
 .ionide/
 .omc/
 .superpowers/
+/node_modules/

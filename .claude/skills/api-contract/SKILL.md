@@ -74,29 +74,31 @@ sides next to each other.
 
 ## 3. Database: Supabase tables
 
-- The schema lives in the Supabase project; the repository holds no SQL for
-  it. `supabase/db.ts` is its only record here, so it is regenerated and
-  committed in the same commit as every schema change:
+- The schema lives in `supabase/migrations/`, changed by a new migration
+  file (`npx supabase migration new <name>`), never by editing an applied
+  one. Apply it locally with `npm run supabase:reset`. `db.ts` is its
+  generated record on the app side, regenerated and committed in the same
+  commit as every schema change:
 
   ```bash
-  cd <repo>/Frontend/ProjectSvelte && npx supabase gen types typescript --project-id <project ref> > src/supabase/db.ts
+  cd <repo> && npm run supabase:types
   ```
 
-  It needs `npx supabase login` done once by the human, and the project
-  ref is the first label of the project URL. Never edit `db.ts` by hand.
-  Then read `git diff src/supabase/db.ts`: only the tables and columns the
-  change intends may move.
+  Never edit `db.ts` by hand, and never run a Supabase command against a
+  hosted project (no `link`, `db push`, `--linked`). Then read
+  `git diff Frontend/ProjectSvelte/src/supabase/db.ts`: only the tables and
+  columns the change intends may move.
 - The backend reads tables through C# models: `[Table("profiles")]` on the
   class, `[PrimaryKey("id")]` and `[Column("first_name")]` on the
   properties, with the column names exactly as in `db.ts`. A property
   without `[Column]` is not read from the table. A renamed column compiles
   and comes back empty.
-- The app also reads tables directly with the public key
-  (`auth/auth-service.ts` reads `profiles`), so row level security is part
-  of the contract: a table the app reads needs a policy that lets the
-  signed-in user select those rows, and a table only the backend may touch
-  needs none for the public key. Policies are changed in the Supabase
-  dashboard by the human: name the policy the change needs.
+- The server uses the secret key and bypasses row level security. The app
+  uses the publishable key and only reaches what a policy allows, so row
+  level security is part of the contract: a table the app reads needs a
+  policy that lets the signed-in user select those rows (today only the
+  user's own `profiles` row), and a table only the backend may touch needs
+  none. Policies are part of a migration: name the policy the change needs.
 
 ## 4. Check what can be checked
 

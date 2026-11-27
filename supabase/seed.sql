@@ -1,0 +1,1 @@
+-- No seed data is needed: users sign up, games are created through the API.
