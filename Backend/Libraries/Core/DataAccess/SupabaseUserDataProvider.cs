@@ -18,7 +18,10 @@ namespace GaiaProject.Core.DataAccess
 
 		public async Task<User> GetUser(string id)
 		{
-			var guid = Guid.TryParse(id, out var parsedId) ? parsedId : Guid.Empty;
+			if (!Guid.TryParse(id, out var guid))
+			{
+				return null;
+			}
             return await _client.From<User>().Where(u => u.Id == guid).Single();
         }
 
@@ -29,7 +32,7 @@ namespace GaiaProject.Core.DataAccess
 
         public async Task<string> GetUsername(string userId)
 		{
-			return (await GetUser(userId)).Username;
+			return (await GetUser(userId))?.Username;
 		}
 
 		public async Task<User[]> GetUsers(Expression<Func<User, bool>> predicate)

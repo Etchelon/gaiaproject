@@ -16,7 +16,7 @@
 		<PackageReference Include="MongoDB.Driver" Version="3.4.0" />
 		<PackageReference Include="morelinq" Version="4.4.0" />
 		<PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
-		<PackageReference Include="Supabase" Version="1.1.1" />
+		<PackageReference Include="Supabase" Version="8.14.0" />
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="../Libraries/Common/Common.csproj" />

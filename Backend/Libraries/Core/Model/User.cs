@@ -24,6 +24,7 @@ namespace GaiaProject.Core.Model
 
         public string IdStr => Id.ToString();
         public string Email { get; set; }
+        [Column("created_at", ignoreOnInsert: true, ignoreOnUpdate: true)]
         public DateTime MemberSince { get; set; }
     }
 }

@@ -7,7 +7,7 @@
 	<ItemGroup>
 		<PackageReference Include="MongoDB.Bson" Version="3.4.0" />
 		<PackageReference Include="MongoDB.Driver" Version="3.4.0" />
-		<PackageReference Include="Supabase" Version="1.1.1" />
+		<PackageReference Include="Supabase" Version="8.14.0" />
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\Common\Common.csproj" />
