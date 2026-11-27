@@ -1,8 +1,8 @@
-// Smoke test of the API (http://localhost:5000) against the local Supabase stack.
+// Smoke test of the API (http://localhost:5080) against the local Supabase stack.
 import { randomBytes } from "node:crypto";
 import { createUser, localKeys, rest } from "./local-supabase.mjs";
 
-const API = "http://localhost:5000";
+const API = "http://localhost:5080";
 const { secretKey: secret } = await localKeys();
 const rand = () => randomBytes(4).toString("hex");
 const A = await createUser("api-alice");
