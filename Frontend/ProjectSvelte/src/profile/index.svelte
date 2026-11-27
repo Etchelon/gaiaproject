@@ -29,7 +29,7 @@
 	let edited = false;
 	let saving = false;
 	let user: UserInfoDto;
-	$: if (!edited) {
+	$: if (!edited && $loggedUser) {
 		user = cloneDeep($loggedUser);
 	}
 	const dispatch = (property: ActionType["property"]) => (evt: any) => {

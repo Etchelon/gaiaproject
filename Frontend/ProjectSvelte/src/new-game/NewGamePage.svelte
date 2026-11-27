@@ -104,6 +104,10 @@
 		mode === RaceSelectionMode.Random && balancingMethod === "sector-rotation" && (balancingMethod = null);
 	};
 
+	const onBalancingMethodChanged = (evt: any) => {
+		balancingMethod = evt.target.value;
+	};
+
 	const getCommand = () => {
 		const command: CreateGameCommand = {
 			playerIds: selectedUsers.map(u => u.id),
@@ -181,7 +185,7 @@
 							<ion-radio slot="start" value={RaceSelectionMode.Random} />
 						</ion-item></ion-radio-group
 					>
-					<ion-radio-group value={balancingMethod} on:ionChange={onRaceSelectionModeChanged}>
+					<ion-radio-group value={balancingMethod} on:ionChange={onBalancingMethodChanged}>
 						<ion-list-header>
 							<ion-label class="gaia-font">Balancing Method</ion-label>
 						</ion-list-header>

@@ -106,9 +106,7 @@ cd <repo> && dotnet build ./Backend/Endpoint/ --configuration Release
 cd <repo>/Frontend/ProjectSvelte && npm run check
 ```
 
-Each proves one side is consistent with itself, never that the two agree
-(and `npm run check` has a failure listed under "Known red" in `local-ci`:
-only a failure beyond it counts).
+Each proves one side is consistent with itself, never that the two agree.
 For that, reread the changed pair side by side, then call the route in the
 running app (`local-dev`) or say in the report that it was not called.
 

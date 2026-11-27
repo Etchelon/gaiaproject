@@ -15,7 +15,7 @@ export interface IAuthService {
 	isLoading: Writable<boolean>;
 	user: Writable<UserInfoDto | undefined>;
 	isAuthenticated: Readable<boolean>;
-	loggedUser: Readable<UserInfoDto>;
+	loggedUser: Readable<UserInfoDto | undefined>;
 	email: Readable<string | undefined>;
 	hasProfile: Readable<boolean>;
 	error: Writable<Error | null>;
@@ -35,7 +35,7 @@ export class AuthService implements IAuthService {
 	hasProfile = derived(this.user, $user => !isNil($user));
 	loggedUser = derived([this.supabaseUser, this.user], ([$supabaseUser, $user]) => {
 		if (!$supabaseUser) {
-			throw new Error("Not authenticated!");
+			return undefined;
 		}
 
 		return (
@@ -97,6 +97,7 @@ export class AuthService implements IAuthService {
 				}
 			} else if (event === "SIGNED_OUT" || (event === "INITIAL_SESSION" && !session)) {
 				this.handledUserId = undefined;
+				this.firstLoginShown = false;
 				this.supabaseUser.set(undefined);
 				this.user.set(void 0);
 			}
