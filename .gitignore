@@ -10,3 +10,4 @@ linuxapp/
 .omc/
 .superpowers/
 /node_modules/
+/.walk/

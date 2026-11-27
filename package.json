@@ -6,9 +6,11 @@
     "supabase:stop": "supabase stop",
     "supabase:reset": "supabase db reset",
     "supabase:status": "supabase status",
+    "walk": "node scripts/walk/walk.mjs",
     "supabase:types": "supabase gen types typescript --local --schema public > Frontend/ProjectSvelte/src/supabase/db.ts"
   },
   "devDependencies": {
+    "playwright": "1.64.1",
     "supabase": "3.4.0"
   }
 }

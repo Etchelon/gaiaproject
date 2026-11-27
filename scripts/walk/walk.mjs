@@ -1,0 +1,69 @@
+// The two-player browser walk: sign-in, profile, game creation, the setup phase and STEPS turns of round 1.
+// Needs the local Supabase, the API on :5080 and the website on :3000. Usage: npm run walk (STEPS=12 by default).
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import { fileURLToPath } from "node:url";
+import { W, gameId } from "./common.mjs";
+
+const STEPS = Number(process.env.STEPS ?? 12);
+const dir = (f) => fileURLToPath(new URL(f, import.meta.url));
+
+async function up(name, url, how) {
+  try {
+    await fetch(url);
+  } catch {
+    console.error("walk: " + name + " does not answer at " + url + " (" + how + ")");
+    process.exit(2);
+  }
+}
+async function apiOk() {
+  try {
+    return (await fetch("http://localhost:5080/api/GaiaProject/AllGames?kind=active")).status === 200;
+  } catch {
+    return false;
+  }
+}
+await up("Mailpit (local Supabase)", "http://127.0.0.1:54324/", "npm run supabase:start");
+if (!(await apiOk())) {
+  console.error("walk: the API does not answer 200 at http://localhost:5080 (dotnet run --project Backend/Endpoint --launch-profile Endpoint)");
+  process.exit(2);
+}
+await up("the website", "http://localhost:3000/", "npm run dev in Frontend/ProjectSvelte");
+
+fs.rmSync(W, { recursive: true, force: true });
+fs.mkdirSync(W, { recursive: true });
+
+function step(script, args = [], env = {}) {
+  const r = spawnSync("node", [dir(script), ...args], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, env: { ...process.env, ...env } });
+  process.stdout.write(r.stdout ?? "");
+  process.stderr.write(r.stderr ?? "");
+  if (r.status !== 0) {
+    console.error("walk: " + script + " failed (exit " + r.status + ")");
+    process.exit(1);
+  }
+  return r.stdout ?? "";
+}
+
+const ts = Date.now().toString(36).slice(-6);
+const name = "Walk game " + ts;
+step("01-signin.mjs", ["p1", "walk1-" + ts + "@example.com", "x"]);
+step("02-profile.mjs", ["p1", "alice" + ts]);
+step("01-signin.mjs", ["p2", "walk2-" + ts + "@example.com", "x"]);
+step("02-profile.mjs", ["p2", "bob" + ts]);
+step("03-create.mjs", ["bob" + ts, name]);
+step("08-reject.mjs");
+const played = step("06-round.mjs", [String(STEPS), "replay", "end turn,colonize,research,charge"]).match(/^DONE (\d+)$/m);
+const n = played ? Number(played[1]) : -1;
+console.log("walk: " + n + " steps");
+if (n !== STEPS) {
+  console.error("walk: played " + n + " steps, expected " + STEPS);
+  process.exit(1);
+}
+step("06-round.mjs", ["2", "replay-reload", "end turn,colonize,research,charge"], { RELOAD: "p1" });
+// each player finds the game in their games list and opens it from there
+step("07-list.mjs", ["p1", name]);
+step("07-list.mjs", ["p2", name]);
+step("09-rollback.mjs");
+step("10-rename.mjs");
+step("11-signout.mjs");
+console.log("walk: game " + gameId());
