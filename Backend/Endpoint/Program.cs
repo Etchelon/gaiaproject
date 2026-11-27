@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Net.Http;
 using System.Threading.Tasks;
 using AutoMapper;
@@ -8,6 +9,7 @@ using GaiaProject.Core.DataAccess.Abstractions;
 using GaiaProject.Core.Logic;
 using GaiaProject.Endpoint.Authentication;
 using GaiaProject.Endpoint.Hubs;
+using GaiaProject.Endpoint.Recording;
 using GaiaProject.Endpoint.Utils;
 using GaiaProject.Endpoint.WorkerServices;
 using GaiaProject.Engine.DataAccess;
@@ -18,6 +20,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -67,6 +70,14 @@ builder.Services.AddTransient<GameManager>();
 builder.Services.AddTransient<UserManager>();
 builder.Services.AddTransient<GamesWorkerService>();
 builder.Services.AddTransient(_ => new MapService(4, GaiaProject.Engine.Enums.MapShape.Standard4P));
+
+// Development only: record the games played through the API (Backend/Endpoint/Recording)
+var recordingDirectory = builder.Configuration["Recording:Directory"];
+if (!string.IsNullOrEmpty(recordingDirectory))
+{
+    builder.Services.AddSingleton(new GameRecorder(Path.GetFullPath(recordingDirectory, builder.Environment.ContentRootPath)));
+    builder.Services.Configure<MvcOptions>(options => options.Filters.Add<RecordingFilter>());
+}
 
 var app = builder.Build();
 

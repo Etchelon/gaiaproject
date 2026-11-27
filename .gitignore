@@ -11,3 +11,4 @@ linuxapp/
 .superpowers/
 /node_modules/
 /.walk/
+/.recordings/
