@@ -1,0 +1,185 @@
+---
+name: dev-flow
+description: Use at the start of every development task in this repository, before brainstorming, exploring or editing, whenever someone says brainstorm, let's build, add, implement, fix, change, migrate, refactor, or asks for a feature or a bug fix, from a one-line fix to a new feature, and again at every hand-off (spec written, plan written, implementation done, pull request open) to know which gate closes the stage.
+---
+
+# Development flow
+
+The superpowers skills drive the work; this skill says, for each stage, which
+one drives it, what this repository adds, and which gate must pass before
+the next stage. A gate is a stop: the stage's artifact is presented and the
+next one does not start until the named check or the named person says so.
+Approval of one stage never approves the next. "The human" and "the owner"
+below are whoever asked for the work in this session. Personal instructions
+(a user-level CLAUDE.md, a memory) may add checks on top of this flow, never
+remove a gate from it.
+
+## Stage 0: before anything
+
+- All work lands on `develop/upgrade`, the long-lived branch that moves the
+  app from Auth0 and MongoDB to Supabase. Commit straight to it: no branch
+  per change, no pull request per change. Its history is throwaway by the
+  owner's decision: `wip:` commits are fine, and nothing is squashed,
+  rebased or amended to look tidy.
+- `git status --short --branch` names `develop/upgrade`. On any other
+  branch, ask before going on.
+- Never commit to, push to or merge into `main`: a push to `main` deploys
+  to Azure whichever side it changed, the API or the web app
+  (`.github/workflows/`).
+- Record `git rev-parse HEAD` as the task's **start commit**. Gate 3 and
+  `local-ci` measure the task from it.
+- Push (`git push origin develop/upgrade`) when the human asks. No workflow
+  runs on this branch, so a push proves nothing by itself.
+- The repository has no CLAUDE.md. Its working rules are these skills:
+  `local-dev` (running the apps), `local-ci` (the checks), `api-contract`
+  (what the two sides and the database must agree on).
+
+## Stage 1: understand and design
+
+**Drives:** superpowers:brainstorming. It classifies the task: spike,
+bounded, or architectural, and says so out loud.
+
+**Adds:**
+- In this repository a change is architectural when it changes the database
+  (a Supabase table, column or policy, or a C# model mapped to a table),
+  adds or changes a controller route, a ViewModel or a hub message, or
+  changes source on both sides (`Backend/` and `Frontend/ProjectSvelte/`):
+  those need the data decisions a spec records and the backend-then-frontend
+  order a plan gives. Bounded is a change inside one side with none of those.
+- Specs go in `docs/superpowers/specs/`, plans in `docs/superpowers/plans/`.
+- `Frontend/Portal/` is the retired React app: no workflow builds it. It is
+  changed only when the human names it.
+
+**Gate 1:**
+- Spike: the human approves the question and the probe.
+- Bounded: the human approves the short design in chat.
+- Architectural: the spec is written and committed, then reviewed by a fresh
+  subagent with the Gate 1 prompt of `references/review-prompts.md`, the
+  findings verified and folded in, then the human reviews the spec,
+  thoroughly: this is the human's review of the design, since the human
+  does not review the plan (Gate 2). Only then does planning start.
+
+## Stage 2: plan (architectural only)
+
+**Drives:** superpowers:writing-plans.
+
+**Adds**, inside the plan:
+- Every task that touches a controller, a ViewModel, a hub message, a C#
+  model mapped to a table or the Supabase schema carries the line: "Follow
+  the `api-contract` skill: both sides of the contract in this task's
+  commit."
+- The last task is always "Run the `local-ci` skill on the sides the diff
+  selects", never a hand-written check list.
+- Each task's own verification is the side's narrow command
+  (`dotnet build ./Backend/Endpoint/`, one test class with
+  `dotnet test --filter`, `npm run check`), not the whole run: that is the
+  last task's job. A command listed under "Known red" in `local-ci` proves
+  a task only by showing no failure beyond the listed one.
+- Every task commits to `develop/upgrade`, and every commit message in the
+  plan ends with the `Co-Authored-By:` line for the Claude model in use, the
+  one the session's attribution notice gives; never a model name copied from
+  an older plan.
+
+**Gate 2:** the plan is reviewed by a fresh subagent with the Gate 2 prompt,
+findings verified and folded in, then subagent-driven development starts at
+once, in the same turn. The human does not review the plan unless they
+explicitly asked to: their thorough review is on the spec (Gate 1), not the
+plan. No message asks for approval. A short note says the plan is written and
+execution is starting, flags every task that needs the human (a step in the
+Supabase dashboard, a secret, a login by emailed link, manual QA) and says
+which other tasks run without it.
+
+The execution method is not a question in this repository: it is always
+superpowers:subagent-driven-development. This overrides the "Execution
+Handoff" at the end of superpowers:writing-plans, since repository
+instructions take precedence over a skill. Never ask "subagent-driven or
+inline/native?", never offer superpowers:executing-plans, never wait for an
+answer before starting.
+
+## Stage 3: implement
+
+**Drives:** superpowers:subagent-driven-development, for every plan, with no
+exception; superpowers:executing-plans is not used here. A bounded change
+skips the plan and is implemented directly.
+
+**Adds:**
+- superpowers:test-driven-development applies where a test project covers
+  the code: the game rules in `Backend/Libraries/Engine` have
+  `Backend/Test/Engine.Test` (xunit). The Endpoint, the Core library and the
+  Svelte app have no tests: there the proof is the build plus the running
+  app (`local-dev`).
+- An implementer that touches a controller, a ViewModel, a hub message, a
+  table model or the schema invokes `api-contract`.
+- Nobody runs `local-ci` between tasks. A task that needs the human waits
+  for them; the tasks that do not depend on it run on without it.
+
+**Gate 3:** a review of the task's commits by a fresh subagent, using the
+superpowers:requesting-code-review template plus the repository block of
+`references/review-prompts.md`, with Base = the start commit of Stage 0
+(never `origin/main`: that range is the whole migration). In
+subagent-driven development this is its final review, dispatched with that
+block added; on the bounded path it is dispatched explicitly. Findings
+verified and folded in, then `local-ci` on every side the diff selects (the
+plan's last task counts when nothing changed since). Then stop and report:
+what changed, the `local-ci` table, what was checked in the running app and
+what was not.
+
+## Stage 4: pull request (the migration's, once)
+
+Not per change. It starts only when the owner says the migration is ready
+for `main`.
+
+**Drives:** superpowers:finishing-a-development-branch, after the
+`update-branch` skill. Its "run the full test suite" step is the `local-ci`
+run on this same HEAD. The answer to its menu is always "push and create a
+pull request", never a local merge.
+
+**Adds:**
+- Always a **draft**: `gh pr create --draft --base main`.
+- Opening it already runs the Azure Static Web Apps workflow, which builds
+  the Svelte app and publishes a preview of it.
+- Title in conventional commit form. Body ends with
+  `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
+- Copilot is never requested (`--reviewer` or otherwise).
+- `main`'s protection asks for one approving review, signed commits and two
+  status checks (`GitHub - Publish Backend`, `GitHub - Publish Frontend`)
+  that no workflow in `.github/workflows/` produces. Say so in the pull
+  request body; getting past it is the owner's step.
+
+**Gate 4:** stop. The owner does manual QA on the draft, decides when it is
+ready and merges. Merging deploys to production.
+
+## Stage 5: reviews
+
+**Drives:** `handle-code-review` (`.claude/skills/handle-code-review/`),
+when the owner asks, for every review that lands, human or bot. Its verify
+step is `local-ci`.
+
+**Gate 5:** the owner merges. Claude never merges, never marks ready without
+being asked, never pushes to `main`.
+
+## Quick reference
+
+| Stage | Drives | Repo adds | Gate |
+|---|---|---|---|
+| 0 | git | on `develop/upgrade`, start commit recorded, never `main` | none |
+| 1 | brainstorming | what is architectural here, spec home | human approval; architectural: subagent spec review first |
+| 2 | writing-plans | api-contract line, local-ci last task, narrow per-task checks, co-author | subagent plan review, then SDD starts; no human plan review unless asked |
+| 3 | subagent-driven-development, always | api-contract inside tasks, TDD only for Engine | subagent review from the start commit, local-ci, report |
+| 4 | finishing-a-development-branch | once, for the whole migration: update-branch, draft PR to `main` | owner QA, owner merges |
+| 5 | handle-code-review | verify = local-ci | owner merges |
+
+## Red flags
+
+| Thought | Reality |
+|---|---|
+| "Let me cut a feature branch for this" | Not while the migration runs: everything lands on `develop/upgrade`. |
+| "I'll squash these wip commits before going on" | The history is throwaway by decision. Rewriting it only risks losing work. |
+| "It's one column, so it's bounded" | A column changes the generated types, the C# model and who may read it. That is architectural here, however small. |
+| "The spec is short, the subagent review is overkill" | Short specs hide the most assumptions. The review costs one subagent; a wrong table costs a migration. |
+| "I reviewed the diff myself, that counts as Gate 3" | The author's review comes first and does not replace the fresh reviewer. Both happen. |
+| "writing-plans tells me to ask which execution approach" | Not in this repository: dev-flow overrides it. Subagent-driven, always; start it, don't ask. |
+| "The plan is written, I'll wait for the human to approve it" | No human plan review unless they asked for one; their review was the spec. Start SDD in the same turn. |
+| "local-ci after each task, to be safe" | It proves nothing mid-plan. The last task runs it once. |
+| "It builds, so it works" | Nothing tests the Endpoint or the Svelte app. Start them with `local-dev` and look, or say it was not checked. |
+| "The work is done, I'll open the pull request" | One pull request, for the whole migration, when the owner says so. It deploys a preview on opening and production on merge. |

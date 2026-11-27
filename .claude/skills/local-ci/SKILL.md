@@ -1,0 +1,128 @@
+---
+name: local-ci
+description: Use when work on this repository is about to be pushed, a dev-flow task reaches its last step, a pull request to main is about to be opened or updated, review fixes have just landed, or someone asks whether the branch is green, whether it builds, or to run the checks CI runs. Not for the check after each task of a plan.
+---
+
+# Local CI
+
+GitHub checks this repository only around `main`:
+`.github/workflows/main_gaiaproject-no-docker.yml` builds and deploys the API
+on a push to `main`, and `azure-static-web-apps-green-water-02c972703.yml`
+builds and deploys the Svelte app on a push to `main` and on a pull request
+to it. Nothing runs on `develop/upgrade`, so this skill is the only check a
+commit gets there. It runs the build steps of those two workflows, plus the
+two checks no workflow runs: the Engine tests and `svelte-check`. For the
+build steps the workflow files are the source of truth: when this skill and
+a workflow disagree, follow the workflow and fix this skill in the same
+change.
+
+## Before running anything
+
+Every check below is read-only. When one fails, stop and report which one,
+with the command the developer can run. Never stash, kill a process, start
+Docker or install anything to get past it.
+
+1. `git status --porcelain | grep -v '^?? \.omc/'` prints nothing (`.omc/`
+   is tool state, never committed). The run checks commits: uncommitted work
+   would be measured by some steps and not by others.
+2. Select sides from `git diff --name-only <base>...HEAD`. The base is the
+   task's start commit (`dev-flow`, Stage 0); `origin/main` after a
+   `git fetch origin` when there is none or the run is for the pull request
+   to `main`.
+
+   | Any changed path matching | Side |
+   |---|---|
+   | `Backend/**` | backend |
+   | `Frontend/ProjectSvelte/**` | frontend |
+
+   None matches: report that there is nothing to check and stop.
+   `Frontend/Portal/` is the retired React app, which no workflow builds. The
+   user naming sides ("run the frontend checks", "run all") selects them
+   regardless of the diff.
+3. Backend selected: `dotnet --version` starts with `9.` (every project
+   targets `net9.0`). When `dotnet` is missing and `docker info` answers,
+   run the backend lines in the SDK image instead, as "Backend without a
+   local SDK" below says. When both are missing, report it.
+4. Frontend selected: `node -v` and `npm -v` answer. The repository pins no
+   Node version; the lockfile is `package-lock.json`, so the package manager
+   is npm (the `android` and `ios` scripts call pnpm and are not part of
+   this run).
+
+## Run
+
+`<repo>` is the repository root (`git rev-parse --show-toplevel`) and
+`<scratchpad>` this session's scratchpad directory. Each line of the blocks
+below is one command, run as its own tool call, wrapped like the example:
+the `cd` written in it, since shell state does not survive between tool
+calls; its output sent to a file under the scratchpad (never into the
+repository); the exit code read from the command itself, not through a
+pipe, since `cmd | tail` reports tail's exit code.
+
+```bash
+cd <repo> && dotnet build ./Backend/Endpoint/ --configuration Release > <scratchpad>/be-build.log 2>&1; echo "exit=$?"
+```
+
+Run the sides one after the other. Stop at the first failing step that
+"Known red" below does not list. After the fix, rerun from that step.
+
+**backend**, each line prefixed with `cd <repo> && `, in this order:
+
+```bash
+dotnet build ./Backend/Endpoint/ --configuration Release       # the workflow's build step
+dotnet test ./Backend/Test/Engine.Test/ --configuration Release # no workflow runs it
+```
+
+The workflow builds the Endpoint project, not `Backend/Backend.sln`: a
+project only the solution lists is checked by neither. The workflow's
+`dotnet publish` step is skipped here: it compiles the same code again.
+
+**Backend without a local SDK**, only when step 3 chose it. The lines run on
+an export of the commit, so `bin/` and `obj/` never land in the repository:
+
+```bash
+rm -rf <scratchpad>/be-ci && mkdir -p <scratchpad>/be-ci && git -C <repo> archive HEAD Backend | tar -x -C <scratchpad>/be-ci
+docker run --rm -v <scratchpad>/be-ci:/src -w /src mcr.microsoft.com/dotnet/sdk:9.0 dotnet build ./Backend/Endpoint/ --configuration Release
+docker run --rm -v <scratchpad>/be-ci:/src -w /src mcr.microsoft.com/dotnet/sdk:9.0 dotnet test ./Backend/Test/Engine.Test/ --configuration Release
+```
+
+**frontend**, each line prefixed with `cd <repo>/Frontend/ProjectSvelte && `,
+in this order:
+
+```bash
+npm ci
+npm run build   # tsc --noEmit && vite build, what the Azure Static Web Apps action runs; writes dist/
+npm run check   # svelte-check; no workflow runs it
+```
+
+The workflow hands the folder to Azure's builder and names no install
+command. `npm ci` is used here because it installs exactly what the lockfile
+says and fails when `package.json` and the lockfile disagree. `npm run build` prints
+many `A11y` warnings and a chunk-size warning and still exits 0: only the
+exit code decides.
+
+## Known red
+
+Steps that were already failing before the work under test, each with the
+exact failure. A step failing with exactly its listed failure is reported
+`fail (known)` and the run goes on; the same step failing with anything
+else, or with more errors than listed, is a real `fail`. A change that
+fixes one deletes its row here in the same commit.
+
+| Step | Failure | Since |
+|---|---|---|
+| `dotnet test ./Backend/Test/Engine.Test/` | does not compile: `TestGameDataProvider` lacks five members of `IProvideGameData` (CS0535) | `74ed72d` |
+| `npm run check` | 1 error: `src/unauthorized/UnauthorizedPage.svelte:16`, `on:click={auth.login}` passes a function that wants an email | `74ed72d` |
+
+## Report
+
+One table, one row per side and command line of the Run blocks above, with
+`pass`, `fail`, `fail (known)` or `skipped (not selected)`. Then the
+failing step's output verbatim, if any. Then two lines about CI itself,
+since a green run here does not mean the workflows will pass:
+
+- `grep -n "dotnet-version" .github/workflows/main_gaiaproject-no-docker.yml`
+  against `grep "<TargetFramework>" Backend/Endpoint/Endpoint.csproj`: when
+  the workflow installs another major version than the project targets, say
+  that the backend workflow will fail on `main` until it is updated.
+- `git fetch origin && git merge-base --is-ancestor origin/main HEAD || echo "main moved"`:
+  say so when it prints.

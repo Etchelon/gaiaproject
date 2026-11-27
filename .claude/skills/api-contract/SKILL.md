@@ -1,0 +1,134 @@
+---
+name: api-contract
+description: Use when adding or changing a backend route, controller, ViewModel, SignalR hub message or an enum the Svelte app reads; when the app needs a field or endpoint the backend does not expose yet; when a Supabase table, column or policy changes, or a C# model mapped to a table changes; when a plan task names this skill; or when src/dto/ or src/supabase/db.ts appears in a diff.
+---
+
+# API contract
+
+The backend and the Svelte app share no code, and almost nothing is
+generated: three contracts are kept in step by hand, and no build, test or
+workflow fails when they drift. A change to one side of a contract ships
+with the other side in the same commit, and the proof is reading the two
+sides next to each other.
+
+| Contract | Backend side | App side (`Frontend/ProjectSvelte/src/`) |
+|---|---|---|
+| HTTP | controllers in `Backend/Endpoint/Controllers`, `*ViewModel` classes in `Backend/Libraries/ViewModels`, enums in `Backend/Libraries/Engine/Enums` | `dto/interfaces.ts`, `dto/enums.ts`, and the callers of `http.get/post/put/delete` |
+| Live updates | `Backend/Endpoint/Hubs/GaiaHub.cs` | `game-page/GamePageSignalRConnection.service.ts` |
+| Database | C# models with `[Table]`/`[Column]` attributes (`Backend/Libraries/Core/Model`) | `supabase/db.ts`, generated from the Supabase project |
+
+## 1. HTTP: controllers and ViewModels
+
+- **The URL is the C# name.** `ApiBaseController` routes
+  `api/[controller]/[action]`: `UsersController.Search` answers
+  `api/Users/Search/{filter}`. Renaming a class or a method renames the URL.
+  The app writes URLs as string literals, so find the callers with
+  `grep -rn "api/<Controller>/<Action>" Frontend/ProjectSvelte/src` and
+  change them in the same commit. Also grep before deleting a route: a caller
+  left behind compiles and fails only when clicked.
+- **Same verb, same template is fine.** Two methods of one controller with
+  `[HttpGet("{id}")]` get different URLs, because `[action]` is part of the
+  route. The build still prints warning `ASP0023` for them: here it is noise,
+  not a conflict. Two methods with the same name (overloads) do collide.
+- **Who may call.** `ApiBaseController` carries `[Authorize]`, so every
+  route needs a login unless it says `[AllowAnonymous]`. A new anonymous
+  route returns a ViewModel that names its fields, never a model class: a
+  model gains private fields later.
+- **Names.** `XxxViewModel` in C# is `XxxDto` in `dto/interfaces.ts`
+  (`UserViewModel` is `UserInfoDto`). JSON goes through Newtonsoft with
+  camelCase names: `FirstName` arrives as `firstName`. A C# `DateTime`
+  arrives as an ISO string, a nullable type as `null`, not as a missing key.
+- **Enums travel as numbers.** `dto/enums.ts` mirrors the enums the app
+  reads, by member order and explicit values: those of
+  `Backend/Libraries/Engine/Enums` (find one by `grep -rn "enum <Name>"`,
+  the file name can differ: `RaceSelectionMode` is in
+  `FactionSelectionMode.cs`) and `NotificationType` of
+  `Backend/Libraries/Core/Model`. Not every C# enum has a mirror, and
+  `BrainstoneLocation` and `SortableIncomeType` exist only in the app. A
+  member added in the middle on one side shifts every later value on that
+  side only.
+- **Actions.** The app posts player actions to
+  `api/GaiaProject/Action/{gameId}` as free-form JSON (`JToken` on the
+  server), built in `game-page/workflows/` with PascalCase keys such as
+  `Type: ActionType.<...>`. A new or changed `*ActionViewModel` changes the
+  workflow that builds it.
+- **Filling a ViewModel.** AutoMapper does it, from
+  `Backend/Endpoint/Mapping/Profiles.cs`. A new ViewModel property needs a
+  source property of the same name or a `ForMember` line there; without
+  either it stays at its default value and nothing complains. It only runs
+  when `Program.cs` registers it: `grep -n AddAutoMapper Backend/Endpoint/Program.cs`
+  showing a commented-out line means no controller or hub that asks for
+  `IMapper` can be created.
+
+## 2. Live updates: the hub
+
+- Server to app: the constants at the top of `GaiaHub`
+  (`GameStateChanged`, `SetOnlineUsers`, `UserJoinedGame`,
+  `UserLeftGame`) are the message names; the app subscribes with the same
+  words as string literals, `connection.on("GameStateChanged", ...)`.
+- App to server: the public methods of `GaiaHub` (`JoinGame`,
+  `LeaveGame`) are called by name, `hub.send("JoinGame", gameId)`.
+- A renamed constant or method breaks nothing at build time: the message is
+  simply never received. Change both files together, and check the payload
+  type against the Dto the handler expects.
+
+## 3. Database: Supabase tables
+
+- The schema lives in the Supabase project; the repository holds no SQL for
+  it. `supabase/db.ts` is its only record here, so it is regenerated and
+  committed in the same commit as every schema change:
+
+  ```bash
+  cd <repo>/Frontend/ProjectSvelte && npx supabase gen types typescript --project-id <project ref> > src/supabase/db.ts
+  ```
+
+  It needs `npx supabase login` done once by the human, and the project
+  ref is the first label of the project URL. Never edit `db.ts` by hand.
+  Then read `git diff src/supabase/db.ts`: only the tables and columns the
+  change intends may move.
+- The backend reads tables through C# models: `[Table("profiles")]` on the
+  class, `[PrimaryKey("id")]` and `[Column("first_name")]` on the
+  properties, with the column names exactly as in `db.ts`. A property
+  without `[Column]` is not read from the table. A renamed column compiles
+  and comes back empty.
+- The app also reads tables directly with the public key
+  (`auth/auth-service.ts` reads `profiles`), so row level security is part
+  of the contract: a table the app reads needs a policy that lets the
+  signed-in user select those rows, and a table only the backend may touch
+  needs none for the public key. Policies are changed in the Supabase
+  dashboard by the human: name the policy the change needs.
+
+## 4. Check what can be checked
+
+```bash
+cd <repo> && dotnet build ./Backend/Endpoint/ --configuration Release
+cd <repo>/Frontend/ProjectSvelte && npm run check
+```
+
+Each proves one side is consistent with itself, never that the two agree
+(and `npm run check` has a failure listed under "Known red" in `local-ci`:
+only a failure beyond it counts).
+For that, reread the changed pair side by side, then call the route in the
+running app (`local-dev`) or say in the report that it was not called.
+
+## For plan writers
+
+A task that touches a controller, a ViewModel, a hub message, a C# model
+mapped to a table or the Supabase schema carries this line, so the skill
+fires during execution without relying on its description:
+
+> Follow the `api-contract` skill: both sides of the contract in this
+> task's commit.
+
+## Common mistakes
+
+| Mistake | What happens |
+|---|---|
+| Renaming a controller method "for clarity" | The URL changes; the app's string literal still compiles and gets a 404 |
+| Deleting a route without grepping the app | A button that fails only when someone clicks it |
+| Adding an enum member in the middle | Every later value means something else on the other side |
+| New ViewModel property, no mapping in `Profiles.cs` | The field arrives as `null` or `0`, with no error anywhere |
+| Editing `db.ts` by hand to match a planned column | The types say the column exists; the database does not |
+| C# model property without `[Column]` | Always empty, although the row has the value |
+| New table read from the app, no select policy | Empty result, no error: row level security hides the rows |
+| "It builds on both sides, so the contract holds" | Neither build looks at the other side |
