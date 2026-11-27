@@ -4,16 +4,16 @@
 	import { getAppContext } from "../app/App.context";
 
 	const { auth } = getAppContext();
-	const { isAuthenticated, loggedUser, email, login, logout } = auth;
+	const { isAuthenticated, user, email, login, logout } = auth;
 </script>
 
 {#if $isAuthenticated}
 	<ion-item lines="none">
 		<ion-avatar slot="start">
-			<ion-img src={$loggedUser.avatar} alt="AVT" />
+			<ion-img src={$user?.avatar ?? "/assets/person.png"} alt="AVT" />
 		</ion-avatar>
 		<ion-label>
-			<h2>{$loggedUser.username || $email}</h2>
+			<h2>{$user?.username || $email}</h2>
 			<p>
 				<a href="#/profile">Manage profile</a>
 			</p>

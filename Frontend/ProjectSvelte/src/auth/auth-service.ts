@@ -49,6 +49,8 @@ export class AuthService implements IAuthService {
 		);
 	});
 	error = writable<Error | null>(null);
+	private handledUserId: string | undefined;
+	private firstLoginShown = false;
 
 	constructor(private readonly supabase: TypedSupabaseClient, private readonly http: HttpClient, private readonly hub: HubClient) {}
 
@@ -65,11 +67,13 @@ export class AuthService implements IAuthService {
 			this.isLoading.set(false);
 			if (session && (event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "TOKEN_REFRESHED")) {
 				this.supabaseUser.set(session.user);
-				if (event !== "TOKEN_REFRESHED") {
+				if (event !== "TOKEN_REFRESHED" && session.user.id !== this.handledUserId) {
+					this.handledUserId = session.user.id;
 					// supabase-js can deadlock when one of its own calls is awaited inside this callback.
 					setTimeout(() => void this.fetchUserInfo(), 0);
 				}
 			} else if (event === "SIGNED_OUT" || (event === "INITIAL_SESSION" && !session)) {
+				this.handledUserId = undefined;
 				this.supabaseUser.set(undefined);
 				this.user.set(void 0);
 			}
@@ -91,23 +95,29 @@ export class AuthService implements IAuthService {
 		await this.supabase.auth.signOut();
 	};
 
-	private isFirstLogin = async () => {
+	private fetchUserInfo = async () => {
 		const su = get(this.supabaseUser);
 		if (!su) {
-			return { user: void 0, isFirstLogin: false };
-		}
-
-		const { data: profile } = await this.supabase.from("profiles").select("*").eq("id", su.id).maybeSingle();
-		return { user: profile ? fromDbProfile(profile) : void 0, isFirstLogin: profile == null };
-	};
-
-	private fetchUserInfo = async () => {
-		const { user, isFirstLogin } = await this.isFirstLogin();
-		this.user.set(user);
-		if (!isFirstLogin) {
 			return;
 		}
 
+		const { data: profile, error } = await this.supabase.from("profiles").select("*").eq("id", su.id).maybeSingle();
+		if (get(this.supabaseUser)?.id !== su.id) {
+			return;
+		}
+
+		if (error) {
+			this.handledUserId = undefined;
+			this.error.set(new Error(error.message));
+			return;
+		}
+
+		this.user.set(profile ? fromDbProfile(profile) : void 0);
+		if (profile || this.firstLoginShown) {
+			return;
+		}
+
+		this.firstLoginShown = true;
 		const snack = await toastController.create({
 			message: "It's your first login, you should choose a username and provide other information to compile your profile",
 		});
