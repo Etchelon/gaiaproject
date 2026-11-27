@@ -90,7 +90,9 @@ sides next to each other.
   columns the change intends may move.
 - The backend reads tables through C# models: `[Table("profiles")]` on the
   class, `[PrimaryKey("id")]` and `[Column("first_name")]` on the
-  properties, with the column names exactly as in `db.ts`. A property
+  properties, with the column names exactly as in `db.ts`. The models are in
+  `Backend/Libraries/Engine/DataAccess/Rows` (games, notes, initial game
+  state) and `Backend/Libraries/Core/Model/User.cs`. A property
   without `[Column]` is not read from the table. A renamed column compiles
   and comes back empty.
 - The server uses the secret key and bypasses row level security. The app

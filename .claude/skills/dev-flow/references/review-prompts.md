@@ -77,8 +77,9 @@ and append this block to "What to Check":
 - When the Supabase schema changed: Frontend/ProjectSvelte/src/supabase/db.ts
   is regenerated in this range, never edited by hand, and every C# model
   with [Table]/[Column] attributes matches the column names.
-- No secret in a committed file: Authentication:JwtSecret and any Supabase
-  service-role key stay out of appsettings.json and the .env files.
+- No secret in a committed file: the local Supabase stack's fixed keys may
+  sit in appsettings.Development.json and .env.local; a hosted project's
+  secret (service-role) key never appears in any committed file.
 - Every commit carries the co-author line.
 - No `[Fact(Skip = ...)]`, TODO placeholder, stub that returns a made-up
   value, or commented-out registration left behind by this range.

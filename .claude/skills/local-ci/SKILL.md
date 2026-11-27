@@ -34,14 +34,18 @@ Docker or install anything to get past it.
    |---|---|
    | `Backend/**` | backend |
    | `Frontend/ProjectSvelte/**` | frontend |
+   | `supabase/**` | backend, plus `rls-smoke` (see Run) |
 
    None matches: report that there is nothing to check and stop.
    `Frontend/Portal/` is the retired React app, which no workflow builds. The
    user naming sides ("run the frontend checks", "run all") selects them
    regardless of the diff.
-3. Backend selected: `dotnet --version` starts with `9.` (every project
-   targets `net9.0`). When `dotnet` is missing and `docker info` answers,
-   run the backend lines in the SDK image instead, as "Backend without a
+3. Backend selected: `dotnet --version` starts with `11.` (every project
+   targets `net11.0`), and the local Supabase runs
+   (`npm run supabase:status` answers): the tests with the trait
+   `Category=LocalSupabase` fail loudly without it, and the stack is started
+   by the human (`local-dev` skill), never by this run. When `dotnet` is
+   missing and `docker info` answers, run the backend lines in the SDK image instead, as "Backend without a
    local SDK" below says. When both are missing, report it.
 4. Frontend selected: `node -v` and `npm -v` answer. The repository pins no
    Node version; the lockfile is `package-lock.json`, so the package manager
@@ -72,6 +76,12 @@ dotnet build ./Backend/Endpoint/ --configuration Release       # the workflow's 
 dotnet test ./Backend/Test/Engine.Test/ --configuration Release # no workflow runs it
 ```
 
+`supabase/**` changed: add, from the repository root,
+
+```bash
+node scripts/rls-smoke.mjs   # needs the local Supabase
+```
+
 The workflow builds the Endpoint project, not `Backend/Backend.sln`: a
 project only the solution lists is checked by neither. The workflow's
 `dotnet publish` step is skipped here: it compiles the same code again.
@@ -81,9 +91,12 @@ an export of the commit, so `bin/` and `obj/` never land in the repository:
 
 ```bash
 rm -rf <scratchpad>/be-ci && mkdir -p <scratchpad>/be-ci && git -C <repo> archive HEAD Backend | tar -x -C <scratchpad>/be-ci
-docker run --rm -v <scratchpad>/be-ci:/src -w /src mcr.microsoft.com/dotnet/sdk:9.0 dotnet build ./Backend/Endpoint/ --configuration Release
-docker run --rm -v <scratchpad>/be-ci:/src -w /src mcr.microsoft.com/dotnet/sdk:9.0 dotnet test ./Backend/Test/Engine.Test/ --configuration Release
+docker run --rm -v <scratchpad>/be-ci:/src -w /src mcr.microsoft.com/dotnet/sdk:11.0 dotnet build ./Backend/Endpoint/ --configuration Release
+docker run --rm -v <scratchpad>/be-ci:/src -w /src mcr.microsoft.com/dotnet/sdk:11.0 dotnet test ./Backend/Test/Engine.Test/ --configuration Release --filter "Category!=LocalSupabase"
 ```
+
+The container cannot reach the local Supabase, so the `LocalSupabase` tests
+are filtered out there: report the test line as `pass (without LocalSupabase)`.
 
 **frontend**, each line prefixed with `cd <repo>/Frontend/ProjectSvelte && `,
 in this order:

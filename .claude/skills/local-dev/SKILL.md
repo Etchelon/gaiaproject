@@ -1,81 +1,79 @@
 ---
 name: local-dev
-description: Use when starting, running, restarting or stopping the Gaia Project apps on this machine (the .NET API, the Svelte app), when /run or a check of a change needs the real app rather than a build, when someone asks to bring up the local environment, when the API fails at startup, or when the apps have to point at another Supabase project.
+description: Use when starting, running, restarting or stopping the Gaia Project apps on this machine (the .NET API, the Svelte app), when /run or a check of a change needs the real app rather than a build, when someone asks to bring up the local environment, when the API fails at startup, or when the local Supabase stack has to be started, stopped or reset.
 ---
 
 # Local dev
 
-Two processes, started separately, plus a hosted Supabase project (login and
-database). There is no local database and no script that starts both.
+Three things run, started separately: the local Supabase (login and
+database, in Docker), the API and the Svelte app. All plain HTTP. No script
+starts all three.
 
 ## What answers where
 
 | Service | URL | Started by |
 |---|---|---|
-| API | https://localhost:5001 (also http://localhost:5000) | `dotnet run --project Backend/Endpoint --launch-profile Endpoint`, from the repository root |
-| SignalR hub | https://localhost:5001/hubs/gaia | the API |
-| Svelte app | https://localhost:3000 | `npm run dev`, in `Frontend/ProjectSvelte` |
+| Supabase API | http://127.0.0.1:54321 | `npm run supabase:start`, from the repository root (Docker must run) |
+| Supabase Studio | http://127.0.0.1:54323 | the same |
+| Mailpit (sign-in mails) | http://127.0.0.1:54324 | the same |
+| API | http://localhost:5080 | `dotnet run --project Backend/Endpoint --launch-profile Endpoint`, from the repository root |
+| SignalR hub | http://localhost:5080/hubs/gaia | the API |
+| Svelte app | http://localhost:3000 | `npm run dev`, in `Frontend/ProjectSvelte` |
 
-The ports are fixed: the API's CORS list in `Backend/Endpoint/Program.cs`
-names `https://localhost:3000`, and the app's `.env.local` names
-`https://localhost:5001`. Only one checkout can run the stack at a time.
-Both use self-signed HTTPS certificates: `curl` needs `-k`, and a browser
-shows a warning once.
+Postgres listens on 127.0.0.1:54322. The ports are fixed: the API's CORS
+list in `Backend/Endpoint/Program.cs` names `http://localhost:3000`, and the
+app's `.env.local` names `http://localhost:5080`. The API is not on 5000
+because macOS AirPlay Receiver listens there. Only one checkout can run the
+stack at a time. `npm run supabase:status` prints the stack's addresses and
+keys; `npm run supabase:stop` stops it.
 
 ## What the apps read
 
 | Setting | Where | Committed |
 |---|---|---|
-| `Database:ProjectUrl`, `Database:PublicApiKey` | `Backend/Endpoint/appsettings.json` | yes: the public (anon) key is meant to be public |
-| `Authentication:ValidIssuer` (`<project url>/auth/v1`), `Authentication:ValidAudience` | `Backend/Endpoint/appsettings.json` | yes |
-| `Authentication:JwtSecret` | user secrets of `Backend/Endpoint` | never |
-| `VITE_SUPABASE_URL`, `VITE_SUPABASE_KEY`, `VITE_API_BASE_URL` | `Frontend/ProjectSvelte/.env.local` (dev) and `.env.production` (build) | yes |
+| `Database:ProjectUrl`, `Database:SecretKey` | `Backend/Endpoint/appsettings.Development.json` | yes: the local stack's keys are the same on every machine |
+| `Authentication:ValidIssuer` (`<project url>/auth/v1`), `Authentication:ValidAudience` | `Backend/Endpoint/appsettings.Development.json` | yes |
+| `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_KEY` (the local publishable key) | `Frontend/ProjectSvelte/.env.local` (dev); `.env.production` is the hosted build's | yes |
 
-The secret is set by the human, once per machine:
-`dotnet user-secrets set "Authentication:JwtSecret" "<value>" --project Backend/Endpoint`.
-Never write it, or a Supabase service-role key, into a committed file, and
-never invent a value to get past a missing one.
-
-**Pointing at another Supabase project** changes every row above: the
-project URL in three files (`appsettings.json` twice, as `ProjectUrl` and
-inside `ValidIssuer`; `.env.local`; `.env.production`), the public key in
-the same three, and the user secret. Then regenerate
-`Frontend/ProjectSvelte/src/supabase/db.ts` as the `api-contract` skill
-says. The values come from the human or the Supabase dashboard.
+No user secret is needed. A hosted project's key never goes into a file,
+and an agent never invents a value to get past a missing one. Agents may
+run local Supabase commands, `npx supabase db reset` (`npm run supabase:reset`)
+included, never one against a hosted project (no `link`, `db push`,
+`--linked`).
 
 ## Start
 
 1. **Check, read-only.**
-   - `dotnet --version` starts with `9.`.
-   - `lsof -nP -iTCP:3000 -sTCP:LISTEN`, and the same for 5000 and 5001,
-     print nothing. A listener whose folder
+   - `dotnet --version` starts with `11.`.
+   - `docker info` answers.
+   - `lsof -nP -iTCP:3000 -sTCP:LISTEN`, and the same for 5080, print
+     nothing. A listener whose folder
      (`lsof -a -p <pid> -d cwd -Fn`) is inside this checkout means the app
      already runs here: use it. Any other listener: stop and tell the human
      which process, never kill a process this session did not start.
-   - `dotnet user-secrets list --project Backend/Endpoint` shows
-     `Authentication:JwtSecret`.
    - `Frontend/ProjectSvelte/node_modules` exists; otherwise `npm ci` there
      (strictly from the lockfile, no question needed).
 2. **When a check fails for any other reason,** report it as it is.
-   Installing the .NET SDK, setting a secret, trusting the HTTPS development
-   certificate (`dotnet dev-certs https --trust`, which asks for the
-   machine's password) each wait for the human.
-3. **Start the API** as one background task (in Claude Code: Bash with
+   Installing the .NET SDK or starting Docker waits for the human.
+3. **Start Supabase:** `npm run supabase:start`, from the repository root. It
+   returns when the stack is up (the first run pulls images);
+   `npm run supabase:status` confirms it. A stack already running is fine.
+4. **Start the API** as one background task (in Claude Code: Bash with
    `run_in_background`): `dotnet run --project Backend/Endpoint --launch-profile Endpoint`.
    It is ready when
-   `curl -sk -o /dev/null "https://localhost:5001/api/GaiaProject/AllGames?kind=active"`
-   exits 0, whatever the status code: that route needs no login, and there is
-   no health endpoint. Wait with an until-loop run as a second background
-   task that also exits when the API's task ends or after three minutes (the
-   first start compiles everything), not with a foreground `sleep`.
-4. **Start the Svelte app** as another background task:
+   `curl -s -o /dev/null "http://localhost:5080/api/GaiaProject/AllGames?kind=active"`
+   exits 0, whatever the status code: there is no health endpoint. Wait
+   with an until-loop run as a second background task that also exits when
+   the API's task ends or after three minutes (the first start compiles
+   everything), not with a foreground `sleep`.
+5. **Start the Svelte app** as another background task:
    `cd Frontend/ProjectSvelte && npm run dev`. It is ready when
-   `curl -sk -o /dev/null https://localhost:3000/` exits 0; it takes a
+   `curl -s -o /dev/null http://localhost:3000/` exits 0; it takes a
    second or two.
-5. **Report** the two URLs and what can be checked without a person. Login
-   is a link Supabase sends by email, which an agent cannot receive: every
-   page behind login needs the human to sign in first. Without login, only
-   the public routes answer (`AllGames`, `Game/{id}`).
+6. **Report** the URLs. Sign-in is a link sent by email: it lands in Mailpit
+   (http://127.0.0.1:54324), where an agent or the human opens it. Two
+   players on one machine need two browser profiles (or one normal and one
+   private window), since the session lives in the browser.
 
 ## When the API exits at startup
 
@@ -84,20 +82,21 @@ below. Do not restart in a loop.
 
 | The output says | Cause |
 |---|---|
-| `Authentication:JwtSecret is required`, `Database:ProjectUrl is required` or `Database:PublicApiKey is required` | a setting of the table above is missing: the human provides it |
+| `Database:ProjectUrl is required` or `Database:SecretKey is required` | a setting of the table above is missing: `appsettings.Development.json` is read only when the API runs as Development (the launch profile sets it) |
 | `Error while validating the service descriptor` ... `Unable to resolve service for type '<T>'` | a class asks for `<T>` and `Program.cs` does not register it. That is a code change, not an environment problem: name every `<T>` in the output, since the first is rarely the only one |
-| `Unable to configure HTTPS endpoint` | no development certificate: `dotnet dev-certs https` creates one, `--trust` is the human's step |
 | `address already in use` | step 1's port check was skipped or something started since |
 
-Supabase being unreachable does not stop the API: `Program.cs` starts the
-client without waiting for it, so the failure shows up on the first request
-that reads a user.
+Supabase being down does not stop the API: it starts anyway and fetches the
+sign-in keys later, so the failure shows up on the first request that needs
+Supabase. Start the stack, no API restart needed.
 
 ## Stop
 
-Stop the background tasks this session started. Then check that ports 3000,
-5000 and 5001 are free; a process still listening there whose folder is in
+Stop the background tasks this session started. Then check that ports 3000
+and 5080 are free; a process still listening there whose folder is in
 this checkout was left behind by this session, and killing it is fine.
+The Supabase stack stays up unless the human asks for
+`npm run supabase:stop`.
 
 ## Not covered
 
