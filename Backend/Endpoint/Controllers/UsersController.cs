@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using System.Threading.Tasks;
 using AutoMapper;
 using GaiaProject.Core.Logic;
@@ -38,7 +39,10 @@ public class UsersController : ApiBaseController
 			return Ok(new UserViewModel[0]);
 		}
 
-		var users = await _userManager.GetUsers(u => u.Username.ToLower().Contains(filter));
+		bool Matches(string? text) => text?.Contains(filter, StringComparison.OrdinalIgnoreCase) == true;
+		var users = (await _userManager.GetAllUsers())
+			.Where(u => Matches(u.Username) || Matches(u.FirstName) || Matches(u.LastName))
+			.ToList();
 		if (!includeSelf)
 		{
 			users.RemoveAll(u => u.IdStr == UserId);

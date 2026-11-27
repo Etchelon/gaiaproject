@@ -2,11 +2,9 @@ using System;
 using GaiaProject.Common.Database;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
-using MongoDbGenericRepository.Attributes;
 
 namespace GaiaProject.Core.Model
 {
-	[CollectionName("GaiaProject.Core.Notifications")]
 	[BsonDiscriminator(RootClass = true)]
 	[BsonKnownTypes(typeof(GameNotification))]
 	public class Notification : MongoEntity

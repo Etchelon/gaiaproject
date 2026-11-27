@@ -43,6 +43,10 @@ namespace GaiaProject.Endpoint.Controllers
 		public async Task<ActionResult<GameStateViewModel>> Game(string id)
 		{
 			var game = await _workerService.GetGame(id, UserId);
+			if (game == null)
+			{
+				return NotFound();
+			}
 			return Ok(game);
 		}
 
@@ -72,6 +76,10 @@ namespace GaiaProject.Endpoint.Controllers
 		[Produces("text/plain")]
 		public async Task<ActionResult<string>> CreateGame([FromBody] CreateGameCommand command)
 		{
+			if (string.IsNullOrEmpty(Username))
+			{
+				return BadRequest("Choose a username first.");
+			}
 			var gameId = await _workerService.CreateGame(command, UserId);
 			return Ok(gameId);
 		}

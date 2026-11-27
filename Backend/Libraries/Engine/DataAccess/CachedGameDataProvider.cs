@@ -9,15 +9,15 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace GaiaProject.Engine.DataAccess
 {
-	public class CachedMongoGameDataProvider : IProvideGameData
+	public class CachedGameDataProvider : IProvideGameData
 	{
 		private readonly IMemoryCache _memoryCache;
-		private readonly MongoGameDataProvider _mongoGameProvider;
+		private readonly SupabaseGameDataProvider _gameProvider;
 
-		public CachedMongoGameDataProvider(IMemoryCache memoryCache, MongoGameDataProvider mongoGameProvider)
+		public CachedGameDataProvider(IMemoryCache memoryCache, SupabaseGameDataProvider gameProvider)
 		{
 			_memoryCache = memoryCache;
-			_mongoGameProvider = mongoGameProvider;
+			_gameProvider = gameProvider;
 		}
 
 		private string Key<T>(string id) => $"{typeof(T).FullName}_{id}";
@@ -57,53 +57,53 @@ namespace GaiaProject.Engine.DataAccess
 
 		public Task<string> CreateGame(GaiaProjectGame game)
 		{
-			return _mongoGameProvider.CreateGame(game);
+			return _gameProvider.CreateGame(game);
 		}
 
 		public async Task<GaiaProjectGame> GetGame(string id)
 		{
-			return await Get(id, () => this._mongoGameProvider.GetGame(id));
+			return await Get(id, () => this._gameProvider.GetGame(id));
 		}
 
 		public Task<InitialGaiaProjectGameState> GetInitialGameState(string gameId)
 		{
-			return this._mongoGameProvider.GetInitialGameState(gameId);
+			return this._gameProvider.GetInitialGameState(gameId);
 		}
 
 		public Task<GaiaProjectGame[]> GetUserGames(string userId, bool onlyActive = true)
 		{
-			return this._mongoGameProvider.GetUserGames(userId, onlyActive);
+			return this._gameProvider.GetUserGames(userId, onlyActive);
 		}
 
 		public async Task<GaiaProjectGame[]> GetAllGames(bool active, int page, int pageSize)
 		{
-			return await this._mongoGameProvider.GetAllGames(active, page, pageSize);
+			return await this._gameProvider.GetAllGames(active, page, pageSize);
 		}
 
 		public async Task<long> CountAllGames(bool active)
 		{
-			return await this._mongoGameProvider.CountAllGames(active);
+			return await this._gameProvider.CountAllGames(active);
 		}
 
 		public async Task SaveGame(GaiaProjectGame game)
 		{
-			await this._mongoGameProvider.SaveGame(game);
+			await this._gameProvider.SaveGame(game);
 			this.FlushGame(game.Id);
 		}
 
 		public async Task<string> GetPlayerNotes(string playerId, string gameId)
 		{
-			return await _mongoGameProvider.GetPlayerNotes(playerId, gameId);
+			return await _gameProvider.GetPlayerNotes(playerId, gameId);
 		}
 
 		public async Task SavePlayerNotes(string playerId, string gameId, string notes)
 		{
-			await _mongoGameProvider.SavePlayerNotes(playerId, gameId, notes);
+			await _gameProvider.SavePlayerNotes(playerId, gameId, notes);
 		}
 
 		public async Task DeleteGame(string id)
 		{
-			await this._mongoGameProvider.DeleteGame(id);
+			await this._gameProvider.DeleteGame(id);
 			this.FlushGame(id);
 		}
 	}

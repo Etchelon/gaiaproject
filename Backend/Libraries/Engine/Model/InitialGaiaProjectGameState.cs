@@ -2,11 +2,9 @@
 using GaiaProject.Common.Database;
 using GaiaProject.Engine.Model.Board;
 using GaiaProject.Engine.Model.Setup;
-using MongoDbGenericRepository.Attributes;
 
 namespace GaiaProject.Engine.Model
 {
-	[CollectionName("GaiaProject.InitialGameStates")]
 	public class InitialGaiaProjectGameState : MongoEntity
 	{
 		public string GameId { get; set; }

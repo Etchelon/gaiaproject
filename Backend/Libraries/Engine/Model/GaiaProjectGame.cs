@@ -12,11 +12,9 @@ using GaiaProject.Engine.Model.Board;
 using GaiaProject.Engine.Model.Rounds;
 using GaiaProject.Engine.Model.Setup;
 using MongoDB.Bson.Serialization.Attributes;
-using MongoDbGenericRepository.Attributes;
 
 namespace GaiaProject.Engine.Model
 {
-	[CollectionName("GaiaProject.Games")]
 	public class GaiaProjectGame : MongoEntity
 	{
 		public const int LastRound = 6;

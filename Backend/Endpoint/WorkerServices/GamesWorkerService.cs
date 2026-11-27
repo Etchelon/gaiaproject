@@ -70,7 +70,7 @@ namespace GaiaProject.Endpoint.WorkerServices
 		internal async Task<GameStateViewModel> GetGame(string id, string? userId)
 		{
 			var game = await _gameManager.GetGame(id);
-			return MapGameState(game, userId);
+			return game == null ? null : MapGameState(game, userId);
 		}
 
 		internal async Task RollbackGameAtAction(string id, int actionId, bool persist)

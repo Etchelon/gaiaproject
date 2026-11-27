@@ -1,11 +1,9 @@
 using System;
 using GaiaProject.Common.Database;
 using MongoDB.Bson.Serialization.Attributes;
-using MongoDbGenericRepository.Attributes;
 
 namespace GaiaProject.Common.Entities
 {
-	[CollectionName("GaiaProject.BackgroundOperation")]
 	public class BackgroundOperation : MongoEntity
 	{
 		public string OperationAuthorUsername { get; set; }

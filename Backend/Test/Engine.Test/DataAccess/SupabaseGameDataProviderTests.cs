@@ -7,6 +7,7 @@ using Engine.Test.Logic.ActionHandlers;
 using GaiaProject.Engine.DataAccess;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Actions;
+using GaiaProject.Engine.Model.Decisions;
 using Xunit;
 
 namespace Engine.Test.DataAccess
@@ -63,6 +64,25 @@ namespace Engine.Test.DataAccess
 			var body = await _fixture.Rest.GetStringAsync($"games?id=eq.{id}&select=name:state->>Name");
 			var row = JsonDocument.Parse(body).RootElement.EnumerateArray().Single();
 			Assert.Equal(game.Name, row.GetProperty("name").GetString());
+		}
+
+		[Fact]
+		public async Task CreateSaveGet_WithActionAndPendingDecision_SurvivesTheDatabase()
+		{
+			var (p1, p2) = await TwoPlayers();
+			var game = await NewGame(p1, p2);
+			var action = new ColonizePlanetAction { Id = 1, PlayerId = p1.ToString(), TargetHexId = game.BoardState.Map.Hexes.First().Id };
+			game.Actions.Add(action);
+			// PendingDecision.PlayerId has no public setter: the factory fills it
+			game.Players[1].Actions.MustTakeDecision(ChargePowerDecision.FromBuildOrUpgrade(action, 2));
+
+			var id = await _provider.CreateGame(game);
+			await _provider.SaveGame(game);
+			var loaded = await new SupabaseGameDataProvider(_fixture.Client).GetGame(id);
+
+			Assert.Equal(GameDocumentSerializer.ToJson(game), GameDocumentSerializer.ToJson(loaded));
+			Assert.IsType<ColonizePlanetAction>(loaded.Actions.Single());
+			Assert.IsType<ChargePowerDecision>(loaded.Players[1].Actions.PendingDecision);
 		}
 
 		[Fact]

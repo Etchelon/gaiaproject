@@ -21,14 +21,14 @@ namespace GaiaProject.Endpoint.Hubs
 		private readonly IMapper _mapper;
 		private readonly ActiveGamesRegistry _activeGamesRegistry;
 		private readonly ActiveUsersRegistry _activeUsersRegistry;
-		private readonly CachedMongoGameDataProvider _cachedMongoGameDataProvider;
+		private readonly CachedGameDataProvider _cachedGameDataProvider;
 
-		public GaiaHub(IMapper mapper, ActiveGamesRegistry activeGamesRegistry, ActiveUsersRegistry activeUsersRegistry, CachedMongoGameDataProvider cachedMongoGameDataProvider)
+		public GaiaHub(IMapper mapper, ActiveGamesRegistry activeGamesRegistry, ActiveUsersRegistry activeUsersRegistry, CachedGameDataProvider cachedGameDataProvider)
 		{
 			_mapper = mapper;
 			_activeGamesRegistry = activeGamesRegistry;
 			_activeUsersRegistry = activeUsersRegistry;
-			_cachedMongoGameDataProvider = cachedMongoGameDataProvider;
+			_cachedGameDataProvider = cachedGameDataProvider;
 		}
 
 		public override Task OnConnectedAsync()
@@ -89,7 +89,7 @@ namespace GaiaProject.Endpoint.Hubs
 			{
 				return;
 			}
-			_cachedMongoGameDataProvider.FlushGame(gameId);
+			_cachedGameDataProvider.FlushGame(gameId);
 		}
 	}
 }

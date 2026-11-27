@@ -6,7 +6,6 @@
 	</PropertyGroup>
 	<ItemGroup>
 		<PackageReference Include="MongoDB.Bson" Version="3.4.0" />
-		<PackageReference Include="MongoDB.Driver" Version="3.4.0" />
 		<PackageReference Include="morelinq" Version="4.4.0" />
 		<PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
 		<PackageReference Include="Supabase" Version="8.14.0" />
@@ -14,7 +13,6 @@
 	<ItemGroup>
 		<ProjectReference Include="..\Common\Common.csproj" />
 		<ProjectReference Include="..\Core\Core.csproj" />
-		<ProjectReference Include="..\MongoDbGenericRepository\MongoDbGenericRepository.csproj" />
 	</ItemGroup>
 	<ItemGroup>
 		<None Update="Logic\Board\Map\MapData.json">

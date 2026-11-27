@@ -1,5 +1,6 @@
 using System;
-using System.Text;
+using System.Net.Http;
+using System.Threading.Tasks;
 using AutoMapper;
 using GaiaProject.Common.Database;
 using GaiaProject.Core.DataAccess;
@@ -22,9 +23,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
-using MongoDB.Driver;
-using MongoDbGenericRepository;
-using MongoDbGenericRepository.Abstractions;
 using Newtonsoft.Json;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -50,16 +48,15 @@ builder.Services
     });
 
 builder.Services.AddSignalR();
-// TODO: Fix AutoMapper ambiguous call - there appear to be duplicate extension methods
-// builder.Services.AddAutoMapper(cfg => cfg.AddProfile<GaiaProject.Endpoint.Mapping.Profiles>());
+builder.Services.AddAutoMapper(typeof(GaiaProject.Endpoint.Mapping.Profiles).Assembly);
 
 // Register application services
 builder.Services.AddSingleton(builder.Services);
 builder.Services.AddTransient<SupabaseUserDataProvider>();
 builder.Services.AddTransient<IProvideUserData, SupabaseUserDataProvider>();
-builder.Services.AddTransient<MongoGameDataProvider>();
-builder.Services.AddTransient<CachedMongoGameDataProvider>();
-builder.Services.AddTransient<IProvideGameData, CachedMongoGameDataProvider>();
+builder.Services.AddTransient<SupabaseGameDataProvider>();
+builder.Services.AddTransient<CachedGameDataProvider>();
+builder.Services.AddTransient<IProvideGameData, CachedGameDataProvider>();
 builder.Services.AddSingleton(serviceProvider =>
 {
     var logger = serviceProvider.GetRequiredService<ILogger<ActiveGamesRegistry>>();
@@ -73,9 +70,8 @@ builder.Services.AddTransient(_ => new MapService(4, GaiaProject.Engine.Enums.Ma
 
 var app = builder.Build();
 
-// TODO: Uncomment once AutoMapper issue is resolved
-// var mapper = app.Services.GetRequiredService<IMapper>();
-// mapper.ConfigurationProvider.AssertConfigurationIsValid();
+var mapper = app.Services.GetRequiredService<IMapper>();
+mapper.ConfigurationProvider.AssertConfigurationIsValid();
 
 // Configure the HTTP request pipeline
 if (app.Environment.IsDevelopment())
@@ -85,7 +81,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseCors(config =>
 {
-    config.WithOrigins("https://localhost:3000", "https://192.168.1.*:3000", "capacitor://localhost", "http://localhost");
+    config.WithOrigins("https://localhost:3000", "https://192.168.1.*:3000", "capacitor://localhost", "http://localhost", "http://localhost:3000", "http://127.0.0.1:3000");
     config.AllowAnyHeader();
     config.AllowAnyMethod();
     config.AllowCredentials();
@@ -103,10 +99,10 @@ app.Run();
 static void ConfigureSupabase(IServiceCollection services, IConfiguration configuration)
 {
     var url = configuration["Database:ProjectUrl"] ?? throw new ArgumentNullException("Database:ProjectUrl is required");
-    var key = configuration["Database:PublicApiKey"] ?? throw new ArgumentNullException("Database:PublicApiKey is required");
+    var key = configuration["Database:SecretKey"] ?? throw new ArgumentNullException("Database:SecretKey is required");
     var options = new Supabase.SupabaseOptions
     {
-        AutoConnectRealtime = true
+        AutoConnectRealtime = false
     };
 
     var supabase = new Supabase.Client(url, key, options);
@@ -116,9 +112,8 @@ static void ConfigureSupabase(IServiceCollection services, IConfiguration config
 
 static void ConfigureAuthentication(IServiceCollection services, IConfiguration configuration)
 {
-    var bytes = Encoding.UTF8.GetBytes(
-        configuration["Authentication:JwtSecret"] ?? throw new ArgumentNullException("Authentication:JwtSecret is required")
-    );
+    var projectUrl = configuration["Database:ProjectUrl"] ?? throw new ArgumentNullException("Database:ProjectUrl is required");
+    var signingKeys = new SupabaseSigningKeys(new HttpClient { Timeout = TimeSpan.FromSeconds(10) }, $"{projectUrl}/auth/v1/.well-known/jwks.json");
 
     services
         .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -127,30 +122,30 @@ static void ConfigureAuthentication(IServiceCollection services, IConfiguration 
             options.TokenValidationParameters = new()
             {
                 ValidateIssuerSigningKey = true,
-                IssuerSigningKey = new SymmetricSecurityKey(bytes ?? throw new ArgumentNullException("Security key bytes missing")),
+                IssuerSigningKeyResolver = (_, _, kid, _) => signingKeys.Resolve(kid),
                 ValidAudience = configuration["Authentication:ValidAudience"],
                 ValidIssuer = configuration["Authentication:ValidIssuer"],
             };
 
-            // options.Events = new JwtBearerEvents
-            // {
-            //     OnMessageReceived = context =>
-            //     {
-            //         // If the request is not for a hub, pass through
-            //         var path = context.HttpContext.Request.Path;
-            //         if (!path.StartsWithSegments("/hubs"))
-            //         {
-            //             return Task.CompletedTask;
-            //         }
+            options.Events = new JwtBearerEvents
+            {
+                OnMessageReceived = context =>
+                {
+                    // If the request is not for a hub, pass through
+                    var path = context.HttpContext.Request.Path;
+                    if (!path.StartsWithSegments("/hubs"))
+                    {
+                        return Task.CompletedTask;
+                    }
 
-            //         var accessToken = context.Request.Query["access_token"];
-            //         if (!string.IsNullOrEmpty(accessToken))
-            //         {
-            //             context.Token = accessToken;
-            //         }
-            //         return Task.CompletedTask;
-            //     },
-            // };
+                    var accessToken = context.Request.Query["access_token"];
+                    if (!string.IsNullOrEmpty(accessToken))
+                    {
+                        context.Token = accessToken;
+                    }
+                    return Task.CompletedTask;
+                },
+            };
         });
     services.AddSingleton<IAuthorizationHandler, HasScopeHandler>();
 }
