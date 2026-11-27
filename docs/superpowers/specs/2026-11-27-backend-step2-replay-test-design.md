@@ -83,8 +83,10 @@ afterwards with one command; step 3 must not be trusted without it.
   that is after a round trip through `GameDocumentSerializer` (which turns
   dates into UTC milliseconds), not from the object still in memory.
 - Request and response are captured where both exist, around the controller
-  action (an MVC filter); the documents where they are written (a wrapper
-  around `IProvideGameData`).
+  action (an MVC filter). Documents and views are read back from storage
+  after the action has run, which gives them exactly as a later request
+  would see them. A request the framework refuses before the controller runs
+  (not signed in, a body that is not JSON) is not recorded.
 - Profiles are recorded once, on the `created` line: editing a profile
   while one of its games is being recorded makes that recording unusable.
 - A failure to record never breaks the game: it is logged and the request
