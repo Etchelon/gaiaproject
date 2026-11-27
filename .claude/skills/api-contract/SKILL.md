@@ -55,10 +55,7 @@ sides next to each other.
 - **Filling a ViewModel.** AutoMapper does it, from
   `Backend/Endpoint/Mapping/Profiles.cs`. A new ViewModel property needs a
   source property of the same name or a `ForMember` line there; without
-  either it stays at its default value and nothing complains. It only runs
-  when `Program.cs` registers it: `grep -n AddAutoMapper Backend/Endpoint/Program.cs`
-  showing a commented-out line means no controller or hub that asks for
-  `IMapper` can be created.
+  either it stays at its default value and nothing complains.
 
 ## 2. Live updates: the hub
 

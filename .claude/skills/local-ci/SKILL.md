@@ -41,12 +41,13 @@ Docker or install anything to get past it.
    user naming sides ("run the frontend checks", "run all") selects them
    regardless of the diff.
 3. Backend selected: `dotnet --version` starts with `11.` (every project
-   targets `net11.0`), and the local Supabase runs
-   (`npm run supabase:status` answers): the tests with the trait
-   `Category=LocalSupabase` fail loudly without it, and the stack is started
-   by the human (`local-dev` skill), never by this run. When `dotnet` is
-   missing and `docker info` answers, run the backend lines in the SDK image instead, as "Backend without a
-   local SDK" below says. When both are missing, report it.
+   targets `net11.0`), and the local Supabase runs (`npm run supabase:status`
+   answers): the tests with the trait `Category=LocalSupabase` fail loudly
+   without it. This run never starts anything: when the stack is down it
+   reports so, and the caller starts it as the `local-dev` skill says, then
+   reruns. When `dotnet` is missing and `docker info` answers, run the
+   backend lines in the SDK image instead, as "Backend without a local SDK"
+   below says. When both are missing, report it.
 4. Frontend selected: `node -v` and `npm -v` answer. The repository pins no
    Node version; the lockfile is `package-lock.json`, so the package manager
    is npm (the `android` and `ios` scripts call pnpm and are not part of
