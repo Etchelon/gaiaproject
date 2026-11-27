@@ -13,7 +13,7 @@
 			alt="You Shall Not Pass"
 		/>
 		<ion-text color="medium">
-			<h1 class="mt-4 text-center cursor-pointer" on:click={auth.login}>
+			<h1 class="mt-4 text-center cursor-pointer" on:click={() => auth.login()}>
 				You need to <span class="underline text-primary-500">login</span> in order to browse the selected content
 			</h1>
 		</ion-text>

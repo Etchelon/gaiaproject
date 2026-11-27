@@ -11,7 +11,7 @@
 	<ion-text class="gaia-font" color="secondary">
 		<h1>Welcome to Star Gate!</h1>
 	</ion-text>
-	<ion-button class="my-3" expand="block" color="primary" on:click={login}>
+	<ion-button class="my-3" expand="block" color="primary" on:click={() => login()}>
 		<ion-icon slot="start" icon={logIn} />
 		<ion-label class="gaia-font">Login to play!</ion-label>
 	</ion-button>

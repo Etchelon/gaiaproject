@@ -110,7 +110,6 @@ fixes one deletes its row here in the same commit.
 
 | Step | Failure | Since |
 |---|---|---|
-| `npm run check` | 1 error: `src/unauthorized/UnauthorizedPage.svelte:16`, `on:click={auth.login}` passes a function that wants an email | `74ed72d` |
 
 ## Report
 

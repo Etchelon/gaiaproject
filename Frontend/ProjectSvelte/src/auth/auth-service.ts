@@ -16,8 +16,11 @@ export interface IAuthService {
 	user: Writable<UserInfoDto | undefined>;
 	isAuthenticated: Readable<boolean>;
 	loggedUser: Readable<UserInfoDto>;
+	email: Readable<string | undefined>;
+	hasProfile: Readable<boolean>;
 	error: Writable<Error | null>;
-	login(email: string): Promise<void>;
+	login(): void;
+	requestLoginLink(email: string): Promise<void>;
 	logout(): Promise<void>;
 	updateUser(user: UserInfoDto): void;
 }
@@ -26,14 +29,24 @@ export class AuthService implements IAuthService {
 	isLoading = writable(true);
 	private supabaseUser = writable<User | undefined>();
 	user = writable<UserInfoDto | undefined>();
-	private _refreshToken: string | undefined;
 	isAuthenticated = derived(this.supabaseUser, $user => !isNil($user));
-	loggedUser = derived([this.isAuthenticated, this.user], ([$isAuthenticated, $user]) => {
-		if (!$isAuthenticated || !$user) {
+	email = derived(this.supabaseUser, $user => $user?.email);
+	hasProfile = derived(this.user, $user => !isNil($user));
+	loggedUser = derived([this.supabaseUser, this.user], ([$supabaseUser, $user]) => {
+		if (!$supabaseUser) {
 			throw new Error("Not authenticated!");
 		}
 
-		return $user as UserInfoDto;
+		return (
+			$user ?? {
+				id: $supabaseUser.id,
+				username: "",
+				avatar: "/assets/person.png",
+				firstName: "",
+				lastName: "",
+				memberSince: $supabaseUser.created_at,
+			}
+		);
 	});
 	error = writable<Error | null>(null);
 
@@ -44,24 +57,34 @@ export class AuthService implements IAuthService {
 	}
 
 	initializeSupabase = () => {
-		this.supabase.auth.onAuthStateChange(async (event, session) => {
-			if (event === "SIGNED_IN" && session) {
-				this._refreshToken = session.refresh_token;
-				this.http.setBearerTokenFactory(async () => session.access_token);
-				this.hub.setBearerTokenFactory(async () => session.access_token);
+		const tokenFactory = async () => (await this.supabase.auth.getSession()).data.session?.access_token ?? null;
+		this.http.setBearerTokenFactory(tokenFactory);
+		this.hub.setBearerTokenFactory(tokenFactory);
+
+		this.supabase.auth.onAuthStateChange((event, session) => {
+			this.isLoading.set(false);
+			if (session && (event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "TOKEN_REFRESHED")) {
 				this.supabaseUser.set(session.user);
-				await this.fetchUserInfo();
-			} else if (event === "SIGNED_OUT") {
-				this.http.setBearerTokenFactory(async () => null);
-				this.hub.setBearerTokenFactory(async () => null);
+				if (event !== "TOKEN_REFRESHED") {
+					// supabase-js can deadlock when one of its own calls is awaited inside this callback.
+					setTimeout(() => void this.fetchUserInfo(), 0);
+				}
+			} else if (event === "SIGNED_OUT" || (event === "INITIAL_SESSION" && !session)) {
 				this.supabaseUser.set(undefined);
 				this.user.set(void 0);
 			}
 		});
 	};
 
-	login = async (email: string) => {
-		await this.supabase.auth.signInWithOtp({ email: email ?? "andrea.bertoldo.btf@outlook.com" });
+	login = () => {
+		push("/login");
+	};
+
+	requestLoginLink = async (email: string) => {
+		const { error } = await this.supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin } });
+		if (error) {
+			throw new Error(error.message);
+		}
 	};
 
 	logout = async () => {
@@ -74,8 +97,8 @@ export class AuthService implements IAuthService {
 			return { user: void 0, isFirstLogin: false };
 		}
 
-		const { data: profile } = await this.supabase.from("profiles").select("*").eq("id", su.id).single();
-		return { user: profile ? fromDbProfile(profile) : void 0, isFirstLogin: profile != null };
+		const { data: profile } = await this.supabase.from("profiles").select("*").eq("id", su.id).maybeSingle();
+		return { user: profile ? fromDbProfile(profile) : void 0, isFirstLogin: profile == null };
 	};
 
 	private fetchUserInfo = async () => {
@@ -96,7 +119,7 @@ export class AuthService implements IAuthService {
 function fromDbProfile(profile: Database["public"]["Tables"]["profiles"]["Row"]): UserInfoDto {
 	return {
 		id: profile.id,
-		avatar: profile.avatar_url ?? "/public/assets/person.png",
+		avatar: profile.avatar_url ?? "/assets/person.png",
 		username: profile.username,
 		firstName: profile.first_name ?? "",
 		lastName: profile.last_name ?? "",
