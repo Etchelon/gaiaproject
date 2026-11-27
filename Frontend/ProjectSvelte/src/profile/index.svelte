@@ -21,24 +21,44 @@
 	import Page from "$components/Page.svelte";
 	import { toastController } from "@ionic/core";
 	import { cloneDeep } from "lodash";
-	import { get } from "svelte/store";
 	import { getAppContext } from "../app/App.context";
 
-	const { http, auth } = getAppContext();
+	const { auth } = getAppContext();
+	const { loggedUser } = auth;
 
-	let user = cloneDeep(get(auth.loggedUser));
-	const dispatch = (property: ActionType["property"]) => (evt: any) => (user = reducer(user, { property, value: evt.target.value }));
+	let edited = false;
+	let saving = false;
+	let user: UserInfoDto;
+	$: if (!edited) {
+		user = cloneDeep($loggedUser);
+	}
+	const dispatch = (property: ActionType["property"]) => (evt: any) => {
+		edited = true;
+		user = reducer(user, { property, value: evt.target.value });
+	};
 
 	const updateProfile = async () => {
-		await http.put(`api/Users/UpdateProfile/${user.id}`, user, { readAsString: true });
-		auth.updateUser(user);
-		const toast = await toastController.create({
-			message: "Profile updated!",
-			color: "success",
-			duration: 3000,
-			position: "bottom",
-		});
-		await toast.present();
+		saving = true;
+		try {
+			await auth.saveProfile(user);
+			const toast = await toastController.create({
+				message: "Profile updated!",
+				color: "success",
+				duration: 3000,
+				position: "bottom",
+			});
+			await toast.present();
+		} catch (e) {
+			const toast = await toastController.create({
+				message: (e as Error).message,
+				color: "danger",
+				duration: 3000,
+				position: "bottom",
+			});
+			await toast.present();
+		} finally {
+			saving = false;
+		}
 	};
 </script>
 
@@ -73,7 +93,7 @@
 	<ion-footer slot="footer">
 		<ion-toolbar>
 			<ion-buttons slot="end">
-				<ion-button color="primary" on:click={updateProfile}>
+				<ion-button color="primary" disabled={saving || !user.username?.trim()} on:click={updateProfile}>
 					<span class="gaia-font">Save</span>
 				</ion-button>
 			</ion-buttons>

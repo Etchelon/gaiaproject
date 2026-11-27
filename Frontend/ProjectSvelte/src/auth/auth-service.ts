@@ -23,6 +23,7 @@ export interface IAuthService {
 	requestLoginLink(email: string): Promise<void>;
 	logout(): Promise<void>;
 	updateUser(user: UserInfoDto): void;
+	saveProfile(profile: UserInfoDto): Promise<void>;
 }
 
 export class AuthService implements IAuthService {
@@ -57,6 +58,28 @@ export class AuthService implements IAuthService {
 	updateUser(user: UserInfoDto): void {
 		this.user.set(user);
 	}
+
+	saveProfile = async (profile: UserInfoDto) => {
+		const su = get(this.supabaseUser);
+		if (!su) {
+			throw new Error("Not authenticated!");
+		}
+
+		const avatar = profile.avatar?.trim();
+		const row: Database["public"]["Tables"]["profiles"]["Insert"] = {
+			id: su.id,
+			username: profile.username.trim(),
+			first_name: profile.firstName,
+			last_name: profile.lastName,
+			avatar_url: avatar && avatar !== "/assets/person.png" ? avatar : null,
+		};
+		const { error } = await this.supabase.from("profiles").upsert(row);
+		if (error) {
+			throw new Error(error.code === "23505" ? "That username is already taken." : error.message);
+		}
+
+		this.updateUser({ ...profile, id: su.id, username: row.username, avatar: row.avatar_url ?? "/assets/person.png" });
+	};
 
 	initializeSupabase = () => {
 		const tokenFactory = async () => (await this.supabase.auth.getSession()).data.session?.access_token ?? null;
