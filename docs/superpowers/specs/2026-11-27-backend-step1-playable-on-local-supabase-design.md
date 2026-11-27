@@ -252,7 +252,8 @@ No `notifications` table yet (see non-goals).
 
 ### 5. Tests and checks
 
-- `Engine.Test` compiles again and its 6 tests pass.
+- `Engine.Test` compiles again and its tests pass: 5 active ones, plus a sixth
+  that was commented out in 2022 and comes back if it passes.
 - One new test for the stopgap format: a game with at least one action taken
   and one pending decision is turned into JSON, read back and turned into
   JSON again, and the two JSON texts are identical.

@@ -8,3 +8,4 @@ linuxapp/
 .devcontainer/devcontainer.env
 .ionide/
 .omc/
+.superpowers/
