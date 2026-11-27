@@ -7,6 +7,7 @@
     "supabase:reset": "supabase db reset",
     "supabase:status": "supabase status",
     "walk": "node scripts/walk/walk.mjs",
+    "recording:add": "node scripts/recording-add.mjs",
     "supabase:types": "supabase gen types typescript --local --schema public > Frontend/ProjectSvelte/src/supabase/db.ts"
   },
   "devDependencies": {
