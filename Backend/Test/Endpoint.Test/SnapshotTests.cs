@@ -21,9 +21,9 @@ using Xunit.Sdk;
 namespace Endpoint.Test
 {
 	/// <summary>
-	/// The new server's answers to the requests of one differential case, one file per request under Snapshots/: where the
-	/// storage comes from, the request and the answer. With UPDATE_SNAPSHOTS=1 the files are written, otherwise each answer
-	/// is compared with its file as TwoServers.AssertSame compares the two servers, and a missing file fails.
+	/// The server's answers to the requests of one case, one file per request under Snapshots/: where the storage comes
+	/// from, the request and the answer. With UPDATE_SNAPSHOTS=1 the files are written, otherwise each answer is compared
+	/// with its file, and a missing file fails.
 	/// </summary>
 	public sealed class Snapshots
 	{
@@ -154,8 +154,8 @@ namespace Endpoint.Test
 		}
 
 		/// <summary>
-		/// What TwoServers.AssertSame compares: the status always; the content type and the body for a 2xx, a 400 or a
-		/// 401, except the body of an application/problem+json. When the storage holds wall-clock values written during
+		/// What is kept of an answer: the status always; the content type and the body for a 2xx, a 400 or a 401, except
+		/// the body of an application/problem+json. When the storage holds wall-clock values written during
 		/// the test, a JSON body is kept as JsonContract's normal mode sees it (a view's "ended" and log timestamps, set or
 		/// null; each game of a list is a view), and says so; otherwise it is kept as it is and compared strictly.
 		/// </summary>

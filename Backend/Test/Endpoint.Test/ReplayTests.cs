@@ -13,9 +13,9 @@ namespace Endpoint.Test
 	/// <summary>
 	/// Replays every recording of Recordings/ against the API through HTTP: each recorded request is sent again as the
 	/// recorded player, and its status, its response and what Game/{id} gives every player and an anonymous visitor
-	/// afterwards must match the recording. The server under test is the assembly of TMarker.
+	/// afterwards must match the recording.
 	/// </summary>
-	public abstract class ReplayTestsBase<TMarker> where TMarker : class
+	public class ReplayTests
 	{
 		private const string Anonymous = "anonymous";
 
@@ -38,15 +38,15 @@ namespace Endpoint.Test
 			await Replay(loaded, app);
 		}
 
-		internal static ReplayApplication<TMarker> Host(Recording recording)
+		internal static ReplayApplication Host(Recording recording)
 		{
 			var created = recording.Created;
 			var gameData = new InMemoryGameData();
 			gameData.Add(recording.GameId, (string)created["gameDocument"]!, (string)created["initialStateDocument"]!);
-			return new ReplayApplication<TMarker>(gameData, new InMemoryUserData((JArray)created["players"]!));
+			return new ReplayApplication(gameData, new InMemoryUserData((JArray)created["players"]!));
 		}
 
-		internal static async Task Replay(Recording recording, ReplayApplication<TMarker> app)
+		internal static async Task Replay(Recording recording, ReplayApplication app)
 		{
 			using var client = app.CreateClient();
 			var views = (JObject)recording.Created["views"]!;

@@ -7,8 +7,6 @@ using System.Text;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
-using GaiaProject.Endpoint.Hubs;
-using GaiaProject.Server;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
 using Newtonsoft.Json.Linq;
@@ -17,10 +15,10 @@ using Xunit;
 namespace Endpoint.Test
 {
 	/// <summary>
-	/// Live updates through the hub at hubs/gaia, against the server of TMarker: the two players of a recorded game join
-	/// it, a move is made and rolled back, and every push a player receives is that player's Game/{id} view.
+	/// Live updates through the hub at hubs/gaia: the two players of a recorded game join it, a move is made and rolled
+	/// back, and every push a player receives is that player's Game/{id} view.
 	/// </summary>
-	public abstract class PushTestsBase<TMarker> where TMarker : class
+	public class PushTests
 	{
 		private static readonly TimeSpan Wait = TimeSpan.FromSeconds(5);
 
@@ -28,11 +26,11 @@ namespace Endpoint.Test
 		public async Task JoinedPlayersAreToldOfEveryChange()
 		{
 			var recording = Recording.Load("opening-2p");
-			using var app = ReplayTestsBase<TMarker>.Host(recording);
+			using var app = ReplayTests.Host(recording);
 			using var http = app.CreateClient();
 			var gameId = recording.GameId;
 			var creator = (string)recording.Created["createdBy"]!;
-			var other = ViewParityTests.Players(recording).Single(p => p != creator);
+			var other = recording.Players.Single(p => p != creator);
 
 			await using var first = await PushClient.Connect(app, creator);
 			await using var second = await PushClient.Connect(app, other);
@@ -44,7 +42,7 @@ namespace Endpoint.Test
 
 			// The walk's first move after "created" is refused on purpose: the first handled one changes the game
 			var move = recording.Lines.Skip(1).First(l => (l["response"] as JObject)?["handled"]?.Value<bool>() == true);
-			var (method, path, body) = ViewParityTests.RequestOf(recording, move, $"line {move["seq"]}");
+			var (method, path, body) = recording.RequestOf(move, $"line {move["seq"]}");
 			using (var response = await Send(http, method, path, (string)move["playerId"]!, body))
 			{
 				Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -102,7 +100,7 @@ namespace Endpoint.Test
 				PlayerId = playerId;
 			}
 
-			public static async Task<PushClient> Connect(ReplayApplication<TMarker> app, string playerId)
+			public static async Task<PushClient> Connect(ReplayApplication app, string playerId)
 			{
 				var connection = new HubConnectionBuilder()
 					.WithUrl(new Uri(app.Server.BaseAddress, "hubs/gaia"), HttpTransportType.LongPolling, options =>
@@ -146,13 +144,5 @@ namespace Endpoint.Test
 
 			public ValueTask DisposeAsync() => Connection.DisposeAsync();
 		}
-	}
-
-	public class EndpointPushTests : PushTestsBase<GaiaHub>
-	{
-	}
-
-	public class ServerPushTests : PushTestsBase<ServerAssembly>
-	{
 	}
 }

@@ -81,7 +81,7 @@ namespace Endpoint.Test
 			using var http = app.CreateClient();
 			var gameData = app.Services.GetRequiredService<IProvideGameData>();
 			var creator = (string)recording.Created["createdBy"]!;
-			var other = ViewParityTests.Players(recording).Single(p => p != creator);
+			var other = recording.Players.Single(p => p != creator);
 			var command = $$$"""{"playerIds":["{{{other}}}"],"options":{"factionSelectionMode":1,"turnOrderSelectionMode":0,"auction":false,"rotateSectorsInSetup":false,"mapShape":1,"startingVPs":10,"gameName":"announcements"}}""";
 
 			bool sawCreatorFirst = false, sawOtherFirst = false;
@@ -118,7 +118,7 @@ namespace Endpoint.Test
 
 		private static WebApplicationFactory<ServerAssembly> Host(Recording recording, IGameAnnouncer announcer)
 		{
-			return ReplayTestsBase<ServerAssembly>.Host(recording).WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+			return ReplayTests.Host(recording).WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
 			{
 				services.RemoveAll<IGameAnnouncer>();
 				services.AddSingleton(announcer);
@@ -133,7 +133,7 @@ namespace Endpoint.Test
 		/// <summary>Sends a recorded action line as its player; it must answer 200.</summary>
 		private static async Task<HttpResponseMessage> Post(HttpClient http, Recording recording, JObject line)
 		{
-			var (method, path, body) = ViewParityTests.RequestOf(recording, line, $"line {line["seq"]}");
+			var (method, path, body) = recording.RequestOf(line, $"line {line["seq"]}");
 			var response = await Send(http, method, path, (string)line["playerId"]!, body);
 			Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 			return response;

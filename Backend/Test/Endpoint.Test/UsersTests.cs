@@ -9,32 +9,32 @@ using Xunit;
 namespace Endpoint.Test
 {
 	/// <summary>
-	/// The api/Users routes answer the same on the old and the new server, for the two players of a recording (who have
-	/// profiles), a user of another recording (signed in, no profile) and an anonymous visitor; each answer kept as a snapshot.
+	/// The api/Users routes answer as their snapshots say, for the two players of a recording (who have profiles), a user
+	/// of another recording (signed in, no profile) and an anonymous visitor.
 	/// </summary>
-	public class UsersDifferentialTests : IClassFixture<UsersDifferentialTests.Servers>
+	public class UsersTests : IClassFixture<UsersTests.ServerFixture>
 	{
 		private static readonly JArray Players = (JArray)Recording.Load("opening-2p").Created["players"]!;
 		private static readonly string First = (string)Players[0]["id"]!;
 		private static readonly string Second = (string)Players[1]["id"]!;
 		private static readonly string NoProfile = (string)Recording.Load("full-2p-basic").Created["players"]![0]!["id"]!;
 
-		/// <summary>One pair of servers for every case: the users routes change nothing the fakes hold.</summary>
-		public sealed class Servers : IDisposable
+		/// <summary>One server for every case: the users routes change nothing the fakes hold.</summary>
+		public sealed class ServerFixture : IDisposable
 		{
-			public TwoServers Both { get; } = new(new InMemoryGameData(), new InMemoryUserData(Players))
+			public SnapshotServer Instance { get; } = new(new InMemoryGameData(), new InMemoryUserData(Players))
 			{
-				Snapshots = new Snapshots("UsersDifferentialTests", Snapshots.Built("no games; the profiles of the two players of opening-2p", wallClockWritten: false), numbered: false),
+				Snapshots = new Snapshots("UsersTests", Snapshots.Built("no games; the profiles of the two players of opening-2p", wallClockWritten: false), numbered: false),
 			};
 
-			public void Dispose() => Both.Dispose();
+			public void Dispose() => Instance.Dispose();
 		}
 
-		private readonly TwoServers _servers;
+		private readonly SnapshotServer _server;
 
-		public UsersDifferentialTests(Servers servers)
+		public UsersTests(ServerFixture server)
 		{
-			_servers = servers.Both;
+			_server = server.Instance;
 		}
 
 		public static TheoryData<string, string, string> Cases()
@@ -71,7 +71,7 @@ namespace Endpoint.Test
 
 		[Theory]
 		[MemberData(nameof(Cases))]
-		public async Task AnswersTheSame(string method, string path, string user)
+		public async Task AnswersAsTheSnapshotSays(string method, string path, string user)
 		{
 			var asUser = user switch
 			{
@@ -80,7 +80,7 @@ namespace Endpoint.Test
 				_ => null,
 			};
 			var label = $"{method} {path.Replace(First, "first").Replace(Second, "second").Replace(NoProfile, "noProfile")} as {user}";
-			await _servers.AssertSame(new HttpMethod(method), path, asUser, context: label);
+			await _server.AssertSnapshot(new HttpMethod(method), path, asUser, context: label);
 		}
 
 		private static string SwapCase(string text)
