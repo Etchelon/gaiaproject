@@ -1,0 +1,8 @@
+# The workspace is this app alone for now: the repository root is still an npm project (see the README).
+packages:
+  - .
+
+# Supply-chain cooldown: install only versions published at least 14 days ago (in minutes), strictly.
+minimumReleaseAge: 20160
+minimumReleaseAgeStrict: true
+minimumReleaseAgeIgnoreMissingTime: false

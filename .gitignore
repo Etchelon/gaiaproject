@@ -12,3 +12,4 @@ linuxapp/
 /node_modules/
 /.walk/
 /.recordings/
+/.web-smoke/
