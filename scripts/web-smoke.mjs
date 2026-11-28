@@ -1,4 +1,4 @@
-// The new website's foundation smoke (Frontend/Web, on http://localhost:3001 until the switch-over): sign-in by
+// The new website's foundation smoke (Frontend/Web, on http://localhost:3000): sign-in by
 // mail with the link opened in another browser, the profile rendered on the server, a session whose access token
 // ran out, the health address, the installable manifest, a signed-out visit, the lists and the new-game page, and the
 // game page: server-rendered for a player, a spectator and a signed-out visitor, live for the first two. Needs the local
@@ -9,7 +9,7 @@ import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
-const WEB = process.env.WEB_URL ?? "http://localhost:3001";
+const WEB = process.env.WEB_URL ?? "http://localhost:3000";
 const API = process.env.API_BASE_URL ?? "http://localhost:5080";
 const MAIL = "http://127.0.0.1:54324";
 // Screenshots of a failure land in .web-smoke/ at the repository root (git-ignored).

@@ -11,9 +11,9 @@ const API = process.env.API_BASE_URL ?? "http://localhost:5080";
 const require = createRequire(import.meta.url);
 let createClient;
 try {
-  ({ createClient } = require(fileURLToPath(new URL("../Frontend/ProjectSvelte/node_modules/@supabase/supabase-js", import.meta.url))));
+  ({ createClient } = require(fileURLToPath(new URL("../Frontend/Web/node_modules/@supabase/supabase-js", import.meta.url))));
 } catch {
-  throw new Error("@supabase/supabase-js is not installed: npm install in Frontend/ProjectSvelte");
+  throw new Error("@supabase/supabase-js is not installed: pnpm install");
 }
 
 const { apiUrl, publishableKey, secretKey: secret } = await localKeys();
@@ -285,7 +285,10 @@ try {
   // 9: a socket closed under the channel is recovered, and the next "changed" arrives
   try {
     const joins = L.B.joins;
-    clients.B.realtime.conn?.close();
+    // the library keeps its WebSocket inside the phoenix socket (a private field); a missing one must not pass as "recovered"
+    const conn = clients.B.realtime.socketAdapter?.socket?.conn;
+    if (!conn) throw new Error("the Realtime WebSocket was not found in this supabase-js version");
+    conn.close();
     const back = await until(() => L.B.joins > joins && L.B.status === "SUBSCRIBED", 20000);
     const r = await receive(async () => selectFaction(), ["B"], 20000);
     check(9, back && r.got && only(r.payloads), { back, got: r.got, status: L.B.status });

@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { promisify } from "node:util";
 
 const run = promisify(execFile);
-const NOT_RUNNING = "Local Supabase is not running: npm run supabase:start";
+const NOT_RUNNING = "Local Supabase is not running: pnpm supabase:start";
 
 export async function localKeys() {
   let status;

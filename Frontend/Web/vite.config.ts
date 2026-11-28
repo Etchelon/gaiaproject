@@ -17,7 +17,7 @@ export default defineConfig({
 			}
 		})
 	],
-	// The old site has 3000 until the switch-over; never 5000 (macOS AirPlay).
-	server: { port: 3001, strictPort: true },
-	preview: { port: 3001, strictPort: true }
+	// Never 5000 (macOS AirPlay).
+	server: { port: 3000, strictPort: true },
+	preview: { port: 3000, strictPort: true }
 });

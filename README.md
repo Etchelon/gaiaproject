@@ -22,7 +22,7 @@ The game page is heavily inspired by Boardgame Arena, with the board taking most
 
 Three parts:
 
--   **The website**: static files (a Svelte app in `Frontend/ProjectSvelte`), served by any static host.
+-   **The website**: a SvelteKit app (`Frontend/Web`, Svelte 5, built with `adapter-node`). It is rendered on a server, so it needs a Node host, not a static one. Its server is the only thing that calls the .NET server; the browser talks to it and, for live updates, to Supabase. It is installable (a web app manifest) and has no offline mode.
 -   **The server**: a .NET 11 web API (`Backend/Server`) that runs in a container (`Dockerfile` at the repository root). It speaks plain HTTP only and keeps nothing in memory.
 -   **A Supabase project**: sign-in, the database and the live updates (the browser listens to Supabase directly).
 
@@ -51,20 +51,20 @@ The image holds no setting and no secret. The server answers `GET /healthz` (and
 You need Node JS, the .NET 11 SDK and Docker. From the repository root:
 
 ```
-npm ci                                                     # the repository's own tooling
-npm run supabase:start                                     # the local Supabase stack (in Docker)
+pnpm install                                               # the repository's tooling and the website (pnpm, only versions 14 days old or more)
+pnpm supabase:start                                        # the local Supabase stack (in Docker)
 dotnet run --project Backend/Server --launch-profile Server   # the server, on http://localhost:5080
-cd Frontend/ProjectSvelte && npm ci && npm run dev         # the website, on http://localhost:3000
+cd Frontend/Web && pnpm dev                                # the website, on http://localhost:3000
 ```
 
 No secret or user setting is needed: the local stack's keys are the same on every machine and are in the files. Sign-in is a link sent by email, which lands in Mailpit (http://127.0.0.1:54324). The `local-dev` skill (`.claude/skills/local-dev/SKILL.md`) has the rest: ports, start-up errors, recordings and the scripted walk.
 
-Tests: `dotnet test ./Backend/Test/Engine.Test/ -c Release` and `dotnet test ./Backend/Test/Server.Test/ -c Release`. `node scripts/api-smoke.mjs`, `node scripts/realtime-smoke.mjs` and `node scripts/recording-smoke.mjs` (the server must run from source) need the stack and the server on port 5080.
+Tests: `dotnet test ./Backend/Test/Engine.Test/ -c Release` and `dotnet test ./Backend/Test/Server.Test/ -c Release`. `node scripts/api-smoke.mjs`, `node scripts/realtime-smoke.mjs` and `node scripts/recording-smoke.mjs` (the server must run from source) need the stack and the server on port 5080. The website has `pnpm check` and `pnpm build` (in `Frontend/Web`), `node scripts/web-smoke.mjs` and `node scripts/web-play.mjs`, and `pnpm walk` (`pnpm walk:full` plays a whole game): those need the stack, the server and the website running.
 
 ## The container
 
 ```
-npm run container:smoke
+pnpm container:smoke
 ```
 
 builds the image (`gaiaproject-server:smoke`, about 400 MB), starts containers on port 5081 against the local Supabase stack, runs `api-smoke` and `realtime-smoke` against one of them, and checks the settings rules, the port, the non-root user and the refusals. It needs Docker and the running local stack; its containers are named `gaiaproject-smoke-<case>` and are removed by name at the end (Ctrl-C included). The image it replaces is removed when it was built by the script (it carries the label `gaiaproject.smoke`).
@@ -79,7 +79,7 @@ add `--load` to keep the image locally.
 
 ## Hosting
 
-Where the server and the website will be hosted is not decided. The two GitHub workflows in `.github/workflows/` still describe the old Azure deployment: the backend one builds a project that no longer exists, and the website one still builds the website and deploys it to Azure Static Web Apps on a push to main.
+Where the server and the website will be hosted is not decided. The two GitHub workflows in `.github/workflows/` still describe the old Azure deployment: the backend one builds a project that no longer exists, and the website one still builds the deleted `Frontend/ProjectSvelte` and deploys it to Azure Static Web Apps on a push to main. Neither knows `Frontend/Web`.
 
 ## Free Software and assets used in this project
 

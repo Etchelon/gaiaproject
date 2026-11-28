@@ -1,4 +1,4 @@
-// The game page played on the new website (Frontend/Web, http://localhost:3001 until the switch-over) by two browsers,
+// The game page played on the new website (Frontend/Web, http://localhost:3000) by two browsers,
 // through its own workflows, status bar, dialogs and board: a game is created, both players pick their factions in the
 // race dialog, place their first structures and take their starting boosters, the first actions of round 1 are played,
 // then the creator rolls the game back from the log. Every move must show on the other player's page without a reload,
@@ -8,7 +8,7 @@ import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
-const WEB = process.env.WEB_URL ?? "http://localhost:3001";
+const WEB = process.env.WEB_URL ?? "http://localhost:3000";
 const API = process.env.API_BASE_URL ?? "http://localhost:5080";
 const MAIL = "http://127.0.0.1:54324";
 const ROUND_MOVES = Number(process.env.ROUND_MOVES ?? 4);

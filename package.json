@@ -10,10 +10,10 @@
     "walk:full": "WALK_FULL=1 node scripts/walk/walk.mjs",
     "container:smoke": "node scripts/container-smoke.mjs",
     "recording:add": "node scripts/recording-add.mjs",
-    "supabase:types": "supabase gen types typescript --local --schema public > Frontend/ProjectSvelte/src/supabase/db.ts"
+    "supabase:types": "supabase gen types typescript --local --schema public > Frontend/Web/src/lib/supabase/db.ts"
   },
   "devDependencies": {
-    "playwright": "1.64.1",
-    "supabase": "3.4.0"
+    "playwright": "1.65.1",
+    "supabase": "3.1.0"
   }
 }

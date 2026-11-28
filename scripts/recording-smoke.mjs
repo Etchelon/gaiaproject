@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { createUser, localKeys, rest } from "./local-supabase.mjs";
 
 const API = process.env.API_BASE_URL ?? "http://localhost:5080";
-const PLACE_INITIAL_STRUCTURE = 3; // ActionType.PlaceInitialStructure in Frontend/ProjectSvelte/src/dto/enums.ts
+const PLACE_INITIAL_STRUCTURE = 3; // ActionType.PlaceInitialStructure in Frontend/Web/src/lib/dto/enums.ts
 const args = process.argv.slice(2);
 const noFileAssertions = args.includes("--no-file-assertions");
 const folder = args.find((a) => !a.startsWith("--")) ?? ".recordings";

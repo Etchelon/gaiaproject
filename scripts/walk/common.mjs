@@ -6,7 +6,7 @@ import { chromium, latestLink } from "./pw.mjs";
 export const W = fileURLToPath(new URL("../../.walk", import.meta.url));
 fs.mkdirSync(W, { recursive: true });
 // The website the walk drives (Frontend/Web): WALK_APP_URL overrides the address.
-export const APP = (process.env.WALK_APP_URL ?? "http://localhost:3001").replace(/\/$/, "");
+export const APP = (process.env.WALK_APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
 export const API = "http://localhost:5080";
 // At most this many screenshots per walk (about 1.3 MB each); .walk/ is emptied when a walk starts.
 const MAX_SCREENSHOTS = Number(process.env.WALK_MAX_SCREENSHOTS ?? 120);

@@ -24,8 +24,7 @@ remove a gate from it.
 - `git status --short --branch` names `develop/upgrade`. On any other
   branch, ask before going on.
 - Never commit to, push to or merge into `main`: a push to `main` deploys
-  to Azure whichever side it changed, the API or the web app
-  (`.github/workflows/`).
+  to Azure whichever side it changed (`.github/workflows/`; those workflows still describe the old deployment).
 - Record `git rev-parse HEAD` as the task's **start commit**. Gate 3 and
   `local-ci` measure the task from it.
 - Push (`git push origin develop/upgrade`) when the human asks. No workflow
@@ -43,12 +42,11 @@ bounded, or architectural, and says so out loud.
 - In this repository a change is architectural when it changes the database
   (a Supabase table, column or policy, or a C# model mapped to a table),
   adds or changes an API route, a ViewModel or a Realtime channel or event, or
-  changes source on both sides (`Backend/` and `Frontend/ProjectSvelte/`):
+  changes source on both sides (`Backend/` and `Frontend/Web/`):
   those need the data decisions a spec records and the backend-then-frontend
   order a plan gives. Bounded is a change inside one side with none of those.
 - Specs go in `docs/superpowers/specs/`, plans in `docs/superpowers/plans/`.
-- `Frontend/Portal/` is the retired React app: no workflow builds it. It is
-  changed only when the human names it.
+- The website is `Frontend/Web` (SvelteKit, pnpm). The old Svelte app and the React app are deleted; the two GitHub workflows still describe the old Azure deployment of a folder that no longer exists (see `local-ci`).
 
 **Gate 1:**
 - Spike: the human approves the question and the probe.
@@ -72,7 +70,7 @@ bounded, or architectural, and says so out loud.
   selects", never a hand-written check list.
 - Each task's own verification is the side's narrow command
   (`dotnet build ./Backend/Server/`, one test class with
-  `dotnet test --filter`, `npm run check`), not the whole run: that is the
+  `dotnet test --filter`, `pnpm check` in `Frontend/Web`), not the whole run: that is the
   last task's job. A command listed under "Known red" in `local-ci` proves
   a task only by showing no failure beyond the listed one.
 - Every task commits to `develop/upgrade`, and every commit message in the
@@ -108,8 +106,8 @@ skips the plan and is implemented directly.
   `Backend/Test/Engine.Test` (xunit). The server is covered by `Backend/Test/Server.Test`, which replays
   recorded games, compares what the routes answer with stored snapshots and
   does not cover live updates (the database announces them; `scripts/realtime-smoke.mjs` checks that). The Core library and
-  the Svelte app have no tests: there the proof is the build plus the
-  running app (`local-dev`).
+  the website have no unit tests: there the proof is `pnpm check` and `pnpm build` plus the
+  running site (`local-dev`): `node scripts/web-smoke.mjs`, `node scripts/web-play.mjs` and the walk (`pnpm walk`) play it in real browsers.
 - An implementer that touches an API route, a ViewModel, a Realtime channel or event, a
   table model or the schema invokes `api-contract`.
 - Nobody runs `local-ci` between tasks. A task that needs the human waits
@@ -138,8 +136,7 @@ pull request", never a local merge.
 
 **Adds:**
 - Always a **draft**: `gh pr create --draft --base main`.
-- Opening it already runs the Azure Static Web Apps workflow, which builds
-  the Svelte app and publishes a preview of it.
+- Opening it already runs the Azure Static Web Apps workflow, which still names the deleted `Frontend/ProjectSvelte` and fails until the deployment is rebuilt.
 - Title in conventional commit form. Body ends with
   `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 - Copilot is never requested (`--reviewer` or otherwise).
@@ -183,5 +180,5 @@ being asked, never pushes to `main`.
 | "writing-plans tells me to ask which execution approach" | Not in this repository: dev-flow overrides it. Subagent-driven, always; start it, don't ask. |
 | "The plan is written, I'll wait for the human to approve it" | No human plan review unless they asked for one; their review was the spec. Start SDD in the same turn. |
 | "local-ci after each task, to be safe" | It proves nothing mid-plan. The last task runs it once. |
-| "It builds, so it works" | Nothing tests the Core library or the Svelte app, and the Server's test only replays recorded games and compares snapshots. Start them with `local-dev` and look, or say it was not checked. |
+| "It builds, so it works" | Nothing unit-tests the Core library or the website, and the Server's test only replays recorded games and compares snapshots. Start them with `local-dev` and look, or say it was not checked. |
 | "The work is done, I'll open the pull request" | One pull request, for the whole migration, when the owner says so. It deploys a preview on opening and production on merge. |

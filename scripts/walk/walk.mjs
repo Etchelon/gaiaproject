@@ -1,8 +1,8 @@
 // The two-player browser walk: sign-in, profile, game creation, the setup phase and STEPS turns of round 1.
-// Needs the local Supabase, the API on :5080 and the website (Frontend/Web) on WALK_APP_URL (http://localhost:3001 by
-// default). Usage: npm run walk (STEPS=12 by default).
-// npm run walk:full (WALK_FULL=1) rolls back once after those turns, then plays on until the game is over.
-// npm run walk also runs the live-update checks (06-round.mjs with LIVE=1, then 12-live.mjs).
+// Needs the local Supabase, the API on :5080 and the website (Frontend/Web) on WALK_APP_URL (http://localhost:3000 by
+// default). Usage: pnpm walk (STEPS=12 by default).
+// pnpm walk:full (WALK_FULL=1) rolls back once after those turns, then plays on until the game is over.
+// pnpm walk also runs the live-update checks (06-round.mjs with LIVE=1, then 12-live.mjs).
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -32,7 +32,7 @@ async function apiOk() {
     return false;
   }
 }
-await up("Mailpit (local Supabase)", "http://127.0.0.1:54324/", "npm run supabase:start");
+await up("Mailpit (local Supabase)", "http://127.0.0.1:54324/", "pnpm supabase:start");
 if (!(await apiOk())) {
   console.error("walk: the API does not answer 200 at http://localhost:5080 (dotnet run --project Backend/Server --launch-profile Server)");
   process.exit(2);

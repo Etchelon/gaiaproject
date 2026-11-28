@@ -1,30 +1,31 @@
 ---
 name: local-dev
-description: Use when starting, running, restarting or stopping the Gaia Project apps on this machine (the .NET API, the Svelte app), when /run or a check of a change needs the real app rather than a build, when someone asks to bring up the local environment, when the API fails at startup, or when the local Supabase stack has to be started, stopped or reset.
+description: Use when starting, running, restarting or stopping the Gaia Project apps on this machine (the .NET API, the website), when /run or a check of a change needs the real app rather than a build, when someone asks to bring up the local environment, when the API fails at startup, or when the local Supabase stack has to be started, stopped or reset.
 ---
 
 # Local dev
 
 Three things run, started separately: the local Supabase (login and
-database, in Docker), the API and the Svelte app. All plain HTTP. No script
+database, in Docker), the API and the website (`Frontend/Web`, SvelteKit: it needs a Node host, it is not static files). All plain HTTP. No script
 starts all three.
 
 ## What answers where
 
 | Service | URL | Started by |
 |---|---|---|
-| Supabase API | http://127.0.0.1:54321 | `npm run supabase:start`, from the repository root (Docker must run) |
+| Supabase API | http://127.0.0.1:54321 | `pnpm supabase:start`, from the repository root (Docker must run) |
 | Supabase Studio | http://127.0.0.1:54323 | the same |
 | Mailpit (sign-in mails) | http://127.0.0.1:54324 | the same |
 | API | http://localhost:5080 | `dotnet run --project Backend/Server --launch-profile Server`, from the repository root |
-| Svelte app | http://localhost:3000 | `npm run dev`, in `Frontend/ProjectSvelte` |
+| Website | http://localhost:3000 | `pnpm dev`, in `Frontend/Web` (or the production build, see Start) |
 
 Postgres listens on 127.0.0.1:54322. The ports are fixed: the API's CORS
 list (`App:AllowedOrigins` in `Backend/Server/appsettings.Development.json`) names `http://localhost:3000`, and the
-app's `.env.local` names `http://localhost:5080`. The API is not on 5000
+website's `.env.local` names `http://localhost:5080`. The API is not on 5000
 because macOS AirPlay Receiver listens there. Only one checkout can run the
-stack at a time. `npm run supabase:status` prints the stack's addresses and
-keys; `npm run supabase:stop` stops it.
+stack at a time. `pnpm supabase:status` prints the stack's addresses and
+keys; `pnpm supabase:stop` stops it. A change of `supabase/config.jsonc` (the redirect list, a template
+entry) reaches the stack only through one `pnpm supabase:stop` and `pnpm supabase:start` (the data is kept).
 
 ## What the apps read
 
@@ -33,11 +34,11 @@ keys; `npm run supabase:stop` stops it.
 | `Database:ProjectUrl`, `Database:SecretKey` | `Backend/Server/appsettings.Development.json` | yes: the local stack's keys are the same on every machine |
 | `Authentication:ValidIssuer` (`<project url>/auth/v1`), `Authentication:ValidAudience` | `Backend/Server/appsettings.Development.json` | yes |
 | `App:AllowedOrigins`: the website addresses allowed to call the API, one comma-separated string | `Backend/Server/appsettings.Development.json` | yes |
-| `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_KEY` (the local publishable key) | `Frontend/ProjectSvelte/.env.local` (dev); `.env.production` is the hosted build's | yes |
+| `API_BASE_URL` (the C# server, known to the website's server alone), `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_PUBLISHABLE_KEY` (the local publishable key), `ORIGIN` (the public address, for the CSRF check when the build runs with `node --env-file=.env.local build`) | `Frontend/Web/.env.local`; declared and validated in `Frontend/Web/src/env.ts`, which refuses to start when one is missing | yes (public values only) |
 
 No user secret is needed. A hosted project's key never goes into a file,
 and an agent never invents a value to get past a missing one. Agents may
-run local Supabase commands, `npx supabase db reset` (`npm run supabase:reset`)
+run local Supabase commands, `pnpm exec supabase db reset` (`pnpm supabase:reset`)
 included, never one against a hosted project (no `link`, `db push`,
 `--linked`).
 
@@ -51,13 +52,14 @@ included, never one against a hosted project (no `link`, `db push`,
      (`lsof -a -p <pid> -d cwd -Fn`) is inside this checkout means the app
      already runs here: use it. Any other listener: stop and tell the human
      which process, never kill a process this session did not start.
-   - `Frontend/ProjectSvelte/node_modules` exists; otherwise `npm ci` there
-     (strictly from the lockfile, no question needed).
+   - `node_modules` exists at the repository root and in `Frontend/Web`; otherwise
+     `pnpm install --frozen-lockfile` at the root (strictly from the lockfile, no question needed;
+     pnpm refuses versions younger than 14 days, never loosen that).
 2. **When a check fails for any other reason,** report it as it is.
    Installing the .NET SDK or starting Docker waits for the human.
-3. **Start Supabase:** `npm run supabase:start`, from the repository root. It
+3. **Start Supabase:** `pnpm supabase:start`, from the repository root. It
    returns when the stack is up (the first run pulls images);
-   `npm run supabase:status` confirms it. A stack already running is fine.
+   `pnpm supabase:status` confirms it. A stack already running is fine.
 4. **Start the API** as one background task (in Claude Code: Bash with
    `run_in_background`): `dotnet run --project Backend/Server --launch-profile Server`.
    It is ready when
@@ -66,9 +68,10 @@ included, never one against a hosted project (no `link`, `db push`,
    with an until-loop run as a second background task that also exits when
    the API's task ends or after three minutes (the first start compiles
    everything), not with a foreground `sleep`.
-5. **Start the Svelte app** as another background task:
-   `cd Frontend/ProjectSvelte && npm run dev`. It is ready when
-   `curl -s -o /dev/null http://localhost:3000/` exits 0; it takes a
+5. **Start the website** as another background task:
+   `cd Frontend/Web && pnpm dev`, or, for the production build the proofs below use,
+   `cd Frontend/Web && pnpm build && PORT=3000 node --env-file=.env.local build`. It is ready when
+   `curl -s http://localhost:3000/healthz` prints `ok`; it takes a
    second or two.
 6. **Report** the URLs. Sign-in is a link sent by email: it lands in Mailpit
    (http://127.0.0.1:54324), where an agent or the human opens it. Two
@@ -102,32 +105,35 @@ first such request after the stack is up. With the stack up the line is
   to `.recordings/<game id>.jsonl` (git-ignored). The setting is
   `Recording:Directory` in `appsettings.Development.json`; outside
   Development nothing is recorded.
-- `npm run recording:add -- <game id> <name>`, from the repository root,
+- `pnpm recording:add -- <game id> <name>`, from the repository root,
   turns a local recording into the replay test
   `Backend/Test/Server.Test/Recordings/<name>.jsonl.gz`. It refuses a
   name that exists.
 - Local games saved before a change of the stored game format cannot be
-  read: the game lists fail as a whole. Run `npm run supabase:reset` and
+  read: the game lists fail as a whole. Run `pnpm supabase:reset` and
   delete `.recordings/*.jsonl`.
 - Do not edit a profile while its game is being recorded: profiles are
   recorded once, when the game is created.
-- `npm run walk`, from the repository root, plays the opening of a
-  two-player game in two headless browsers. It needs the local Supabase,
-  the API on http://localhost:5080 and the Svelte app on
-  http://localhost:3000 running. It prints `walk: 12 steps` and
+- The website's proofs, from the repository root, each needs the local Supabase, the API on
+  http://localhost:5080 and the website on http://localhost:3000 running (the walk checks `/healthz` first;
+  `WALK_APP_URL` and `WEB_URL` name another address). `node scripts/web-smoke.mjs` (26 checks: sign-in
+  by the mailed link, the server-rendered pages, the live game page) and `node scripts/web-play.mjs` (two
+  browsers play the game page) are the quick ones.
+- `pnpm walk` plays the opening of a
+  two-player game in two headless browsers, with the 7 live-update checks. It prints `walk: 12 steps` and
   `walk: game <id>`, and writes screenshots to `.walk/` (git-ignored).
 - Three scripts beside the walk need more than the stack, all run from the
   repository root: `node scripts/api-smoke.mjs` (18 cases) and
   `node scripts/realtime-smoke.mjs` (9 cases: the private channel, presence
-  and the `changed` the database announces) need the local Supabase and the
+  and the `changed` the database announces, run with the website's own `@supabase/supabase-js`) need the local Supabase and the
   API on http://localhost:5080; `node scripts/recording-smoke.mjs` (5 cases)
   needs the same with the API run from source (`dotnet run`), since it reads
   the development recorder's files in `.recordings/`.
-- `npm run walk:full` plays the same game on to its end instead (a few moves
+- `pnpm walk:full` plays the same game on to its end instead (a few moves
   per player a round, then a pass; about 15 minutes), with one rollback
   mid-game, and prints `walk: ENDED after round 6: <scores>`; its turns are
   logged live to `.walk/full.log`. The recording `full-2p-basic` came from it.
-- `npm run container:smoke`, from the repository root, builds the server image
+- `pnpm container:smoke`, from the repository root, builds the server image
   (`gaiaproject-server:smoke`) and runs it against the local stack: it needs
   Docker and the running Supabase stack, uses port 5081 (and 9090 inside one
   container), names its containers `gaiaproject-smoke-<case>` and removes them
@@ -140,10 +146,9 @@ Stop the background tasks this session started. Then check that ports 3000,
 5080 and 5081 are free; a process still listening there whose folder is in
 this checkout was left behind by this session, and killing it is fine.
 The Supabase stack stays up unless the human asks for
-`npm run supabase:stop`.
+`pnpm supabase:stop`.
 
 ## Not covered
 
-The `android` and `ios` scripts of `Frontend/ProjectSvelte/package.json`
-(Capacitor) need the native toolchains and call pnpm. `Frontend/Portal/` is
-the retired React app.
+The old Svelte app, its Capacitor builds and the React app are deleted. The website has no
+offline mode: it is installable (manifest and a minimal service worker), and needs the server to work.

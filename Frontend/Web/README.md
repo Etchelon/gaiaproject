@@ -1,18 +1,18 @@
 # Frontend/Web
 
 The website on SvelteKit 3 and Svelte 5 (remote functions and `await` in components, both experimental), with
-`adapter-node`, Tailwind 4, Bits UI and svelte-sonner. It replaces `Frontend/ProjectSvelte` stage by stage; see
+`adapter-node`, Tailwind 4, Bits UI and svelte-sonner. It replaced the old Svelte app; see
 `docs/superpowers/specs/2026-11-28-frontend-sveltekit-rewrite-design.md`.
 
 ## Run it
 
-Needs the local Supabase (`npm run supabase:start` at the repository root) and the C# API on http://localhost:5080.
+Needs the local Supabase (`pnpm supabase:start` at the repository root) and the C# API on http://localhost:5080.
 
 ```sh
-pnpm install   # only versions published 14 days ago or more (pnpm-workspace.yaml)
-pnpm dev       # http://localhost:3001
+pnpm install   # only versions published 14 days ago or more (`pnpm-workspace.yaml` at the repository root)
+pnpm dev       # http://localhost:3000
 pnpm check     # svelte-check
-pnpm build     # then: PORT=3001 node --env-file=.env.local build (.env.local sets ORIGIN for the CSRF check)
+pnpm build     # then: PORT=3000 node --env-file=.env.local build (.env.local sets ORIGIN for the CSRF check)
 ```
 
 From the repository root, `node scripts/web-smoke.mjs` signs in through the mail catcher and checks the server-side

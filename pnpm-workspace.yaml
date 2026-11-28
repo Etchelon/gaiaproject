@@ -1,0 +1,9 @@
+# The root (the scripts' tools) and the website
+packages:
+  - .
+  - Frontend/Web
+
+# Supply-chain cooldown: install only versions published at least 14 days ago (in minutes), strictly.
+minimumReleaseAge: 20160
+minimumReleaseAgeStrict: true
+minimumReleaseAgeIgnoreMissingTime: false

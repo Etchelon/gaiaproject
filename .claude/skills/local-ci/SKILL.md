@@ -10,12 +10,12 @@ GitHub checks this repository only around `main`:
 on a push to `main` (it still builds the deleted `Backend/Endpoint`: that
 deployment is rebuilt later, and until then the workflow fails on `main`; the
 `Dockerfile` builds `Backend/Server` and no workflow uses it), and `azure-static-web-apps-green-water-02c972703.yml`
-builds and deploys the Svelte app on a push to `main` and on a pull request
-to it. Nothing runs on `develop/upgrade`, so this skill is the only check a
-commit gets there. It runs the Svelte workflow's build steps and the backend build, plus the
-three checks no workflow runs: the Engine tests, the Server replay
-and snapshot tests and `svelte-check`. The Svelte workflow is the source of
-truth for the frontend build step. The backend workflow is not one for the
+builds and deploys the old Svelte app (`Frontend/ProjectSvelte`, deleted) on a push to `main` and on a pull request
+to it. **Both workflows still describe the old deployment**: the website is now
+`Frontend/Web` (SvelteKit, needs a Node host, built with pnpm) and no workflow builds it. Nothing runs on `develop/upgrade`, so this skill is the only check a
+commit gets there. It runs the website's install, `svelte-check` and build and the backend build, plus the
+three checks no workflow runs: the Engine tests and the Server replay
+and snapshot tests. The backend workflow is not one for the
 backend build step: it names a project that no longer exists, so the build
 step here is `Backend/Server`, and the workflow is out of scope until
 deployment is rebuilt.
@@ -37,25 +37,21 @@ Docker or install anything to get past it.
    | Any changed path matching | Side |
    |---|---|
    | `Backend/**` | backend |
-   | `Frontend/ProjectSvelte/**` | frontend |
+   | `Frontend/Web/**`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` | frontend |
    | `supabase/**` | backend, plus `rls-smoke` (see Run) |
 
    None matches: report that there is nothing to check and stop.
-   `Frontend/Portal/` is the retired React app, which no workflow builds. The
-   user naming sides ("run the frontend checks", "run all") selects them
+   The user naming sides ("run the frontend checks", "run all") selects them
    regardless of the diff.
 3. Backend selected: `dotnet --version` starts with `11.` (every project
-   targets `net11.0`), and the local Supabase runs (`npm run supabase:status`
+   targets `net11.0`), and the local Supabase runs (`pnpm supabase:status`
    answers): the tests with the trait `Category=LocalSupabase` fail loudly
    without it. This run never starts anything: when the stack is down it
    reports so, and the caller starts it as the `local-dev` skill says, then
    reruns. When `dotnet` is missing and `docker info` answers, run the
    backend lines in the SDK image instead, as "Backend without a local SDK"
    below says. When both are missing, report it.
-4. Frontend selected: `node -v` and `npm -v` answer. The repository pins no
-   Node version; the lockfile is `package-lock.json`, so the package manager
-   is npm (the `android` and `ios` scripts call pnpm and are not part of
-   this run).
+4. Frontend selected: `node -v` and `pnpm -v` answer. The website's `.npmrc` sets `engine-strict`; the lockfile is `pnpm-lock.yaml` at the repository root, so the package manager is pnpm.
 
 ## Run
 
@@ -106,20 +102,17 @@ The container cannot reach the local Supabase, so the `LocalSupabase` tests
 are filtered out there: report the Engine test line as `pass (without LocalSupabase)`.
 The Server test needs no Supabase and runs whole.
 
-**frontend**, each line prefixed with `cd <repo>/Frontend/ProjectSvelte && `,
+**frontend**, each line prefixed with `cd <repo>/Frontend/Web && `,
 in this order:
 
 ```bash
-npm ci
-npm run build   # tsc --noEmit && vite build, what the Azure Static Web Apps action runs; writes dist/
-npm run check   # svelte-check; no workflow runs it
+pnpm install --frozen-lockfile
+pnpm check   # svelte-check; no workflow runs it
+pnpm build   # vite build with adapter-node; writes build/
 ```
 
-The workflow hands the folder to Azure's builder and names no install
-command. `npm ci` is used here because it installs exactly what the lockfile
-says and fails when `package.json` and the lockfile disagree. `npm run build` prints
-many `A11y` warnings and a chunk-size warning and still exits 0: only the
-exit code decides.
+No workflow runs these (the Azure one still builds the deleted old site).
+`pnpm install --frozen-lockfile` installs exactly what the lockfile says and fails when a `package.json` and the lockfile disagree; the age rule of `pnpm-workspace.yaml` applies. Only the exit code decides.
 
 ## Container smoke, by hand
 
@@ -129,7 +122,7 @@ local Supabase. After a change to `Dockerfile`, `.dockerignore`,
 `Backend/Server/ServerSettings.cs`, `Backend/Server/Auth/SignInKeysCheck.cs`,
 `Backend/Server/Auth/SignIn.cs`, `Backend/Server/Server.csproj` or a
 library's project file (`Backend/Libraries/*/*.csproj`),
-the developer runs `npm run container:smoke` (the `local-dev` skill says
+the developer runs `pnpm container:smoke` (the `local-dev` skill says
 what it needs) and this skill's report says it was not run.
 
 ## Known red

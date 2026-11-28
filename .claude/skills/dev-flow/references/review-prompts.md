@@ -71,14 +71,14 @@ and append this block to "What to Check":
 **This repository:**
 - Nothing generates or checks the contract between the two sides. When an
   API route, a ViewModel, an enum the app reads or a Realtime channel or event changed:
-  the matching change in Frontend/ProjectSvelte/src/dto/ and in the app's
-  callers is in this range, with the same names, casing and enum order
+  the matching change in Frontend/Web/src/lib/dto/ and in the website's
+  server-only API module and remote functions (Frontend/Web/src/lib/server/api.ts, src/lib/remote/) is in this range, with the same names, casing and enum order
   (`api-contract` skill).
-- When the Supabase schema changed: Frontend/ProjectSvelte/src/supabase/db.ts
+- When the Supabase schema changed: Frontend/Web/src/lib/supabase/db.ts
   is regenerated in this range, never edited by hand, and every C# model
   with [Table]/[Column] attributes matches the column names.
 - No secret in a committed file: the local Supabase stack's fixed keys may
-  sit in appsettings.Development.json and .env.local; a hosted project's
+  sit in appsettings.Development.json and Frontend/Web/.env.local; a hosted project's
   secret (service-role) key never appears in any committed file.
 - Every commit carries the co-author line.
 - No `[Fact(Skip = ...)]`, TODO placeholder, stub that returns a made-up

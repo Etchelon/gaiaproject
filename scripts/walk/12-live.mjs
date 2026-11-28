@@ -48,6 +48,8 @@ async function signsOut() {
   await p.goto(APP+'/game/'+gameId());
   if (!await until(() => rt.subscribed > 0, 20000)) throw new Error('live check 5b (signed out): p2 never subscribed');
   const joins = rt.joins;
+  // a decision dialog of the game (income sorting, conversions) may be open over the page: close it to reach the menu
+  if (await p.getByRole('dialog').isVisible()) { await p.keyboard.press('Escape'); await p.getByRole('dialog').waitFor({state:'hidden', timeout:5000}); }
   await p.getByRole('button', {name:'Open the menu'}).click();
   await p.getByRole('button', {name:'Sign out'}).filter({visible:true}).click();
   await p.getByText('Welcome to Star Gate!').waitFor({timeout:10000});

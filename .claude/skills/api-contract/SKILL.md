@@ -1,21 +1,21 @@
 ---
 name: api-contract
-description: Use when adding or changing a backend route, endpoint, ViewModel, Realtime channel or event, an enum the Svelte app reads; when the app needs a field or endpoint the backend does not expose yet; when a Supabase table, column or policy changes, or a C# model mapped to a table changes; when a plan task names this skill; or when src/dto/ or src/supabase/db.ts appears in a diff.
+description: Use when adding or changing a backend route, endpoint, ViewModel, Realtime channel or event, an enum the website reads; when the app needs a field or endpoint the backend does not expose yet; when a Supabase table, column or policy changes, or a C# model mapped to a table changes; when a plan task names this skill; or when src/lib/dto/ or src/lib/supabase/db.ts appears in a diff.
 ---
 
 # API contract
 
-The backend and the Svelte app share no code, and almost nothing is
+The backend and the website (`Frontend/Web`) share no code, and almost nothing is
 generated: three contracts are kept in step by hand, and no build, test or
 workflow fails when they drift. A change to one side of a contract ships
 with the other side in the same commit, and the proof is reading the two
 sides next to each other.
 
-| Contract | Backend side | App side (`Frontend/ProjectSvelte/src/`) |
+| Contract | Backend side | Website side (`Frontend/Web/src/`) |
 |---|---|---|
-| HTTP | endpoints in `Backend/Server/Games/*Endpoints.cs` and `Backend/Server/Users/UsersEndpoints.cs`, `*ViewModel` classes in `Backend/Libraries/ViewModels`, enums in `Backend/Libraries/Engine/Enums` | `dto/interfaces.ts`, `dto/enums.ts`, and the callers of `http.get/post/put/delete` |
-| Live updates | the migration `supabase/migrations/20261128064139_game_changed_broadcast.sql` (no server code) | `game-page/GamePageLive.service.ts` |
-| Database | C# models with `[Table]`/`[Column]` attributes (`Backend/Libraries/Core/Model`) | `supabase/db.ts`, generated from the Supabase project |
+| HTTP | endpoints in `Backend/Server/Games/*Endpoints.cs` and `Backend/Server/Users/UsersEndpoints.cs`, `*ViewModel` classes in `Backend/Libraries/ViewModels`, enums in `Backend/Libraries/Engine/Enums` | `lib/dto/interfaces.ts`, `lib/dto/enums.ts` (their only home: nothing else defines these types), the route strings in `lib/server/api.ts` and the remote functions in `lib/remote/` that use them |
+| Live updates | the migration `supabase/migrations/20261128064139_game_changed_broadcast.sql` (no server code) | `lib/game-page/GamePageLive.service.ts` |
+| Database | C# models with `[Table]`/`[Column]` attributes (`Backend/Libraries/Core/Model`) | `lib/supabase/db.ts`, generated from the Supabase project |
 
 ## 1. HTTP: endpoints and ViewModels
 
@@ -23,24 +23,24 @@ sides next to each other.
   `*Endpoints.cs` file: `users.MapGet("Search/{filter}", Search)` in the
   group `api/Users` answers `api/Users/Search/{filter}`. The C# method name is
   not the URL: renaming the method changes nothing for the app, editing the
-  string does. The app writes URLs as string literals, so find the callers with
-  `grep -rn "api/<Group>/<Route>" Frontend/ProjectSvelte/src` and
+  string does. Only the website's server-only API module, `lib/server/api.ts`, knows the C# server's address and routes (the browser never calls it): it writes URLs as string literals, so find the callers with
+  `grep -rn "api/<Group>/<Route>" Frontend/Web/src` and
   change them in the same commit. Also grep before deleting a route: a caller
-  left behind compiles and fails only when clicked.
+  left behind compiles and fails only when its page is used.
 - **Who may call.** Authorization is set where the route is declared: on a
   group (`MapGroup("api/Users").RequireAuthorization()`) or on a single
   endpoint (`UserGames`). A route with neither is anonymous (`AllGames`,
   `Game/{id}`, where a token, when sent, picks the viewer). A new anonymous
   route returns a ViewModel that names its fields, never a model class: a
   model gains private fields later.
-- **Names.** `XxxViewModel` in C# is `XxxDto` in `dto/interfaces.ts`
+- **Names.** `XxxViewModel` in C# is `XxxDto` in `lib/dto/interfaces.ts`
   (`UserViewModel` is `UserInfoDto`). JSON goes through `System.Text.Json`
   (`Backend/Server/Json/ServerJson.cs`) with camelCase names: `FirstName`
   arrives as `firstName`. A C# `DateTime` arrives as an ISO string, a nullable
   type as `null`, not as a missing key. The two polymorphic members,
   `PendingDecisionViewModel` and `NotificationViewModel`, name each subclass
   with `[JsonDerivedType]` and write no type discriminator.
-- **Enums travel as numbers.** `dto/enums.ts` mirrors the enums the app
+- **Enums travel as numbers.** `lib/dto/enums.ts` mirrors the enums the app
   reads, by member order and explicit values: those of
   `Backend/Libraries/Engine/Enums` (find one by `grep -rn "enum <Name>"`,
   the file name can differ: `RaceSelectionMode` is in
@@ -51,7 +51,7 @@ sides next to each other.
   side only.
 - **Actions.** The app posts player actions to
   `api/GaiaProject/Action/{gameId}` as free-form JSON (a `JsonElement`
-  that `Backend/Server/Games/ActionReader.cs` reads by its `Type`), built in `game-page/workflows/` with PascalCase keys such as
+  that `Backend/Server/Games/ActionReader.cs` reads by its `Type`), built in `lib/game-page/workflows/` with PascalCase keys such as
   `Type: ActionType.<...>`. A new or changed `*ActionViewModel` changes the
   workflow that builds it.
 - **Filling a ViewModel.** Plain static functions under
@@ -74,15 +74,16 @@ session's user id.
   signed-in users on those topics only with `extension = 'presence'` (so
   they can say who is here). No policy lets a client insert a broadcast:
   nobody but the database can say `changed`.
-- **The website's side** is `game-page/GamePageLive.service.ts` (the channel,
-  presence, the connection state) and `GameFetchQueue.ts` (one fetch of the
-  game at a time after a ping). A ping carries no game content: the page
-  fetches the game over HTTP.
-- **The website recovers a dropped channel itself.** After a dropped
-  connection the installed `@supabase/supabase-js` (2.50.2) reconnects the
-  socket but leaves the channel errored, and it receives nothing; the
-  service makes a new channel after 1, 2, 5 and then every 10 seconds
-  until one subscribes.
+- **The website's side** is `lib/game-page/GamePageLive.service.ts` (the channel,
+  presence, the connection state) and `lib/game-page/GameFetchQueue.ts` (one fetch of the
+  game at a time after a ping, through the `getGame` remote function). A ping carries no game content: the page
+  fetches the game from the website's server, which calls the C# server.
+- **The website recovers a dropped channel itself.** The service does not
+  rely on the library to bring a dropped channel back: when the channel
+  reports an error, a timeout or a close nobody asked for, it makes a new
+  channel after 1, 2, 5 and then every 10 seconds until one subscribes
+  (`scripts/realtime-smoke.mjs` case 9 checks this rule against the
+  website's own `@supabase/supabase-js`).
 - A renamed topic, event or payload field breaks nothing at build time: the
   ping is simply never received. Change the migration and the service
   together, and check the payload against what the handler reads.
@@ -90,18 +91,18 @@ session's user id.
 ## 3. Database: Supabase tables
 
 - The schema lives in `supabase/migrations/`, changed by a new migration
-  file (`npx supabase migration new <name>`), never by editing an applied
-  one. Apply it locally with `npm run supabase:reset`. `db.ts` is its
+  file (`pnpm exec supabase migration new <name>`), never by editing an applied
+  one. Apply it locally with `pnpm supabase:reset`. `lib/supabase/db.ts` is its
   generated record on the app side, regenerated and committed in the same
   commit as every schema change:
 
   ```bash
-  cd <repo> && npm run supabase:types
+  cd <repo> && pnpm supabase:types
   ```
 
   Never edit `db.ts` by hand, and never run a Supabase command against a
   hosted project (no `link`, `db push`, `--linked`). Then read
-  `git diff Frontend/ProjectSvelte/src/supabase/db.ts`: only the tables and
+  `git diff Frontend/Web/src/lib/supabase/db.ts`: only the tables and
   columns the change intends may move.
 - The backend reads tables through C# models: `[Table("profiles")]` on the
   class, `[PrimaryKey("id")]` and `[Column("first_name")]` on the
@@ -127,7 +128,7 @@ session's user id.
     otherwise.
   - Changing a stored class changes the format of games already saved. The
     round-trip tests and the recordings are what notice.
-- The server uses the secret key and bypasses row level security. The app
+- The server uses the secret key and bypasses row level security. The website
   uses the publishable key and only reaches what a policy allows, so row
   level security is part of the contract: a table the app reads needs a
   policy that lets the signed-in user select those rows (today only the
@@ -138,7 +139,7 @@ session's user id.
 
 ```bash
 cd <repo> && dotnet build ./Backend/Server/ --configuration Release
-cd <repo>/Frontend/ProjectSvelte && npm run check
+cd <repo>/Frontend/Web && pnpm check
 ```
 
 ```bash
@@ -154,10 +155,10 @@ what a route answers means updating its snapshot in the same commit:
 then read the diff of the snapshot files. The update run ends with a failure by
 design ("snapshots were written, nothing was checked"): it checks nothing, so
 follow it with a normal run. A change that breaks a recorded game
-means re-recording, in the same commit: `npm run walk`, delete the old file in
+means re-recording, in the same commit: `pnpm walk`, delete the old file in
 `Backend/Test/Server.Test/Recordings/`, then
-`npm run recording:add -- <game id> <name>` under the same name. A recording made by a person playing (any other than
-`opening-2p`; the full games come from `npm run walk:full`) cannot be
+`pnpm recording:add -- <game id> <name>` under the same name. A recording made by a person playing (any other than
+`opening-2p`; the full games come from `pnpm walk:full`) cannot be
 regenerated by the plain walk; a deliberate contract change
 that breaks it needs a new play-through, so say so to the owner before making
 such a change.
