@@ -31,7 +31,7 @@
 	$effect(() => () => clearTimeout(feedbackTimer));
 </script>
 
-<div class="wh-full overflow-y-auto bg-white p-2 text-gray-900">
+<div class="wh-full overflow-y-auto bg-space p-2 text-starlight">
 	<div class="mb-2 flex items-center gap-2">
 		<h5 class="gaia-font text-xl">Notes</h5>
 		<div class="flex-auto"></div>
@@ -40,7 +40,7 @@
 		{#if saveNotesProgress === 'failure'}<span class="gaia-font text-ion-danger">Not saved</span>{/if}
 	</div>
 	<textarea
-		class="gaia-font min-h-60 w-full border border-gray-300 p-2 md:w-1/2"
+		class="gaia-font min-h-60 w-full border border-rule bg-hull-raised p-2 outline-none focus:border-atmosphere md:w-1/2"
 		placeholder="Use this area to write down your notes about the game..."
 		aria-label="Notes"
 		bind:value={notes}

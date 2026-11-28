@@ -30,16 +30,21 @@
 	// the player search: the filter is applied half a second after the last key
 	let typed = $state('');
 	let filter = $state('');
-	const applyFilter = debounce((text: string) => (filter = text.trim()), 500);
+	const applyFilter = debounce(() => (filter = typed.trim()), 500);
 	const canSearch = $derived(filter.length >= 2);
 	const emptySeats = $derived(Math.max(0, MAX_OTHER_PLAYERS - selectedUsers.length - 1));
 
 	// a user without a picture of their own may carry one that no longer loads
 	const avatarFallback = (e: Event) => ((e.currentTarget as HTMLImageElement).src = DEFAULT_AVATAR);
 
+	function clearSearch() {
+		applyFilter.cancel();
+		typed = filter = '';
+	}
+
 	function selectUser(user: UserInfoDto) {
 		selectedUsers.push(user);
-		typed = filter = '';
+		clearSearch();
 	}
 
 	function setRaceSelectionMode(mode: 'turn-order' | 'random') {
@@ -74,7 +79,7 @@
 	<div class="mb-3.5 flex items-start gap-3.5">
 		<span class="gaia-font grid size-[26px] shrink-0 place-items-center border border-atmosphere/45 text-xs text-atmosphere" aria-hidden="true">{step}</span>
 		<div>
-			<h2 class="gaia-font text-[15px]">{title}</h2>
+			<h2 id="panel-{step}" class="gaia-font text-[15px]">{title}</h2>
 			{#if hint}<p class="mt-1 text-[13px] text-nebula">{hint}</p>{/if}
 		</div>
 	</div>
@@ -111,14 +116,15 @@
 						</div>
 					{/each}
 					{#if selectedUsers.length < MAX_OTHER_PLAYERS}
-						<div class="relative">
+						<!-- focus leaving the search (a click elsewhere) closes it -->
+						<div class="relative" onfocusout={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && clearSearch()}>
 							<label class="flex min-h-[60px] items-center gap-3 border bg-hull-raised px-3 text-nebula {typed ? 'border-atmosphere' : 'border-rule focus-within:border-atmosphere'}">
 								<ShellIcon name="search" class="size-5" />
 								<input
 									type="search"
 									bind:value={typed}
-									oninput={() => applyFilter(typed)}
-									onkeydown={(e) => e.key === 'Escape' && (typed = filter = '')}
+									oninput={() => applyFilter()}
+									onkeydown={(e) => e.key === 'Escape' && clearSearch()}
 									placeholder="Find a player by name"
 									inputmode="search"
 									autocomplete="off"
@@ -162,7 +168,7 @@
 
 			<section class="hud p-4 lg:p-5">
 				{@render panelHead(2, 'Factions', 'How each player gets a faction.')}
-				<div class="grid gap-2.5 sm:grid-cols-2">
+				<div role="radiogroup" aria-labelledby="panel-2" class="grid gap-2.5 sm:grid-cols-2">
 					<OptionCard
 						name="raceSelectionMode"
 						label="Free choice"
@@ -182,7 +188,7 @@
 
 			<section class="hud p-4 lg:p-5">
 				{@render panelHead(3, 'Balancing', 'Optional: evens out the advantage of turn order.')}
-				<div class="grid gap-2.5 sm:grid-cols-3">
+				<div role="radiogroup" aria-labelledby="panel-3" class="grid gap-2.5 sm:grid-cols-3">
 					<OptionCard name="balancingMethod" label="None" hint="Standard rules" checked={balancingMethod === ''} onselect={() => (balancingMethod = '')} />
 					<OptionCard
 						name="balancingMethod"

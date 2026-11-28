@@ -137,7 +137,7 @@ try {
   check("a signed-out /profile is redirected to sign-in", [302, 303, 307].includes(signedOut.status) && /\nlocation: \/login\r?\n/.test(signedOut.headers + "\n"), signedOut.status + "\n" + signedOut.headers);
   const signedOutNew = curl("/new-game");
   check("a signed-out /new-game is redirected to sign-in on the server", [302, 303, 307].includes(signedOutNew.status) && /\nlocation: \/login\r?\n/.test(signedOutNew.headers + "\n"), signedOutNew.status + "\n" + signedOutNew.headers);
-  check("the signed-out home lists everybody's games", home.status === 200 && home.body.includes("Games in progress"));
+  check("the signed-out home lists everybody's games", home.status === 200 && home.body.includes("Games in progress") && (home.body.includes('href="/game/') || home.body.includes("Nothing here!")));
 
   // ask for a link in one browser...
   const email = "web-smoke-" + Date.now().toString(36) + "@example.com";

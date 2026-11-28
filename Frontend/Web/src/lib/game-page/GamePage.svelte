@@ -124,7 +124,7 @@
 </script>
 
 {#snippet layout(mobile: boolean)}
-	<div class="game-page bg-gray-900" class:h-full={!mobile}>
+	<div class="game-page bg-space" class:h-full={!mobile}>
 		<!-- id once mounted, when only one layout is left -->
 		<div id={isMobile === mobile ? 'statusBar' : undefined} class="status-bar" class:desktop={!mobile} class:mobile>
 			<StatusBar isMobile={mobile} />
@@ -183,7 +183,7 @@
 		padding-left: 0;
 		padding-right: 0;
 		z-index: 11;
-		background-color: black;
+		background-color: var(--color-space);
 	}
 
 	.game-view {

@@ -48,7 +48,7 @@
 					<ShellIcon name={link.icon} class="size-5 {current ? 'text-atmosphere' : ''}" />
 					{link.label}
 					{#if link.href === '/' && waiting}
-						<span class="gaia-font ml-auto border border-gold/55 px-1.5 py-0.5 text-[10px] text-gold" aria-label="{waiting} waiting for you">{waiting}</span>
+						<span class="gaia-font ml-auto border border-gold/55 px-1.5 py-0.5 text-[10px] text-gold"><span aria-hidden="true">{waiting}</span><span class="sr-only">{waiting} waiting for you</span></span>
 					{/if}
 				</a>
 			</li>

@@ -83,12 +83,12 @@
 	--ion-danger: #ff4961;
 	--ion-medium: #989aa2;
 	--ion-dark: #f4f5f8;
-	--surface: #121212;
-	--surface-raised: #1f1f1f;
-	--surface-item: #1e1e1e;
-	--on-surface: #ffffff;
-	--on-surface-muted: #9e9e9e;
-	--line: rgb(255 255 255 / 0.13);
+	--surface: #070b16;
+	--surface-raised: #0e1628;
+	--surface-item: #0e1628;
+	--on-surface: #e6edf7;
+	--on-surface-muted: #8b9ab3;
+	--line: #24324f;
 
 	/* used by the game components */
 	--selectable-color: dodgerblue;

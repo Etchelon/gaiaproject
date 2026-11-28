@@ -9,5 +9,6 @@
 
 <AppPage title={kind === 'active' ? 'Active games' : 'Finished games'} heading="My games">
 	{#snippet actions()}<KindSwitch base="/games" {kind} />{/snippet}
+	<h2 class="sr-only">{kind === 'active' ? 'Active games' : 'Finished games'}</h2>
 	{#key kind}<GamesList {kind} />{/key}
 </AppPage>

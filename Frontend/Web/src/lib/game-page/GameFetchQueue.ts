@@ -61,7 +61,7 @@ export class GameFetchQueue {
 			if (this.disposed) return;
 
 			// the game was deleted: no route matches /not-found, so goto refuses it; the server answers it with the
-			// "Not Found!" page
+			// not-found page
 			if (isHttpError(err, 404)) {
 				window.location.assign('/not-found');
 				return;

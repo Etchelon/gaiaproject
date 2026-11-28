@@ -10,5 +10,6 @@
 <!-- Everybody's games, open to signed-out visitors too. -->
 <AppPage title="Browse games">
 	{#snippet actions()}<KindSwitch base="/browse" {kind} />{/snippet}
+	<h2 class="sr-only">{kind === 'active' ? 'Games in progress' : 'Finished games'}</h2>
 	{#key kind}<AllGamesList {kind} />{/key}
 </AppPage>

@@ -93,7 +93,7 @@
 					</svelte:boundary>
 				{/if}
 				{#if playerAreaToShow}
-					<div class="absolute z-10 bg-gray-900" style={playerAreaModalStyle}>
+					<div class="absolute z-10 bg-hull" style={playerAreaModalStyle}>
 						<PlayerArea player={playerAreaToShow} framed />
 					</div>
 				{/if}
