@@ -63,7 +63,7 @@ export async function createUser(prefix) {
   if (signedIn.status !== 200) {
     throw new Error(`sign in failed: ${signedIn.status} ${JSON.stringify(signedIn.json)}`);
   }
-  return { id: created.json.id, email, accessToken: signedIn.json.access_token };
+  return { id: created.json.id, email, accessToken: signedIn.json.access_token, refreshToken: signedIn.json.refresh_token };
 }
 
 export async function rest(path, { key, token, method = "GET", body, prefer } = {}) {
