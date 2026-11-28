@@ -8,6 +8,11 @@ const UNAUTHORIZED = 403;
 
 type HttpVerb = "GET" | "POST" | "PUT" | "DELETE" | "OPTIONS";
 export type BearerTokenFactoryFn = () => Promise<Nullable<string>>;
+export class HttpError extends Error {
+	constructor(readonly status: number, message: string) {
+		super(message);
+	}
+}
 export interface FetchAdditionalOptions {
 	contentType?: string;
 	readAsString?: boolean;
@@ -51,7 +56,7 @@ export class HttpClient {
 				push("/unauthorized");
 				return {} as any;
 			default:
-				throw new Error(`Status ${response.status} (${response.statusText}) not handled.`);
+				throw new HttpError(response.status, `Status ${response.status} (${response.statusText}) not handled.`);
 		}
 	}
 

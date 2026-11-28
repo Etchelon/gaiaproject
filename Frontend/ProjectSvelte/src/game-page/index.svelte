@@ -9,7 +9,8 @@
 	import { getAppContext } from "../app/App.context";
 	import { IGamePageContext, setGamePageContext } from "./GamePage.context";
 	import GamePage from "./GamePage.svelte";
-	import { GamePageSignalRConnectionService } from "./GamePageSignalRConnection.service";
+	import { GameFetchQueue } from "./GameFetchQueue";
+	import { GamePageLiveService } from "./GamePageLive.service";
 	import { GamePageStore } from "./store/GamePage.store";
 	import type { ActionWorkflow } from "./workflows/action-workflow.base";
 	import { fromAction } from "./workflows/utils";
@@ -19,11 +20,11 @@
 	const { id } = params;
 	const {
 		http,
-		hub,
+		supabase,
 		auth: { user },
 	} = getAppContext();
 
-	const store = new GamePageStore(http);
+	const store: GamePageStore = new GamePageStore(http, () => fetchQueue.request());
 
 	//#region Workflow management
 
@@ -62,12 +63,13 @@
 
 	//#endregion
 
-	const signalR = new GamePageSignalRConnectionService(hub, store, closeWorkflow);
+	const fetchQueue: GameFetchQueue = new GameFetchQueue(http, store, id, closeWorkflow);
+	const live = new GamePageLiveService(supabase, store, id, fetchQueue.request);
 
 	const ctx: IGamePageContext = {
 		id,
 		store,
-		signalR,
+		live,
 		activeWorkflow,
 		startWorkflow,
 		closeWorkflow,

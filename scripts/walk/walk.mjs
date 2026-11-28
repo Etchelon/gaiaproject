@@ -1,6 +1,7 @@
 // The two-player browser walk: sign-in, profile, game creation, the setup phase and STEPS turns of round 1.
 // Needs the local Supabase, the API on :5080 and the website on :3000. Usage: npm run walk (STEPS=12 by default).
 // npm run walk:full (WALK_FULL=1) rolls back once after those turns, then plays on until the game is over.
+// npm run walk also runs the live-update checks (06-round.mjs with LIVE=1, then 12-live.mjs).
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -79,6 +80,7 @@ if (n !== STEPS) {
   process.exit(1);
 }
 if (!FULL) step("06-round.mjs", ["2", "replay-reload", "end turn,colonize,research,charge"], { RELOAD: "p1" });
+if (!FULL) step("06-round.mjs", ["2", "live", "end turn,colonize,research,charge"], { LIVE: "1" });
 // each player finds the game in their games list (active games only) and opens it from there
 step("07-list.mjs", ["p1", name]);
 step("07-list.mjs", ["p2", name]);
@@ -95,5 +97,6 @@ if (FULL) {
   step("09-rollback.mjs");
 }
 step("10-rename.mjs");
+if (!FULL) step("12-live.mjs");
 step("11-signout.mjs");
 console.log("walk: game " + gameId());

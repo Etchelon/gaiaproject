@@ -1,6 +1,5 @@
 import type { UserInfoDto } from "$dto/interfaces";
 import type { HttpClient } from "$utils/http-client";
-import type { HubClient } from "$utils/hub-client";
 import { toastController } from "@ionic/core/components";
 import type { User } from "@supabase/supabase-js";
 import { isNil } from "lodash";
@@ -53,7 +52,7 @@ export class AuthService implements IAuthService {
 	private handledUserId: string | undefined;
 	private firstLoginShown = false;
 
-	constructor(private readonly supabase: TypedSupabaseClient, private readonly http: HttpClient, private readonly hub: HubClient) {}
+	constructor(private readonly supabase: TypedSupabaseClient, private readonly http: HttpClient) {}
 
 	updateUser(user: UserInfoDto): void {
 		this.user.set(user);
@@ -82,9 +81,7 @@ export class AuthService implements IAuthService {
 	};
 
 	initializeSupabase = () => {
-		const tokenFactory = async () => (await this.supabase.auth.getSession()).data.session?.access_token ?? null;
-		this.http.setBearerTokenFactory(tokenFactory);
-		this.hub.setBearerTokenFactory(tokenFactory);
+		this.http.setBearerTokenFactory(async () => (await this.supabase.auth.getSession()).data.session?.access_token ?? null);
 
 		this.supabase.auth.onAuthStateChange((event, session) => {
 			this.isLoading.set(false);

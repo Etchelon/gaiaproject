@@ -1,0 +1,58 @@
+// Live-update checks that need pages of their own: 4 (a deleted game sends its page to /not-found) and 5 (no join
+// without a signed-in session). Each logs a "live check" line and throws on failure. Player 2 ends signed out.
+import {chromium, open, W, APP, finish, api, accessToken, userId, gameId, watchRealtime, until} from './common.mjs';
+const logs=[]; const browser = await chromium.launch();
+
+// 4: a game made for this check is deleted through the API while its page is open, and the page's socket dropped
+async function deletedGame() {
+  const command = {playerIds: [userId('p2')], options: {factionSelectionMode: 1, turnOrderSelectionMode: 0, auction: false,
+    rotateSectorsInSetup: false, mapShape: 1, startingVPs: 10, gameName: 'Live check '+Date.now().toString(36)}};
+  const created = await api('api/GaiaProject/CreateGame', {token: accessToken('p1'), method: 'POST', body: command});
+  const id = created.json;
+  if (typeof id !== 'string' || !/^[0-9a-f]{24}$/.test(id)) throw new Error('live check 4 (deleted game): CreateGame answered '+JSON.stringify(created));
+  const {p} = await open(browser, 'p1', logs, W+'/p1-state.json');
+  const rt = await watchRealtime(p);
+  await p.goto(APP+'/#/game/'+id);
+  if (!await until(() => rt.subscribed > 0, 20000)) throw new Error('live check 4 (deleted game): the page never subscribed');
+  const del = await api('api/GaiaProject/DeleteGame/'+id, {token: accessToken('p1'), method: 'DELETE'});
+  if (del.status !== 204) throw new Error('live check 4 (deleted game): DeleteGame answered '+JSON.stringify(del));
+  await rt.drop();
+  const ok = await until(() => p.url().endsWith('#/not-found'), 20000);
+  const msg = 'live check 4 (deleted game): game '+id+' deleted, socket dropped; page now at '+p.url();
+  logs.push(msg);
+  if (!ok) { await p.screenshot({path: W+'/live-error-deleted-game.png'}); throw new Error(msg); }
+}
+
+// 5a: a signed-out browser opens the walk's game
+async function signedOutVisitor() {
+  const {p} = await open(browser, 'anon', logs);
+  const rt = await watchRealtime(p);
+  await p.goto(APP+'/#/game/'+gameId()); await p.waitForTimeout(30000);
+  const msg = 'live check 5a (signed out): a signed-out browser on the game sent '+rt.joins+' joins in 30 s';
+  logs.push(msg);
+  if (rt.joins) throw new Error(msg);
+}
+
+// 5b: a subscribed player signs out from the menu (as 11-signout.mjs does), then the socket is dropped
+async function signsOut() {
+  const {p} = await open(browser, 'p2', logs, W+'/p2-state.json');
+  const rt = await watchRealtime(p);
+  await p.goto(APP+'/#/game/'+gameId());
+  if (!await until(() => rt.subscribed > 0, 20000)) throw new Error('live check 5b (signed out): p2 never subscribed');
+  const joins = rt.joins;
+  await p.locator('ion-menu-button').filter({visible:true}).first().click(); await p.waitForTimeout(1000);
+  await p.locator('ion-menu ion-footer ion-button').click(); await p.waitForTimeout(2000);
+  await p.locator('ion-menu-button').filter({visible:true}).first().click(); await p.waitForTimeout(1000);
+  await p.getByText('Login to use all the features').waitFor({state:'visible', timeout:10000});
+  await rt.drop(); await p.waitForTimeout(30000);
+  const msg = 'live check 5b (signed out): p2 signed out, socket dropped: '+(rt.joins - joins)+' joins in the next 30 s';
+  logs.push(msg);
+  if (rt.joins !== joins) { await p.screenshot({path: W+'/live-error-signed-out.png'}); throw new Error(msg); }
+}
+
+try {
+  await deletedGame();
+  const failed = (await Promise.allSettled([signedOutVisitor(), signsOut()])).find(r => r.status === 'rejected');
+  if (failed) throw failed.reason;
+} catch(e){ logs.push('ERROR '+e.stack); }
+await finish(logs, browser);

@@ -1,6 +1,6 @@
 import { getContext, setContext } from "svelte";
 import type { Writable } from "svelte/store";
-import type { GamePageSignalRConnectionService } from "./GamePageSignalRConnection.service";
+import type { GamePageLiveService } from "./GamePageLive.service";
 import type { GamePageStore } from "./store/GamePage.store";
 import type { ActionWorkflow } from "./workflows/action-workflow.base";
 
@@ -9,7 +9,7 @@ const key = Symbol.for("GamePageContext");
 export interface IGamePageContext {
 	id: string;
 	store: GamePageStore;
-	signalR: GamePageSignalRConnectionService;
+	live: GamePageLiveService;
 	activeWorkflow: Writable<ActionWorkflow | null>;
 	startWorkflow: (wf: ActionWorkflow) => void;
 	closeWorkflow: () => void;

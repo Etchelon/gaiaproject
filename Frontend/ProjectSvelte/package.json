@@ -27,7 +27,6 @@
 		"@capacitor/core": "^3.5.1",
 		"@capacitor/ios": "^3.5.1",
 		"@ionic/core": "^6.1.7",
-		"@microsoft/signalr": "^6.0.5",
 		"@supabase/supabase-js": "^2.50.2",
 		"ionicons": "6.0.1",
 		"lodash": "^4.17.21",

@@ -26,7 +26,7 @@
 	import { fromAction, fromDecision } from "./workflows/utils";
 
 	const { platform, auth } = getAppContext();
-	const { store, signalR, activeWorkflow, startWorkflow } = getGamePageContext();
+	const { store, live, activeWorkflow, startWorkflow } = getGamePageContext();
 	const { activeView, currentPlayer, game, isSpectator, players } = store;
 	let appStateChangeListener: PluginListenerHandle;
 	let isMobile = false;
@@ -41,18 +41,18 @@
 			return;
 		}
 
-		await signalR.connectToHub();
+		await live.connect();
 		appStateChangeListener = await App.addListener("appStateChange", async ({ isActive }) => {
 			if (isActive) {
-				await signalR.connectToHub();
+				await live.connect();
 			} else {
-				platform !== "web" && isMobile && (await signalR.disconnectFromHub());
+				platform !== "web" && isMobile && (await live.disconnect());
 			}
 		});
 	});
 
 	onDestroy(async () => {
-		await signalR.disconnectFromHub();
+		await live.disconnect();
 		await appStateChangeListener.remove();
 	});
 

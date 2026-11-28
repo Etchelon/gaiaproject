@@ -2,14 +2,14 @@ import type { ActionDto, AvailableActionDto, GameStateDto, MapDto } from "$dto/i
 import type { HttpClient } from "$utils/http-client";
 import { isLastRound, Nullable } from "$utils/miscellanea";
 import { ActiveView, LoadingStatus } from "$utils/types";
-import { HubConnectionState } from "@microsoft/signalr";
-import { chain, cloneDeep, every, findIndex, isNil, partition, sortBy, without } from "lodash";
+import { chain, cloneDeep, every, findIndex, isNil, partition, sortBy } from "lodash";
 import { derived, get, Writable, writable } from "svelte/store";
 import type { Command, InteractiveElement, WorkflowState } from "../workflows/types";
 
-interface IHubState {
-	connectionState: HubConnectionState;
-	connectedToGameId: Nullable<string>;
+export type ConnectionState = "disconnected" | "connecting" | "connected" | "disconnecting";
+
+interface ILiveState {
+	connectionState: ConnectionState;
 	onlineUsers: string[];
 }
 
@@ -28,7 +28,7 @@ interface IGamePageStore {
 	availableActions: Writable<AvailableActionDto[]>;
 	actionProgress: Writable<LoadingStatus>;
 	rollbackProgress: Writable<LoadingStatus>;
-	hubState: Writable<IHubState>;
+	liveState: Writable<ILiveState>;
 	playerNotes: Writable<Nullable<string>>;
 	saveNotesProgress: Writable<LoadingStatus>;
 	playerSettings?: Writable<any>;
@@ -44,9 +44,8 @@ export class GamePageStore implements IGamePageStore {
 	availableActions = writable<AvailableActionDto[]>([]);
 	actionProgress = writable<LoadingStatus>("idle");
 	rollbackProgress = writable<LoadingStatus>("idle");
-	hubState = writable<IHubState>({
-		connectionState: HubConnectionState.Disconnected,
-		connectedToGameId: null,
+	liveState = writable<ILiveState>({
+		connectionState: "disconnected",
 		onlineUsers: [],
 	});
 	playerNotes = writable<Nullable<string>>(null);
@@ -132,7 +131,8 @@ export class GamePageStore implements IGamePageStore {
 
 	//#endregion
 
-	constructor(private readonly http: HttpClient) {
+	// requestFetch: asks for a fetch of the game, once the store's own action or rollback was answered as handled
+	constructor(private readonly http: HttpClient, private readonly requestFetch: () => void) {
 		console.log("Creating game page store");
 	}
 
@@ -155,6 +155,7 @@ export class GamePageStore implements IGamePageStore {
 			if (!result || !result.handled) {
 				throw new Error(result.errorMessage);
 			}
+			this.requestFetch();
 		} catch (err: any) {
 			this.handleActionFailure(err.message);
 		}
@@ -165,6 +166,7 @@ export class GamePageStore implements IGamePageStore {
 		try {
 			await this.http.get(`api/GaiaProject/RollbackGameAtAction/${gameId}?actionId=${actionId}`);
 			this.rollbackProgress.set("success");
+			this.requestFetch();
 		} catch (err: any) {
 			this.rollbackProgress.set("failure");
 			this.statusMessage.set("Rollback failed");
@@ -222,6 +224,11 @@ export class GamePageStore implements IGamePageStore {
 			.value();
 		const message = `Game over. ${winnersNames.join(", ")} won!`;
 		this.statusMessage.set(message);
+	};
+
+	clearLoadingMarks = () => {
+		this.actionProgress.set("idle");
+		this.rollbackProgress.set("idle");
 	};
 
 	setActiveView = (view: ActiveView) => {
@@ -283,65 +290,26 @@ export class GamePageStore implements IGamePageStore {
 		return game;
 	};
 
-	//#region SignalR
+	//#region Live updates
 
-	userJoined = (userId: string) => {
-		this.hubState.update(state => {
-			const onlineUsers = [...state.onlineUsers, userId];
-			return {
-				...state,
-				onlineUsers,
-			};
-		});
-	};
-
-	setConnectedToGame = (gameId: string) => {
-		this.hubState.update(state => ({
-			...state,
-			connectionState: HubConnectionState.Connected,
-			connectedToGameId: gameId,
-		}));
+	setConnected = () => {
+		this.liveState.update(state => ({ ...state, connectionState: "connected" }));
 	};
 
 	setConnecting = () => {
-		this.hubState.update(state => ({
-			...state,
-			connectionState: HubConnectionState.Connecting,
-			connectedToGameId: null,
-		}));
+		this.liveState.update(state => ({ ...state, connectionState: "connecting" }));
 	};
 
 	setDisconnected = () => {
-		this.hubState.update(state => ({
-			...state,
-			connectionState: HubConnectionState.Disconnected,
-			connectedToGameId: null,
-		}));
+		this.liveState.update(state => ({ ...state, connectionState: "disconnected" }));
 	};
 
 	setDisconnecting = () => {
-		this.hubState.update(state => ({
-			...state,
-			connectionState: HubConnectionState.Disconnecting,
-			connectedToGameId: null,
-		}));
-	};
-
-	userLeft = (userId: string) => {
-		this.hubState.update(state => {
-			const onlineUsers = without(state.onlineUsers, userId);
-			return {
-				...state,
-				onlineUsers,
-			};
-		});
+		this.liveState.update(state => ({ ...state, connectionState: "disconnecting" }));
 	};
 
 	setOnlineUsers = (userIds: string[]) => {
-		this.hubState.update(state => ({
-			...state,
-			onlineUsers: userIds,
-		}));
+		this.liveState.update(state => ({ ...state, onlineUsers: userIds }));
 	};
 
 	//#endregion

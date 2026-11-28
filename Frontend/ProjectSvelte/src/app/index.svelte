@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { HttpClient } from "$utils/http-client";
-	import { HubClient } from "$utils/hub-client";
 	import { Capacitor } from "@capacitor/core";
 	import { createClient } from "@supabase/supabase-js";
 	import { onMount } from "svelte";
@@ -13,14 +12,12 @@
 	const platform = Capacitor.getPlatform() as PlatformType;
 	const supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_KEY);
 	const http = new HttpClient(actualBaseUrl);
-	const hub = new HubClient(actualBaseUrl);
-	const auth = new AuthService(supabase, http, hub);
+	const auth = new AuthService(supabase, http);
 	const { isLoading } = auth;
 	const ctx: IAppContext = {
 		platform,
 		supabase,
 		http,
-		hub,
 		auth,
 	};
 	initAppContext(ctx);

@@ -1,5 +1,4 @@
 import type { HttpClient } from "$utils/http-client";
-import type { HubClient } from "$utils/hub-client";
 import { getContext, setContext } from "svelte";
 import type { IAuthService } from "../auth/auth-service";
 import type { TypedSupabaseClient } from "../supabase/types";
@@ -12,7 +11,6 @@ export interface IAppContext {
 	platform: PlatformType;
 	supabase: TypedSupabaseClient;
 	http: HttpClient;
-	hub: HubClient;
 	auth: IAuthService;
 }
 

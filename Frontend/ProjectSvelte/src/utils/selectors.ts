@@ -1,4 +1,3 @@
-import { HubConnectionState } from "@microsoft/signalr";
 import { find, isNil, findIndex, every, sortBy, partition, indexOf, chain, includes } from "lodash";
 import {
 	AdvancedTechnologyTileType,

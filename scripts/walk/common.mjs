@@ -59,5 +59,54 @@ export async function api(path, { token, method = "GET", body } = {}) {
   } catch {}
   return { status: res.status, json };
 }
+// Counts a page's Realtime sockets, joins and accepted joins, and can close its socket or block new ones. Call it
+// before p.goto: only sockets opened after it are seen. Vite's own socket (port 3000) is not a Realtime socket.
+export async function watchRealtime(p) {
+  const rt = { sockets: 0, joins: 0, subscribed: 0, blocked: false, open: [] };
+  const frame = (m) => {
+    try {
+      return JSON.parse(String(m));
+    } catch {
+      return {};
+    }
+  };
+  await p.routeWebSocket(/\/realtime\//, (ws) => {
+    rt.sockets++;
+    if (rt.blocked) return ws.close();
+    const server = ws.connectToServer();
+    const joinRefs = new Set();
+    ws.onMessage((m) => {
+      const f = frame(m);
+      if (f.event === "phx_join") {
+        rt.joins++;
+        joinRefs.add(f.ref);
+      }
+      server.send(m);
+    });
+    server.onMessage((m) => {
+      const f = frame(m);
+      if (f.event === "phx_reply" && joinRefs.has(f.ref) && f.payload?.status === "ok") rt.subscribed++;
+      ws.send(m);
+    });
+    rt.open.push([ws, server]);
+  });
+  // closes the page's Realtime socket under it (a route cannot be removed: new sockets go through unless blocked)
+  rt.drop = async () => {
+    for (const [ws, server] of rt.open.splice(0)) {
+      await ws.close().catch(() => {});
+      await server.close().catch(() => {});
+    }
+  };
+  return rt;
+}
+// Polls test (sync or async) every 500 ms until it holds or ms have passed; answers whether it held.
+export async function until(test, ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (await test()) return true;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  return !!(await test());
+}
 export const gameId = () => fs.readFileSync(W + "/game-id.txt", "utf8").trim();
 export { chromium, latestLink };

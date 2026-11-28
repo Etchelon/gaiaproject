@@ -1,4 +1,4 @@
-import {chromium, open, W, APP, finish, api, accessToken} from './common.mjs';
+import {chromium, open, W, APP, finish, api, accessToken, watchRealtime, until} from './common.mjs';
 import fs from 'node:fs';
 const steps = +process.argv[2]; const prefix = process.argv[3] || 'r';
 const prefer = (process.argv[4]||'').split(',').filter(Boolean);
@@ -6,6 +6,9 @@ const gameId = fs.readFileSync(W+'/game-id.txt','utf8').trim(); let done = 0;
 // FULL=1: play until the game is over (at most `steps` steps): each player makes PER_ROUND moves a round, then passes;
 // each move is the kind of VARIETY played least so far among those offered
 const FULL = !!process.env.FULL, PER_ROUND = 3;
+// LIVE=1: the live-update checks of the round: 2 (tab switch) once the pages are open, 1 (dropped connection) on the
+// first move, 3 (Realtime unreachable) on the second; each logs a "live check" line and throws on failure
+const LIVE = !!process.env.LIVE, RT = {}, liveChecks = [1, 3]; let armed = null, movedAt = 0;
 // no 'power action' and no 'booster': their terraforming kinds force a mine that often cannot be paid, and the game then offers only an ABORT that does nothing
 const VARIETY = ['upgrade','colonize','research','qic action','federation','tile','gaia project','ac - '];
 const moves = {}, used = {};
@@ -39,11 +42,49 @@ const avoid=new Set(); const forcePass={};
 const snap = async () => JSON.stringify(await game(), (k,v) => k==='timestamp' ? undefined : v);
 const statuses = async () => 'p1="'+await status(P.p1.p)+'" p2="'+await status(P.p2.p)+'"';
 let prevSnap = null;
+// check 2: tab switches fire visibilitychange, and the page calls Connect each time: nothing new may be fetched or joined
+async function tabSwitchCheck() {
+  const p = P.p1.p;
+  if (!await until(() => RT.p1.subscribed > 0, 20000)) throw new Error('live check 2 (tab switch): p1 never subscribed');
+  await p.waitForTimeout(2000);
+  const b = {loads: gameLoads.p1, sockets: RT.p1.sockets, joins: RT.p1.joins};
+  for (let k=0;k<3;k++) { await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(500); }
+  await p.waitForTimeout(4000);
+  const msg = 'live check 2 (tab switch): 3 visibilitychange on p1: Game GETs '+b.loads+'->'+gameLoads.p1+', Realtime sockets '+b.sockets+'->'+RT.p1.sockets+', joins '+b.joins+'->'+RT.p1.joins;
+  logs.push(msg);
+  if (gameLoads.p1 !== b.loads || RT.p1.sockets !== b.sockets || RT.p1.joins !== b.joins) throw new Error(msg);
+}
+// before a move: check 1 closes the other player's Realtime socket, check 3 closes the mover's and blocks new ones
+async function armLive(active, other) {
+  const n = liveChecks.shift(); armed = {n, mover: active, other, loads: gameLoads[active]};
+  if (n === 1) { await RT[other].drop(); logs.push('live check 1 (dropped connection): '+other+"'s Realtime socket closed under the page; "+active+' moves'); }
+  else { RT[active].blocked = true; await RT[active].drop(); logs.push('live check 3 (Realtime unreachable): '+active+"'s Realtime socket closed, new ones blocked; "+active+' moves'); }
+}
+// after the move: check 1 wants it on the other player's page without a reload, check 3 on the mover's page, not left "Executing..."
+async function verifyLive(a, o, before) {
+  const {n, mover, other, loads} = armed; armed = null; const left = () => Math.max(0, movedAt + 20000 - Date.now());
+  if (n === 1) {
+    const ok = await until(async () => { const st = await status(o); return st !== before.st && !st.includes('Executing'); }, left());
+    const msg = 'live check 1 (dropped connection): '+other+' status before "'+before.st+'" now "'+await status(o)+'", navs '+before.navs+'->'+navs[other];
+    logs.push(msg); if (!ok || navs[other] !== before.navs) throw new Error(msg);
+    return;
+  }
+  const ok = await until(async () => gameLoads[mover] > loads && !(await status(a)).includes('Executing'), left());
+  const msg = 'live check 3 (Realtime unreachable): '+mover+' status now "'+await status(a)+'", Game GETs since the move '+(gameLoads[mover]-loads);
+  logs.push(msg); if (!ok) throw new Error(msg);
+  // the mover's page makes its channel again once Realtime answers (recovery every 10 seconds by now)
+  const subs = RT[mover].subscribed; RT[mover].blocked = false;
+  const back = await until(() => RT[mover].subscribed > subs, 30000);
+  logs.push('live check 3 (Realtime unreachable): '+mover+(back ? ' subscribed again' : ' did not subscribe again within 30 s'));
+  if (!back) throw new Error('live check 3 (Realtime unreachable): '+mover+' did not subscribe again within 30 s');
+}
 try {
+  if (LIVE) for (const t of ['p1','p2']) RT[t] = await watchRealtime(P[t].p);
   await Promise.all(['p1','p2'].map(t => P[t].p.goto(APP+'/#/game/'+gameId)));
   await P.p1.p.waitForTimeout(6000);
   prevSnap = await snap();
   for (const t of ['p1','p2']) logs.push(t+' status: '+await status(P[t].p));
+  if (LIVE) await tabSwitchCheck();
   if (process.env.RELOAD) { const t = process.env.RELOAD; const p = P[t].p;
     await p.screenshot({path:W+'/'+prefix+'-'+t+'-before-reload.png'}); const st0 = await status(p);
     const navs0 = navs[t]; await p.reload(); await p.waitForTimeout(6000);
@@ -58,6 +99,7 @@ try {
     const other = active==='p1'?'p2':'p1'; const a=P[active].p, o=P[other].p;
     const before = {loads: gameLoads[other], navs: navs[other], st: await status(o)};
     logs.push('step '+i+' '+active+' ['+k+'] status "'+await status(a)+'"');
+    if (LIVE && !armed && liveChecks.length) await armLive(active, other);
     if (k==='sort'){
       // events go to the dialog's own buttons: right after the dialog opens, a leftover overlay can catch real clicks
       const dlg = a.locator('ion-modal.show-modal', {has: a.locator('ion-title', {hasText:'Sort power incomes'})}).last();
@@ -106,7 +148,7 @@ try {
       logs.push('   pressing: '+texts[idx]);
       await cmdBtns(a).nth(idx).click();
     }
-    await a.waitForTimeout(3500);
+    movedAt = Date.now(); await a.waitForTimeout(3500);
     if (/do not have|cannot|not allowed|invalid/i.test(await status(a))) {
       logs.push('   rejected: "'+await status(a)+'" -> Cancel, try another');
       const c = a.locator('#statusBar ion-button', {hasText:'Cancel'}); if (await c.count()) await c.first().click();
@@ -136,6 +178,7 @@ try {
     }
     prevSnap = now; noProg=0; chosen=null;
     attempt=0; guard=0; excluded.clear(); done++;
+    if (armed) await verifyLive(a, o, before);
     await a.screenshot({path:W+'/'+prefix+i+'-'+active+'-mover.png'});
     await o.screenshot({path:W+'/'+prefix+i+'-'+other+'-other.png'});
     logs.push('   mover now "'+await status(a)+'"; other before "'+before.st+'" after "'+await status(o)+'"; other Game GETs '+before.loads+'->'+gameLoads[other]+', navs '+before.navs+'->'+navs[other]);

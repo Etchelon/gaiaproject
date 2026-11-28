@@ -1,4 +1,3 @@
-import { HubConnectionState } from "@microsoft/signalr";
 import { includes, isNil } from "lodash";
 import { derived } from "svelte/store";
 import type {
@@ -43,7 +42,7 @@ export const deriveFederationTokenStackInteractionState = (token: FederationToke
 export const deriveOwnFederationTokenInteractionState = (type: FederationTokenType) =>
 	deriveInteractionState(InteractiveElementType.OwnFederationToken)(type);
 export const deriveIsOnline = (playerId: string) => (store: GamePageStore) =>
-	derived([store.currentUserId, store.hubState], ([$currentUserId, $hubState]) => {
+	derived([store.currentUserId, store.liveState], ([$currentUserId, $liveState]) => {
 		const isCurrentPlayer = playerId === $currentUserId;
-		return isCurrentPlayer ? $hubState.connectionState === HubConnectionState.Connected : includes($hubState.onlineUsers, playerId);
+		return isCurrentPlayer ? $liveState.connectionState === "connected" : includes($liveState.onlineUsers, playerId);
 	});
