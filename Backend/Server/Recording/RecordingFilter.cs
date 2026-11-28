@@ -185,8 +185,8 @@ public static class RecordingFilter
 			["gameId"] = gameId,
 			["createdBy"] = createdBy,
 			["players"] = players,
-			["gameDocument"] = GameDocumentSerializer.ToJson(game),
-			["initialStateDocument"] = GameDocumentSerializer.ToJson(initialState),
+			["gameDocument"] = BsonGameDocumentSerializer.ToJson(game),
+			["initialStateDocument"] = BsonGameDocumentSerializer.ToJson(initialState),
 			["views"] = await Views(services, gameId),
 		};
 	}

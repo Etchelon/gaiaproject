@@ -8,7 +8,7 @@ namespace GaiaProject.Engine.DataAccess
 	/// Turns a game document into JSON text and back with MongoDB.Bson, so the Bson* attributes
 	/// of the Engine's classes keep driving the format. A stopgap until plain .NET JSON replaces it.
 	/// </summary>
-	public static class GameDocumentSerializer
+	public static class BsonGameDocumentSerializer
 	{
 		private static readonly JsonWriterSettings Settings = new JsonWriterSettings { OutputMode = JsonOutputMode.CanonicalExtendedJson };
 

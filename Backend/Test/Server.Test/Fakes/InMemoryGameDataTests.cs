@@ -19,7 +19,7 @@ namespace Server.Test.Fakes
 		private static GaiaProjectGame NewGame(string firstPlayer = "11111111-1111-1111-1111-111111111111", string secondPlayer = "22222222-2222-2222-2222-222222222222")
 		{
 			var recording = Recording.Load(Recording.Names().First());
-			var game = GameDocumentSerializer.FromJson<GaiaProjectGame>((string)recording.Created["gameDocument"]!);
+			var game = BsonGameDocumentSerializer.FromJson<GaiaProjectGame>((string)recording.Created["gameDocument"]!);
 			game.Id = null;
 			game.Name = $"Test game {Guid.NewGuid():N}";
 			game.Ended = null;
@@ -39,7 +39,7 @@ namespace Server.Test.Fakes
 			Assert.Matches("^[0-9a-f]{24}$", id);
 			Assert.Equal(id, game.Id);
 			var stored = await _provider.GetGame(id);
-			Assert.Equal(GameDocumentSerializer.ToJson(game), GameDocumentSerializer.ToJson(stored));
+			Assert.Equal(BsonGameDocumentSerializer.ToJson(game), BsonGameDocumentSerializer.ToJson(stored));
 
 			var initialState = await _provider.GetInitialGameState(id);
 			Assert.Equal(id, initialState.GameId);

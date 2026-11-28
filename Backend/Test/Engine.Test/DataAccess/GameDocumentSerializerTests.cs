@@ -31,11 +31,11 @@ namespace Engine.Test.DataAccess
 			var decision = ChargePowerDecision.FromBuildOrUpgrade(action, 2);
 			secondPlayer.Actions.MustTakeDecision(decision);
 
-			var json1 = GameDocumentSerializer.ToJson(game);
+			var json1 = BsonGameDocumentSerializer.ToJson(game);
 			using (JsonDocument.Parse(json1)) { }
-			var back = GameDocumentSerializer.FromJson<GaiaProjectGame>(json1);
+			var back = BsonGameDocumentSerializer.FromJson<GaiaProjectGame>(json1);
 
-			Assert.Equal(json1, GameDocumentSerializer.ToJson(back));
+			Assert.Equal(json1, BsonGameDocumentSerializer.ToJson(back));
 			Assert.IsType<ColonizePlanetAction>(back.Actions.Single());
 			Assert.IsType<ChargePowerDecision>(back.Players[1].Actions.PendingDecision);
 		}

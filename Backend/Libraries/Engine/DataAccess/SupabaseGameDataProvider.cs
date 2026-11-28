@@ -128,13 +128,13 @@ namespace GaiaProject.Engine.DataAccess
 
 		private static JsonElement ToState<T>(T document)
 		{
-			using var json = JsonDocument.Parse(GameDocumentSerializer.ToJson(document));
+			using var json = JsonDocument.Parse(BsonGameDocumentSerializer.ToJson(document));
 			return json.RootElement.Clone();
 		}
 
 		private static T FromState<T>(JsonElement state)
 		{
-			return GameDocumentSerializer.FromJson<T>(state.GetRawText());
+			return BsonGameDocumentSerializer.FromJson<T>(state.GetRawText());
 		}
 	}
 }

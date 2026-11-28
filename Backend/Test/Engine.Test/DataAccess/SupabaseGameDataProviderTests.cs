@@ -54,7 +54,7 @@ namespace Engine.Test.DataAccess
 			Assert.Matches("^[0-9a-f]{24}$", id);
 			Assert.Equal(id, game.Id);
 			var stored = await _provider.GetGame(id);
-			Assert.Equal(GameDocumentSerializer.ToJson(game), GameDocumentSerializer.ToJson(stored));
+			Assert.Equal(BsonGameDocumentSerializer.ToJson(game), BsonGameDocumentSerializer.ToJson(stored));
 
 			var initialState = await _provider.GetInitialGameState(id);
 			Assert.Equal(id, initialState.GameId);
@@ -80,7 +80,7 @@ namespace Engine.Test.DataAccess
 			await _provider.SaveGame(game);
 			var loaded = await new SupabaseGameDataProvider(_fixture.Client).GetGame(id);
 
-			Assert.Equal(GameDocumentSerializer.ToJson(game), GameDocumentSerializer.ToJson(loaded));
+			Assert.Equal(BsonGameDocumentSerializer.ToJson(game), BsonGameDocumentSerializer.ToJson(loaded));
 			Assert.IsType<ColonizePlanetAction>(loaded.Actions.Single());
 			Assert.IsType<ChargePowerDecision>(loaded.Players[1].Actions.PendingDecision);
 		}
