@@ -162,6 +162,7 @@ The only places where the new server may answer differently:
 | `DeleteGame` or `RollbackGameAtAction` for a game that does not exist | 500 (null reference) | 404 |
 | A push to a joined player whose profile no longer exists | an unobserved exception that can take the process down | the push is sent (the player id is the token's `sub`; no profile lookup is needed) |
 | `$type` inside a request body | honoured by Newtonsoft | ignored |
+| A malformed request the website cannot send: a JSON `null` body for an action, a number where text is expected, text where a boolean is expected, a non-numeric `actionId` | Newtonsoft's leniency decides (some are accepted, some are 500) | an error status, not necessarily the same one |
 | Rollback or delete by a creator whose profile no longer exists | 500 (the creator is compared through a view that could not be built) | decided on the stored creator id: 204, or 401 for anyone else |
 
 Every other 500 of today stays an error with the same status: an invalid
