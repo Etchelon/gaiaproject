@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../Endpoint/Endpoint.csproj" />
+    <ProjectReference Include="../../Server/Server.csproj" />
   </ItemGroup>
 
   <ItemGroup>

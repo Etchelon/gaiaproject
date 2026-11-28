@@ -1,8 +1,11 @@
 using System;
+using System.Text.Json.Serialization;
 using GaiaProject.Core.Model;
 
 namespace GaiaProject.ViewModels.Users
 {
+	// Written with the members of its actual class, without a type discriminator
+	[JsonDerivedType(typeof(GameNotificationViewModel))]
 	public class NotificationViewModel
 	{
 		public string Id { get; set; }
