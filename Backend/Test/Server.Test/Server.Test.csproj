@@ -24,6 +24,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The one helper of Engine.Test, linked rather than referenced: it goes with the old serializer -->
+    <Compile Include="../Engine.Test/DataAccess/StoredFormat.cs" Link="StoredFormat.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Update="Recordings/*.jsonl.gz" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
