@@ -56,7 +56,7 @@ the recordings):
 
 - **Members:** properties that have a setter of any visibility, and public
   fields (there is one: `GaiaProjectGame.Actions`). A get-only property is
-  never stored, whether or not it carries `[BsonIgnore]`: `Hex.Id`,
+  never stored, whether or not it carries `[BsonIgnore]`:
   `Building.PowerValueInFederation`, `PlayerState.NavigationRange`, and
   the `Type` and `Description` members of actions, decisions and incomes
   are all computed and absent from documents. Two properties have a
@@ -118,6 +118,10 @@ today, and omits exactly what is omitted today**:
   (`[JsonConstructor]`).
 - Game ids stay 24 lowercase hexadecimal characters (the smoke scripts and
   tests check that shape), generated from random bytes.
+- One member stored today is not stored any more: `Hex.Id`, a get-only
+  property computed from the hex's sector and index, which MongoDB stores
+  because of its name. Reading recomputes it, so nothing is lost; the proof's
+  "same members" check has this single, commented exemption.
 - `MongoEntity` and `IMongoEntity` go; a stored class simply has its
   `Id`. `MongoEntity`'s `Version` is never read; its `Timestamp` is read
   in one place, the notification view (`Backend/Server/Users/UserViews.cs`),
