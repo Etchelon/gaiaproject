@@ -66,8 +66,14 @@ export class GamePageLiveService {
 		try {
 			const { data, error } = await this.supabase.auth.getSession();
 			if (epoch !== this.epoch) return;
-			// A session that could not be read (its refresh failed, the network may not be back yet) is tried again
-			if (error) throw error;
+			// A session that could not be read (its refresh failed, the network may not be back yet) is tried again.
+			// Meanwhile the game is fetched: the website's server refreshes the session from the cookies on that request,
+			// and its fresh cookies are what the next join reads (auth-js does not try a failed refresh token again for
+			// a minute, so without them the page would miss the other players' moves that long).
+			if (error) {
+				this.requestFetch();
+				throw error;
+			}
 			// No channel and no recovery without a signed-in session
 			if (!data.session) {
 				this.status = 'none';
