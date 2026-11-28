@@ -1,7 +1,8 @@
 @import 'tailwindcss';
 
-/* The old site's colours: Tailwind's primary/secondary/gray were blue/green/stone, and Ionic's palette (light and
-   dark) coloured its components. Ionic's names live on as ion-* colours; surface-* follow the colour scheme. */
+/* The old site's colours: Tailwind's primary/secondary/gray were blue/green/stone, and Ionic's palette coloured its
+   components. Ionic's names live on as ion-* colours; the game page uses them and surface-*. The site is dark only:
+   :root holds what used to be the dark scheme. */
 @theme {
 	--font-sans: Roboto, 'Helvetica Neue', Helvetica, Arial, sans-serif;
 	--font-gaia: nulshock-bold, var(--font-sans);
@@ -41,6 +42,22 @@
 	--color-gray-950: var(--color-stone-950);
 }
 
+/* "Deep space", the palette of the pages around the game (lists, new game, profile), taken from the game's art: the
+   starfield, the cyan of a planet's atmosphere, the gold trim of the faction robes. The game page does not use it. */
+@theme static {
+	--color-space: #070b16;
+	--color-hull: #0e1628;
+	--color-hull-raised: #16213a;
+	--color-rule: #24324f;
+	--color-rule-strong: #3a4d75;
+	--color-atmosphere: #4cc9f0;
+	--color-gold: #e3b04b;
+	--color-gaia: #3fb96b;
+	--color-alert: #f0506e;
+	--color-starlight: #e6edf7;
+	--color-nebula: #8b9ab3;
+}
+
 @theme inline {
 	--color-ion-primary: var(--ion-primary);
 	--color-ion-primary-shade: var(--ion-primary-shade);
@@ -58,42 +75,25 @@
 }
 
 :root {
-	--ion-primary: #3880ff;
-	--ion-primary-shade: #3171e0;
-	--ion-secondary: #3dc2ff;
-	--ion-success: #2dd36f;
-	--ion-danger: #eb445a;
-	--ion-medium: #92949c;
-	--ion-dark: #222428;
-	--surface: #ffffff;
-	--surface-raised: #ffffff;
-	--surface-item: #ffffff;
-	--on-surface: #000000;
-	--on-surface-muted: #666666;
-	--line: rgb(0 0 0 / 0.13);
+	color-scheme: dark;
+	--ion-primary: #428cff;
+	--ion-primary-shade: #3a7be0;
+	--ion-secondary: #50c8ff;
+	--ion-success: #2fdf75;
+	--ion-danger: #ff4961;
+	--ion-medium: #989aa2;
+	--ion-dark: #f4f5f8;
+	--surface: #121212;
+	--surface-raised: #1f1f1f;
+	--surface-item: #1e1e1e;
+	--on-surface: #ffffff;
+	--on-surface-muted: #9e9e9e;
+	--line: rgb(255 255 255 / 0.13);
 
 	/* used by the game components */
 	--selectable-color: dodgerblue;
 	--selected-color: red;
 	--qic-color: #049e3f;
-}
-
-@media (prefers-color-scheme: dark) {
-	:root {
-		--ion-primary: #428cff;
-		--ion-primary-shade: #3a7be0;
-		--ion-secondary: #50c8ff;
-		--ion-success: #2fdf75;
-		--ion-danger: #ff4961;
-		--ion-medium: #989aa2;
-		--ion-dark: #f4f5f8;
-		--surface: #121212;
-		--surface-raised: #1f1f1f;
-		--surface-item: #1e1e1e;
-		--on-surface: #ffffff;
-		--on-surface-muted: #9e9e9e;
-		--line: rgb(255 255 255 / 0.13);
-	}
 }
 
 @font-face {
@@ -114,6 +114,164 @@
 
 	a {
 		@apply text-ion-primary;
+	}
+}
+
+@layer components {
+	/* The deep-space pages' buttons (the game page keeps ui/Button). */
+	.btn {
+		font-family: var(--font-gaia);
+		font-size: 0.8125rem;
+		letter-spacing: 0.03em;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		padding: 0.625rem 1rem;
+		cursor: pointer;
+		text-decoration: none;
+		transition:
+			background-color 0.15s,
+			border-color 0.15s,
+			color 0.15s;
+	}
+	.btn:disabled {
+		opacity: 0.45;
+		cursor: default;
+	}
+	.btn-primary {
+		background: var(--color-atmosphere);
+		color: #04121c;
+	}
+	.btn-primary:not(:disabled):hover {
+		background: #7ad8f5;
+	}
+	.btn-outline {
+		border: 1px solid var(--color-rule-strong);
+		color: var(--color-starlight);
+	}
+	.btn-outline:not(:disabled):hover {
+		border-color: var(--color-atmosphere);
+	}
+	.btn-ghost {
+		color: var(--color-nebula);
+	}
+	.btn-ghost:not(:disabled):hover {
+		color: var(--color-starlight);
+	}
+
+	/* A panel or card with the small corner brackets of a ship's screen; hud-gold marks a game waiting for you. */
+	.hud {
+		position: relative;
+		background: var(--color-hull);
+		border: 1px solid var(--color-rule);
+	}
+	.hud::before,
+	.hud::after {
+		content: '';
+		position: absolute;
+		width: 9px;
+		height: 9px;
+		border: 0 solid #4a6190;
+		pointer-events: none;
+	}
+	.hud::before {
+		top: -1px;
+		left: -1px;
+		border-top-width: 2px;
+		border-left-width: 2px;
+	}
+	.hud::after {
+		bottom: -1px;
+		right: -1px;
+		border-bottom-width: 2px;
+		border-right-width: 2px;
+	}
+	.hud-gold {
+		border-color: rgb(227 176 75 / 0.33);
+		box-shadow: inset 3px 0 0 var(--color-gold);
+	}
+	.hud-gold::before,
+	.hud-gold::after {
+		border-color: var(--color-gold);
+	}
+
+	/* "Your turn": a gold tab cut into a card's top right corner */
+	.tag-turn {
+		position: absolute;
+		top: -1px;
+		right: -1px;
+		background: var(--color-gold);
+		color: #140e00;
+		padding: 6px 12px 5px;
+		clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%);
+		font-family: var(--font-gaia);
+		font-size: 10.5px;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		white-space: nowrap;
+	}
+	/* a game's phase: coloured text after a small square */
+	.tag-phase {
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+		padding-top: 2px;
+		font-family: var(--font-gaia);
+		font-size: 10.5px;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		white-space: nowrap;
+	}
+	.tag-phase::before {
+		content: '';
+		width: 6px;
+		height: 6px;
+		background: currentColor;
+	}
+
+	.field-input {
+		width: 100%;
+		background: var(--color-hull-raised);
+		border: 1px solid var(--color-rule);
+		padding: 0.6875rem 0.75rem;
+		color: var(--color-starlight);
+		font-size: 0.875rem;
+		outline: none;
+	}
+	.field-input:focus {
+		border-color: var(--color-atmosphere);
+	}
+
+	/* the site's name in steel letters */
+	.logo {
+		font-family: var(--font-gaia);
+		letter-spacing: 0.02em;
+		background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 45%, #64748b 55%, #cbd5e1 100%);
+		background-clip: text;
+		color: transparent;
+	}
+
+	.starfield {
+		background:
+			radial-gradient(1px 1px at 12% 18%, #fff8, transparent),
+			radial-gradient(1px 1px at 72% 9%, #fff6, transparent),
+			radial-gradient(1.5px 1.5px at 85% 32%, #fff7, transparent),
+			radial-gradient(1px 1px at 40% 6%, #fff5, transparent),
+			radial-gradient(1px 1px at 58% 22%, #fff4, transparent),
+			radial-gradient(1px 1px at 93% 14%, #fff6, transparent),
+			radial-gradient(1px 1px at 26% 30%, #fff4, transparent),
+			var(--color-space);
+	}
+	/* the glow of a planet's rim at the top of a page */
+	.horizon {
+		position: absolute;
+		inset: -260px -10% auto -10%;
+		height: 420px;
+		border-radius: 50%;
+		background: radial-gradient(ellipse at 50% 100%, rgb(76 201 240 / 0.12) 0%, transparent 60%);
+		border-bottom: 1px solid rgb(76 201 240 / 0.2);
+		pointer-events: none;
 	}
 }
 

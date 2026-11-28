@@ -1,8 +1,8 @@
 <script lang="ts">
-	import Page from '#lib/components/Page.svelte';
+	import AppPage from '#lib/components/AppPage.svelte';
 	import Unauthorized from '#lib/components/Unauthorized.svelte';
 </script>
 
-<Page title="Unauthorized">
+<AppPage title="Unauthorized">
 	<Unauthorized />
-</Page>
+</AppPage>

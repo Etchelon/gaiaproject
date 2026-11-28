@@ -1,0 +1,33 @@
+<script lang="ts" module>
+	// The line icons of the deep-space pages (menu, tab bar, buttons), viewBox 0 0 24 24.
+	const paths = {
+		menu: 'M4 6h16M4 12h16M4 18h16',
+		home: 'M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
+		games: 'M4 5h16v4H4zM4 11h16v4H4zM4 17h10v3H4z',
+		browse: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 0c3 3 3 17 0 20M12 2c-3 3-3 17 0 20M2 12h20',
+		profile: 'M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm-8 10c0-4 4-7 8-7s8 3 8 7',
+		plus: 'M12 5v14M5 12h14',
+		minus: 'M5 12h14',
+		search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',
+		close: 'M6 6l12 12M18 6L6 18',
+		'sign-in': 'M10 4H5v16h5M14 8l4 4-4 4M18 12H8',
+		'sign-out': 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10'
+	};
+
+	export type ShellIconName = keyof typeof paths;
+</script>
+
+<script lang="ts">
+	let { name, class: className = 'size-5' }: { name: ShellIconName; class?: string } = $props();
+</script>
+
+<svg
+	class="shrink-0 {className}"
+	viewBox="0 0 24 24"
+	fill="none"
+	stroke="currentColor"
+	stroke-width="1.8"
+	stroke-linecap="round"
+	stroke-linejoin="round"
+	aria-hidden="true"><path d={paths[name]} /></svg
+>

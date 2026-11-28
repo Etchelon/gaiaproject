@@ -53,8 +53,7 @@ async function signsOut() {
   await p.getByRole('button', {name:'Open the menu'}).click();
   await p.getByRole('button', {name:'Sign out'}).filter({visible:true}).click();
   await p.getByText('Welcome to Gaia Project Online!').waitFor({timeout:10000});
-  await p.getByRole('button', {name:'Open the menu'}).click();
-  await p.getByText('Login to use all the features').filter({visible:true}).waitFor({timeout:10000});
+  await p.getByRole('link', {name:'Sign in', exact:true}).filter({visible:true}).waitFor({timeout:10000});
   await p.goBack(); await p.waitForURL(/\/game\//); await p.locator('#statusBar').waitFor({timeout:10000});
   await rt.drop(); await p.waitForTimeout(30000);
   const msg = 'live check 5b (signed out): p2 signed out, back on the game page, socket dropped: '+(rt.joins - joins)+' joins in the next 30 s';
