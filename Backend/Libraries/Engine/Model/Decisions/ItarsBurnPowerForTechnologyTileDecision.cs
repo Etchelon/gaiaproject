@@ -1,9 +1,7 @@
 ﻿using GaiaProject.Engine.Enums;
-using MongoDB.Bson.Serialization.Attributes;
 
 namespace GaiaProject.Engine.Model.Decisions
 {
-	[BsonDiscriminator(nameof(ItarsBurnPowerForTechnologyTileDecision))]
 	public class ItarsBurnPowerForTechnologyTileDecision : PendingDecision
 	{
 		public override PendingDecisionType Type => PendingDecisionType.ItarsBurnPowerForTechnologyTile;

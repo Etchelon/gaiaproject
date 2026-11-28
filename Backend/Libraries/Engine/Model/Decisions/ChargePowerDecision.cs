@@ -1,10 +1,8 @@
 ﻿using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Model.Actions;
-using MongoDB.Bson.Serialization.Attributes;
 
 namespace GaiaProject.Engine.Model.Decisions
 {
-	[BsonDiscriminator(nameof(ChargePowerDecision))]
 	public class ChargePowerDecision : PendingDecision
 	{
 		public override PendingDecisionType Type => PendingDecisionType.ChargePower;

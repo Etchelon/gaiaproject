@@ -1,0 +1,16 @@
+{
+  "storage": {
+    "built": "no games; the profiles of the players of opening-2p; {created game} is the id of the game the test creates",
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "POST",
+    "path": "api/GaiaProject/CreateGame",
+    "user": "18cd95b7-7f1e-4e3a-b884-a7e7523dfc45",
+    "body": "{\"playerIds\":[],\"options\":{}}"
+  },
+  "response": {
+    "status": 500,
+    "bodyNotStored": "a 404 or 5xx body is not contract: the status only"
+  }
+}

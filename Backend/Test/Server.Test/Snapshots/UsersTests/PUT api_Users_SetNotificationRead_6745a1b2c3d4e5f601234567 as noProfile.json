@@ -1,0 +1,18 @@
+{
+  "storage": {
+    "built": "no games; the profiles of the two players of opening-2p",
+    "wallClockWritten": false
+  },
+  "request": {
+    "method": "PUT",
+    "path": "api/Users/SetNotificationRead/6745a1b2c3d4e5f601234567",
+    "user": "7daae607-0d6d-4b76-b8da-626606fb0d43",
+    "body": null
+  },
+  "response": {
+    "status": 204,
+    "contentType": null,
+    "bodyCompared": "text",
+    "body": ""
+  }
+}

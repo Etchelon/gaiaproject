@@ -6,6 +6,7 @@ using GaiaProject.Engine.Logic;
 using GaiaProject.Engine.Logic.ActionHandlers.Rounds;
 using GaiaProject.Engine.Logic.Entities.Effects.Costs;
 using GaiaProject.Engine.Model.Actions;
+using GaiaProject.Engine.Model.Decisions;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -24,7 +25,7 @@ namespace Engine.Test.Logic.ActionHandlers.Rounds
 			this._gameDataProvider = gameDataProvider;
 		}
 
-		// [Fact]
+		[Fact]
 		public async Task ShouldBuildMineAndNotGivePower()
 		{
 			var game = await _gameDataProvider.GetGame("ROUNDS_GAME");
@@ -62,7 +63,7 @@ namespace Engine.Test.Logic.ActionHandlers.Rounds
 			var hasSpent4OresForTerraformation = effects.OfType<ResourcesCost>().Any(cost => cost.Resources.Ores == 4);
 			Assert.True(hasSpent4OresForTerraformation);
 
-			Assert.Empty(newState.PendingDecisions);
+			Assert.IsType<PerformConversionOrPassTurnDecision>(Assert.Single(newState.PendingDecisions));
 		}
 
 		[Fact]
@@ -70,7 +71,7 @@ namespace Engine.Test.Logic.ActionHandlers.Rounds
 		{
 			var game = await _gameDataProvider.GetGame("ROUNDS_GAME");
 			// Test that Ambas build on an adjacent desert planet
-			var targetHex = game.BoardState.Map.Hexes.First(h => h.SectorId == "1" && h.PlanetType == PlanetType.Oxide);
+			var targetHex = game.BoardState.Map.Hexes.First(h => h.SectorId == "5outlined" && h.PlanetType == PlanetType.Oxide);
 			var player = game.Players.First(p => p.RaceId == Race.Ambas);
 			var playersResources = player.State.Resources;
 

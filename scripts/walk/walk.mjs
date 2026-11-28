@@ -1,0 +1,105 @@
+// The two-player browser walk: sign-in, profile, game creation, the setup phase and STEPS turns of round 1.
+// Needs the local Supabase, the API on :5080 and the website (Frontend/Web) on WALK_APP_URL (http://localhost:3000 by
+// default). Usage: pnpm walk (STEPS=12 by default).
+// pnpm walk:full (WALK_FULL=1) rolls back once after those turns, then plays on until the game is over.
+// pnpm walk also runs the live-update checks (06-round.mjs with LIVE=1, then 12-live.mjs); both modes run 13-refused.mjs (the
+// page after a move the server refuses).
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import { fileURLToPath } from "node:url";
+import { W, APP, gameId } from "./common.mjs";
+
+const STEPS = Number(process.env.STEPS ?? 12);
+const FULL = process.env.WALK_FULL === "1";
+// Hard limits, so a walk that goes wrong cannot run or fill the disk for hours: a wall-clock limit for the whole walk
+// (WALK_TIMEOUT_MIN), a cap on the turns of a full game, and a cap on screenshots (WALK_MAX_SCREENSHOTS, in common.mjs).
+const LIMIT_MIN = Number(process.env.WALK_TIMEOUT_MIN ?? (FULL ? 40 : 12));
+const FULL_MAX_STEPS = 400;
+const deadline = Date.now() + LIMIT_MIN * 60_000;
+const dir = (f) => fileURLToPath(new URL(f, import.meta.url));
+
+async function up(name, url, how) {
+  try {
+    await fetch(url);
+  } catch {
+    console.error("walk: " + name + " does not answer at " + url + " (" + how + ")");
+    process.exit(2);
+  }
+}
+async function apiOk() {
+  try {
+    return (await fetch("http://localhost:5080/api/GaiaProject/AllGames?kind=active")).status === 200;
+  } catch {
+    return false;
+  }
+}
+await up("Mailpit (local Supabase)", "http://127.0.0.1:54324/", "pnpm supabase:start");
+if (!(await apiOk())) {
+  console.error("walk: the API does not answer 200 at http://localhost:5080 (dotnet run --project Backend/Server --launch-profile Server)");
+  process.exit(2);
+}
+await up("the website", APP + "/healthz", "pnpm dev in Frontend/Web, or WALK_APP_URL");
+
+fs.rmSync(W, { recursive: true, force: true });
+fs.mkdirSync(W, { recursive: true });
+
+function step(script, args = [], env = {}) {
+  const left = deadline - Date.now();
+  // SIGTERM, not SIGKILL: Playwright closes its browsers when the script is asked to stop
+  const r = spawnSync("node", [dir(script), ...args], {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+    env: { ...process.env, ...env },
+    timeout: Math.max(1000, left),
+    killSignal: "SIGTERM",
+  });
+  process.stdout.write(r.stdout ?? "");
+  process.stderr.write(r.stderr ?? "");
+  if (r.error?.code === "ETIMEDOUT" || r.signal) {
+    console.error("walk: stopped, the walk ran past its limit of " + LIMIT_MIN + " minutes (in " + script + "); WALK_TIMEOUT_MIN allows more");
+    process.exit(1);
+  }
+  if (r.status !== 0) {
+    console.error("walk: " + script + " failed (exit " + r.status + ")");
+    process.exit(1);
+  }
+  return r.stdout ?? "";
+}
+
+const ts = Date.now().toString(36).slice(-6);
+const name = "Walk game " + ts;
+step("01-signin.mjs", ["p1", "walk1-" + ts + "@example.com", "x"]);
+step("02-profile.mjs", ["p1", "alice" + ts]);
+step("01-signin.mjs", ["p2", "walk2-" + ts + "@example.com", "x"]);
+step("02-profile.mjs", ["p2", "bob" + ts]);
+step("03-create.mjs", ["bob" + ts, name]);
+step("08-reject.mjs");
+const played = step("06-round.mjs", [String(STEPS), "replay", "end turn,colonize,research,charge"]).match(/^DONE (\d+)$/m);
+const n = played ? Number(played[1]) : -1;
+console.log("walk: " + n + " steps");
+if (n !== STEPS) {
+  console.error("walk: played " + n + " steps, expected " + STEPS);
+  process.exit(1);
+}
+if (!FULL) step("06-round.mjs", ["2", "replay-reload", "end turn,colonize,research,charge"], { RELOAD: "p1" });
+if (!FULL) step("06-round.mjs", ["3", "live", "end turn,colonize,research,charge"], { LIVE: "1" });
+// each player finds the game in their games list (active games only) and opens it from there
+step("07-list.mjs", ["p1", name]);
+step("07-list.mjs", ["p2", name]);
+if (FULL) {
+  // an ended game cannot be rolled back: roll back mid-game, then play until the game is over
+  step("09-rollback.mjs");
+  const ended = step("06-round.mjs", [String(FULL_MAX_STEPS), "full", "end turn,colonize,research,charge"], { FULL: "1" }).match(/^ENDED .*$/m);
+  if (!ended) {
+    console.error("walk: the game did not end");
+    process.exit(1);
+  }
+  console.log("walk: " + ended[0]);
+} else {
+  step("09-rollback.mjs");
+}
+step("10-rename.mjs");
+step("13-refused.mjs");
+if (!FULL) step("12-live.mjs");
+step("11-signout.mjs");
+console.log("walk: game " + gameId());

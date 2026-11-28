@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using GaiaProject.Common.Database;
+using System.Text.Json.Serialization;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Entities.Effects;
 using GaiaProject.Engine.Logic.Entities.Effects.Costs;
@@ -11,14 +11,13 @@ using GaiaProject.Engine.Model.Actions;
 using GaiaProject.Engine.Model.Board;
 using GaiaProject.Engine.Model.Rounds;
 using GaiaProject.Engine.Model.Setup;
-using MongoDB.Bson.Serialization.Attributes;
-using MongoDbGenericRepository.Attributes;
 
 namespace GaiaProject.Engine.Model
 {
-	[CollectionName("GaiaProject.Games")]
-	public class GaiaProjectGame : MongoEntity
+	public class GaiaProjectGame
 	{
+		public string Id { get; set; }
+
 		public const int LastRound = 6;
 
 		public string Name { get; set; }
@@ -30,37 +29,32 @@ namespace GaiaProject.Engine.Model
 		public GamePhase CurrentPhaseId { get; set; }
 		public GameOptions Options { get; set; }
 
-		[BsonIgnoreIfNull]
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public BoardState BoardState { get; set; }
 
-		[BsonIgnoreIfNull]
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public SetupPhase Setup { get; set; }
 
-		[BsonIgnoreIfNull]
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public RoundsPhase Rounds { get; set; }
 
 		public int CurrentTurn { get; set; }
 
-		[BsonIgnoreIfNull]
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public List<PlayerAction> Actions = new List<PlayerAction>();
 
-		[BsonIgnoreIfNull]
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public List<GameLog> GameLogs { get; set; } = new List<GameLog>();
 
-		[BsonIgnore]
 		public string CurrentPlayerId => CurrentPlayer?.Id;
 
-		[BsonIgnore]
 		public PlayerInGame CurrentPlayer => Players.SingleOrDefault(p => p.Actions.IsCurrentPlayer);
 
-		[BsonIgnore]
 		public string ActivePlayerId => PendingDecisions.FirstOrDefault()?.PlayerId
 			?? CurrentPlayerId;
 
-		[BsonIgnore]
 		public PlayerInGame ActivePlayer => Players.SingleOrDefault(p => p.Id == ActivePlayerId);
 
-		[BsonIgnore]
 		public IEnumerable<PendingDecision> PendingDecisions => Players
 			.Where(p => p.Actions.ActivationState == ActivationState.WaitingForDecision)
 			.OrderBy(p => TurnOrderUtils.GetTurnOrderRelativeTo(p.Id, CurrentPlayerId, this))

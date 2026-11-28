@@ -13,7 +13,9 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 	{
 		protected override List<Effect> HandleImpl(GaiaProjectGame game, BescodsResearchProgressAction action)
 		{
-			var researchableTechnologies = MoreLinq.MoreEnumerable.MinBy(Player.State.ResearchAdvancements, adv => adv.Steps)
+			var minimumSteps = Player.State.ResearchAdvancements.Min(adv => adv.Steps);
+			var researchableTechnologies = Player.State.ResearchAdvancements
+				.Where(adv => adv.Steps == minimumSteps)
 				.Select(adv => adv.Track)
 				.ToList();
 			return new List<Effect>

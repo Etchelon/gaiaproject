@@ -1,9 +1,7 @@
 ﻿using GaiaProject.Engine.Enums;
-using MongoDB.Bson.Serialization.Attributes;
 
 namespace GaiaProject.Engine.Model.Actions
 {
-	[BsonDiscriminator(nameof(PassAction))]
 	public class PassAction : PlayerAction
 	{
 		public override ActionType Type => ActionType.Pass;

@@ -1,0 +1,19 @@
+{
+  "storage": {
+    "recording": "opening-2p",
+    "line": 24,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/RollbackGameAtAction/6b0a16e6fd7a656ee266111f?actionId=2",
+    "user": null,
+    "body": null
+  },
+  "response": {
+    "status": 401,
+    "contentType": null,
+    "bodyCompared": "text",
+    "body": ""
+  }
+}

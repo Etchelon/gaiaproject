@@ -1,0 +1,28 @@
+using GaiaProject.Engine.Commands;
+using GaiaProject.Engine.Logic;
+using GaiaProject.Engine.Model.Actions;
+
+namespace GaiaProject.Server.Games;
+
+/// <summary>What changes a game, through the Engine's GameManager.</summary>
+public sealed class GamesService(GameManager gameManager)
+{
+	public async Task<string> CreateGame(CreateGameCommand command, string creatorId)
+	{
+		var game = await gameManager.CreateGame(command, creatorId);
+		return game.Id;
+	}
+
+	/// <summary>The action is stamped with the player's id and current username (stored in the game, shown in the log).</summary>
+	public async Task<HandleActionResult> HandleAction(string gameId, string playerId, string? username, PlayerAction action)
+	{
+		action.PlayerId = playerId;
+		action.PlayerUsername = username;
+		return await gameManager.HandleAction(gameId, action);
+	}
+
+	public async Task Rollback(string gameId, int actionId)
+	{
+		await gameManager.GetGameAtAction(gameId, actionId, persist: true);
+	}
+}

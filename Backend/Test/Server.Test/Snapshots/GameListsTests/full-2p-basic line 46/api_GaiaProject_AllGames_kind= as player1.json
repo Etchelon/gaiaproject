@@ -1,0 +1,18 @@
+{
+  "storage": {
+    "recording": "full-2p-basic",
+    "line": 46,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/AllGames?kind=",
+    "user": "7daae607-0d6d-4b76-b8da-626606fb0d43",
+    "body": null
+  },
+  "response": {
+    "status": 400,
+    "contentType": "application/problem+json; charset=utf-8",
+    "bodyNotStored": "a framework problem carries a trace id that changes per request"
+  }
+}

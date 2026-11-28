@@ -1,9 +1,7 @@
 ﻿using GaiaProject.Engine.Enums;
-using MongoDB.Bson.Serialization.Attributes;
 
 namespace GaiaProject.Engine.Model.Decisions
 {
-	[BsonDiscriminator(nameof(TerransDecideIncomeDecision))]
 	public class TerransDecideIncomeDecision : PendingDecision
 	{
 		public override PendingDecisionType Type => PendingDecisionType.TerransDecideIncome;

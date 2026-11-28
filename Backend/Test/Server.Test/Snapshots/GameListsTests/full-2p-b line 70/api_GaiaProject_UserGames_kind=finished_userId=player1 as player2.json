@@ -1,0 +1,19 @@
+{
+  "storage": {
+    "recording": "full-2p-b",
+    "line": 70,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/UserGames?kind=finished&userId=aa815f06-de47-4bec-9040-6614d08c75bd",
+    "user": "9f023440-5ed4-4ab3-8cf8-a5d4b323594c",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": []
+  }
+}

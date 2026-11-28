@@ -1,0 +1,22 @@
+{
+  "storage": {
+    "recording": "full-2p-basic",
+    "line": 115,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "POST",
+    "path": "api/GaiaProject/Action/6b0a2227651a689ee7cfec14",
+    "user": "7daae607-0d6d-4b76-b8da-626606fb0d43",
+    "body": "{\"Type\":16}"
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": {
+      "handled": false,
+      "errorMessage": "You are not the active player"
+    }
+  }
+}

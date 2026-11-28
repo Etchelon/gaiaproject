@@ -78,13 +78,13 @@ namespace Engine.Test.Logic.ActionHandlers
 
 			var firstAmbasMineHex = game.BoardState.Map.Hexes.First(h => h.SectorId == "1" && h.PlanetType == PlanetType.Swamp);
 			var secondAmbasMineHex = game.BoardState.Map.Hexes.First(h => h.SectorId == "7outlined" && h.PlanetType == PlanetType.Swamp);
-			firstAmbasMineHex.Buildings = new[] { Building.Factory.Create(BuildingType.Mine, ambasPlayer, firstAmbasMineHex.Id, firstAmbasMineHex.PlanetType!.Value) };
-			secondAmbasMineHex.Buildings = new[] { Building.Factory.Create(BuildingType.Mine, ambasPlayer, secondAmbasMineHex.Id, firstAmbasMineHex.PlanetType!.Value) };
+			firstAmbasMineHex.Buildings = new List<Building> { Building.Factory.Create(BuildingType.Mine, ambasPlayer, firstAmbasMineHex.Id, firstAmbasMineHex.PlanetType!.Value) };
+			secondAmbasMineHex.Buildings = new List<Building> { Building.Factory.Create(BuildingType.Mine, ambasPlayer, secondAmbasMineHex.Id, firstAmbasMineHex.PlanetType!.Value) };
 
 			var firstTerranMineHex = game.BoardState.Map.Hexes.First(h => h.SectorId == "1" && h.PlanetType == PlanetType.Terra);
 			var secondTerranMineHex = game.BoardState.Map.Hexes.First(h => h.SectorId == "6outlined" && h.PlanetType == PlanetType.Terra);
-			firstTerranMineHex.Buildings = new[] { Building.Factory.Create(BuildingType.Mine, terranPlayer, firstTerranMineHex.Id, firstAmbasMineHex.PlanetType!.Value) };
-			secondTerranMineHex.Buildings = new[] { Building.Factory.Create(BuildingType.Mine, terranPlayer, secondTerranMineHex.Id, firstAmbasMineHex.PlanetType!.Value) };
+			firstTerranMineHex.Buildings = new List<Building> { Building.Factory.Create(BuildingType.Mine, terranPlayer, firstTerranMineHex.Id, firstAmbasMineHex.PlanetType!.Value) };
+			secondTerranMineHex.Buildings = new List<Building> { Building.Factory.Create(BuildingType.Mine, terranPlayer, secondTerranMineHex.Id, firstAmbasMineHex.PlanetType!.Value) };
 
 			_games.Add(game);
 		}
@@ -111,6 +111,31 @@ namespace Engine.Test.Logic.ActionHandlers
 		}
 
 		public Task SaveGame(GaiaProjectGame game)
+		{
+			throw new NotImplementedException();
+		}
+
+		public Task<GaiaProjectGame[]> GetAllGames(bool active, int page, int pageSize)
+		{
+			throw new NotImplementedException();
+		}
+
+		public Task<long> CountAllGames(bool active)
+		{
+			throw new NotImplementedException();
+		}
+
+		public Task<string> GetPlayerNotes(string playerId, string gameId)
+		{
+			throw new NotImplementedException();
+		}
+
+		public Task SavePlayerNotes(string playerId, string gameId, string notes)
+		{
+			throw new NotImplementedException();
+		}
+
+		public Task DeleteGame(string id)
 		{
 			throw new NotImplementedException();
 		}

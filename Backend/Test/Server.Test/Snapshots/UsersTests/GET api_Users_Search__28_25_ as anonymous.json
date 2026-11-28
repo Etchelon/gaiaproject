@@ -1,0 +1,18 @@
+{
+  "storage": {
+    "built": "no games; the profiles of the two players of opening-2p",
+    "wallClockWritten": false
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/Users/Search/%28%25*",
+    "user": null,
+    "body": null
+  },
+  "response": {
+    "status": 401,
+    "contentType": null,
+    "bodyCompared": "text",
+    "body": ""
+  }
+}

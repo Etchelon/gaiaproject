@@ -1,26 +1,22 @@
-﻿using GaiaProject.Common.Reflection;
+﻿using System.Text.Json.Serialization;
+using GaiaProject.Common.Reflection;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Model.Decisions;
-using MongoDB.Bson.Serialization.Attributes;
 
 namespace GaiaProject.Engine.Model
 {
-	[BsonNoId]
-	[BsonDiscriminator(RootClass = true)]
-	[BsonKnownTypes(
-		// Rounds CurrentPhase
-		typeof(ChargePowerDecision),
-		typeof(ChooseTechnologyTileDecision),
-		typeof(FreeTechnologyStepDecision),
-		typeof(ItarsBurnPowerForTechnologyTileDecision),
-		typeof(PlaceLostPlanetDecision),
-		typeof(PerformConversionOrPassTurnDecision),
-		typeof(SelectFederationTokenToScoreDecision),
-		typeof(SortIncomesDecision),
-		typeof(TaklonsLeechDecision),
-		typeof(TerransDecideIncomeDecision),
-		typeof(AcceptOrDeclineLastStepDecision)
-	)]
+	[JsonPolymorphic(TypeDiscriminatorPropertyName = "$type")]
+	[JsonDerivedType(typeof(ChargePowerDecision), nameof(ChargePowerDecision))]
+	[JsonDerivedType(typeof(ChooseTechnologyTileDecision), nameof(ChooseTechnologyTileDecision))]
+	[JsonDerivedType(typeof(FreeTechnologyStepDecision), nameof(FreeTechnologyStepDecision))]
+	[JsonDerivedType(typeof(ItarsBurnPowerForTechnologyTileDecision), nameof(ItarsBurnPowerForTechnologyTileDecision))]
+	[JsonDerivedType(typeof(PlaceLostPlanetDecision), nameof(PlaceLostPlanetDecision))]
+	[JsonDerivedType(typeof(PerformConversionOrPassTurnDecision), nameof(PerformConversionOrPassTurnDecision))]
+	[JsonDerivedType(typeof(SelectFederationTokenToScoreDecision), nameof(SelectFederationTokenToScoreDecision))]
+	[JsonDerivedType(typeof(SortIncomesDecision), nameof(SortIncomesDecision))]
+	[JsonDerivedType(typeof(TaklonsLeechDecision), nameof(TaklonsLeechDecision))]
+	[JsonDerivedType(typeof(TerransDecideIncomeDecision), nameof(TerransDecideIncomeDecision))]
+	[JsonDerivedType(typeof(AcceptOrDeclineLastStepDecision), nameof(AcceptOrDeclineLastStepDecision))]
 	public abstract class PendingDecision
 	{
 		/// <summary>
@@ -34,6 +30,7 @@ namespace GaiaProject.Engine.Model
 		/// <summary>
 		/// Id of the player that must take the decision
 		/// </summary>
+		[JsonInclude]
 		public string PlayerId { get; protected set; }
 		/// <summary>
 		/// The player action that spawned this decision

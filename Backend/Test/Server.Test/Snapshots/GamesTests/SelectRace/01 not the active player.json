@@ -1,0 +1,21 @@
+{
+  "storage": {
+    "built": "no games, then a game created by the creator of opening-2p with its other player: {created game} is its id, {first} and {second} its players in the random turn order",
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "POST",
+    "path": "api/GaiaProject/Action/{created game}",
+    "user": "{second}",
+    "body": "{\"Type\":1,\"Race\":6}"
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": {
+      "handled": false,
+      "errorMessage": "You are not the active player"
+    }
+  }
+}

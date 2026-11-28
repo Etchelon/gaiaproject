@@ -1,8 +1,5 @@
-﻿using MongoDB.Bson.Serialization.Attributes;
-
-namespace GaiaProject.Engine.Model.Players
+﻿namespace GaiaProject.Engine.Model.Players
 {
-	[BsonNoId]
 	public class PlayerResources
 	{
 		public int Credits { get; set; }

@@ -1,0 +1,18 @@
+{
+  "storage": {
+    "built": "no games; the profiles of the two players of opening-2p",
+    "wallClockWritten": false
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/Users/GetUserNotifications?earlierThan=2026-11-28T12:00:00.000Z",
+    "user": "912f78ba-95b8-44b0-abb0-89c42e7e1e39",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "strict",
+    "body": []
+  }
+}

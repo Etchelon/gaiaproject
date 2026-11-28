@@ -1,9 +1,7 @@
 ﻿using GaiaProject.Common.Reflection;
-using MongoDB.Bson.Serialization.Attributes;
 
 namespace GaiaProject.Engine.Model.Board
 {
-	[BsonNoId]
 	public class BoardState
 	{
 		public Map Map { get; set; }

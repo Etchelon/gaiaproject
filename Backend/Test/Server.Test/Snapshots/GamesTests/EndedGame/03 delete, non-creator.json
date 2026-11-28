@@ -1,0 +1,19 @@
+{
+  "storage": {
+    "recording": "full-2p-basic",
+    "line": 115,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "DELETE",
+    "path": "api/GaiaProject/DeleteGame/6b0a2227651a689ee7cfec14",
+    "user": "d24877b5-6d66-4d04-81c1-7052f441fa89",
+    "body": null
+  },
+  "response": {
+    "status": 401,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": "Only the player who created the game can delete it."
+  }
+}

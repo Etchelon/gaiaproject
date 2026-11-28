@@ -1,17 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<TargetFramework>net6.0</TargetFramework>
+		<TargetFramework>net11.0</TargetFramework>
 		<RootNamespace>GaiaProject.Common</RootNamespace>
 		<AssemblyName>GaiaProject.Common</AssemblyName>
-		<LangVersion>10</LangVersion>
 	</PropertyGroup>
-
-	<ItemGroup>
-		<PackageReference Include="Microsoft.AspNetCore.Authentication.Abstractions" Version="2.2.0" />
-		<PackageReference Include="MongoDB.Driver" Version="2.14.1" />
-	</ItemGroup>
-
-	<ItemGroup>
-		<ProjectReference Include="..\MongoDbGenericRepository\MongoDbGenericRepository.csproj" />
-	</ItemGroup>
 </Project>

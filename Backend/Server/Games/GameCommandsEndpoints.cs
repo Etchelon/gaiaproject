@@ -1,0 +1,143 @@
+using System.Text.Json;
+using GaiaProject.Engine.Commands;
+using GaiaProject.Engine.Logic;
+using GaiaProject.Server.Auth;
+using GaiaProject.Server.Recording;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
+
+namespace GaiaProject.Server.Games;
+
+public static class GameCommandsEndpoints
+{
+	public static void MapGameCommands(this IEndpointRouteBuilder app)
+	{
+		var games = app.MapGroup("api/GaiaProject").RequireAuthorization();
+		games.MapPost("CreateGame", CreateGame).Recorded();
+		games.MapPost("Action/{gameId}", Action).Recorded();
+		games.MapGet("RollbackGameAtAction/{id}", RollbackGameAtAction).Recorded();
+		games.MapGet("GetNotes/{gameId}", GetNotes);
+		games.MapPut("SaveNotes/{gameId}", SaveNotes);
+		games.MapDelete("DeleteGame/{id}", DeleteGame);
+	}
+
+	/// <summary>
+	/// The new game's id as text. A creator without a username is refused with a text 400; an invalid command throws
+	/// in the Engine (500), as on the old server. A missing body is checked first, as MVC's binding did.
+	/// </summary>
+	private static async Task<ContentHttpResult> CreateGame(
+		[FromBody] CreateGameCommand? command, HttpRequest request, GamesService games, CurrentUser currentUser)
+	{
+		if (command == null)
+		{
+			return MissingBody(request);
+		}
+		if (string.IsNullOrEmpty(currentUser.Username))
+		{
+			return TypedResults.Text("Choose a username first.", statusCode: StatusCodes.Status400BadRequest);
+		}
+		return TypedResults.Text(await games.CreateGame(command, currentUser.Id!));
+	}
+
+	/// <summary>A refused move is a 200 too, with handled false and the reason.</summary>
+	private static async Task<Results<Ok<ActionAnswer>, ContentHttpResult>> Action(
+		string gameId, [FromBody] JsonElement? action, HttpRequest request, GamesService games, CurrentUser currentUser)
+	{
+		// An empty body arrives as an undefined element
+		if (action?.ValueKind is null or JsonValueKind.Undefined)
+		{
+			return MissingBody(request);
+		}
+		var playerAction = ActionReader.Read(action!.Value);
+		var result = await games.HandleAction(gameId, currentUser.Id!, currentUser.Username, playerAction);
+		return TypedResults.Ok(new ActionAnswer(result.Handled, result.ErrorMessage));
+	}
+
+	/// <summary>
+	/// Creator only. The actionId check comes first, as on the old server; the 400 and 401 bodies are the message as a
+	/// JSON string. The creator is the stored creator id, and an unknown game is a 404 (the old server failed on both,
+	/// building a view first: two rows of the spec's deliberate differences). Rolling back an ended game throws (500).
+	/// </summary>
+	private static async Task<Results<BadRequest<string>, JsonHttpResult<string>, NotFound, NoContent>> RollbackGameAtAction(
+		string id, GameManager gameManager, GamesService games, CurrentUser currentUser, int actionId = 0)
+	{
+		if (actionId <= 0)
+		{
+			return TypedResults.BadRequest("Action Id must be greater than 0");
+		}
+		var game = await gameManager.GetGame(id);
+		if (game == null)
+		{
+			return TypedResults.NotFound();
+		}
+		if (currentUser.Id != game.CreatedBy)
+		{
+			return TypedResults.Json("Only the player who created the game can rollback the state to a certain action.", statusCode: StatusCodes.Status401Unauthorized);
+		}
+		await games.Rollback(id, actionId);
+		return TypedResults.NoContent();
+	}
+
+	/// <summary>The signed-in player's notes as text; none is a 204 with no body.</summary>
+	private static async Task<Results<ContentHttpResult, NoContent>> GetNotes(string gameId, GameManager gameManager, CurrentUser currentUser)
+	{
+		var notes = await gameManager.GetPlayerNotes(currentUser.Id!, gameId);
+		return notes == null ? TypedResults.NoContent() : TypedResults.Text(notes);
+	}
+
+	/// <summary>
+	/// Null notes are refused with a 400 validation problem: the old server's binding required the non-nullable string
+	/// (empty text passes that check).
+	/// </summary>
+	private static async Task<Results<ContentHttpResult, NoContent>> SaveNotes(
+		string gameId, [FromBody] SaveNotesData? data, HttpRequest request, GameManager gameManager, CurrentUser currentUser)
+	{
+		if (data == null)
+		{
+			return MissingBody(request);
+		}
+		if (data.Notes == null)
+		{
+			return GameQueriesEndpoints.ValidationProblem("Notes", "The Notes field is required.");
+		}
+		await gameManager.SavePlayerNotes(currentUser.Id!, gameId, data.Notes);
+		return TypedResults.NoContent();
+	}
+
+	/// <summary>
+	/// Creator only, decided on the stored creator id; an unknown game is a 404 (see RollbackGameAtAction). Deleting
+	/// an ended game throws (500).
+	/// </summary>
+	private static async Task<Results<JsonHttpResult<string>, NotFound, NoContent>> DeleteGame(string id, GameManager gameManager, CurrentUser currentUser)
+	{
+		var game = await gameManager.GetGame(id);
+		if (game == null)
+		{
+			return TypedResults.NotFound();
+		}
+		if (currentUser.Id != game.CreatedBy)
+		{
+			return TypedResults.Json("Only the player who created the game can delete it.", statusCode: StatusCodes.Status401Unauthorized);
+		}
+		await gameManager.DeleteGame(id);
+		return TypedResults.NoContent();
+	}
+
+	/// <summary>
+	/// What MVC's body binding answered for a missing body: 415 without a JSON content type (only the status is
+	/// contract), otherwise a 400 validation problem.
+	/// </summary>
+	private static ContentHttpResult MissingBody(HttpRequest request)
+	{
+		return request.HasJsonContentType()
+			? GameQueriesEndpoints.ValidationProblem("", "A non-empty request body is required.")
+			: TypedResults.Content(null, statusCode: StatusCodes.Status415UnsupportedMediaType);
+	}
+
+	public sealed record ActionAnswer(bool Handled, string? ErrorMessage);
+
+	public sealed class SaveNotesData
+	{
+		public string? Notes { get; set; }
+	}
+}

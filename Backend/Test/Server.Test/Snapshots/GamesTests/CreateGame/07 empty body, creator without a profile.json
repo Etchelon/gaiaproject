@@ -1,0 +1,17 @@
+{
+  "storage": {
+    "built": "no games; the profiles of the players of opening-2p; {created game} is the id of the game the test creates",
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "POST",
+    "path": "api/GaiaProject/CreateGame",
+    "user": "00000000-0000-4000-8000-00000000c0de",
+    "body": ""
+  },
+  "response": {
+    "status": 400,
+    "contentType": "application/problem+json; charset=utf-8",
+    "bodyNotStored": "a framework problem carries a trace id that changes per request"
+  }
+}

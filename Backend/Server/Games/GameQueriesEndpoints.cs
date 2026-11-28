@@ -1,0 +1,93 @@
+using System.Text.Json;
+using GaiaProject.Core.Logic;
+using GaiaProject.Engine.Logic;
+using GaiaProject.Server.Auth;
+using GaiaProject.Server.Games.Views;
+using GaiaProject.ViewModels;
+using Microsoft.AspNetCore.Http.HttpResults;
+
+namespace GaiaProject.Server.Games;
+
+public static class GameQueriesEndpoints
+{
+	public static void MapGameQueries(this IEndpointRouteBuilder app)
+	{
+		var games = app.MapGroup("api/GaiaProject");
+		games.MapGet("UserGames", UserGames).RequireAuthorization();
+		games.MapGet("AllGames", AllGames);
+		// Anonymous allowed: a token, when sent, picks the viewer
+		games.MapGet("Game/{id}", Game);
+	}
+
+	/// <summary>
+	/// kind: waiting (active games where the user is the active player), finished, any other value means active. Without
+	/// userId, the signed-in user's games; any signed-in user may list another user's.
+	/// </summary>
+	private static async Task<Results<Ok<GameInfoViewModel[]>, ContentHttpResult>> UserGames(
+		GameManager gameManager, UserManager userManager, CurrentUser currentUser, string? kind = null, string? userId = null)
+	{
+		if (string.IsNullOrEmpty(kind))
+		{
+			return ValidationProblem("kind", "The kind field is required.");
+		}
+
+		// An empty userId is no userId, as MVC's binding read it
+		if (string.IsNullOrEmpty(userId))
+		{
+			userId = currentUser.Id!;
+		}
+		var games = kind == "finished"
+			? await gameManager.GetUserFinishedGames(userId)
+			: await gameManager.GetUserGames(userId);
+		if (kind == "waiting")
+		{
+			games = games.Where(g => g.ActivePlayerId == userId).ToArray();
+		}
+		var users = await GameViews.LoadUsers(userManager, games);
+		return TypedResults.Ok(games.Select(g => GameViews.Info(g, users)).ToArray());
+	}
+
+	/// <summary>kind: active, any other value means finished.</summary>
+	private static async Task<Results<Ok<Page<GameInfoViewModel>>, ContentHttpResult>> AllGames(
+		GameManager gameManager, UserManager userManager, string? kind = null, int page = 0, int pageSize = 10)
+	{
+		if (string.IsNullOrEmpty(kind))
+		{
+			return ValidationProblem("kind", "The kind field is required.");
+		}
+
+		var (games, hasMore) = await gameManager.GetAllGames(kind == "active", page, pageSize);
+		var users = await GameViews.LoadUsers(userManager, games);
+		return TypedResults.Ok(new Page<GameInfoViewModel>
+		{
+			Items = games.Select(g => GameViews.Info(g, users)).ToArray(),
+			HasMore = hasMore,
+		});
+	}
+
+	private static async Task<Results<Ok<GameStateViewModel>, NotFound>> Game(
+		string id, GameManager gameManager, UserManager userManager, CurrentUser currentUser)
+	{
+		var game = await gameManager.GetGame(id);
+		if (game == null)
+		{
+			return TypedResults.NotFound();
+		}
+		var users = await GameViews.LoadUsers(userManager, [game]);
+		return TypedResults.Ok(GameViews.State(game, currentUser.Id, users));
+	}
+
+	/// <summary>
+	/// The old server's answer to a request that fails its validation (a missing or empty kind, a missing body...): a 400
+	/// validation problem, with MVC's content type. Written as text because TypedResults' ValidationProblem, and Json
+	/// given a ProblemDetails, both drop the charset.
+	/// </summary>
+	internal static ContentHttpResult ValidationProblem(string field, string message)
+	{
+		var problem = new HttpValidationProblemDetails(new Dictionary<string, string[]> { [field] = [message] })
+		{
+			Status = StatusCodes.Status400BadRequest,
+		};
+		return TypedResults.Content(JsonSerializer.Serialize(problem), "application/problem+json; charset=utf-8", statusCode: StatusCodes.Status400BadRequest);
+	}
+}

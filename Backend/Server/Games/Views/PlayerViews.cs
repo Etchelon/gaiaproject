@@ -1,0 +1,220 @@
+using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Model;
+using GaiaProject.Engine.Model.Players;
+using GaiaProject.ViewModels.Players;
+
+namespace GaiaProject.Server.Games.Views;
+
+public static partial class GameViews
+{
+	private static PlayerInGameViewModel PlayerInGame(PlayerInGame player, GaiaProjectGame game)
+	{
+		return new PlayerInGameViewModel
+		{
+			Id = player.Id,
+			Username = player.Username,
+			RaceId = player.RaceId,
+			IsActive = game.ActivePlayerId == player.Id,
+			Placement = player.Placement,
+			// A player who has not picked a faction yet has no state
+			State = player.State != null ? PlayerState(player) : null,
+		};
+	}
+
+	private static PlayerStateViewModel PlayerState(PlayerInGame player)
+	{
+		var state = player.State;
+		return new PlayerStateViewModel
+		{
+			CurrentRoundTurnOrder = state.CurrentRoundTurnOrder,
+			NextRoundTurnOrder = state.NextRoundTurnOrder,
+			HasPassed = player.HasPassed,
+			Points = state.Points,
+			AuctionPoints = state.AuctionPoints,
+			TerraformingCost = state.TerraformingCost,
+			TempTerraformingSteps = state.TempTerraformationSteps,
+			// Range, not the source's NavigationRange (which adds the range boost)
+			NavigationRange = state.Range,
+			RangeBoost = state.RangeBoost,
+			ResearchAdvancements = ResearchAdvancements(state),
+			AvailableGaiaformers = Caught(() => state.Gaiaformers.Where(g => g.Unlocked))?.Select(Gaiaformer).ToList() ?? [],
+			Resources = state.Resources is { } resources ? Resources(resources) : null,
+			Income = Income(player),
+			Buildings = state.Buildings is { } buildings ? DeployedBuildings(buildings) : null,
+			TechnologyTiles = Caught(() => TechnologyTiles(state)) ?? [],
+			RoundBooster = state.RoundBooster is { } booster ? new RoundBoosterViewModel { Id = booster.Id, Used = booster.Used } : null,
+			PlanetaryInstituteActionSpace = PlanetaryInstituteActionSpace(player),
+			RightAcademyActionSpace = RightAcademyActionSpace(player),
+			RaceActionSpace = RaceActionSpace(player),
+			FederationTokens = (state.FederationTokens ?? [])
+				.Select(t => new FederationTokenViewModel { Id = t.Type, UsedForTechOrAdvancedTile = t.UsedForTechOrAdvancedTile })
+				.ToList(),
+			KnownPlanetTypes = state.KnownPlanetTypes?.Count ?? 0,
+			ColonizedSectors = state.ColonizedSectors?.Count ?? 0,
+			GaiaPlanets = state.GaiaPlanets,
+			AdditionalInfo = AdditionalInfo(player),
+		};
+	}
+
+	private static ResearchAdvancementsViewModel ResearchAdvancements(PlayerState state)
+	{
+		return new ResearchAdvancementsViewModel
+		{
+			Terraformation = state.ResearchAdvancements.First(rad => rad.Track == ResearchTrackType.Terraformation).Steps,
+			Navigation = state.ResearchAdvancements.First(rad => rad.Track == ResearchTrackType.Navigation).Steps,
+			ArtificialIntelligence = state.ResearchAdvancements.First(rad => rad.Track == ResearchTrackType.ArtificialIntelligence).Steps,
+			Gaiaformation = state.ResearchAdvancements.First(rad => rad.Track == ResearchTrackType.Gaiaformation).Steps,
+			Economy = state.ResearchAdvancements.First(rad => rad.Track == ResearchTrackType.Economy).Steps,
+			Science = state.ResearchAdvancements.First(rad => rad.Track == ResearchTrackType.Science).Steps,
+		};
+	}
+
+	private static GaiaformerViewModel Gaiaformer(Gaiaformer gaiaformer)
+	{
+		return new GaiaformerViewModel
+		{
+			Id = gaiaformer.Id,
+			Available = gaiaformer.Available,
+			SpentInGaiaArea = gaiaformer.SpentInGaiaArea,
+			OnHexId = gaiaformer.OnHexId,
+		};
+	}
+
+	private static ResourcesViewModel Resources(PlayerResources resources)
+	{
+		return new ResourcesViewModel
+		{
+			Credits = resources.Credits,
+			Ores = resources.Ores,
+			Knowledge = resources.Knowledge,
+			Qic = resources.Qic,
+			Power = resources.Power is { } power
+				? new PowerPoolsViewModel
+				{
+					Bowl1 = power.Bowl1,
+					Bowl2 = power.Bowl2,
+					Bowl3 = power.Bowl3,
+					GaiaArea = power.GaiaArea,
+					Brainstone = power.Brainstone,
+				}
+				: null,
+		};
+	}
+
+	private static IncomeViewModel Income(PlayerInGame player)
+	{
+		var incomes = player.State.Incomes;
+		// Only show incomes from the round booster after the player has passed
+		// During the round it would trick the player to think he has income from the round booster
+		// as he would return it at the end of the round
+		if (!player.HasPassed)
+		{
+			incomes = incomes.Where(inc => inc.SourceType != IncomeSource.RoundBooster).ToList();
+		}
+		var resourceIncomes = incomes.OfType<ResourceIncome>().ToArray();
+		return new IncomeViewModel
+		{
+			Credits = resourceIncomes.Sum(income => income.Credits),
+			Ores = resourceIncomes.Sum(income => income.Ores),
+			Knowledge = resourceIncomes.Sum(income => income.Knowledge),
+			Qic = resourceIncomes.Sum(income => income.Qic),
+			Power = incomes.OfType<PowerIncome>().Sum(income => income.Power),
+			PowerTokens = incomes.OfType<PowerTokenIncome>().Sum(income => income.PowerTokens),
+		};
+	}
+
+	private static DeployedBuildingsViewModel DeployedBuildings(DeployedBuildings buildings)
+	{
+		return new DeployedBuildingsViewModel
+		{
+			Mines = buildings.Mines,
+			TradingStations = buildings.TradingStations,
+			ResearchLabs = buildings.ResearchLabs,
+			PlanetaryInstitute = buildings.PlanetaryInstitute,
+			AcademyLeft = buildings.AcademyLeft,
+			AcademyRight = buildings.AcademyRight,
+		};
+	}
+
+	private static List<TechnologyTileViewModel> TechnologyTiles(PlayerState state)
+	{
+		return state.StandardTechnologyTiles.Select(standardTile =>
+		{
+			var covered = standardTile.CoveredByAdvancedTile;
+			var coveringAdvancedTile = covered ? state.AdvancedTechnologyTiles.Single(advancedTile => advancedTile.CoveredTile == standardTile.Id) : null;
+			return new TechnologyTileViewModel
+			{
+				Id = standardTile.Id,
+				CoveredByAdvancedTile = coveringAdvancedTile?.Id,
+				Used = coveringAdvancedTile?.Used ?? standardTile.Used,
+			};
+		})
+		.ToList();
+	}
+
+	private static SpecialActionSpaceViewModel? PlanetaryInstituteActionSpace(PlayerInGame player)
+	{
+		if (!player.State.Buildings.PlanetaryInstitute)
+		{
+			return null;
+		}
+		return player.RaceId switch
+		{
+			var t when t == Race.Ambas || t == Race.Firaks || t == Race.Ivits => new SpecialActionSpaceViewModel
+			{
+				Kind = "planetary-institute",
+				Type = t.Value,
+				IsAvailable = !player.Actions.HasUsedPlanetaryInstitute,
+			},
+			_ => null,
+		};
+	}
+
+	private static SpecialActionSpaceViewModel? RightAcademyActionSpace(PlayerInGame player)
+	{
+		if (!player.State.Buildings.AcademyRight)
+		{
+			return null;
+		}
+		return new SpecialActionSpaceViewModel
+		{
+			Kind = "right-academy",
+			Type = player.RaceId!.Value,
+			IsAvailable = !player.Actions.HasUsedRightAcademy,
+		};
+	}
+
+	private static SpecialActionSpaceViewModel? RaceActionSpace(PlayerInGame player)
+	{
+		if (player.RaceId != Race.Bescods)
+		{
+			return null;
+		}
+		return new SpecialActionSpaceViewModel
+		{
+			Kind = "race",
+			Type = Race.Bescods,
+			IsAvailable = !player.Actions.HasUsedRaceAction,
+		};
+	}
+
+	/// <summary>For the Ivits only: "&lt;power of the federation&gt; - &lt;power of the buildings outside it&gt;".</summary>
+	private static string? AdditionalInfo(PlayerInGame player)
+	{
+		var isIvits = player.RaceId == Race.Ivits;
+		if (!isIvits)
+		{
+			return null;
+		}
+
+		var buildings = player.State.Buildings;
+		var hasStandardTile = player.State.StandardTechnologyTiles.SingleOrDefault(t => t.Id == StandardTechnologyTileType.PassiveBigBuildingsWorth4Power && !t.CoveredByAdvancedTile) != null;
+		var totalPowerValueOfDeployedBuildings = buildings.Mines
+			+ (buildings.TradingStations + buildings.ResearchLabs) * 2
+			+ ((buildings.PlanetaryInstitute ? 1 : 0) + (buildings.AcademyLeft ? 1 : 0) + (buildings.AcademyRight ? 1 : 0)) * (hasStandardTile ? 4 : 3)
+			+ buildings.IvitsSpaceStations;
+		var powerOfFederation = player.State.Federations.SingleOrDefault()?.TotalPowerValue ?? 0;
+		var powerOfBuildingsOutsideFederation = totalPowerValueOfDeployedBuildings - powerOfFederation;
+		return $"{powerOfFederation} - {powerOfBuildingsOutsideFederation}";
+	}
+}

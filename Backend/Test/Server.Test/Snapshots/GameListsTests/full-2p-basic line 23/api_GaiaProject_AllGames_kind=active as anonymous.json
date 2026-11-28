@@ -1,0 +1,62 @@
+{
+  "storage": {
+    "recording": "full-2p-basic",
+    "line": 23,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/AllGames?kind=active",
+    "user": null,
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": {
+      "items": [
+        {
+          "players": [
+            {
+              "id": "7daae607-0d6d-4b76-b8da-626606fb0d43",
+              "username": "alicezoj81w",
+              "avatarUrl": "https://lorempixel.com/150/150",
+              "raceId": 9,
+              "raceName": "Bescods",
+              "color": "gray",
+              "points": 10,
+              "isActive": false,
+              "placement": null
+            },
+            {
+              "id": "d24877b5-6d66-4d04-81c1-7052f441fa89",
+              "username": "bobzoj81w",
+              "avatarUrl": "https://lorempixel.com/150/150",
+              "raceId": 7,
+              "raceName": "Ivits",
+              "color": "red",
+              "points": 10,
+              "isActive": true,
+              "placement": null
+            }
+          ],
+          "id": "6b0a2227651a689ee7cfec14",
+          "name": "Walk game zoj81w",
+          "createdBy": {
+            "id": "7daae607-0d6d-4b76-b8da-626606fb0d43",
+            "username": "alicezoj81w",
+            "avatar": null,
+            "firstName": "Walk",
+            "lastName": "",
+            "memberSince": "2026-11-28T00:36:19.81849+00:00"
+          },
+          "created": "2026-11-28T00:36:55.177+00:00",
+          "ended": null,
+          "currentPhase": 1
+        }
+      ],
+      "hasMore": false
+    }
+  }
+}

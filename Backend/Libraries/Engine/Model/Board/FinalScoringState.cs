@@ -1,13 +1,10 @@
 ﻿using System.Collections.Generic;
 using GaiaProject.Engine.Enums;
-using MongoDB.Bson.Serialization.Attributes;
 
 namespace GaiaProject.Engine.Model.Board
 {
-	[BsonNoId]
 	public class FinalScoringState
 	{
-		[BsonNoId]
 		public class PlayerState
 		{
 			public string PlayerId { get; set; }

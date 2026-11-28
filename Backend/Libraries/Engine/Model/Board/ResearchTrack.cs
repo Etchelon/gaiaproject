@@ -1,9 +1,7 @@
 ﻿using GaiaProject.Engine.Enums;
-using MongoDB.Bson.Serialization.Attributes;
 
 namespace GaiaProject.Engine.Model.Board
 {
-	[BsonNoId]
 	public class ResearchTrack
 	{
 		public ResearchTrackType Id { get; set; }

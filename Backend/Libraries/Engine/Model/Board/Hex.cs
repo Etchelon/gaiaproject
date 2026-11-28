@@ -1,11 +1,9 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using GaiaProject.Engine.Enums;
-using MongoDB.Bson.Serialization.Attributes;
 
 namespace GaiaProject.Engine.Model.Board
 {
-	[BsonNoId]
 	public class Hex
 	{
 		public string Id => $"{SectorId}-{Index}";
@@ -19,7 +17,6 @@ namespace GaiaProject.Engine.Model.Board
 		public bool? WasGaiaformed { get; set; }
 		public List<Building> Buildings { get; set; }
 
-		[BsonIgnore]
 		public PlanetType? ActualPlanetType => PlanetType == Enums.PlanetType.Gaia ||
 											   PlanetType == Enums.PlanetType.Transdim && (WasGaiaformed ?? false)
 			? Enums.PlanetType.Gaia

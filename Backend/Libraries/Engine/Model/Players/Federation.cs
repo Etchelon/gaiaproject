@@ -3,11 +3,9 @@ using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Board.Map;
 using GaiaProject.Engine.Model.Board;
-using MongoDB.Bson.Serialization.Attributes;
 
 namespace GaiaProject.Engine.Model.Players
 {
-	[BsonNoId]
 	public class Federation
 	{
 		public string Id { get; set; }

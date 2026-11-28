@@ -7,3 +7,9 @@ linuxapp/
 .DS_Store
 .devcontainer/devcontainer.env
 .ionide/
+.omc/
+.superpowers/
+/node_modules/
+/.walk/
+/.recordings/
+/.web-smoke/
