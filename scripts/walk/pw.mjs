@@ -8,7 +8,9 @@ export async function latestLink(email, since) {
     if (m) {
       const full = await (await fetch(MAIL + "/api/v1/message/" + m.ID)).json();
       const html = full.HTML || full.Text;
-      const mm = html.match(/href="([^"]*verify[^"]*)"/) || html.match(/(http[^\s"]*verify[^\s"]*)/);
+      // the website's link: <origin>/auth/confirm?token_hash=...&type=email (it signs in whichever browser opens it)
+      const mm = html.match(/href="([^"]*\/auth\/confirm[^"]*)"/);
+      if (!mm) throw new Error("the mail to " + email + " has no /auth/confirm link");
       return mm[1].replace(/&amp;/g, "&");
     }
     await new Promise((r) => setTimeout(r, 500));

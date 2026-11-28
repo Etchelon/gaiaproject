@@ -5,9 +5,9 @@ import { chromium, latestLink } from "./pw.mjs";
 // Screenshots, browser storage states and the game id live in .walk/ at the repository root.
 export const W = fileURLToPath(new URL("../../.walk", import.meta.url));
 fs.mkdirSync(W, { recursive: true });
-export const APP = "http://localhost:3000";
+// The website the walk drives (Frontend/Web): WALK_APP_URL overrides the address.
+export const APP = (process.env.WALK_APP_URL ?? "http://localhost:3001").replace(/\/$/, "");
 export const API = "http://localhost:5080";
-const KNOWN_PAGEERROR = "rippleEffect.addRipple is not a function";
 // At most this many screenshots per walk (about 1.3 MB each); .walk/ is emptied when a walk starts.
 const MAX_SCREENSHOTS = Number(process.env.WALK_MAX_SCREENSHOTS ?? 120);
 const screenshots = () => fs.readdirSync(W).filter((f) => f.endsWith(".png")).length;
@@ -32,21 +32,47 @@ export async function open(browser, tag, sink, storage) {
   };
   return { ctx, p };
 }
-// Ends a script: prints its log, fails on an ERROR line or on a pageerror other than the known one.
+// Ends a script: prints its log, fails on an ERROR line or on any pageerror.
 export async function finish(logs, browser) {
-  const noise = /attribute|\[vite\]|WebSocket|addRipple|wav/;
+  const noise = /attribute|\[vite\]|WebSocket|wav/;
   console.log(logs.filter((l) => !noise.test(l)).join("\n"));
-  const bad = logs.filter((l) => l.includes("[pageerror]") && !l.includes(KNOWN_PAGEERROR));
+  const bad = logs.filter((l) => l.includes("[pageerror]"));
   if (bad.length) console.log("UNEXPECTED PAGEERRORS:\n" + bad.join("\n"));
   if (logs.some((l) => l.startsWith("ERROR")) || bad.length) process.exitCode = 1;
   await browser.close();
 }
-// The access token of a signed-in player, from the saved browser storage state.
+// The website keeps the session in a cookie sb-<ref>-auth-token (in chunks .0, .1, ... when it is long), its value
+// "base64-" + the session's JSON in base64url.
+export const isAuthCookie = (c) => /^sb-.+-auth-token(\.\d+)?$/.test(c.name);
+export function readSession(cookies) {
+  const chunks = cookies.filter(isAuthCookie).sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }));
+  if (!chunks.length) return null;
+  const raw = chunks.map((c) => c.value).join("");
+  return JSON.parse(Buffer.from(raw.replace(/^base64-/, ""), "base64url").toString("utf8"));
+}
+// The session's cookies with expires_at moved into the past (the access token then counts as run out), one cookie
+// in place of the chunks: what a context's addCookies takes, after its clearCookies of the old ones.
+export function expiredSessionCookies(cookies) {
+  const chunks = cookies.filter(isAuthCookie);
+  const session = readSession(cookies);
+  session.expires_at = Math.floor(Date.now() / 1000) - 60;
+  const value = "base64-" + Buffer.from(JSON.stringify(session)).toString("base64url");
+  const { name, value: _, ...rest } = chunks[0];
+  const size = 3180;
+  if (value.length <= size) return [{ ...rest, name: name.replace(/\.\d+$/, ""), value }];
+  const base = name.replace(/\.\d+$/, "");
+  return Array.from({ length: Math.ceil(value.length / size) }, (_, i) => ({ ...rest, name: base + "." + i, value: value.slice(i * size, (i + 1) * size) }));
+}
+// The access token of a signed-in player, from the session cookie of the saved browser storage state.
 export function accessToken(tag) {
   const state = JSON.parse(fs.readFileSync(W + "/" + tag + "-state.json", "utf8"));
-  for (const o of state.origins) for (const e of o.localStorage) if (e.name.includes("auth-token")) return JSON.parse(e.value).access_token;
-  throw new Error("no session for " + tag);
+  const session = readSession(state.cookies);
+  if (!session) throw new Error("no session for " + tag);
+  return session.access_token;
 }
+// The page's requests for the game: the website's server fetches Game/{id} from the API when the page refreshes its
+// game query (a GET to /_app/remote/.../getGame); the browser never calls the API itself.
+export const isGameRequest = (r) => r.method() === "GET" && /\/_app\/remote\/[^?]*getGame/.test(r.url());
 export const userId = (tag) => JSON.parse(Buffer.from(accessToken(tag).split(".")[1], "base64url").toString()).sub;
 export async function api(path, { token, method = "GET", body } = {}) {
   const headers = { Authorization: "Bearer " + token };
@@ -61,12 +87,15 @@ export async function api(path, { token, method = "GET", body } = {}) {
 }
 // Counts a page's Realtime sockets, joins (also by topic) and accepted joins, can close its socket or block new ones, and
 // can hold back what the server sends by `delay` ms. Call it before p.goto: only sockets opened after it are seen. Vite's
-// own socket (port 3000) is not a Realtime socket.
+// own socket (the dev server's) is not a Realtime socket.
 export async function watchRealtime(p) {
   const rt = { sockets: 0, joins: 0, topics: {}, subscribed: 0, blocked: false, delay: 0, open: [] };
+  // Phoenix frames: an object (protocol 1.0.0) or an array [join_ref, ref, topic, event, payload] (2.0.0, the
+  // website's realtime-js); binary frames carry broadcasts only
   const frame = (m) => {
     try {
-      return JSON.parse(String(m));
+      const f = JSON.parse(String(m));
+      return Array.isArray(f) ? { join_ref: f[0], ref: f[1], topic: f[2], event: f[3], payload: f[4] } : f;
     } catch {
       return {};
     }

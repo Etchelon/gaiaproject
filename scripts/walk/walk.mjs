@@ -1,11 +1,12 @@
 // The two-player browser walk: sign-in, profile, game creation, the setup phase and STEPS turns of round 1.
-// Needs the local Supabase, the API on :5080 and the website on :3000. Usage: npm run walk (STEPS=12 by default).
+// Needs the local Supabase, the API on :5080 and the website (Frontend/Web) on WALK_APP_URL (http://localhost:3001 by
+// default). Usage: npm run walk (STEPS=12 by default).
 // npm run walk:full (WALK_FULL=1) rolls back once after those turns, then plays on until the game is over.
 // npm run walk also runs the live-update checks (06-round.mjs with LIVE=1, then 12-live.mjs).
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import { W, gameId } from "./common.mjs";
+import { W, APP, gameId } from "./common.mjs";
 
 const STEPS = Number(process.env.STEPS ?? 12);
 const FULL = process.env.WALK_FULL === "1";
@@ -36,7 +37,7 @@ if (!(await apiOk())) {
   console.error("walk: the API does not answer 200 at http://localhost:5080 (dotnet run --project Backend/Server --launch-profile Server)");
   process.exit(2);
 }
-await up("the website", "http://localhost:3000/", "npm run dev in Frontend/ProjectSvelte");
+await up("the website", APP + "/healthz", "pnpm dev in Frontend/Web, or WALK_APP_URL");
 
 fs.rmSync(W, { recursive: true, force: true });
 fs.mkdirSync(W, { recursive: true });
