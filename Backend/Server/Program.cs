@@ -7,6 +7,8 @@ using GaiaProject.Engine.Logic;
 using GaiaProject.Server.Auth;
 using GaiaProject.Server.Games;
 using GaiaProject.Server.Json;
+using GaiaProject.Server.Live;
+using GaiaProject.Server.Recording;
 using GaiaProject.Server.Users;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,12 +23,21 @@ builder.Services.AddTransient<IProvideGameData, CachedGameDataProvider>();
 builder.Services.AddTransient<UserManager>();
 builder.Services.AddTransient<GameManager>();
 builder.Services.AddTransient<GamesService>();
-builder.Services.AddSingleton<IGameAnnouncer, NoGameAnnouncer>();
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<ActiveGamesRegistry>();
+builder.Services.AddSingleton<ActiveUsersRegistry>();
+builder.Services.AddSingleton<IGameAnnouncer, HubAnnouncer>();
 
 builder.Services.AddCors();
 builder.Services.AddSupabaseSignIn(builder.Configuration);
 builder.Services.AddAuthorization();
 builder.Services.AddScoped<CurrentUser>();
+// Development only: record the games played through the API (Recording/)
+var recordingDirectory = builder.Configuration["Recording:Directory"];
+if (!string.IsNullOrEmpty(recordingDirectory))
+{
+	builder.Services.AddSingleton(new GameRecorder(Path.GetFullPath(recordingDirectory, builder.Environment.ContentRootPath)));
+}
 builder.Services.ConfigureHttpJsonOptions(options => ServerJson.Apply(options.SerializerOptions));
 
 var app = builder.Build();
@@ -46,6 +57,7 @@ app.Use(CurrentUser.FromSignIn);
 app.MapUsers();
 app.MapGameQueries();
 app.MapGameCommands();
+app.MapHub<GaiaHub>("hubs/gaia");
 
 app.Run();
 

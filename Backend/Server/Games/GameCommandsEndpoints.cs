@@ -2,6 +2,7 @@ using System.Text.Json;
 using GaiaProject.Engine.Commands;
 using GaiaProject.Engine.Logic;
 using GaiaProject.Server.Auth;
+using GaiaProject.Server.Recording;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,9 +13,9 @@ public static class GameCommandsEndpoints
 	public static void MapGameCommands(this IEndpointRouteBuilder app)
 	{
 		var games = app.MapGroup("api/GaiaProject").RequireAuthorization();
-		games.MapPost("CreateGame", CreateGame);
-		games.MapPost("Action/{gameId}", Action);
-		games.MapGet("RollbackGameAtAction/{id}", RollbackGameAtAction);
+		games.MapPost("CreateGame", CreateGame).Recorded();
+		games.MapPost("Action/{gameId}", Action).Recorded();
+		games.MapGet("RollbackGameAtAction/{id}", RollbackGameAtAction).Recorded();
 		games.MapGet("GetNotes/{gameId}", GetNotes);
 		games.MapPut("SaveNotes/{gameId}", SaveNotes);
 		games.MapDelete("DeleteGame/{id}", DeleteGame);

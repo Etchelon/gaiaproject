@@ -10,9 +10,3 @@ public interface IGameAnnouncer
 {
 	Task GameChanged(GaiaProjectGame game);
 }
-
-/// <summary>Announces nothing: the live-update hub plugs in here.</summary>
-public sealed class NoGameAnnouncer : IGameAnnouncer
-{
-	public Task GameChanged(GaiaProjectGame game) => Task.CompletedTask;
-}
