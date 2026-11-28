@@ -7,7 +7,7 @@
 
 	const image = $derived(
 		player.isActive
-			? assetUrl('PlayerLoader.gif')
+			? assetUrl('PlayerLoader.webp')
 			: player.raceId !== null
 				? assetUrl(`Races/${getRaceImage(player.raceId)}`)
 				: (player.avatarUrl ?? `https://ui-avatars.com/api/?name=${encodeURIComponent(player.username)}`)

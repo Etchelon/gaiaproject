@@ -253,7 +253,7 @@
 		<div class="grid grid-cols-4 gap-2 p-1 md:p-3">
 			<div class="col-span-2 md:col-span-1">
 				<div class="relative">
-					<img class="w-full object-contain" src={assetUrl('Conversions.png')} alt="" />
+					<img class="w-full object-contain" src={assetUrl('Conversions.webp')} alt="" />
 					<ClickableRectangle
 						style={sizeAndPosition(14, 6.35, 15, 53)}
 						active={qic(playerState) > 0}

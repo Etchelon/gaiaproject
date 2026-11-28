@@ -7,7 +7,7 @@
 
 <div class="player-box bg-white">
 	<div class="header text-gray-900">
-		<img class="avatar" class:opacity-0={!player.isActive} src={assetUrl('PlayerLoader.gif')} alt="" />
+		<img class="avatar" class:opacity-0={!player.isActive} src={assetUrl('PlayerLoader.webp')} alt="" />
 		<div class="info">
 			<p class="text-base gaia-font ellipsify">{player.username}</p>
 			<div class="race-name">
@@ -19,7 +19,7 @@
 			<p class="text-base gaia-font">{index}</p>
 			<div class="points">
 				<span class="gaia-font">-</span>
-				<img class="vp-img" src={assetUrl('Markers/VP.png')} alt="" />
+				<img class="vp-img" src={assetUrl('Markers/VP.webp')} alt="" />
 			</div>
 		</div>
 	</div>

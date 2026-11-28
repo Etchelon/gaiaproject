@@ -84,7 +84,7 @@
 	let { raceId, type, onMap = false, noAnimation = false }: Props = $props();
 
 	const imgUrl = $derived(
-		assetUrl(`Races/Buildings${getBuildingFolderSuffix(onMap)}/${getBuildingImagePrefix(type)}_${getBuildingColor(raceId)}.png`)
+		assetUrl(`Races/Buildings${getBuildingFolderSuffix(onMap)}/${getBuildingImagePrefix(type)}_${getBuildingColor(raceId)}.webp`)
 	);
 </script>
 

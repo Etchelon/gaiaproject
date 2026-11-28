@@ -91,10 +91,10 @@
 	style:left={`${getX(hex.index, width, hexSizing.side)}px`}
 >
 	{#if hasGaiaMarker}
-		<img class="gaia-marker" src={assetUrl('/GaiaMarker.png')} alt="" />
+		<img class="gaia-marker" src={assetUrl('/GaiaMarker.webp')} alt="" />
 	{/if}
 	{#if hex.ivitsSpaceStation}
-		<img class="gaia-marker" src={assetUrl('/Markers/SpaceStation.png')} alt="" />
+		<img class="gaia-marker" src={assetUrl('/Markers/SpaceStation.webp')} alt="" />
 	{/if}
 	{#if hex.planetType === PlanetType.LostPlanet}
 		<div class="building-wrapper">
@@ -105,7 +105,7 @@
 		<div class="building-wrapper">
 			<Building raceId={hex.building.raceId} type={hex.building.type} onMap />
 			{#if hex.building.showFederationMarker}
-				<img class="federation-marker" src={assetUrl('Markers/RecordToken.png')} alt="" />
+				<img class="federation-marker" src={assetUrl('Markers/RecordToken.webp')} alt="" />
 			{/if}
 		</div>
 	{/if}

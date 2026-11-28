@@ -51,9 +51,9 @@ export function getRaceColors(raceId: Nullable<Race>): [string, string] {
 }
 
 export function getRaceImage(raceId: Nullable<Race>): string {
-	return raceId === null ? "" : getRaceName(raceId) + ".png";
+	return raceId === null ? "" : getRaceName(raceId) + ".webp";
 }
 
 export function getRaceBoard(raceId: Nullable<Race>): Nullable<string> {
-	return raceId === null ? null : getRaceName(raceId) + ".jpg";
+	return raceId === null ? null : getRaceName(raceId) + ".webp";
 }

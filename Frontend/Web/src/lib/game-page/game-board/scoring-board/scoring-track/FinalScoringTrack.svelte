@@ -34,7 +34,7 @@
 			{/each}
 		</div>
 		<div class="tile" style:width={`${height * TILE_WIDTH_TO_HEIGHT_RATIO}px`}>
-			<img class="wh-full" src={assetUrl(`Boards/FinalScoring/${finalScoringTileNames.get(scoring.tileId)}.png`)} alt="" />
+			<img class="wh-full" src={assetUrl(`Boards/FinalScoring/${finalScoringTileNames.get(scoring.tileId)}.webp`)} alt="" />
 		</div>
 	</div>
 </div>

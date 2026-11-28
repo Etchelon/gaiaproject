@@ -27,7 +27,7 @@
 </script>
 
 <div class="research-board" style:width={`${size.width}px`} style:height={`${size.height}px`}>
-	<img class="image" src={assetUrl('Boards/ResearchBoard.jpg')} alt="" />
+	<img class="image" src={assetUrl('Boards/ResearchBoard.webp')} alt="" />
 	<div class="tracks">
 		{#each board.tracks as track (track.id)}
 			<ResearchTrack {track} width={(size.width * 0.975) / 6} height={size.height * 0.725} />

@@ -4,4 +4,4 @@
 	let { type = '', imageUrl, scale = 1 }: { type?: string; imageUrl?: string; scale?: number } = $props();
 </script>
 
-<img class="object-cover" style:transform={`scale(${scale})`} src={assetUrl(imageUrl ?? `Markers/${type}.png`)} alt={type} />
+<img class="object-cover" style:transform={`scale(${scale})`} src={assetUrl(imageUrl ?? `Markers/${type}.webp`)} alt={type} />

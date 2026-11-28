@@ -28,7 +28,7 @@
 	style:top={`${getY(sector.row, hexHeight) + yOffset}px`}
 	style:left={`${getX(sector.column, hexWidth) + xOffset}px`}
 >
-	<img class="image" style:transform={`rotateZ(-${sector.rotation * 60}deg)`} src={assetUrl(`Sectors/${sector.id}.png`)} alt="" />
+	<img class="image" style:transform={`rotateZ(-${sector.rotation * 60}deg)`} src={assetUrl(`Sectors/${sector.id}.webp`)} alt="" />
 	{#each sector.hexes as hex (hex.id)}
 		<Hex {hex} width={hexWidth} />
 	{/each}

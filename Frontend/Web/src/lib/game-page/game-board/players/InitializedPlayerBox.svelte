@@ -36,7 +36,7 @@
 
 <div class="player-box" class:has-passed={playerState.hasPassed} style:background-color={color}>
 	<div class="header" style:color={textColor}>
-		<img class="avatar" src={player.isActive ? assetUrl('PlayerLoader.gif') : assetUrl(`Races/${getRaceImage(player.raceId)}`)} alt="" />
+		<img class="avatar" src={player.isActive ? assetUrl('PlayerLoader.webp') : assetUrl(`Races/${getRaceImage(player.raceId)}`)} alt="" />
 		<div class="info">
 			<p class="text-base gaia-font ellipsify">{player.username}</p>
 			<div class="race-name">
@@ -50,7 +50,7 @@
 			</p>
 			<div class="points">
 				<span class="gaia-font">{playerState.points + ((playerState.auctionPoints ?? 0) > 0 ? ` (-${playerState.auctionPoints})` : '')}</span>
-				<img class="vp-img" src={assetUrl('Markers/VP.png')} alt="" />
+				<img class="vp-img" src={assetUrl('Markers/VP.webp')} alt="" />
 			</div>
 		</div>
 	</div>
@@ -116,7 +116,7 @@
 				<span class="gaia-font">{playerState.knownPlanetTypes}</span>
 			</div>
 			<div class="resource-indicator">
-				<ResourceToken imageUrl="GaiaMarker.png" scale={0.8} />
+				<ResourceToken imageUrl="GaiaMarker.webp" scale={0.8} />
 				<span class="gaia-font">{playerState.gaiaPlanets}</span>
 			</div>
 			<div class="resource-indicator">

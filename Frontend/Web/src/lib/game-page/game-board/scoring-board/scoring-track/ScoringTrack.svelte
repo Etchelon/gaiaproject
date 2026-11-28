@@ -40,7 +40,7 @@
 </script>
 
 <div class="scoring-track" style:width={`${width}px`} style:height={`${height}px`}>
-	<img class="image" src={assetUrl('Boards/ScoreTrack.png')} alt="" />
+	<img class="image" src={assetUrl('Boards/ScoreTrack.webp')} alt="" />
 	{#each board.scoringTiles as roundTile (roundTile.roundNumber)}
 		<div class="round-tile" style={getRoundTileCoordinates(roundTile.roundNumber, width)}>
 			<RoundScoringTile tile={roundTile} width={width * 0.225} />

@@ -10,12 +10,11 @@
 	import type { RemoteQuery } from '$app/server';
 	import Page from '#lib/components/Page.svelte';
 	import type { GameStateDto } from '#lib/dto/interfaces.js';
-	import { getBrowserSupabase } from '#lib/supabase/browser.js';
 	import { ActiveView, isDialogView } from '#lib/utils/types.js';
 	import DesktopView from './desktop/DesktopView.svelte';
 	import { GameFetchQueue } from './GameFetchQueue.js';
 	import { setGamePageContext } from './GamePage.context.js';
-	import { GamePageLiveService } from './GamePageLive.service.js';
+	import type { GamePageLiveService } from './GamePageLive.service.js';
 	import AuctionDialog from './dialogs/auction/AuctionDialog.svelte';
 	import ConversionsDialog from './dialogs/conversions/ConversionsDialog.svelte';
 	import SelectRaceDialog from './dialogs/select-race/SelectRaceDialog.svelte';
@@ -93,17 +92,27 @@
 	$effect(() => {
 		if (userId === null) return fetchQueue.dispose;
 
-		const live = new GamePageLiveService(getBrowserSupabase(), store, id, fetchQueue.request);
-		void live.connect();
+		// The Supabase client and the live service are loaded here, for a signed-in viewer only: a signed-out visitor
+		// (a spectator) never downloads them
+		let live: GamePageLiveService | undefined;
+		let left = false;
+		void Promise.all([import('#lib/supabase/browser.js'), import('./GamePageLive.service.js')]).then(
+			([{ getBrowserSupabase }, { GamePageLiveService }]) => {
+				if (left) return;
+				live = new GamePageLiveService(getBrowserSupabase(), store, id, fetchQueue.request);
+				void live.connect();
+			}
+		);
 		// the tab back in the foreground: a channel lost meanwhile is made again; a subscribed one is kept (no fetch)
 		const onVisibilityChange = () => {
-			if (document.visibilityState === 'visible') void live.connect();
+			if (document.visibilityState === 'visible') void live?.connect();
 		};
 		document.addEventListener('visibilitychange', onVisibilityChange);
 		return () => {
+			left = true;
 			document.removeEventListener('visibilitychange', onVisibilityChange);
 			fetchQueue.dispose();
-			void live.dispose();
+			void live?.dispose();
 		};
 	});
 </script>

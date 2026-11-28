@@ -122,7 +122,7 @@
 		<div class="grid grid-cols-2 gap-2 p-1 md:p-3">
 			<div class="col-span-2 md:col-span-1">
 				<div class="relative">
-					<img class="w-full object-contain" src={assetUrl('TerransConversions.png')} alt="" />
+					<img class="w-full object-contain" src={assetUrl('TerransConversions.webp')} alt="" />
 					<ClickableRectangle
 						style={sizeAndPosition(16, 16, 11, 60)}
 						active={remainingPower >= 4}

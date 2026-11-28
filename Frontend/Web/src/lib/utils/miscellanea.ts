@@ -11,7 +11,7 @@ export interface Point {
 }
 
 /** The picture of a user who chose no avatar. */
-export const DEFAULT_AVATAR = '/assets/person.png';
+export const DEFAULT_AVATAR = '/assets/person.webp';
 
 const LAST_ROUND = 6;
 /** The index of a sector's central hex. */

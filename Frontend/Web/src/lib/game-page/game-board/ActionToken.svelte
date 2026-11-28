@@ -3,7 +3,7 @@
 </script>
 
 <div class="action-token">
-	<img class="wh-full object-cover" src={assetUrl('Markers/ActionToken.png')} alt="" />
+	<img class="wh-full object-cover" src={assetUrl('Markers/ActionToken.webp')} alt="" />
 </div>
 
 <style>

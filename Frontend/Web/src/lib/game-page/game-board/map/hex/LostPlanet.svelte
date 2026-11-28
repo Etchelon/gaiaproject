@@ -7,7 +7,7 @@
 </script>
 
 <div class="root">
-	<img class="lost-planet" src={assetUrl('Markers/LostPlanet.png')} alt="" />
+	<img class="lost-planet" src={assetUrl('Markers/LostPlanet.webp')} alt="" />
 	<div class="satellite-wrapper">
 		<Satellite {raceId} width={width / 5} />
 	</div>

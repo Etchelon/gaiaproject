@@ -25,7 +25,7 @@
 		</div>
 	{/if}
 	{#if track.lostPlanet}
-		<img class="lost-planet-token" src={assetUrl('Markers/LostPlanet.png')} alt="" />
+		<img class="lost-planet-token" src={assetUrl('Markers/LostPlanet.webp')} alt="" />
 	{/if}
 	{#if track.advancedTileType}
 		<div class="advanced-tile">

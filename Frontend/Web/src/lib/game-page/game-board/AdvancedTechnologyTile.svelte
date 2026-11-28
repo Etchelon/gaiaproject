@@ -37,7 +37,7 @@
 </script>
 
 <div style={withAspectRatioW(WIDTH_TO_HEIGHT_RATIO)}>
-	<img class="wh-full absolute top-0 left-0" src={assetUrl(`Boards/TechTiles/${advancedTileImages.get(type)}.png`)} alt="" />
+	<img class="wh-full absolute top-0 left-0" src={assetUrl(`Boards/TechTiles/${advancedTileImages.get(type)}.webp`)} alt="" />
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 	<div class={interactiveElementClass(clickable, selected)} onclick={tileClicked}></div>
 </div>

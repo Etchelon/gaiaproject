@@ -24,5 +24,5 @@
 </script>
 
 <div style:width={`${width}px`} style:height={`${width / WIDTH_TO_HEIGHT_RATIO}px`} style:opacity={tile.inactive ? 0.3 : 1}>
-	<img class="wh-full" src={assetUrl(`Boards/ScoringTiles/${roundScoringTileNames.get(tile.tileId)}.png`)} alt="" />
+	<img class="wh-full" src={assetUrl(`Boards/ScoringTiles/${roundScoringTileNames.get(tile.tileId)}.webp`)} alt="" />
 </div>
