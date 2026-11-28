@@ -1,7 +1,10 @@
 # The game server (Backend/Server) as an image, built with Backend/ as the context ("docker build Backend"). It holds no setting: they arrive as environment variables
 # (see README.md), and it runs as Production.
+# BuildKit sets BUILDPLATFORM and TARGETARCH itself, and its values win over these defaults. A builder without BuildKit
+# (Google Cloud Build, which "gcloud run deploy --source" uses) sets neither: the defaults make it build for amd64 on amd64.
+ARG BUILDPLATFORM=linux/amd64
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0 AS build
-ARG TARGETARCH
+ARG TARGETARCH=amd64
 # The context is Backend/ itself; /src/Backend keeps the folder layout the project references rely on
 WORKDIR /src/Backend
 
