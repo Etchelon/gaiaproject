@@ -87,6 +87,11 @@ export class PassWorkflow extends ActionWorkflow {
 				return null;
 			case CommonWorkflowStates.RESET:
 			case CommonWorkflowStates.CANCEL:
+				// the last round has no booster to go back to
+				if (this._isLastRound) {
+					this.cancelAction();
+					return null;
+				}
 				this._selectedBooster = null;
 				this.advanceState(WaitingForBooster);
 				return null;

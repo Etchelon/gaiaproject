@@ -139,7 +139,6 @@
 	const initialPlayer = untrack(() => $state.snapshot(currentPlayer));
 	const unsortedIncomes = activeWorkflow instanceof SortIncomesWorkflow ? activeWorkflow.unsortedIncomes : [];
 
-	let isExecuting = $state(false);
 	let sortingState = $state.raw<SortingState>({
 		player: structuredClone(initialPlayer),
 		allIncomes: structuredClone(unsortedIncomes),
@@ -159,7 +158,6 @@
 			data: sortedIncomes.map((si) => si.id)
 		})!;
 		void store.executePlayerAction(action);
-		isExecuting = true;
 	};
 
 	const allIncomes = $derived(sortingState.allIncomes);
@@ -236,7 +234,7 @@
 	</div>
 	{#snippet footer()}
 		<Button fill="clear" color="danger" onclick={reset}>Reset</Button>
-		<Button disabled={isExecuting || allIncomes.length !== sortedIncomes.length} onclick={sort}>Confirm</Button>
+		<Button disabled={store.isExecutingAction || allIncomes.length !== sortedIncomes.length} onclick={sort}>Confirm</Button>
 	{/snippet}
 </Dialog>
 

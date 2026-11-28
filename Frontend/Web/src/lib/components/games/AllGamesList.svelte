@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { afterNavigate } from '$app/navigation';
 	import { getAllGames } from '#lib/remote/games.remote.js';
 	import Button from '#lib/ui/Button.svelte';
 	import ListHeader from '#lib/ui/ListHeader.svelte';
@@ -12,6 +13,11 @@
 	const PAGE_SIZE = 5;
 	const titles = { active: 'Ongoing games', finished: 'Finished games' };
 	let pages = $state(1);
+
+	// Entered from another page of the app: the cached list may be from an earlier visit
+	afterNavigate(({ type }) => {
+		if (type !== 'enter') void getAllGames({ kind, page: 0, pageSize: PAGE_SIZE }).refresh();
+	});
 </script>
 
 <!-- Everybody's games of a kind, PAGE_SIZE at a time, with "load more". -->

@@ -16,7 +16,6 @@
 	const auctions = workflow instanceof BidForRaceWorkflow ? workflow.auctionState.auctionedRaces : [];
 
 	let currentAuction = $state<CurrentAuction>({ race: null, bid: null });
-	let isBidding = $state(false);
 
 	const selectedRace = $derived(currentAuction.race);
 	const currentBid = $derived(currentAuction.bid);
@@ -40,7 +39,6 @@
 	};
 	const doBid = () => {
 		const action = workflow?.handleCommand({ nextState: CommonWorkflowStates.PERFORM_ACTION, data: $state.snapshot(currentAuction) })!;
-		isBidding = true;
 		void store.executePlayerAction(action);
 	};
 </script>
@@ -74,7 +72,7 @@
 	</div>
 	{#snippet footer()}
 		<Button fill="clear" onclick={closeDialog}>Close</Button>
-		<Button disabled={selectedRace === null || isBidding} onclick={doBid}>Confirm</Button>
+		<Button disabled={selectedRace === null || store.isExecutingAction} onclick={doBid}>Confirm</Button>
 	{/snippet}
 </Dialog>
 

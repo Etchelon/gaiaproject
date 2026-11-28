@@ -14,7 +14,6 @@
 	const workflow = untrack(() => store.activeWorkflow);
 	const availableRaces = workflow instanceof SelectRaceWorkflow ? workflow.availableRaces : [];
 
-	let isSelecting = $state(false);
 	let selectedRace = $state<Race | null>(null);
 
 	const closeDialog = () => {
@@ -22,7 +21,6 @@
 	};
 	const confirmSelection = () => {
 		const action = workflow?.handleCommand({ nextState: CommonWorkflowStates.PERFORM_ACTION, data: selectedRace })!;
-		isSelecting = true;
 		void store.executePlayerAction(action);
 	};
 </script>
@@ -45,7 +43,7 @@
 	</div>
 	{#snippet footer()}
 		<Button fill="clear" onclick={closeDialog}>Close</Button>
-		<Button disabled={selectedRace === null || isSelecting} onclick={confirmSelection}>Confirm</Button>
+		<Button disabled={selectedRace === null || store.isExecutingAction} onclick={confirmSelection}>Confirm</Button>
 	{/snippet}
 </Dialog>
 

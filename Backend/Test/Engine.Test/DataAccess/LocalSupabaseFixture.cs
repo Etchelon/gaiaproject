@@ -14,7 +14,7 @@ namespace Engine.Test.DataAccess
 	public class LocalSupabaseFixture : IAsyncLifetime
 	{
 		private const string NotRunning = "Local Supabase is not running: npm run supabase:start";
-		// The local stack's secret key is the same on every machine (npx supabase status -o json -> SECRET_KEY)
+		// The local stack's secret key is the same on every machine (pnpm exec supabase status -o json -> SECRET_KEY)
 		private const string LocalSecretKey = "sb_secret_N7UND0UgjKTVK-Uodkm0Hg_xSvEMPvz";
 
 		private readonly string _url = Environment.GetEnvironmentVariable("SUPABASE_URL") ?? "http://127.0.0.1:54321";

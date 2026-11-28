@@ -16,13 +16,28 @@ export const getProfile = query(async () => {
 
 const text = v.optional(v.pipe(v.string(), v.trim()), '');
 
+// Other users' browsers load the avatar as an image: an http(s) address or a path of this site, nothing else
+const isAvatar = (value: string) => {
+	if (value === '') return true;
+	if (value.startsWith('/')) return !value.startsWith('//') && !value.startsWith('/\\');
+	try {
+		return ['http:', 'https:'].includes(new URL(value).protocol);
+	} catch {
+		return false;
+	}
+};
+const avatarText = v.optional(
+	v.pipe(v.string(), v.trim(), v.check(isAvatar, 'The avatar must be an http(s) address or a path of this site.')),
+	''
+);
+
 /** Saves the profile with the user's own rights (row level security lets them write only their row). */
 export const saveProfile = form(
 	v.object({
 		username: v.pipe(v.string(), v.trim(), v.nonEmpty('Choose a username.')),
 		firstName: text,
 		lastName: text,
-		avatar: text
+		avatar: avatarText
 	}),
 	async (data, issue) => {
 		const user = requireUser('form');

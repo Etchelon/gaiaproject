@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { afterNavigate } from '$app/navigation';
 	import { getUserGames } from '#lib/remote/games.remote.js';
 	import ListHeader from '#lib/ui/ListHeader.svelte';
 	import ListItem from '#lib/ui/ListItem.svelte';
@@ -9,6 +10,11 @@
 	let { kind }: { kind: GameKind } = $props();
 
 	const titles: Record<GameKind, string> = { active: 'Active games', waiting: 'Waiting for you', finished: 'Finished games' };
+
+	// Entered from another page of the app: the cached list may be from an earlier visit
+	afterNavigate(({ type }) => {
+		if (type !== 'enter') void getUserGames(kind).refresh();
+	});
 </script>
 
 <!-- The signed-in user's games of a kind. -->

@@ -6,6 +6,7 @@
 
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { afterNavigate } from '$app/navigation';
 	import { innerWidth } from 'svelte/reactivity/window';
 	import type { RemoteQuery } from '$app/server';
 	import Page from '#lib/components/Page.svelte';
@@ -51,6 +52,11 @@
 		store,
 		requestFetch: fetchQueue.request,
 		elementSelected: (elementId, type) => store.activeWorkflow?.elementSelected(elementId, type)
+	});
+	// Entered from another page of the app: the query may hold the view of an earlier visit, and a signed-out visitor has
+	// no channel to correct it (a signed-in viewer's first subscription fetches)
+	afterNavigate(({ type }) => {
+		if (type !== 'enter' && userId === null) fetchQueue.request();
 	});
 	// the server and the browser render the status (and the move it starts) of the same view
 	const viewersTurnAtLoad = store.showView();

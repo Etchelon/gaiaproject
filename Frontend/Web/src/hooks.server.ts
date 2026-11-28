@@ -28,5 +28,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (authError && isAuthRetryableFetchError(authError)) error(503, 'The sign-in service cannot be reached: try again in a moment.');
 	event.locals.user = data ? { id: data.claims.sub, email: data.claims.email } : null;
 
-	return resolve(event);
+	const response = await resolve(event);
+	// A page made for a signed-in user must never be kept by a shared cache (remote functions set their own)
+	if (event.locals.user && !response.headers.has('cache-control')) response.headers.set('cache-control', 'private, no-store');
+	return response;
 };

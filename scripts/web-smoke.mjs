@@ -135,6 +135,8 @@ try {
   // signed out
   const signedOut = curl("/profile");
   check("a signed-out /profile is redirected to sign-in", [302, 303, 307].includes(signedOut.status) && /\nlocation: \/login\r?\n/.test(signedOut.headers + "\n"), signedOut.status + "\n" + signedOut.headers);
+  const signedOutNew = curl("/new-game");
+  check("a signed-out /new-game is redirected to sign-in on the server", [302, 303, 307].includes(signedOutNew.status) && /\nlocation: \/login\r?\n/.test(signedOutNew.headers + "\n"), signedOutNew.status + "\n" + signedOutNew.headers);
   check("the signed-out home lists everybody's games", home.status === 200 && home.body.includes("Ongoing games"));
 
   // ask for a link in one browser...
@@ -169,6 +171,7 @@ try {
   const cookies = await opener.cookies(WEB);
   const profile = curl("/profile", cookieHeader(cookies));
   check("curl /profile with the second browser's cookies renders the username", profile.status === 200 && profile.body.includes(username), String(profile.status));
+  check("a page rendered for a signed-in user is private, no-store", /\ncache-control: private, no-store\r?\n/.test(profile.headers + "\n"), profile.headers);
 
   const expired = curl("/profile", expiredSessionCookie(cookies));
   check(

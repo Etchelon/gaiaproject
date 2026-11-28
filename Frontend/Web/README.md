@@ -12,7 +12,7 @@ Needs the local Supabase (`pnpm supabase:start` at the repository root) and the 
 pnpm install   # only versions published 14 days ago or more (`pnpm-workspace.yaml` at the repository root)
 pnpm dev       # http://localhost:3000
 pnpm check     # svelte-check
-pnpm build     # then: PORT=3000 node --env-file=.env.local build (.env.local sets ORIGIN for the CSRF check)
+pnpm build     # then: PORT=3000 node --env-file=.env.local build (.env.local sets ORIGIN: the CSRF check compares with it, and the sign-in link's address is built from it, so a production site must set it to its public address)
 ```
 
 From the repository root, `node scripts/web-smoke.mjs` signs in through the mail catcher and checks the server-side

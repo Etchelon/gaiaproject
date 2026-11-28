@@ -2,11 +2,16 @@
 	"name": "web",
 	"version": "0.0.1",
 	"private": true,
+	"engines": {
+		"node": ">=22.17",
+		"pnpm": ">=12.4.2"
+	},
 	"type": "module",
 	"imports": {
 		"#lib/*": "./src/lib/*"
 	},
 	"scripts": {
+		"preinstall": "node -e \"if(!(process.env.npm_config_user_agent||'').startsWith('pnpm/')){console.error('This repository installs with pnpm only (its 14-day release-age rule lives in pnpm-workspace.yaml): run pnpm install.');process.exit(1)}\"",
 		"dev": "vite dev",
 		"build": "vite build",
 		"preview": "vite preview",

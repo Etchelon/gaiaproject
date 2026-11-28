@@ -1,7 +1,13 @@
 {
   "private": true,
+  "packageManager": "pnpm@12.4.2",
+  "engines": {
+    "node": ">=22.17",
+    "pnpm": ">=12.4.2"
+  },
   "type": "module",
   "scripts": {
+    "preinstall": "node -e \"if(!(process.env.npm_config_user_agent||'').startsWith('pnpm/')){console.error('This repository installs with pnpm only (its 14-day release-age rule lives in pnpm-workspace.yaml): run pnpm install.');process.exit(1)}\"",
     "supabase:start": "supabase start",
     "supabase:stop": "supabase stop",
     "supabase:reset": "supabase db reset",

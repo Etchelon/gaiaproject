@@ -44,6 +44,10 @@
 		placeholder="Use this area to write down your notes about the game..."
 		aria-label="Notes"
 		bind:value={notes}
-		oninput={() => save(notes)}
+		oninput={() => {
+			// the next opening of the tab reads this text, not the one loaded when it was first opened
+			getNotes(gameId).set(notes);
+			save(notes);
+		}}
 	></textarea>
 </div>

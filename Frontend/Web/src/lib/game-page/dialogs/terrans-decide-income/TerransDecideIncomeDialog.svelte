@@ -86,7 +86,6 @@
 	const initialResources = untrack(() => $state.snapshot(currentPlayer.state.resources));
 	const powerToConvert = activeWorkflow instanceof TerransDecideIncomeWorkflow ? activeWorkflow.powerToConvert : 0;
 
-	let isPerformingConversion = $state(false);
 	let conversionsState = $state.raw<PlayerWithConversions>({
 		resources: structuredClone(initialResources),
 		remainingPower: powerToConvert,
@@ -110,7 +109,6 @@
 			data: conversionsState.conversions
 		})!;
 		void store.executePlayerAction(action);
-		isPerformingConversion = true;
 	};
 
 	const resources = $derived(conversionsState.resources);
@@ -182,7 +180,7 @@
 	{#snippet footer()}
 		<Button fill="clear" color="danger" onclick={reset}>Reset</Button>
 		<Button fill="clear" onclick={closeDialog}>Close</Button>
-		<Button disabled={isPerformingConversion || conversionsState.conversions.length === 0} onclick={convert}>Confirm</Button>
+		<Button disabled={store.isExecutingAction || conversionsState.conversions.length === 0} onclick={convert}>Confirm</Button>
 	{/snippet}
 </Dialog>
 

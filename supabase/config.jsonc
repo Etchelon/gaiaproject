@@ -282,8 +282,8 @@
       //   "sender_name": "Admin"
       // },
 
-      // The sign-in email. The new website (Frontend/Web) verifies a token hash at /auth/confirm, so its link
-      // works in any browser; the old website (redirect to the site URL) still gets the classic verify link.
+      // The sign-in email. The website (Frontend/Web) verifies a token hash at /auth/confirm, so the link
+      // works in any browser.
       "template": {
         "magic_link": {
           "subject": "Your sign-in link",

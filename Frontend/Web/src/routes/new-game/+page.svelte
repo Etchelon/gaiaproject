@@ -4,6 +4,7 @@
 	import { RaceSelectionMode } from '#lib/dto/enums.js';
 	import type { UserInfoDto } from '#lib/dto/interfaces.js';
 	import { createGame } from '#lib/remote/games.remote.js';
+	import { getProfile } from '#lib/remote/profile.remote.js';
 	import { searchUsers } from '#lib/remote/users.remote.js';
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
@@ -15,6 +16,9 @@
 	import { toast } from '#lib/ui/toast.js';
 	import { debounce } from '#lib/utils/collections.js';
 	import LoadError from '#lib/components/LoadError.svelte';
+
+	// Only a signed-in user gets this page: a signed-out visitor is redirected to sign-in on the server (the query checks)
+	await getProfile();
 
 	const MAX_OTHER_PLAYERS = 3;
 

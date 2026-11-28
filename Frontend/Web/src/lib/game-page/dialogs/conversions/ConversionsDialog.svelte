@@ -219,7 +219,6 @@
 	const initialPlayer = untrack(() => $state.snapshot(currentPlayer));
 	const isFinalConversions = activeWorkflow instanceof PerformConversionsOrPassTurnWorkflow;
 
-	let isPerformingConversion = $state(false);
 	let conversionsState = $state.raw<PlayerWithConversions>({ player: structuredClone(initialPlayer), conversions: [] });
 	const dispatch = (action: ActionType) => {
 		conversionsState = reducer(conversionsState, action);
@@ -241,7 +240,6 @@
 			data: conversionsState.conversions
 		})!;
 		void store.executePlayerAction(action);
-		isPerformingConversion = true;
 	};
 
 	const player = $derived(conversionsState.player);
@@ -447,7 +445,7 @@
 		{/if}
 		<Button fill="clear" onclick={cancel(false)}>Cancel</Button>
 		<Button fill="clear" color="danger" onclick={reset}>Reset</Button>
-		<Button disabled={isPerformingConversion || conversionsState.conversions.length === 0} onclick={convert}>Confirm</Button>
+		<Button disabled={store.isExecutingAction || conversionsState.conversions.length === 0} onclick={convert}>Confirm</Button>
 	{/snippet}
 </Dialog>
 

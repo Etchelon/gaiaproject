@@ -85,7 +85,7 @@ Where the server and the website will be hosted is not decided. The two GitHub w
 
 The dependencies used in this project are obviously listed in the various .csproj and package.json files, but I'd like to explicitly list other valuable assets that I've used to build this app and thank their creators:
 
--   In the React frontend, I'm using wherever possible the real assets of the game.
+-   In the website, I'm using wherever possible the real assets of the game.
     For most of the game components, I've used the assets found in [this amazing project](https://github.com/stones314/GaiaMapGenerator/) by BGG user [Steinar Nerhus](https://boardgamegeek.com/user/Stones)
 -   The faction boards were not among the assets provided, so I used the amazing work by [Aaron Cotton (Olagarro)](https://boardgamegeek.com/thread/2197795/gaia-project-graphic-overhaul-work-progress)
 -   For the Scoring Board and Research Board, I've scanned the components of my copy of the game and, since I have 0 skills in image editors, had them refined by the very kind BGG user [bokuteki](https://boardgamegeek.com/user/bokuteki)
