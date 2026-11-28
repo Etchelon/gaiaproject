@@ -16,9 +16,10 @@ namespace Endpoint.Test
 		private static readonly string[] IgnoredProperties =
 		{
 			"$type", // Newtonsoft's type annotations: the website never reads them and step 3 stops sending them
-			"timestamp", // when a game log or sub-log was written: wall-clock time of the request
-			"ended", // when the game ended: wall-clock time of the last action
 		};
+
+		/// <summary>Replaces a non-null wall-clock value, so that two instants are equal but set-vs-null is a difference.</summary>
+		private const string InstantMarker = "(instant)";
 
 		private const int ShownLength = 120;
 
@@ -47,7 +48,29 @@ namespace Endpoint.Test
 			{
 				property.Remove();
 			}
+			// ended: when the game ended, wall-clock time of the last action (root of a view only)
+			if (copy is JObject root)
+			{
+				MarkInstant(root, "ended");
+				// timestamp: when a game log or sub-log was written, wall-clock time of the request
+				foreach (var log in (root["gameLogs"] as JArray ?? new JArray()).OfType<JObject>())
+				{
+					MarkInstant(log, "timestamp");
+					foreach (var subLog in (log["subLogs"] as JArray ?? new JArray()).OfType<JObject>())
+					{
+						MarkInstant(subLog, "timestamp");
+					}
+				}
+			}
 			return copy;
+		}
+
+		private static void MarkInstant(JObject owner, string name)
+		{
+			if (owner.TryGetValue(name, out var value) && value.Type != JTokenType.Null)
+			{
+				owner[name] = InstantMarker;
+			}
 		}
 
 		private static string? Compare(JToken? expected, JToken? actual, string path)

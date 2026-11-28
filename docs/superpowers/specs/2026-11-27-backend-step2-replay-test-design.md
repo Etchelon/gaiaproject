@@ -45,7 +45,10 @@ afterwards with one command; step 3 must not be trusted without it.
   old shell is deleted: the `GameStateChanged` push (today it carries
   exactly the `Game/{id}` view of each viewer, which is what is recorded,
   but nothing checks that it stays so), the list routes (`UserGames`,
-  `AllGames`), the notes routes and the `Users` routes.
+  `AllGames`), the notes routes and the `Users` routes. `CreateGame` (the
+  replay starts from stored documents, so the request is never sent; its
+  answer is the game id as text/plain) and `DeleteGame` are not pinned
+  either, and the replay goes around `CachedGameDataProvider`.
 - The recorder is not a feature for players and never runs outside
   development.
 

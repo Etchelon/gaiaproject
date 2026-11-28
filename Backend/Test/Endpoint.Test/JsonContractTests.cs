@@ -51,7 +51,27 @@ namespace Endpoint.Test
 		{
 			Assert.Null(Difference(
 				"""{ "ended": "2026-11-27T10:00:00Z", "gameLogs": [{ "timestamp": "2026-11-27T10:00:00Z", "message": "m", "subLogs": [{ "timestamp": "2026-11-27T10:00:00Z", "message": "s" }] }] }""",
-				"""{ "ended": null, "gameLogs": [{ "timestamp": "2026-11-28T09:30:00Z", "message": "m", "subLogs": [{ "timestamp": "2026-11-28T09:30:01Z", "message": "s" }] }] }"""));
+				"""{ "ended": "2026-11-28T09:30:00Z", "gameLogs": [{ "timestamp": "2026-11-28T09:30:00Z", "message": "m", "subLogs": [{ "timestamp": "2026-11-28T09:30:01Z", "message": "s" }] }] }"""));
+		}
+
+		[Fact]
+		public void EndedNullAgainstEndedSet_IsADifference()
+		{
+			Assert.NotNull(Difference("""{ "ended": null }""", """{ "ended": "2026-11-28T09:30:00Z" }"""));
+			Assert.NotNull(Difference("""{ "ended": "2026-11-28T09:30:00Z" }""", """{ "ended": null }"""));
+		}
+
+		[Fact]
+		public void EndedMissingAgainstEndedPresent_IsADifference()
+		{
+			Assert.NotNull(Difference("""{ "a": 1 }""", """{ "a": 1, "ended": "2026-11-28T09:30:00Z" }"""));
+			Assert.NotNull(Difference("""{ "a": 1, "ended": null }""", """{ "a": 1 }"""));
+		}
+
+		[Fact]
+		public void TwoDifferentEndedInstants_AreEqual()
+		{
+			Assert.Null(Difference("""{ "ended": "2026-11-27T10:00:00Z" }""", """{ "ended": "2026-11-28T09:30:00Z" }"""));
 		}
 
 		[Fact]
