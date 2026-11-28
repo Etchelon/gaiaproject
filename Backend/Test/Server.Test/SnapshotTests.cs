@@ -227,7 +227,7 @@ namespace Server.Test
 		}
 
 		/// <summary>The folder of the test project's source, found up from the build output.</summary>
-		internal static string ProjectFolder()
+		private static string ProjectFolder()
 		{
 			var folder = new DirectoryInfo(AppContext.BaseDirectory);
 			while (folder != null && folder.GetFiles("*.csproj").Length == 0)

@@ -4,7 +4,4 @@
 		<RootNamespace>GaiaProject.Common</RootNamespace>
 		<AssemblyName>GaiaProject.Common</AssemblyName>
 	</PropertyGroup>
-
-	<ItemGroup>
-	</ItemGroup>
 </Project>

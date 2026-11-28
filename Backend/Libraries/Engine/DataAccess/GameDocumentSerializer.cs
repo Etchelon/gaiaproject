@@ -59,13 +59,15 @@ namespace GaiaProject.Engine.DataAccess
 		{
 			public override DateTime Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
 			{
-				return TruncateToMilliseconds(reader.GetDateTimeOffset().UtcDateTime);
+				// A text without an offset is UTC
+				var date = DateTimeOffset.Parse(reader.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
+				return TruncateToMilliseconds(date.UtcDateTime);
 			}
 
 			public override void Write(Utf8JsonWriter writer, DateTime value, JsonSerializerOptions options)
 			{
-				// The smallest date stays itself whatever the local time zone
-				var utc = value == DateTime.MinValue ? DateTime.SpecifyKind(value, DateTimeKind.Utc) : value.ToUniversalTime();
+				// The smallest and the largest dates stay themselves whatever the local time zone
+				var utc = value == DateTime.MinValue || value == DateTime.MaxValue ? DateTime.SpecifyKind(value, DateTimeKind.Utc) : value.ToUniversalTime();
 				writer.WriteStringValue(TruncateToMilliseconds(utc).ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture));
 			}
 

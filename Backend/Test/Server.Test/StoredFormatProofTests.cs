@@ -42,7 +42,7 @@ namespace Server.Test
 		private static void AssertRoundTrips<T>(T document, string context)
 		{
 			var json = GameDocumentSerializer.ToJson(document);
-			Assert.True(GameDocumentSerializer.ToJson(GameDocumentSerializer.FromJson<T>(json)) == json, $"{context}: the stored document changes once read back");
+			Assert.Equal(json, GameDocumentSerializer.ToJson(GameDocumentSerializer.FromJson<T>(json)));
 		}
 	}
 }

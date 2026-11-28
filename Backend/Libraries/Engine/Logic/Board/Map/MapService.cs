@@ -67,6 +67,7 @@ namespace GaiaProject.Engine.Logic.Board.Map
 		private readonly int _nPlayers;
 		private readonly bool _isIntroductoryGame;
 		private readonly MapShapeData _mapShapeData;
+		private static readonly JsonSerializerOptions MapDataJson = new() { PropertyNameCaseInsensitive = true };
 		private readonly MapData _mapData;
 		public Model.Board.Map Map { get; private set; }
 
@@ -75,8 +76,7 @@ namespace GaiaProject.Engine.Logic.Board.Map
 			var executablePath = Common.Filesystem.Utils.GetExecutingDirectoryName();
 			var path = Path.Combine(executablePath, "Logic/Board/Map/MapData.json");
 			var mapDataFile = File.ReadAllText(path, Encoding.UTF8);
-			var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-			_mapData = JsonSerializer.Deserialize<MapData>(mapDataFile, options);
+			_mapData = JsonSerializer.Deserialize<MapData>(mapDataFile, MapDataJson);
 		}
 
 		public MapService(int nPlayers, MapShape mapShape) : this()

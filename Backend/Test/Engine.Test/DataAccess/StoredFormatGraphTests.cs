@@ -28,8 +28,13 @@ namespace Engine.Test.DataAccess
 			for (var variant = 0; variant < variants; variant++)
 			{
 				var builder = new GraphBuilder(variant);
-				StoredFormat.AssertRoundTrips(builder.Root<GaiaProjectGame>(), $"full game, variant {variant}");
-				StoredFormat.AssertRoundTrips(builder.Root<InitialGaiaProjectGameState>(), $"full initial state, variant {variant}");
+				var game = builder.Root<GaiaProjectGame>();
+				var initialState = builder.Root<InitialGaiaProjectGameState>();
+				StoredFormat.AssertRoundTrips(game, $"full game, variant {variant}");
+				StoredFormat.AssertRoundTrips(initialState, $"full initial state, variant {variant}");
+				// No member of a full graph is null, so even the first generation is stored unchanged
+				Assert.Equal(GameDocumentSerializer.ToJson(game), GameDocumentSerializer.ToJson(GameDocumentSerializer.FromJson<GaiaProjectGame>(GameDocumentSerializer.ToJson(game))));
+				Assert.Equal(GameDocumentSerializer.ToJson(initialState), GameDocumentSerializer.ToJson(GameDocumentSerializer.FromJson<InitialGaiaProjectGameState>(GameDocumentSerializer.ToJson(initialState))));
 				variants = builder.Variants;
 			}
 		}
@@ -99,6 +104,30 @@ namespace Engine.Test.DataAccess
 
 			Assert.Equal(DateTimeKind.Utc, game.Created.Kind);
 			Assert.Equal(new DateTime(2026, 11, 28, 10, 20, 30, 650, DateTimeKind.Utc), game.Created);
+		}
+
+		[Theory]
+		[InlineData("2026-11-28T10:20:30.650")]
+		[InlineData("2026-11-28T10:20:30")]
+		public void ADateWithoutOffsetReadsAsUtc(string text)
+		{
+			var game = GameDocumentSerializer.FromJson<GaiaProjectGame>($"{{\"Created\":\"{text}\"}}");
+
+			Assert.Equal(DateTimeKind.Utc, game.Created.Kind);
+			Assert.Equal(new DateTime(2026, 11, 28, 10, 20, 30, text.EndsWith(".650") ? 650 : 0, DateTimeKind.Utc), game.Created);
+		}
+
+		[Theory]
+		[InlineData(DateTimeKind.Unspecified)]
+		[InlineData(DateTimeKind.Utc)]
+		[InlineData(DateTimeKind.Local)]
+		public void TheLargestDateIsStoredAsItself(DateTimeKind kind)
+		{
+			var game = new GaiaProjectGame { Created = DateTime.SpecifyKind(DateTime.MaxValue, kind) };
+
+			var json = GameDocumentSerializer.ToJson(game);
+
+			Assert.Equal("9999-12-31T23:59:59.999Z", (string)JsonNode.Parse(json)[nameof(GaiaProjectGame.Created)]);
 		}
 
 		[Fact]
