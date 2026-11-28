@@ -151,7 +151,7 @@ curl -i <service address>/healthz        # 200 ok, touches nothing
 curl -i <service address>/healthz/db     # 200 ok after one real read of the database; 503 if the read fails
 ```
 
-A 503 on `/healthz/db` with a good `/healthz` means the project address or the secret key is wrong, or the database is paused: the detail is in the service's log (`gcloud run services logs read gaiaproject-server --region <region>`). The website's own settings (Vercel) name the service: `API_BASE_URL=<service address>`.
+On Cloud Run itself `/healthz` answers 404: Google keeps some addresses ending in "z" for itself and the request never reaches the server (found on the first real deploy). Use `/healthz/db` there, which is also what the keep-awake job calls; `/healthz` still works locally and on other hosts. A 503 on `/healthz/db` means the project address or the secret key is wrong, or the database is paused: the detail is in the service's log (`gcloud run services logs read gaiaproject-server --region <region>`). The website's own settings (Vercel) name the service: `API_BASE_URL=<service address>`.
 
 **6. Start the keep-awake job.** The migration `supabase/migrations/..._keep_awake.sql` schedules a database job that, every 10 minutes, sends one GET to the address stored in the Vault secret `keep_awake_url`. With no such secret it does nothing. In the Supabase dashboard's SQL editor (never in a file of this repository) run:
 
