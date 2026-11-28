@@ -258,7 +258,7 @@ Listed so that nothing is forgotten; none of it is built in this step.
 
 ## Decisions the owner may want to revisit
 
-- **The standard ASP.NET image, not a minimal one.** Larger (about 230 MB)
+- **The standard ASP.NET image, not a minimal one.** Larger (421 MB, measured)
   but ordinary; a switch to the "chiseled" image is one line.
 - **The issuer defaults to the project's own address.** One setting fewer
   for a hosted project; an explicit value still wins.

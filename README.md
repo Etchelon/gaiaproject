@@ -1,8 +1,5 @@
 # Gaia Project
 
-Frontend [![Frontend](https://dev.azure.com/etchelon/Gaia%20Project/_apis/build/status/GitHub%20-%20Publish%20Frontend?branchName=main "Frontend pipeline")](https://dev.azure.com/etchelon/Gaia%20Project/_build/latest?definitionId=12&branchName=main)
-Backend [![Backend](https://dev.azure.com/etchelon/Gaia%20Project/_apis/build/status/GitHub%20-%20Publish%20Backend?branchName=main "Backend pipeline")](https://dev.azure.com/etchelon/Gaia%20Project/_build/latest?definitionId=13&branchName=main)
-
 Full implementation of the Gaia Project board game as a web app.
 
 The app is optimized for desktop and also works nicely on mobile but it's not optimal: the game has lots of information to show but there's not much space on a mobile screen for all of those :)
@@ -23,45 +20,69 @@ The game page is heavily inspired by Boardgame Arena, with the board taking most
 
 ## Architecture
 
-The app is structured as a static React frontend that talks to a .NET Core WebApi.
+Three parts:
 
-Authentication is delegated to Auth0, SignalR is used to establish real time communication with the backend for real time updates during a game, and MongoDB is the database chosen for data persistence.
-
-## Installation
+-   **The website**: static files (a Svelte app in `Frontend/ProjectSvelte`), served by any static host.
+-   **The server**: a .NET 11 web API (`Backend/Server`) that runs in a container (`Dockerfile` at the repository root). It speaks plain HTTP only and keeps nothing in memory.
+-   **A Supabase project**: sign-in, the database and the live updates (the browser listens to Supabase directly).
 
 This software is provided under the MIT license, and you can freely download and use it if you want, keeping in mind the aforementioned limitations regarding public distribution of the app. I'm in no way responsible of how you will use this software.
 
-### Prerequisites
+## Settings of the server
 
-In order to run the app you need the following:
+The server reads its settings from .NET configuration: in a container each is an environment variable (`Section__Key`), locally they are in `Backend/Server/appsettings.Development.json`. A missing or malformed required setting stops the server at start, with a message that names it.
 
--   An Auth0 app to manage authentication
--   A SendGrid account
--   A recent version of Node JS
--   .NET Core 5+
--   A MongoDB instance
+| Setting | Meaning | Required |
+|---|---|---|
+| `Database__ProjectUrl` | the Supabase project's address | yes |
+| `Database__SecretKey` | the project's secret key (the server writes games with it) | yes |
+| `App__AllowedOrigins` | the website addresses allowed to call the server, one string, separated by commas | yes |
+| `Authentication__ValidIssuer` | who signs the sign-in tokens | no: defaults to the project URL followed by `/auth/v1` |
+| `Authentication__ValidAudience` | the audience of the tokens | no: defaults to `authenticated` |
+| `Recording__Directory` | where the development recorder writes | no: unset means no recorder |
+| `PORT` | the port to listen on, outside Development only | no: 8080. It is applied as the server's HTTP port setting, so a host that also sets `ASPNETCORE_URLS` overrides it |
 
-### Run the app
+The image holds no setting and no secret. The server answers `GET /healthz` with 200 `ok` (no database access), for hosts that check the container is up; the website never calls it.
 
-To start the React frontend, in the `Frontend/StarGate` folder
+## Run it locally
 
--   define the following environment variables: `REACT_APP_AUTH0_DOMAIN` (your Auth0 domain), `REACT_APP_AUTH0_CLIENT_ID` (the Id of this SPA app), `REACT_APP_AUTH0_AUDIENCE` (the Identifier of the API), `REACT_APP_AUTH0_SCOPE` (the scopes needed by the client). These variables are required by the Auth0 library which will redirect to your Auth0 app for authentication
--   run `npm i` to install the dependencies
--   run `npm start` to launch the Typescript compiler and the development server, which will listen on port 3000
+You need Node JS, the .NET 11 SDK and Docker. From the repository root:
 
-To start the .NET Core backend, go to the `Backend/Endpoint` folder and:
+```
+npm ci                                                     # the repository's own tooling
+npm run supabase:start                                     # the local Supabase stack (in Docker)
+dotnet run --project Backend/Server --launch-profile Server   # the server, on http://localhost:5080
+cd Frontend/ProjectSvelte && npm ci && npm run dev         # the website, on http://localhost:3000
+```
 
--   define the following user secrets (using `dotnet user-secrets set`): `SendGrid:ApiKey` (the API key of the SendGrid account), `Auth0:Domain` (your Auth0 domain), `Auth0:Client:Id` (the Id of this Machine to Machine app that validates the Bearer token that comes with HTTP requests), `Auth0:Audience` (the Identifier of the API)
--   make sure the mongod instance is active and listening on port 27017 (you can change the connection string by editing the appsettings.Development.json file)
--   `dotnet run`
+No secret or user setting is needed: the local stack's keys are the same on every machine and are in the files. Sign-in is a link sent by email, which lands in Mailpit (http://127.0.0.1:54324). The `local-dev` skill (`.claude/skills/local-dev/SKILL.md`) has the rest: ports, start-up errors, recordings and the scripted walk.
 
-And that's it :)
+Tests: `dotnet test ./Backend/Test/Engine.Test/ -c Release` (37 tests) and `dotnet test ./Backend/Test/Server.Test/ -c Release` (145 tests). `node scripts/api-smoke.mjs` (18 cases), `node scripts/realtime-smoke.mjs` (9) and `node scripts/recording-smoke.mjs` (5; the server must run from source) need the stack and the server on port 5080.
+
+## The container
+
+```
+npm run container:smoke
+```
+
+builds the image (`gaiaproject-server:smoke`, 421 MB), starts containers on port 5081 against the local Supabase stack, runs `api-smoke` and `realtime-smoke` against one of them, and checks the settings rules, the port, the non-root user and the refusals. It needs Docker and the running local stack; its containers are named `gaiaproject-smoke-<case>` and are removed by name at the end.
+
+To build for a host on another processor than yours (most hosts are amd64):
+
+```
+docker buildx build --platform linux/amd64 -t <name> .
+```
+
+add `--load` to keep the image locally.
+
+## Hosting
+
+Where the server and the website will be hosted is not decided. The two GitHub workflows in `.github/workflows/` still describe the old Azure deployment (and the old server): they do not build what is in this repository now.
 
 ## Free Software and assets used in this project
 
 The dependencies used in this project are obviously listed in the various .csproj and package.json files, but I'd like to explicitly list other valuable assets that I've used to build this app and thank their creators:
 
--   In the backend code, I'm using a modified (simplified for my use case) version of [MongoDB Generic Repository](https://github.com/alexandre-spieser/mongodb-generic-repository) by Alexandre Spieser
 -   In the React frontend, I'm using wherever possible the real assets of the game.
     For most of the game components, I've used the assets found in [this amazing project](https://github.com/stones314/GaiaMapGenerator/) by BGG user [Steinar Nerhus](https://boardgamegeek.com/user/Stones)
 -   The faction boards were not among the assets provided, so I used the amazing work by [Aaron Cotton (Olagarro)](https://boardgamegeek.com/thread/2197795/gaia-project-graphic-overhaul-work-progress)

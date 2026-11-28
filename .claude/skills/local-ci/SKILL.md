@@ -7,9 +7,9 @@ description: Use when work on this repository is about to be pushed, a dev-flow 
 
 GitHub checks this repository only around `main`:
 `.github/workflows/main_gaiaproject-no-docker.yml` builds and deploys the API
-on a push to `main` (it and the `Dockerfile` still build the deleted
-`Backend/Endpoint`: that deployment is rebuilt later, and until then the
-workflow fails on `main`), and `azure-static-web-apps-green-water-02c972703.yml`
+on a push to `main` (it still builds the deleted `Backend/Endpoint`: that
+deployment is rebuilt later, and until then the workflow fails on `main`; the
+`Dockerfile` builds `Backend/Server` and no workflow uses it), and `azure-static-web-apps-green-water-02c972703.yml`
 builds and deploys the Svelte app on a push to `main` and on a pull request
 to it. Nothing runs on `develop/upgrade`, so this skill is the only check a
 commit gets there. It runs the Svelte workflow's build steps and the backend build, plus the
@@ -120,6 +120,15 @@ command. `npm ci` is used here because it installs exactly what the lockfile
 says and fails when `package.json` and the lockfile disagree. `npm run build` prints
 many `A11y` warnings and a chunk-size warning and still exits 0: only the
 exit code decides.
+
+## Container smoke, by hand
+
+Not one of this skill's checks: it builds an image and needs Docker and the
+local Supabase. After a change to `Dockerfile`, `.dockerignore`,
+`Backend/Server/Program.cs`, `Backend/Server/appsettings*.json`,
+`Backend/Server/ServerSettings.cs` or `Backend/Server/Auth/SignInKeysCheck.cs`,
+the developer runs `npm run container:smoke` (the `local-dev` skill says
+what it needs) and this skill's report says it was not run.
 
 ## Known red
 
