@@ -28,7 +28,7 @@ public static class GameQueriesEndpoints
 	{
 		if (string.IsNullOrEmpty(kind))
 		{
-			return KindRequired();
+			return ValidationProblem("kind", "The kind field is required.");
 		}
 
 		// An empty userId is no userId, as MVC's binding read it
@@ -53,7 +53,7 @@ public static class GameQueriesEndpoints
 	{
 		if (string.IsNullOrEmpty(kind))
 		{
-			return KindRequired();
+			return ValidationProblem("kind", "The kind field is required.");
 		}
 
 		var (games, hasMore) = await gameManager.GetAllGames(kind == "active", page, pageSize);
@@ -78,12 +78,13 @@ public static class GameQueriesEndpoints
 	}
 
 	/// <summary>
-	/// The old server's answer to a missing or empty kind: a 400 validation problem, with MVC's content type. Written as
-	/// text because TypedResults' ValidationProblem, and Json given a ProblemDetails, both drop the charset.
+	/// The old server's answer to a request that fails its validation (a missing or empty kind, a missing body...): a 400
+	/// validation problem, with MVC's content type. Written as text because TypedResults' ValidationProblem, and Json
+	/// given a ProblemDetails, both drop the charset.
 	/// </summary>
-	private static ContentHttpResult KindRequired()
+	internal static ContentHttpResult ValidationProblem(string field, string message)
 	{
-		var problem = new HttpValidationProblemDetails(new Dictionary<string, string[]> { ["kind"] = ["The kind field is required."] })
+		var problem = new HttpValidationProblemDetails(new Dictionary<string, string[]> { [field] = [message] })
 		{
 			Status = StatusCodes.Status400BadRequest,
 		};

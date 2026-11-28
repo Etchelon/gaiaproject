@@ -20,6 +20,8 @@ builder.Services.AddTransient<CachedGameDataProvider>();
 builder.Services.AddTransient<IProvideGameData, CachedGameDataProvider>();
 builder.Services.AddTransient<UserManager>();
 builder.Services.AddTransient<GameManager>();
+builder.Services.AddTransient<GamesService>();
+builder.Services.AddSingleton<IGameAnnouncer, NoGameAnnouncer>();
 
 builder.Services.AddCors();
 builder.Services.AddSupabaseSignIn(builder.Configuration);
@@ -43,6 +45,7 @@ app.Use(CurrentUser.FromSignIn);
 
 app.MapUsers();
 app.MapGameQueries();
+app.MapGameCommands();
 
 app.Run();
 

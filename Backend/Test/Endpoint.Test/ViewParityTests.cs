@@ -101,12 +101,7 @@ namespace Endpoint.Test
 			{
 				var line = recording.Lines[index];
 				var where = $"{recording.Name} line {line["seq"]}";
-				var (method, path, body) = (string)line["kind"]! switch
-				{
-					"action" => (HttpMethod.Post, $"api/GaiaProject/Action/{recording.GameId}", line["request"]!.ToString(Formatting.None)),
-					"rollback" => (HttpMethod.Get, $"api/GaiaProject/RollbackGameAtAction/{recording.GameId}?actionId={(int)line["actionId"]!}", (string?)null),
-					var kind => throw new InvalidOperationException($"{where}: unknown kind {kind}"),
-				};
+				var (method, path, body) = RequestOf(recording, line, where);
 				using (var response = await servers.SendOld(method, path, (string)line["playerId"]!, body))
 				{
 					// The old server must walk the recorded game, or the states compared are not the recorded ones
@@ -115,6 +110,17 @@ namespace Endpoint.Test
 				servers.NewGameData.CopyFrom(servers.OldGameData);
 				await compare(servers, index, where);
 			}
+		}
+
+		/// <summary>The request a recorded line (after the created one) stands for.</summary>
+		internal static (HttpMethod method, string path, string? body) RequestOf(Recording recording, JObject line, string where)
+		{
+			return (string)line["kind"]! switch
+			{
+				"action" => (HttpMethod.Post, $"api/GaiaProject/Action/{recording.GameId}", line["request"]!.ToString(Formatting.None)),
+				"rollback" => (HttpMethod.Get, $"api/GaiaProject/RollbackGameAtAction/{recording.GameId}?actionId={(int)line["actionId"]!}", null),
+				var kind => throw new InvalidOperationException($"{where}: unknown kind {kind}"),
+			};
 		}
 
 		internal static string[] Players(Recording recording)
