@@ -1,7 +1,8 @@
 <script lang="ts">
+	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { getSignedInUser, signOut } from '#lib/remote/auth.remote.js';
-	import { getUserGames } from '#lib/remote/games.remote.js';
+	import { getWaitingCount } from '#lib/remote/games.remote.js';
 	import ShellIcon, { type ShellIconName } from './ShellIcon.svelte';
 
 	interface Props {
@@ -17,7 +18,11 @@
 	const signOutForm = $derived(signOut.for(placement));
 	const path = $derived(page.url.pathname);
 	// the games waiting for the user's move, a number next to Home; a failed fetch shows no number rather than an error
-	const waiting = $derived(countWaiting && user ? await getUserGames('waiting').then((games) => games.length, () => 0) : 0);
+	const waiting = $derived(countWaiting && user ? await getWaitingCount().then((n) => n, () => 0) : 0);
+	// the count changes with the other players' moves: fetch it again on every page change
+	afterNavigate(({ type }) => {
+		if (type !== 'enter' && countWaiting) void getWaitingCount().refresh();
+	});
 
 	const links: { href: string; label: string; icon: ShellIconName; signedIn?: boolean }[] = [
 		{ href: '/', label: 'Home', icon: 'home' },
@@ -32,7 +37,7 @@
 <!-- The side menu: the site's name, the pages (the signed-in user's profile among them), New game, and sign in or out. -->
 <nav class="flex h-full flex-col bg-[#0a1020] px-3.5 py-5" aria-label="Menu">
 	<a href="/" class="mb-6 flex flex-col gap-1 px-2.5 no-underline">
-		<span class="logo text-[22px] leading-tight">Gaia Project</span>
+		<span class="logo text-[20px] leading-tight whitespace-nowrap">Gaia Project</span>
 		<span class="text-[11px] tracking-[0.3em] text-nebula uppercase">Online</span>
 	</a>
 	<ul class="flex flex-col gap-0.5">

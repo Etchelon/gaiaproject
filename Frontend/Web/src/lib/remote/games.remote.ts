@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import { command, query } from '$app/server';
+import { command, getRequestEvent, query } from '$app/server';
 import { MapShape, RaceSelectionMode, TurnOrderSelectionMode } from '#lib/dto/enums.js';
 import type { CreateGameCommand, GameInfoDto, Page } from '#lib/dto/interfaces.js';
 import { api, routes } from '#lib/server/api.js';
@@ -10,6 +10,15 @@ export const getUserGames = query(v.picklist(['active', 'waiting', 'finished']),
 	requireUser();
 	const games = await api.get<GameInfoDto[]>(routes.userGames(kind));
 	return games.toSorted((a, b) => Date.parse(b.created) - Date.parse(a.created));
+});
+
+/**
+ * How many games wait for the signed-in user's move, for the menu: 0 when signed out, never a redirect (the menu is
+ * still on screen while a sign-out goes home, and getUserGames would send it to sign-in instead).
+ */
+export const getWaitingCount = query(async () => {
+	if (!getRequestEvent().locals.user) return 0;
+	return (await api.get<GameInfoDto[]>(routes.userGames('waiting'))).length;
 });
 
 /** Everybody's games, a page at a time. Open to signed-out visitors, like the C# route it reads. */
@@ -48,6 +57,7 @@ export const createGame = command(
 		const id = await api.post<string>(routes.createGame, body);
 		void getUserGames('active').refresh();
 		void getUserGames('waiting').refresh();
+		void getWaitingCount().refresh();
 		return id;
 	}
 );

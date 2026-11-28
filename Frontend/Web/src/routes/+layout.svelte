@@ -23,9 +23,11 @@
 	<aside class="hidden shrink-0 border-r border-rule {isGamePage ? 'w-[300px] min-[2000px]:block' : 'w-[248px] lg:block'}">
 		<AppMenu placement="panel" countWaiting={!isGamePage} />
 	</aside>
-	<Dialog bind:open={shell.menuOpen} title="Menu" hideTitle side="left">
-		<AppMenu placement="drawer" countWaiting={false} />
-	</Dialog>
+	{#if isGamePage}
+		<Dialog bind:open={shell.menuOpen} title="Menu" hideTitle side="left" class="border-r border-rule">
+			<AppMenu placement="drawer" countWaiting={false} />
+		</Dialog>
+	{/if}
 	<div class="min-w-0 flex-1">
 		{@render children()}
 	</div>
