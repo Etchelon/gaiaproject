@@ -1,11 +1,9 @@
 ﻿using System.Collections.Generic;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Model.Players;
-using MongoDB.Bson.Serialization.Attributes;
 
 namespace GaiaProject.Engine.Model.Decisions
 {
-	[BsonDiscriminator(nameof(SortIncomesDecision))]
 	public class SortIncomesDecision : PendingDecision
 	{
 		public override PendingDecisionType Type => PendingDecisionType.SortIncomes;

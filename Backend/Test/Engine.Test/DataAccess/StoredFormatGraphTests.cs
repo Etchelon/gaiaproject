@@ -16,26 +16,26 @@ namespace Engine.Test.DataAccess
 {
 	/// <summary>
 	/// Every class a game document stores, reached by reflection from the two stored roots, goes through
-	/// both serializers: what the recordings never contain is covered here.
+	/// the serializer: what the recordings never contain is covered here.
 	/// </summary>
 	public class StoredFormatGraphTests
 	{
 		[Fact]
-		public void AFullGraphIsEquivalent()
+		public void AFullGraphRoundTrips()
 		{
 			// A single-valued polymorphic member (a player's pending decision) takes one subclass per graph
 			var variants = 1;
 			for (var variant = 0; variant < variants; variant++)
 			{
 				var builder = new GraphBuilder(variant);
-				StoredFormat.AssertEquivalent(builder.Root<GaiaProjectGame>(), $"full game, variant {variant}");
-				StoredFormat.AssertEquivalent(builder.Root<InitialGaiaProjectGameState>(), $"full initial state, variant {variant}");
+				StoredFormat.AssertRoundTrips(builder.Root<GaiaProjectGame>(), $"full game, variant {variant}");
+				StoredFormat.AssertRoundTrips(builder.Root<InitialGaiaProjectGameState>(), $"full initial state, variant {variant}");
 				variants = builder.Variants;
 			}
 		}
 
 		[Fact]
-		public void AnEmptyGraphIsEquivalent()
+		public void AnEmptyGraphRoundTrips()
 		{
 			// One graph per stored class: that class's nullable members are null and its bools false, the rest is full
 			foreach (var emptied in StoredTypes.All.Where(t => !t.IsAbstract))
@@ -44,13 +44,13 @@ namespace Engine.Test.DataAccess
 				var game = gameBuilder.Root<GaiaProjectGame>();
 				if (gameBuilder.EmptiedBuilt)
 				{
-					StoredFormat.AssertEquivalent(game, $"game with an empty {emptied.Name}");
+					StoredFormat.AssertRoundTrips(game, $"game with an empty {emptied.Name}");
 				}
 				var stateBuilder = new GraphBuilder(0, emptied);
 				var state = stateBuilder.Root<InitialGaiaProjectGameState>();
 				if (stateBuilder.EmptiedBuilt)
 				{
-					StoredFormat.AssertEquivalent(state, $"initial state with an empty {emptied.Name}");
+					StoredFormat.AssertRoundTrips(state, $"initial state with an empty {emptied.Name}");
 				}
 				Assert.True(gameBuilder.EmptiedBuilt || stateBuilder.EmptiedBuilt, $"{emptied.Name} was never built");
 			}
@@ -79,14 +79,13 @@ namespace Engine.Test.DataAccess
 			var game = new GaiaProjectGame { Id = GameIds.New(), Created = date, Ended = date };
 
 			var back = GameDocumentSerializer.FromJson<GaiaProjectGame>(GameDocumentSerializer.ToJson(game));
-			var mongoBack = BsonGameDocumentSerializer.FromJson<GaiaProjectGame>(BsonGameDocumentSerializer.ToJson(game));
 
+			// UTC, truncated to the millisecond; an unspecified date is read as local time
 			var expected = date.ToUniversalTime().AddTicks(-(date.ToUniversalTime().Ticks % TimeSpan.TicksPerMillisecond));
 			Assert.Equal(DateTimeKind.Utc, back.Created.Kind);
 			Assert.Equal(expected, back.Created);
-			Assert.Equal(mongoBack.Created, back.Created);
 			Assert.Equal(DateTimeKind.Utc, back.Ended!.Value.Kind);
-			Assert.Equal(mongoBack.Ended, back.Ended);
+			Assert.Equal(expected, back.Ended);
 		}
 
 		[Theory]
@@ -267,7 +266,7 @@ namespace Engine.Test.DataAccess
 				var root = Build(typeof(T));
 				if (typeof(T) != _emptied)
 				{
-					// The old serializer accepts nothing but an ObjectId as a root's id
+					// A root stored in the database has an id of the kind GameIds.New makes
 					typeof(T).GetProperty("Id")!.SetValue(root, GameIds.New());
 				}
 				return (T)root;

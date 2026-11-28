@@ -1,9 +1,7 @@
 using GaiaProject.Engine.Enums;
-using MongoDB.Bson.Serialization.Attributes;
 
 namespace GaiaProject.Engine.Model.Setup
 {
-	[BsonNoId]
 	public class AuctionedRace
 	{
 		public Race Race { get; set; }

@@ -5,7 +5,6 @@
 		<RootNamespace>GaiaProject.Core</RootNamespace>
   	</PropertyGroup>
 	<ItemGroup>
-		<PackageReference Include="MongoDB.Bson" Version="3.4.0" />
 		<PackageReference Include="Supabase" Version="8.14.0" />
 	</ItemGroup>
 	<ItemGroup>

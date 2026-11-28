@@ -1,10 +1,8 @@
 ﻿using System.Text;
 using GaiaProject.Engine.Enums;
-using MongoDB.Bson.Serialization.Attributes;
 
 namespace GaiaProject.Engine.Model.Actions
 {
-	[BsonDiscriminator(nameof(ChooseTechnologyTileAction))]
 	public class ChooseTechnologyTileAction : PlayerAction
 	{
 		public override ActionType Type => ActionType.ChooseTechnologyTile;

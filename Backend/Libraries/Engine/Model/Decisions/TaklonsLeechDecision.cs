@@ -1,9 +1,7 @@
 ﻿using GaiaProject.Engine.Enums;
-using MongoDB.Bson.Serialization.Attributes;
 
 namespace GaiaProject.Engine.Model.Decisions
 {
-	[BsonDiscriminator(nameof(TaklonsLeechDecision))]
 	public class TaklonsLeechDecision : PendingDecision
 	{
 		public override PendingDecisionType Type => PendingDecisionType.TaklonsLeech;

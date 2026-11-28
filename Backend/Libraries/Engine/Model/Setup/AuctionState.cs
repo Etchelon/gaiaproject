@@ -1,11 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using GaiaProject.Engine.Enums;
-using MongoDB.Bson.Serialization.Attributes;
 
 namespace GaiaProject.Engine.Model.Setup
 {
-	[BsonNoId]
 	public class AuctionState
 	{
 		public List<Race> AvailableRaces { get; set; }

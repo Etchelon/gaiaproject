@@ -25,7 +25,7 @@ public static class UserViews
 			? new GameNotificationViewModel { GameId = game.GameId }
 			: new NotificationViewModel();
 		view.Id = notification.Id;
-		view.Timestamp = notification.Timestamp ?? default;
+		view.Timestamp = notification.DateCreated;
 		view.Text = notification.Text;
 		view.IsRead = notification.IsRead;
 		return view;

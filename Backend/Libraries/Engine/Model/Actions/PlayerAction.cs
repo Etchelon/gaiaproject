@@ -1,7 +1,6 @@
 ﻿using System.Text.Json.Serialization;
 using GaiaProject.Common.Reflection;
 using GaiaProject.Engine.Enums;
-using MongoDB.Bson.Serialization.Attributes;
 
 namespace GaiaProject.Engine.Model.Actions
 {
@@ -10,42 +9,6 @@ namespace GaiaProject.Engine.Model.Actions
 	/// At its minimum, contains an incremental id which counts the actions taken,
 	/// and an action name which is hard coded into all the available actions.
 	/// </summary>
-	[BsonNoId]
-	[BsonKnownTypes(
-		// Setup CurrentPhase
-		typeof(AdjustSectorsAction),
-		typeof(BidForRaceAction),
-		typeof(PlaceInitialStructureAction),
-		typeof(SelectRaceAction),
-		typeof(SelectStartingRoundBoosterAction),
-		// Rounds CurrentPhase
-		typeof(AmbasSwapPlanetaryInstituteAndMineAction),
-		typeof(BescodsResearchProgressAction),
-		typeof(ChargePowerAction),
-		typeof(ChooseTechnologyTileAction),
-		typeof(ColonizePlanetAction),
-		typeof(ConversionsAction),
-		typeof(FiraksDowngradeResearchLabAction),
-		typeof(FormFederationAction),
-		typeof(ItarsBurnPowerForTechnologyTileAction),
-		typeof(IvitsPlaceSpaceStationAction),
-		typeof(PassAction),
-		typeof(PassTurnAction),
-		typeof(PlaceLostPlanetAction),
-		typeof(PowerAction),
-		typeof(QicAction),
-		typeof(RescoreFederationTokenAction),
-		typeof(ResearchTechnologyAction),
-		typeof(SortIncomesAction),
-		typeof(StartGaiaProjectAction),
-		typeof(TaklonsLeechAction),
-		typeof(TerransDecideIncomeAction),
-		typeof(UpgradeExistingStructureAction),
-		typeof(UseRightAcademyAction),
-		typeof(UseRoundBoosterAction),
-		typeof(UseTechnologyTileAction),
-		typeof(AcceptOrDeclineLastStepAction)
-	)]
 	[JsonPolymorphic(TypeDiscriminatorPropertyName = "$type")]
 	[JsonDerivedType(typeof(AdjustSectorsAction), nameof(AdjustSectorsAction))]
 	[JsonDerivedType(typeof(BidForRaceAction), nameof(BidForRaceAction))]
@@ -99,7 +62,6 @@ namespace GaiaProject.Engine.Model.Actions
 		/// <summary>
 		/// Link to another action that caused this one
 		/// </summary>
-		[BsonIgnoreIfNull]
 		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public int? SpawnedFromActionId { get; set; }
 

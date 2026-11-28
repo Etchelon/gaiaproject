@@ -1,11 +1,9 @@
 ﻿using System.Linq;
 using System.Text.Json.Serialization;
 using GaiaProject.Engine.Enums;
-using MongoDB.Bson.Serialization.Attributes;
 
 namespace GaiaProject.Engine.Model.Board
 {
-	[BsonNoId]
 	public class Building
 	{
 		public string Id { get; set; }
@@ -15,7 +13,6 @@ namespace GaiaProject.Engine.Model.Board
 		public string HexId { get; set; }
 		public int PowerValue { get; set; }
 
-		[BsonIgnoreIfDefault]
 		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
 		public bool ShowFederationMarker { get; set; }
 

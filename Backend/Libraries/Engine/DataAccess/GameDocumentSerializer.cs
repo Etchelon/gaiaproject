@@ -8,7 +8,7 @@ namespace GaiaProject.Engine.DataAccess
 {
 	/// <summary>
 	/// Turns a game document into JSON text and back with System.Text.Json: the one place that knows the
-	/// stored format. It stores what MongoDB stored: properties with a setter and public fields, by their
+	/// stored format. It stores the members a game always had: properties with a setter and public fields, by their
 	/// C# names, polymorphic families with a "$type" discriminator, dates as UTC milliseconds.
 	/// </summary>
 	public static class GameDocumentSerializer
@@ -52,8 +52,8 @@ namespace GaiaProject.Engine.DataAccess
 		}
 
 		/// <summary>
-		/// Dates are written in UTC with millisecond precision, a date of unspecified kind being local time
-		/// as MongoDB has it, and read back as UTC from any ISO 8601 form. It also serves DateTime?.
+		/// Dates are written in UTC with millisecond precision, a date of unspecified kind being local time,
+		/// and read back as UTC from any ISO 8601 form. It also serves DateTime?.
 		/// </summary>
 		private sealed class UtcMillisecondsDateTimeConverter : JsonConverter<DateTime>
 		{
@@ -64,7 +64,7 @@ namespace GaiaProject.Engine.DataAccess
 
 			public override void Write(Utf8JsonWriter writer, DateTime value, JsonSerializerOptions options)
 			{
-				// As MongoDB does: the smallest date stays itself whatever the local time zone
+				// The smallest date stays itself whatever the local time zone
 				var utc = value == DateTime.MinValue ? DateTime.SpecifyKind(value, DateTimeKind.Utc) : value.ToUniversalTime();
 				writer.WriteStringValue(TruncateToMilliseconds(utc).ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture));
 			}

@@ -1,10 +1,8 @@
 ﻿using System.Collections.Generic;
 using GaiaProject.Engine.Enums;
-using MongoDB.Bson.Serialization.Attributes;
 
 namespace GaiaProject.Engine.Model.Decisions
 {
-	[BsonDiscriminator(nameof(SelectFederationTokenToScoreDecision))]
 	public class SelectFederationTokenToScoreDecision : PendingDecision
 	{
 		public override PendingDecisionType Type => PendingDecisionType.SelectFederationTokenToScore;

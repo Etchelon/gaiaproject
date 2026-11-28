@@ -1,12 +1,8 @@
 ﻿using System.Text.Json.Serialization;
 using GaiaProject.Engine.Enums;
-using MongoDB.Bson.Serialization.Attributes;
 
 namespace GaiaProject.Engine.Model.Players
 {
-	[BsonNoId]
-	[BsonKnownTypes(typeof(ResourceIncome), typeof(PowerIncome), typeof(PowerTokenIncome))]
-	[BsonDiscriminator(RootClass = true)]
 	[JsonPolymorphic(TypeDiscriminatorPropertyName = "$type")]
 	[JsonDerivedType(typeof(ResourceIncome), nameof(ResourceIncome))]
 	[JsonDerivedType(typeof(PowerIncome), nameof(PowerIncome))]
@@ -20,7 +16,6 @@ namespace GaiaProject.Engine.Model.Players
 		public abstract Income Clone();
 	}
 
-	[BsonDiscriminator(nameof(ResourceIncome))]
 	public class ResourceIncome : Income
 	{
 		public override IncomeType Type => IncomeType.Resources;
@@ -43,7 +38,6 @@ namespace GaiaProject.Engine.Model.Players
 		}
 	}
 
-	[BsonDiscriminator(nameof(PowerIncome))]
 	public class PowerIncome : Income
 	{
 		public override IncomeType Type => IncomeType.Power;
@@ -60,7 +54,6 @@ namespace GaiaProject.Engine.Model.Players
 		}
 	}
 
-	[BsonDiscriminator(nameof(PowerTokenIncome))]
 	public class PowerTokenIncome : Income
 	{
 		public override IncomeType Type => IncomeType.PowerToken;

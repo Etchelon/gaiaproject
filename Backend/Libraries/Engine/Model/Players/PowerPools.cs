@@ -1,8 +1,5 @@
-﻿using MongoDB.Bson.Serialization.Attributes;
-
-namespace GaiaProject.Engine.Model.Players
+﻿namespace GaiaProject.Engine.Model.Players
 {
-	[BsonNoId]
 	public class PowerPools
 	{
 		public enum BrainstoneLocation
@@ -20,7 +17,6 @@ namespace GaiaProject.Engine.Model.Players
 		public int GaiaArea { get; set; }
 		public BrainstoneLocation? Brainstone { get; set; }
 
-		[BsonIgnore]
 		public bool Empty => (Bowl1 + Bowl2 + Bowl3) == 0 && (!Brainstone.HasValue || (Brainstone == BrainstoneLocation.Removed || Brainstone == BrainstoneLocation.GaiaArea));
 
 		public PowerPools Clone()

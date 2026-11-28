@@ -1,16 +1,13 @@
 ﻿using System.Text.Json.Serialization;
 using GaiaProject.Engine.Enums;
-using MongoDB.Bson.Serialization.Attributes;
 
 namespace GaiaProject.Engine.Model.Players
 {
-	[BsonNoId]
 	public class FederationToken
 	{
 		public FederationTokenType Type { get; set; }
 		public bool UsedForTechOrAdvancedTile { get; set; }
 
-		[BsonIgnoreIfNull]
 		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public string FederationId { get; set; }
 

@@ -2,26 +2,9 @@
 using GaiaProject.Common.Reflection;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Model.Decisions;
-using MongoDB.Bson.Serialization.Attributes;
 
 namespace GaiaProject.Engine.Model
 {
-	[BsonNoId]
-	[BsonDiscriminator(RootClass = true)]
-	[BsonKnownTypes(
-		// Rounds CurrentPhase
-		typeof(ChargePowerDecision),
-		typeof(ChooseTechnologyTileDecision),
-		typeof(FreeTechnologyStepDecision),
-		typeof(ItarsBurnPowerForTechnologyTileDecision),
-		typeof(PlaceLostPlanetDecision),
-		typeof(PerformConversionOrPassTurnDecision),
-		typeof(SelectFederationTokenToScoreDecision),
-		typeof(SortIncomesDecision),
-		typeof(TaklonsLeechDecision),
-		typeof(TerransDecideIncomeDecision),
-		typeof(AcceptOrDeclineLastStepDecision)
-	)]
 	[JsonPolymorphic(TypeDiscriminatorPropertyName = "$type")]
 	[JsonDerivedType(typeof(ChargePowerDecision), nameof(ChargePowerDecision))]
 	[JsonDerivedType(typeof(ChooseTechnologyTileDecision), nameof(ChooseTechnologyTileDecision))]

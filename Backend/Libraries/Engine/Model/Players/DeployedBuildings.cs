@@ -1,8 +1,5 @@
-﻿using MongoDB.Bson.Serialization.Attributes;
-
-namespace GaiaProject.Engine.Model.Players
+﻿namespace GaiaProject.Engine.Model.Players
 {
-	[BsonNoId]
 	public class DeployedBuildings
 	{
 		public int Mines { get; set; }

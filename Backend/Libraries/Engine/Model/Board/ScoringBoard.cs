@@ -1,8 +1,5 @@
-﻿using MongoDB.Bson.Serialization.Attributes;
-
-namespace GaiaProject.Engine.Model.Board
+﻿namespace GaiaProject.Engine.Model.Board
 {
-	[BsonNoId]
 	public class ScoringBoard
 	{
 		public ScoringTile[] ScoringTiles { get; set; }

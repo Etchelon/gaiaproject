@@ -1,9 +1,7 @@
 using GaiaProject.Engine.Enums;
-using MongoDB.Bson.Serialization.Attributes;
 
 namespace GaiaProject.Engine.Model.Actions
 {
-	[BsonDiscriminator(nameof(AcceptOrDeclineLastStepAction))]
 	public class AcceptOrDeclineLastStepAction : PlayerAction
 	{
 		public override ActionType Type => ActionType.AcceptOrDeclineLastStep;

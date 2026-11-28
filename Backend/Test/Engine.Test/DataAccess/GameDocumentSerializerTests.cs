@@ -6,18 +6,17 @@ using GaiaProject.Engine.DataAccess;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Actions;
 using GaiaProject.Engine.Model.Decisions;
-using MongoDB.Bson;
 using Xunit;
 
 namespace Engine.Test.DataAccess
 {
-	public class BsonGameDocumentSerializerTests
+	public class GameDocumentSerializerTests
 	{
 		[Fact]
 		public async Task RoundTripIsStable()
 		{
 			var game = await new TestGameDataProvider().GetGame("ROUNDS_GAME");
-			game.Id = ObjectId.GenerateNewId().ToString();
+			game.Id = GameIds.New();
 			var firstPlayer = game.Players[0];
 			var secondPlayer = game.Players[1];
 			var action = new ColonizePlanetAction
@@ -31,11 +30,11 @@ namespace Engine.Test.DataAccess
 			var decision = ChargePowerDecision.FromBuildOrUpgrade(action, 2);
 			secondPlayer.Actions.MustTakeDecision(decision);
 
-			var json1 = BsonGameDocumentSerializer.ToJson(game);
+			var json1 = GameDocumentSerializer.ToJson(game);
 			using (JsonDocument.Parse(json1)) { }
-			var back = BsonGameDocumentSerializer.FromJson<GaiaProjectGame>(json1);
+			var back = GameDocumentSerializer.FromJson<GaiaProjectGame>(json1);
 
-			Assert.Equal(json1, BsonGameDocumentSerializer.ToJson(back));
+			Assert.Equal(json1, GameDocumentSerializer.ToJson(back));
 			Assert.IsType<ColonizePlanetAction>(back.Actions.Single());
 			Assert.IsType<ChargePowerDecision>(back.Players[1].Actions.PendingDecision);
 		}
