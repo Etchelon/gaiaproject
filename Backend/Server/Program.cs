@@ -17,7 +17,8 @@ var builder = WebApplication.CreateBuilder(args);
 var settings = ServerSettings.Read(builder.Configuration, builder.Environment);
 if (settings.Port is int port)
 {
-	// Outside Development: plain HTTP on every interface, behind the host's proxy
+	// Outside Development, when PORT is set: plain HTTP on every interface, behind the host's proxy. Unset, the base
+	// image's ASPNETCORE_HTTP_PORTS (8080) decides
 	builder.WebHost.UseSetting(WebHostDefaults.HttpPortsKey, port.ToString(CultureInfo.InvariantCulture));
 }
 
@@ -35,7 +36,7 @@ builder.Services.AddSupabaseSignIn(settings);
 builder.Services.AddAuthorization();
 builder.Services.AddScoped<CurrentUser>();
 // Development only: record the games played through the API (Recording/)
-var recordingDirectory = builder.Configuration["Recording:Directory"];
+var recordingDirectory = builder.Configuration["Recording:Directory"]?.Trim();
 if (!string.IsNullOrEmpty(recordingDirectory))
 {
 	builder.Services.AddSingleton(new GameRecorder(Path.GetFullPath(recordingDirectory, builder.Environment.ContentRootPath)));
@@ -60,7 +61,7 @@ app.UseAuthorization();
 app.Use(CurrentUser.FromSignIn);
 
 // For the host: the server is up (touches nothing)
-app.MapGet("/healthz", () => "ok");
+app.MapMethods("/healthz", ["GET", "HEAD"], () => "ok");
 app.MapUsers();
 app.MapGameQueries();
 app.MapGameCommands();

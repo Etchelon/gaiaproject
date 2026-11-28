@@ -26,23 +26,25 @@ Three parts:
 -   **The server**: a .NET 11 web API (`Backend/Server`) that runs in a container (`Dockerfile` at the repository root). It speaks plain HTTP only and keeps nothing in memory.
 -   **A Supabase project**: sign-in, the database and the live updates (the browser listens to Supabase directly).
 
+## License
+
 This software is provided under the MIT license, and you can freely download and use it if you want, keeping in mind the aforementioned limitations regarding public distribution of the app. I'm in no way responsible of how you will use this software.
 
 ## Settings of the server
 
-The server reads its settings from .NET configuration: in a container each is an environment variable (`Section__Key`), locally they are in `Backend/Server/appsettings.Development.json`. A missing or malformed required setting stops the server at start, with a message that names it.
+The server reads its settings from .NET configuration: in a container each is an environment variable (`Section__Key`), locally they are in `Backend/Server/appsettings.Development.json`. Each value is trimmed of surrounding white space. A missing or malformed required setting stops the server at start, with a message that names it.
 
 | Setting | Meaning | Required |
 |---|---|---|
-| `Database__ProjectUrl` | the Supabase project's address | yes |
+| `Database__ProjectUrl` | the Supabase project's address, without a path (`https://<ref>.supabase.co`) | yes |
 | `Database__SecretKey` | the project's secret key (the server writes games with it) | yes |
 | `App__AllowedOrigins` | the website addresses allowed to call the server, one string, separated by commas | yes |
 | `Authentication__ValidIssuer` | who signs the sign-in tokens | no: defaults to the project URL followed by `/auth/v1` |
 | `Authentication__ValidAudience` | the audience of the tokens | no: defaults to `authenticated` |
 | `Recording__Directory` | where the development recorder writes | no: unset means no recorder |
-| `PORT` | the port to listen on, outside Development only | no: 8080. It is applied as the server's HTTP port setting, so a host that also sets `ASPNETCORE_URLS` overrides it |
+| `PORT` | the port to listen on, outside Development only | no: unset, the base image's `ASPNETCORE_HTTP_PORTS` (8080) decides. When set, it replaces that setting, so a host that also sets `ASPNETCORE_URLS` overrides it |
 
-The image holds no setting and no secret. The server answers `GET /healthz` with 200 `ok` (no database access), for hosts that check the container is up; the website never calls it.
+The image holds no setting and no secret. The server answers `GET /healthz` (and `HEAD`) with 200 `ok` (no database access), for hosts that check the container is up; the website never calls it.
 
 ## Run it locally
 
@@ -57,7 +59,7 @@ cd Frontend/ProjectSvelte && npm ci && npm run dev         # the website, on htt
 
 No secret or user setting is needed: the local stack's keys are the same on every machine and are in the files. Sign-in is a link sent by email, which lands in Mailpit (http://127.0.0.1:54324). The `local-dev` skill (`.claude/skills/local-dev/SKILL.md`) has the rest: ports, start-up errors, recordings and the scripted walk.
 
-Tests: `dotnet test ./Backend/Test/Engine.Test/ -c Release` (37 tests) and `dotnet test ./Backend/Test/Server.Test/ -c Release` (145 tests). `node scripts/api-smoke.mjs` (18 cases), `node scripts/realtime-smoke.mjs` (9) and `node scripts/recording-smoke.mjs` (5; the server must run from source) need the stack and the server on port 5080.
+Tests: `dotnet test ./Backend/Test/Engine.Test/ -c Release` and `dotnet test ./Backend/Test/Server.Test/ -c Release`. `node scripts/api-smoke.mjs`, `node scripts/realtime-smoke.mjs` and `node scripts/recording-smoke.mjs` (the server must run from source) need the stack and the server on port 5080.
 
 ## The container
 
@@ -65,7 +67,7 @@ Tests: `dotnet test ./Backend/Test/Engine.Test/ -c Release` (37 tests) and `dotn
 npm run container:smoke
 ```
 
-builds the image (`gaiaproject-server:smoke`, 421 MB), starts containers on port 5081 against the local Supabase stack, runs `api-smoke` and `realtime-smoke` against one of them, and checks the settings rules, the port, the non-root user and the refusals. It needs Docker and the running local stack; its containers are named `gaiaproject-smoke-<case>` and are removed by name at the end.
+builds the image (`gaiaproject-server:smoke`, about 400 MB), starts containers on port 5081 against the local Supabase stack, runs `api-smoke` and `realtime-smoke` against one of them, and checks the settings rules, the port, the non-root user and the refusals. It needs Docker and the running local stack; its containers are named `gaiaproject-smoke-<case>` and are removed by name at the end (Ctrl-C included). The image it replaces is removed when it was built by the script (it carries the label `gaiaproject.smoke`).
 
 To build for a host on another processor than yours (most hosts are amd64):
 
@@ -77,7 +79,7 @@ add `--load` to keep the image locally.
 
 ## Hosting
 
-Where the server and the website will be hosted is not decided. The two GitHub workflows in `.github/workflows/` still describe the old Azure deployment (and the old server): they do not build what is in this repository now.
+Where the server and the website will be hosted is not decided. The two GitHub workflows in `.github/workflows/` still describe the old Azure deployment: the backend one builds a project that no longer exists, and the website one still builds the website and deploys it to Azure Static Web Apps on a push to main.
 
 ## Free Software and assets used in this project
 

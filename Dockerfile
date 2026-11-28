@@ -21,4 +21,6 @@ WORKDIR /app
 COPY --from=build /app .
 # The base image creates an unprivileged user but does not switch to it
 USER $APP_UID
+# The base image's ASPNETCORE_HTTP_PORTS; a host may set PORT instead
+EXPOSE 8080
 ENTRYPOINT ["dotnet", "GaiaProject.Server.dll"]

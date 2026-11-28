@@ -88,7 +88,13 @@ below. Do not restart in a loop.
 
 Supabase being down does not stop the API: it starts anyway and fetches the
 sign-in keys later, so the failure shows up on the first request that needs
-Supabase. Start the stack, no API restart needed.
+Supabase. Start the stack, no API restart needed. At start it logs one error
+line, `The sign-in keys could not be fetched from
+http://127.0.0.1:54321/auth/v1/.well-known/jwks.json: <reason>; no sign-in
+token can be checked until they load ...`: it is not a start-up failure, only
+that signed-in requests are refused until the keys load, which they do on the
+first such request after the stack is up. With the stack up the line is
+`<n> sign-in key(s) loaded from ...` instead.
 
 ## Recordings and the walk
 

@@ -126,7 +126,9 @@ exit code decides.
 Not one of this skill's checks: it builds an image and needs Docker and the
 local Supabase. After a change to `Dockerfile`, `.dockerignore`,
 `Backend/Server/Program.cs`, `Backend/Server/appsettings*.json`,
-`Backend/Server/ServerSettings.cs` or `Backend/Server/Auth/SignInKeysCheck.cs`,
+`Backend/Server/ServerSettings.cs`, `Backend/Server/Auth/SignInKeysCheck.cs`,
+`Backend/Server/Auth/SignIn.cs`, `Backend/Server/Server.csproj` or a
+library's project file (`Backend/Libraries/*/*.csproj`),
 the developer runs `npm run container:smoke` (the `local-dev` skill says
 what it needs) and this skill's report says it was not run.
 

@@ -4,4 +4,5 @@
 **/bin/
 **/obj/
 Backend/Test/
-**/appsettings.Development.json
+# Every environment's settings file (appsettings.Development.json holds the local stack's keys); appsettings.json stays
+**/appsettings.*.json

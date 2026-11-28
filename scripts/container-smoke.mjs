@@ -1,5 +1,6 @@
 // Builds the server image and runs it against the local Supabase stack (needs Docker and the stack).
-// Starts containers named gaiaproject-smoke-<case> and removes each by that exact name, whatever happened.
+// Starts containers named gaiaproject-smoke-<case> and removes each by that exact name, whatever happened (Ctrl-C too).
+// The image it builds carries the label gaiaproject.smoke; the one it replaces is removed if it carries it too.
 import { execFile, spawn } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,6 +12,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const IMAGE = "gaiaproject-server:smoke";
 const BASE = "http://localhost:5081";
 const ALLOWED = "https://game.example";
+const LABEL = "gaiaproject.smoke";
 const names = new Set();
 const failed = [];
 
@@ -25,12 +27,27 @@ async function remove(name) {
   await docker("rm", "-f", name).catch(() => {});
 }
 
+// Ctrl-C or a stop: remove this script's own containers, by name, before exiting
+for (const [signal, code] of [["SIGINT", 130], ["SIGTERM", 143]]) {
+  process.once(signal, async () => {
+    console.error(`container-smoke: ${signal}, removing ${[...names].join(", ") || "no container"}`);
+    for (const name of names) await remove(name);
+    process.exit(code);
+  });
+}
+
+const get = (url, headers) => fetch(url, { headers, signal: AbortSignal.timeout(5000) });
+
+// The id of the image tagged IMAGE now, or null
+const imageId = () => docker("image", "inspect", "-f", "{{.Id}}", IMAGE).then(({ stdout }) => stdout.trim(), () => null);
+
 // Starts gaiaproject-smoke-<name> (settings = environment variables, port = "host:container" or none)
 async function start(name, settings, port) {
   const full = `gaiaproject-smoke-${name}`;
   names.add(full);
   await remove(full);
-  const args = ["run", "-d", "--name", full];
+  // host.docker.internal is there by itself on Docker Desktop, not on a Linux engine
+  const args = ["run", "-d", "--name", full, "--add-host=host.docker.internal:host-gateway"];
   if (port) args.push("-p", port);
   for (const [k, v] of Object.entries(settings)) if (v !== undefined) args.push("-e", `${k}=${v}`);
   await docker(...args, IMAGE);
@@ -52,7 +69,7 @@ async function waitFor(fn, ms) {
   }
 }
 
-const healthy = (base) => waitFor(async () => (await fetch(`${base}/healthz`)).status === 200, 30000);
+const healthy = (base) => waitFor(async () => (await get(`${base}/healthz`)).status === 200, 30000);
 
 function child(script, env) {
   return new Promise((done) => {
@@ -82,10 +99,16 @@ try {
   };
 
   console.log("container-smoke: building " + IMAGE);
+  const previous = await imageId();
   try {
-    await docker("build", "-t", IMAGE, root);
+    await docker("build", "--label", `${LABEL}=1`, "-t", IMAGE, root);
   } catch (e) {
     throw new Error(`the image did not build: ${String(e.stderr ?? e.message).split("\n").filter(Boolean).slice(-6).join(" | ")}`);
+  }
+  // The image this script built last time, now untagged: removed by its id, only if it carries the label and no tag
+  if (previous && previous !== (await imageId())) {
+    const { stdout } = await docker("image", "inspect", "-f", `{{len .RepoTags}} {{index .Config.Labels "${LABEL}"}}`, previous).catch(() => ({ stdout: "" }));
+    if (stdout.trim() === "0 1") await docker("rmi", previous).catch(() => {});
   }
 
   // Cases 1 to 5: the main container
@@ -100,7 +123,7 @@ try {
       });
     }
     await attempt(4, async () => {
-      const from = async (origin) => (await fetch(`${BASE}/healthz`, { headers: { Origin: origin } })).headers.get("access-control-allow-origin");
+      const from = async (origin) => (await get(`${BASE}/healthz`, { Origin: origin })).headers.get("access-control-allow-origin");
       const allowed = await from(ALLOWED);
       const refused = await from("http://localhost:3000");
       if (allowed !== ALLOWED) fail(4, `${ALLOWED} got Access-Control-Allow-Origin ${allowed}`);
@@ -109,7 +132,7 @@ try {
     await attempt(5, async () => {
       const uid = (await docker("exec", main, "id", "-u")).stdout.trim();
       if (uid === "0") fail(5, "the process runs as root");
-      const found = (await docker("exec", main, "sh", "-c", "find / -name appsettings.Development.json -not -path '/proc/*' 2>/dev/null; true")).stdout.trim();
+      const found = (await docker("exec", main, "sh", "-c", "find / -name 'appsettings.*.json' -not -path '/proc/*' 2>/dev/null; true")).stdout.trim();
       if (found) fail(5, `the image holds ${found}`);
     });
   }
@@ -151,7 +174,7 @@ try {
     if (!(await healthy(BASE))) return fail(8, `/healthz did not answer; log: ${(await logs(name)).slice(-600)}`);
     const before = (await logs(name)).length;
     const user = await createUser("container-smoke");
-    const res = await fetch(`${BASE}/api/Users/CountUnreadNotifications`, { headers: { Authorization: `Bearer ${user.accessToken}` } });
+    const res = await get(`${BASE}/api/Users/CountUnreadNotifications`, { Authorization: `Bearer ${user.accessToken}` });
     if (res.status !== 401) fail(8, `a signed-in request got ${res.status}, expected 401`);
     const added = await waitFor(async () => {
       const added = (await logs(name)).slice(before);

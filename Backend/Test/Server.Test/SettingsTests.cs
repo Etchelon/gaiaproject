@@ -4,11 +4,14 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Security.Cryptography;
 using System.Threading.Tasks;
+using GaiaProject.Server;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 using Xunit;
 
 namespace Server.Test
@@ -165,6 +168,169 @@ namespace Server.Test
 			using var client = app.CreateClient();
 
 			await AssertKeysErrorLoggedOnce(app);
+		}
+
+		[Fact]
+		public async Task HealthzAnswersHead()
+		{
+			using var app = new SettingsApplication("Production", SettingsApplication.Production(), NoKeys);
+			using var client = app.CreateClient();
+
+			using var response = await client.SendAsync(new HttpRequestMessage(HttpMethod.Head, "healthz"));
+
+			Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+		}
+
+		[Theory]
+		[InlineData("Database:ProjectUrl", "https://x.supabase.co/rest/v1", "Database__ProjectUrl")]
+		[InlineData("Database:ProjectUrl", "https://x.supabase.co/rest/v1/", "Database__ProjectUrl")]
+		[InlineData("Database:ProjectUrl", "https://x.supabase.co?a=1", "Database__ProjectUrl")]
+		[InlineData("Database:ProjectUrl", "https://x.supabase.co#top", "Database__ProjectUrl")]
+		[InlineData("Database:ProjectUrl", "https://x.supabase.co//", "Database__ProjectUrl")]
+		[InlineData("Database:ProjectUrl", " \t\n", "Database__ProjectUrl")]
+		[InlineData("Database:SecretKey", " \n", "Database__SecretKey")]
+		[InlineData("App:AllowedOrigins", "\n", "App__AllowedOrigins")]
+		[InlineData("PORT", "0", "PORT")]
+		[InlineData("PORT", "70000", "PORT")]
+		public void InProductionTheseValuesStopTheStartNamingTheSetting(string setting, string value, string variable)
+		{
+			var settings = SettingsApplication.Production();
+			settings[setting] = value;
+			using var app = new SettingsApplication("Production", settings, NoKeys);
+
+			var error = Assert.ThrowsAny<Exception>(() => app.CreateClient()).ToString();
+
+			Assert.Contains(setting, error);
+			Assert.Contains(variable, error);
+		}
+
+		[Theory]
+		[InlineData("sb_secret_pasted_in_the_wrong_field")]
+		[InlineData("http://secret.example")]
+		[InlineData("https://secret.example/rest/v1")]
+		public void InProductionABadProjectAddressIsNotEchoed(string value)
+		{
+			var settings = SettingsApplication.Production();
+			settings["Database:ProjectUrl"] = value;
+			using var app = new SettingsApplication("Production", settings, NoKeys);
+
+			var error = Assert.ThrowsAny<Exception>(() => app.CreateClient()).ToString();
+
+			Assert.Contains("Database__ProjectUrl", error);
+			Assert.DoesNotContain("secret", error);
+		}
+
+		[Theory]
+		[InlineData(" https://localhost:9/ \n", "https://localhost:9")]
+		[InlineData("\thttp://127.0.0.1:54321\n", "http://127.0.0.1:54321")]
+		[InlineData("HTTPS://LOCALHOST:9", "https://localhost:9")]
+		[InlineData("https://localhost:443/", "https://localhost")]
+		public async Task InProductionTheProjectAddressIsTrimmedAndItsSchemeAndHostLowerCased(string projectUrl, string expected)
+		{
+			var settings = SettingsApplication.Production();
+			settings["Database:ProjectUrl"] = projectUrl;
+			using var app = new SettingsApplication("Production", settings, NoKeys);
+			using var client = app.CreateClient();
+
+			var server = app.Services.GetRequiredService<ServerSettings>();
+			Assert.Equal(expected, server.ProjectUrl);
+			Assert.Equal($"{expected}/auth/v1/.well-known/jwks.json", server.KeySetUrl);
+			var options = app.Services.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>().Get(JwtBearerDefaults.AuthenticationScheme);
+			Assert.Equal($"{expected}/auth/v1", options.TokenValidationParameters.ValidIssuer);
+		}
+
+		[Fact]
+		public void EveryValueIsTrimmed()
+		{
+			var settings = SettingsApplication.Production();
+			settings["Database:SecretKey"] = " settings-test-secret-key\n";
+			settings["Authentication:ValidIssuer"] = " http://127.0.0.1:54321/auth/v1\n";
+			settings["Authentication:ValidAudience"] = "\tauthenticated \r\n";
+			using var app = new SettingsApplication("Production", settings, NoKeys);
+			using var client = app.CreateClient();
+
+			var server = app.Services.GetRequiredService<ServerSettings>();
+			Assert.Equal("settings-test-secret-key", server.SecretKey);
+			Assert.Equal("http://127.0.0.1:54321/auth/v1", server.ValidIssuer);
+			Assert.Equal("authenticated", server.ValidAudience);
+		}
+
+		[Theory]
+		[InlineData(" https://a.example \n", "https://a.example")]
+		[InlineData("https://a.example\n, https://b.example\n", "https://b.example")]
+		[InlineData("https://Game.Example:443", "https://game.example")]
+		[InlineData("http://b.example:80/", "http://b.example")]
+		[InlineData("https://b.example:8443", "https://b.example:8443")]
+		public async Task InProductionAnOriginIsTrimmedAndWrittenAsABrowserSendsIt(string allowedOrigins, string origin)
+		{
+			var settings = SettingsApplication.Production();
+			settings["App:AllowedOrigins"] = allowedOrigins;
+			using var app = new SettingsApplication("Production", settings, NoKeys);
+
+			Assert.True(await IsAllowed(app, origin));
+		}
+
+		[Theory]
+		[InlineData(null, null)]
+		[InlineData("9090", 9090)]
+		[InlineData(" 9090\n", 9090)]
+		public void InProductionThePortIsPortOrLeftToTheHost(string? port, int? expected)
+		{
+			var settings = SettingsApplication.Production();
+			if (port != null)
+			{
+				settings["PORT"] = port;
+			}
+			using var app = new SettingsApplication("Production", settings, NoKeys);
+			using var client = app.CreateClient();
+
+			Assert.Equal(expected, app.Services.GetRequiredService<ServerSettings>().Port);
+		}
+
+		[Fact]
+		public async Task SignInKeysThatCannotBeFetchedAreLoggedWithTheReasonOnOneLine()
+		{
+			// The project's address is a port nothing answers on
+			using var app = new SettingsApplication("Production", SettingsApplication.Production());
+			using var client = app.CreateClient();
+
+			var lines = await app.Logs.WaitFor(l => l.Category.EndsWith("SignInKeysCheck"), TimeSpan.FromSeconds(10));
+
+			var line = Assert.Single(lines);
+			Assert.Equal(LogLevel.Error, line.Level);
+			Assert.Contains("could not be fetched from http://127.0.0.1:9/auth/v1/.well-known/jwks.json", line.Text);
+			Assert.Matches("jwks\\.json: [^ ]", line.Text);
+			Assert.DoesNotContain("asymmetric", line.Text);
+			Assert.DoesNotContain("\n", line.Text);
+		}
+
+		[Fact]
+		public async Task AProjectThatPublishesNoSigningKeysIsLoggedAsSuch()
+		{
+			using var app = new SettingsApplication("Production", SettingsApplication.Production(), NoKeys);
+			using var client = app.CreateClient();
+
+			var lines = await app.Logs.WaitFor(l => l.Category.EndsWith("SignInKeysCheck"), TimeSpan.FromSeconds(10));
+
+			var line = Assert.Single(lines);
+			Assert.Equal(LogLevel.Error, line.Level);
+			Assert.Contains("the project publishes no signing keys: it must sign with asymmetric keys", line.Text);
+		}
+
+		[Fact]
+		public async Task SignInKeysThatLoadAreLoggedWithTheirCount()
+		{
+			using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+			var point = key.ExportParameters(false).Q;
+			var jwks = $"{{\"keys\":[{{\"kty\":\"EC\",\"crv\":\"P-256\",\"alg\":\"ES256\",\"use\":\"sig\",\"kid\":\"k1\",\"x\":\"{Base64UrlEncoder.Encode(point.X)}\",\"y\":\"{Base64UrlEncoder.Encode(point.Y)}\"}}]}}";
+			using var app = new SettingsApplication("Production", SettingsApplication.Production(), FixedDocument.Serve(jwks));
+			using var client = app.CreateClient();
+
+			var lines = await app.Logs.WaitFor(l => l.Category.EndsWith("SignInKeysCheck"), TimeSpan.FromSeconds(10));
+
+			var line = Assert.Single(lines);
+			Assert.Equal(LogLevel.Information, line.Level);
+			Assert.Contains("1 sign-in key(s) loaded from http://127.0.0.1:9/auth/v1/.well-known/jwks.json", line.Text);
 		}
 
 		// Guards: today's behaviour that must stay
