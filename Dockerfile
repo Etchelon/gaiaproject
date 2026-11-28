@@ -1,19 +1,24 @@
-FROM mcr.microsoft.com/dotnet/sdk:6.0 AS build-env
-WORKDIR /app
+# The game server (Backend/Server) as an image. It holds no setting: they arrive as environment variables
+# (see README.md), and it runs as Production.
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0 AS build
+ARG TARGETARCH
+WORKDIR /src
 
-COPY Backend/Endpoint/Endpoint.csproj Backend/Endpoint/
+# The project files first, so a code change does not download the packages again
+COPY Backend/Server/Server.csproj Backend/Server/
 COPY Backend/Libraries/Common/Common.csproj Backend/Libraries/Common/
 COPY Backend/Libraries/Core/Core.csproj Backend/Libraries/Core/
 COPY Backend/Libraries/Engine/Engine.csproj Backend/Libraries/Engine/
-COPY Backend/Libraries/MongoDbGenericRepository/MongoDbGenericRepository.csproj Backend/Libraries/MongoDbGenericRepository/
 COPY Backend/Libraries/ViewModels/ViewModels.csproj Backend/Libraries/ViewModels/
-RUN dotnet restore Backend/Endpoint/Endpoint.csproj
+# The project, not the solution: the solution lists the test projects, which are not in the build context
+RUN dotnet restore Backend/Server/Server.csproj -a $TARGETARCH
 
-COPY . ./
-WORKDIR /app/Backend/Endpoint
-RUN dotnet publish -c Release -o ../../out --no-restore
+COPY Backend/ Backend/
+RUN dotnet publish Backend/Server -c Release -a $TARGETARCH --no-restore -o /app
 
-FROM mcr.microsoft.com/dotnet/aspnet:6.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 WORKDIR /app
-COPY --from=build-env /app/out .
-ENTRYPOINT ["dotnet", "GaiaProject.Endpoint.dll"]
+COPY --from=build /app .
+# The base image creates an unprivileged user but does not switch to it
+USER $APP_UID
+ENTRYPOINT ["dotnet", "GaiaProject.Server.dll"]

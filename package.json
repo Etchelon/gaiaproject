@@ -8,6 +8,7 @@
     "supabase:status": "supabase status",
     "walk": "node scripts/walk/walk.mjs",
     "walk:full": "WALK_FULL=1 node scripts/walk/walk.mjs",
+    "container:smoke": "node scripts/container-smoke.mjs",
     "recording:add": "node scripts/recording-add.mjs",
     "supabase:types": "supabase gen types typescript --local --schema public > Frontend/ProjectSvelte/src/supabase/db.ts"
   },

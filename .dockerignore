@@ -1,10 +1,7 @@
-.devcontainer/
-.git/
-.vscode/
-Frontend/
-Test/
-ToDebug/
+# The build needs Backend/ only
+*
+!Backend/
 **/bin/
 **/obj/
-*.bat
-*.sh
+Backend/Test/
+**/appsettings.Development.json
