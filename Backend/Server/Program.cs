@@ -3,7 +3,9 @@ using GaiaProject.Core.DataAccess.Abstractions;
 using GaiaProject.Core.Logic;
 using GaiaProject.Engine.DataAccess;
 using GaiaProject.Engine.DataAccess.Abstractions;
+using GaiaProject.Engine.Logic;
 using GaiaProject.Server.Auth;
+using GaiaProject.Server.Games;
 using GaiaProject.Server.Json;
 using GaiaProject.Server.Users;
 
@@ -17,6 +19,7 @@ builder.Services.AddTransient<SupabaseGameDataProvider>();
 builder.Services.AddTransient<CachedGameDataProvider>();
 builder.Services.AddTransient<IProvideGameData, CachedGameDataProvider>();
 builder.Services.AddTransient<UserManager>();
+builder.Services.AddTransient<GameManager>();
 
 builder.Services.AddCors();
 builder.Services.AddSupabaseSignIn(builder.Configuration);
@@ -39,6 +42,7 @@ app.UseAuthorization();
 app.Use(CurrentUser.FromSignIn);
 
 app.MapUsers();
+app.MapGameQueries();
 
 app.Run();
 

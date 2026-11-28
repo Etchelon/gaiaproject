@@ -50,19 +50,26 @@ namespace Endpoint.Test
 			return (old, @new);
 		}
 
+		/// <summary>Sends a request to the old server only, to drive it through a recording.</summary>
+		public Task<HttpResponseMessage> SendOld(HttpMethod method, string path, string? asUser, object? body = null)
+		{
+			return _oldClient.SendAsync(Request(method, path, asUser, body));
+		}
+
 		/// <summary>
 		/// Sends the request to both servers and fails unless they answer the same: the status always; the content type
 		/// and the body for a 2xx, and for a 400 or 401 that is not a framework problem (application/problem+json, whose
 		/// trace id changes per request: status and content type only). A JSON body is compared with JsonContract in
 		/// strict mode, any other body as text.
 		/// </summary>
-		public async Task AssertSame(HttpMethod method, string path, string? asUser, object? body = null)
+		/// <param name="context">Put before the failure message, to say where in a test the request was sent.</param>
+		public async Task AssertSame(HttpMethod method, string path, string? asUser, object? body = null, string? context = null)
 		{
 			var (old, @new) = await Send(method, path, asUser, body);
 			using (old)
 			using (@new)
 			{
-				var where = $"{method} {path} as {asUser ?? "anonymous"}";
+				var where = $"{(context == null ? "" : context + ": ")}{method} {path} as {asUser ?? "anonymous"}";
 				var oldBody = await old.Content.ReadAsStringAsync();
 				var newBody = await @new.Content.ReadAsStringAsync();
 				if (old.StatusCode != @new.StatusCode)
