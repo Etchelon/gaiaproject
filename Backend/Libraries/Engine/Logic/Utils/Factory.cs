@@ -25,6 +25,11 @@ namespace GaiaProject.Engine.Logic.Utils
 					throw new ArgumentException("You cannot have sector rotation with randomized factions", nameof(options));
 				}
 				subPhase = SetupSubPhase.LastPlayerAssemblesMap;
+				// The races are picked once the map is adjusted: an auction needs its state then, as below
+				if (options.Auction)
+				{
+					auctionState = AuctionState.InitBeforeRaceSelection();
+				}
 				var lastPlayer = players.OrderBy(p => p.TurnOrder).Last();
 				lastPlayer.Actions = ActionState.FromAction(ActionType.AdjustSectors);
 			}

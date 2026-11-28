@@ -231,10 +231,52 @@ namespace Server.Test
 			await AssertStatus(server, HttpMethod.Delete, delete, creator, 204);
 		}
 
+		/// <summary>
+		/// Sectors rotated at setup in a game with the auction: the game is still shown to everyone, and the races are
+		/// picked, then bid for. The auction's state used to be made only when the setup began with the race choice, so
+		/// after the rotation Game/{id} answered 500 for everyone and SelectRace could not be handled.
+		/// </summary>
+		[Fact]
+		public async Task SectorRotationThenAuction()
+		{
+			var recording = Recording.Load("opening-2p");
+			using var server = new SnapshotServer(new InMemoryGameData(), Users(recording));
+			var (creator, other) = CreatorAndOther(recording);
+			var command = $$$"""{"playerIds":["{{{other}}}"],"options":{"factionSelectionMode":1,"turnOrderSelectionMode":0,"auction":true,"rotateSectorsInSetup":true,"mapShape":1,"startingVPs":10,"gameName":"rotation"}}""";
+			using var created = await server.Send(HttpMethod.Post, $"{Games}/CreateGame", creator, command);
+			var gameId = await created.Content.ReadAsStringAsync();
+			var players = new[] { creator, other };
+
+			await AssertHandled(server, gameId, (await server.GameData.GetGame(gameId)).ActivePlayerId, """{"Type":0,"Adjustments":[]}""");
+			await AssertShown(server, gameId, players);
+			await AssertHandled(server, gameId, (await server.GameData.GetGame(gameId)).ActivePlayerId, $$"""{"Type":1,"Race":{{(int)Race.Terrans}}}""");
+			await AssertShown(server, gameId, players);
+			await AssertHandled(server, gameId, (await server.GameData.GetGame(gameId)).ActivePlayerId, $$"""{"Type":1,"Race":{{(int)Race.Xenos}}}""");
+			await AssertShown(server, gameId, players);
+			Assert.Equal(SetupSubPhase.Auction, (await server.GameData.GetGame(gameId)).Setup.SubPhase);
+		}
+
 		private static async Task AssertStatus(SnapshotServer server, HttpMethod method, string path, string asUser, int expected)
 		{
 			using var response = await server.Send(method, path, asUser);
 			Assert.True((int)response.StatusCode == expected, $"{method} {path} as {asUser}: {(int)response.StatusCode}, expected {expected}");
+		}
+
+		private static async Task AssertHandled(SnapshotServer server, string gameId, string asUser, string action)
+		{
+			using var response = await server.Send(HttpMethod.Post, $"{Games}/Action/{gameId}", asUser, action);
+			var body = await response.Content.ReadAsStringAsync();
+			Assert.True(response.StatusCode == HttpStatusCode.OK && (bool)JsonContract.Parse(body)["handled"]!, $"{action}: {(int)response.StatusCode} {body}");
+		}
+
+		/// <summary>Game/{id} answers 200 to every player, a stranger and an anonymous visitor.</summary>
+		private static async Task AssertShown(SnapshotServer server, string gameId, string[] players)
+		{
+			foreach (var (_, asUser) in SnapshotServer.Viewers(players, anonymous: true))
+			{
+				using var response = await server.Send(HttpMethod.Get, $"{Games}/Game/{gameId}", asUser);
+				Assert.True(response.StatusCode == HttpStatusCode.OK, $"Game/{gameId} as {asUser}: {(int)response.StatusCode}");
+			}
 		}
 
 		/// <summary>Game/{id} for every player, a stranger and an anonymous visitor: 200, and the answer its snapshot holds.</summary>
