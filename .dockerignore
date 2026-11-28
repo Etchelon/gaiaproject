@@ -1,8 +1,0 @@
-# The build needs Backend/ only
-*
-!Backend/
-**/bin/
-**/obj/
-Backend/Test/
-# Every environment's settings file (appsettings.Development.json holds the local stack's keys); appsettings.json stays
-**/appsettings.*.json

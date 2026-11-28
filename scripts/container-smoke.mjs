@@ -1,4 +1,4 @@
-// Builds the server image and runs it against the local Supabase stack (needs Docker and the stack).
+// Builds the server image (Backend/Dockerfile, context Backend/) and runs it against the local Supabase stack (needs Docker and the stack).
 // Starts containers named gaiaproject-smoke-<case> and removes each by that exact name, whatever happened (Ctrl-C too).
 // The image it builds carries the label gaiaproject.smoke; the one it replaces is removed if it carries it too.
 import { execFile, spawn } from "node:child_process";
@@ -101,7 +101,7 @@ try {
   console.log("container-smoke: building " + IMAGE);
   const previous = await imageId();
   try {
-    await docker("build", "--label", `${LABEL}=1`, "-t", IMAGE, root);
+    await docker("build", "--label", `${LABEL}=1`, "-t", IMAGE, resolve(root, "Backend"));
   } catch (e) {
     throw new Error(`the image did not build: ${String(e.stderr ?? e.message).split("\n").filter(Boolean).slice(-6).join(" | ")}`);
   }
@@ -111,7 +111,7 @@ try {
     if (stdout.trim() === "0 1") await docker("rmi", previous).catch(() => {});
   }
 
-  // Cases 1 to 5: the main container
+  // Cases 1 to 5 and 9: the main container
   const main = await start("1", settings, "5081:8080");
   const up = await healthy(BASE);
   if (!up) fail(1, `/healthz did not answer 200 within 30 seconds; log: ${(await logs(main)).slice(-600)}`);
@@ -134,6 +134,12 @@ try {
       if (uid === "0") fail(5, "the process runs as root");
       const found = (await docker("exec", main, "sh", "-c", "find / -name 'appsettings.*.json' -not -path '/proc/*' 2>/dev/null; true")).stdout.trim();
       if (found) fail(5, `the image holds ${found}`);
+    });
+    // The keep-awake address: one real read of the local stack's database
+    await attempt(9, async () => {
+      const res = await get(`${BASE}/healthz/db`);
+      const text = await res.text();
+      if (res.status !== 200 || text !== "ok") fail(9, `/healthz/db answered ${res.status} "${text}"`);
     });
   }
   await remove(main);
@@ -196,4 +202,4 @@ if (failed.length) {
   console.error(`container-smoke: ${failed.length} failed (cases ${failed.join(", ")})`);
   process.exit(1);
 }
-console.log("container-smoke: 8 of 8 cases passed");
+console.log("container-smoke: 9 of 9 cases passed");

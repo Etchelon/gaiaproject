@@ -9,7 +9,7 @@ GitHub checks this repository only around `main`:
 `.github/workflows/main_gaiaproject-no-docker.yml` builds and deploys the API
 on a push to `main` (it still builds the deleted `Backend/Endpoint`: that
 deployment is rebuilt later, and until then the workflow fails on `main`; the
-`Dockerfile` builds `Backend/Server` and no workflow uses it), and `azure-static-web-apps-green-water-02c972703.yml`
+`Backend/Dockerfile` builds `Backend/Server` and no workflow uses it), and `azure-static-web-apps-green-water-02c972703.yml`
 builds and deploys the old Svelte app (`Frontend/ProjectSvelte`, deleted) on a push to `main` and on a pull request
 to it. **Both workflows still describe the old deployment**: the website is now
 `Frontend/Web` (SvelteKit, needs a Node host, built with pnpm) and no workflow builds it. Nothing runs on `develop/upgrade`, so this skill is the only check a
@@ -117,7 +117,7 @@ No workflow runs these (the Azure one still builds the deleted old site).
 ## Container smoke, by hand
 
 Not one of this skill's checks: it builds an image and needs Docker and the
-local Supabase. After a change to `Dockerfile`, `.dockerignore`,
+local Supabase. After a change to `Backend/Dockerfile`, `Backend/.dockerignore`,
 `Backend/Server/Program.cs`, `Backend/Server/appsettings*.json`,
 `Backend/Server/ServerSettings.cs`, `Backend/Server/Auth/SignInKeysCheck.cs`,
 `Backend/Server/Auth/SignIn.cs`, `Backend/Server/Server.csproj` or a

@@ -23,7 +23,7 @@ The game page is heavily inspired by Boardgame Arena, with the board taking most
 Three parts:
 
 -   **The website**: a SvelteKit app (`Frontend/Web`, Svelte 5, built with `adapter-node`). It is rendered on a server, so it needs a Node host, not a static one. Its server is the only thing that calls the .NET server; the browser talks to it and, for live updates, to Supabase. It is installable (a web app manifest) and has no offline mode.
--   **The server**: a .NET 11 web API (`Backend/Server`) that runs in a container (`Dockerfile` at the repository root). It speaks plain HTTP only and keeps nothing in memory.
+-   **The server**: a .NET 11 web API (`Backend/Server`) that runs in a container (`Backend/Dockerfile`, built with `Backend/` as the context). It speaks plain HTTP only and keeps nothing in memory.
 -   **A Supabase project**: sign-in, the database and the live updates (the browser listens to Supabase directly).
 
 ## License
@@ -44,7 +44,7 @@ The server reads its settings from .NET configuration: in a container each is an
 | `Recording__Directory` | where the development recorder writes | no: unset means no recorder |
 | `PORT` | the port to listen on, outside Development only | no: unset, the base image's `ASPNETCORE_HTTP_PORTS` (8080) decides. When set, it replaces that setting, so a host that also sets `ASPNETCORE_URLS` overrides it |
 
-The image holds no setting and no secret. The server answers `GET /healthz` (and `HEAD`) with 200 `ok` (no database access), for hosts that check the container is up; the website never calls it.
+The image holds no setting and no secret. The server answers `GET /healthz` (and `HEAD`) with 200 `ok` (no database access), for hosts that check the container is up, and `GET /healthz/db` (and `HEAD`) with 200 `ok` after one real read of the database, or 503 when that read fails; the website never calls either. The second is what the database's keep-awake job pings (see below).
 
 ## Run it locally
 
@@ -67,12 +67,12 @@ Tests: `dotnet test ./Backend/Test/Engine.Test/ -c Release` and `dotnet test ./B
 pnpm container:smoke
 ```
 
-builds the image (`gaiaproject-server:smoke`, about 400 MB), starts containers on port 5081 against the local Supabase stack, runs `api-smoke` and `realtime-smoke` against one of them, and checks the settings rules, the port, the non-root user and the refusals. It needs Docker and the running local stack; its containers are named `gaiaproject-smoke-<case>` and are removed by name at the end (Ctrl-C included). The image it replaces is removed when it was built by the script (it carries the label `gaiaproject.smoke`).
+builds the image (`docker build Backend`, tagged `gaiaproject-server:smoke`, about 400 MB), starts containers on port 5081 against the local Supabase stack, runs `api-smoke` and `realtime-smoke` against one of them, checks `/healthz/db` (a real read of the local database), and checks the settings rules, the port, the non-root user and the refusals. It needs Docker and the running local stack; its containers are named `gaiaproject-smoke-<case>` and are removed by name at the end (Ctrl-C included). The image it replaces is removed when it was built by the script (it carries the label `gaiaproject.smoke`).
 
 To build for a host on another processor than yours (most hosts are amd64):
 
 ```
-docker buildx build --platform linux/amd64 -t <name> .
+docker buildx build --platform linux/amd64 -t <name> Backend
 ```
 
 add `--load` to keep the image locally.

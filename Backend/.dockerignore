@@ -1,0 +1,7 @@
+# The context is Backend/. The test projects, build output and every environment's settings file stay out
+Test/
+**/bin/
+**/obj/
+.omc/
+# appsettings.Development.json holds the local stack's keys; appsettings.json stays
+**/appsettings.*.json

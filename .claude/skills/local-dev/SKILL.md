@@ -134,7 +134,7 @@ first such request after the stack is up. With the stack up the line is
   mid-game, and prints `walk: ENDED after round 6: <scores>`; its turns are
   logged live to `.walk/full.log`. The recording `full-2p-basic` came from it.
 - `pnpm container:smoke`, from the repository root, builds the server image
-  (`gaiaproject-server:smoke`) and runs it against the local stack: it needs
+  (`docker build Backend`, tagged `gaiaproject-server:smoke`) and runs it against the local stack: it needs
   Docker and the running Supabase stack, uses port 5081 (and 9090 inside one
   container), names its containers `gaiaproject-smoke-<case>` and removes them
   by name. Never remove containers by a filter on `gaiaproject`: it matches the
