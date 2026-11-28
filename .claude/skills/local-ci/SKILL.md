@@ -5,14 +5,12 @@ description: Use when work on this repository is about to be pushed, a dev-flow 
 
 # Local CI
 
-GitHub checks this repository only around `main`:
-`.github/workflows/main_gaiaproject-no-docker.yml` builds and deploys the API
-on a push to `main` (it still builds the deleted `Backend/Endpoint`: that
-deployment is rebuilt later, and until then the workflow fails on `main`; the
-`Backend/Dockerfile` builds `Backend/Server` and no workflow uses it), and `azure-static-web-apps-green-water-02c972703.yml`
-builds and deploys the old Svelte app (`Frontend/ProjectSvelte`, deleted) on a push to `main` and on a pull request
-to it. **Both workflows still describe the old deployment**: the website is now
-`Frontend/Web` (SvelteKit, needs a Node host, built with pnpm) and no workflow builds it. Nothing runs on `develop/upgrade`, so this skill is the only check a
+GitHub runs no workflow for this repository: the two that deployed the old
+apps to Azure on a push to `main` were deleted with the move to Google Cloud
+Run (the server, deployed by hand from `Backend/`, see the README) and Vercel
+(the website, `Frontend/Web`, built by Vercel itself once it is connected to
+the repository). `main`'s protection may still ask for status checks that
+nothing produces; that is the owner's to change. So this skill is the only check a
 commit gets there. It runs the website's install, `svelte-check` and build and the backend build, plus the
 three checks no workflow runs: the Engine tests and the Server replay
 and snapshot tests. The backend workflow is not one for the
@@ -111,7 +109,7 @@ pnpm check   # svelte-check; no workflow runs it
 pnpm build   # vite build with adapter-node; writes build/
 ```
 
-No workflow runs these (the Azure one still builds the deleted old site).
+No workflow runs these.
 `pnpm install --frozen-lockfile` installs exactly what the lockfile says and fails when a `package.json` and the lockfile disagree; the age rule of `pnpm-workspace.yaml` applies. Only the exit code decides.
 
 ## Container smoke, by hand
@@ -143,9 +141,8 @@ One table, one row per side and command line of the Run blocks above, with
 failing step's output verbatim, if any. Then two lines about CI itself,
 since a green run here does not mean the workflows will pass:
 
-- `grep -n "dotnet-version" .github/workflows/main_gaiaproject-no-docker.yml`
-  against `grep "<TargetFramework>" Backend/Server/Server.csproj`: when
-  the workflow installs another major version than the project targets, say
-  that the backend workflow will fail on `main` until it is updated (it fails anyway until deployment is rebuilt: it builds the deleted `Backend/Endpoint`).
+- `ls .github/workflows 2>/dev/null`: say whether any workflow exists (none
+  does since the Azure ones were deleted); when one does, say what it runs
+  that this skill does not.
 - `git fetch origin && git merge-base --is-ancestor origin/main HEAD || echo "main moved"`:
   say so when it prints.

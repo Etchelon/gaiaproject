@@ -101,7 +101,7 @@ Files with a rule of their own:
 | `Frontend/Web/src/lib/supabase/db.ts` | Generated from the Supabase project: take either side, then regenerate as the `api-contract` skill says and `git add` the result. |
 | `Frontend/Web/src/lib/dto/*.ts` against `Backend/Libraries/ViewModels` and `Backend/Libraries/Engine/Enums` | Hand-written mirrors of each other. When either side of a pair conflicted or changed on the base, reread the pair as `api-contract` says: git merging both files cleanly does not mean they still agree. |
 | `*.csproj` | Keep both sides' package references; for one package at two versions, the higher. Then `dotnet build ./Backend/Server/`. |
-| `.github/workflows/*` | They deploy production. Keep the base's changes, add the branch's, and show the result to the user. |
+| `.github/workflows/*` | None exists today (the Azure ones were deleted). If one appears, it may deploy: keep the base's changes, add the branch's, and show the result to the user. |
 | `Backend/Dockerfile` | No workflow uses it. Keep both sides' changes. |
 | Prose (`*.md`, skills) | Keep both sides' content, rewritten so it reads as one text, without saying the same thing twice. |
 

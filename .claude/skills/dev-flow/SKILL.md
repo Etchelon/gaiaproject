@@ -23,8 +23,9 @@ remove a gate from it.
   rebased or amended to look tidy.
 - `git status --short --branch` names `develop/upgrade`. On any other
   branch, ask before going on.
-- Never commit to, push to or merge into `main`: a push to `main` deploys
-  to Azure whichever side it changed (`.github/workflows/`; those workflows still describe the old deployment).
+- Never commit to, push to or merge into `main`: it is the branch the
+  hosted website is built from (Vercel), and the owner alone decides what
+  reaches it.
 - Record `git rev-parse HEAD` as the task's **start commit**. Gate 3 and
   `local-ci` measure the task from it.
 - Push (`git push origin develop/upgrade`) when the human asks. No workflow
@@ -46,7 +47,7 @@ bounded, or architectural, and says so out loud.
   those need the data decisions a spec records and the backend-then-frontend
   order a plan gives. Bounded is a change inside one side with none of those.
 - Specs go in `docs/superpowers/specs/`, plans in `docs/superpowers/plans/`.
-- The website is `Frontend/Web` (SvelteKit, pnpm). The old Svelte app and the React app are deleted; the two GitHub workflows still describe the old Azure deployment of a folder that no longer exists (see `local-ci`).
+- The website is `Frontend/Web` (SvelteKit, pnpm). The old Svelte app and the React app are deleted; the two GitHub workflows that deployed the old apps to Azure are deleted too (see `local-ci`).
 
 **Gate 1:**
 - Spike: the human approves the question and the probe.
@@ -136,13 +137,13 @@ pull request", never a local merge.
 
 **Adds:**
 - Always a **draft**: `gh pr create --draft --base main`.
-- Opening it already runs the Azure Static Web Apps workflow, which still names the deleted `Frontend/ProjectSvelte` and fails until the deployment is rebuilt.
+- Opening it runs no workflow (there is none). Once Vercel is connected to the repository, it builds a preview of `Frontend/Web` for the pull request.
 - Title in conventional commit form. Body ends with
   `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 - Copilot is never requested (`--reviewer` or otherwise).
 - `main`'s protection asks for one approving review, signed commits and two
   status checks (`GitHub - Publish Backend`, `GitHub - Publish Frontend`)
-  that no workflow in `.github/workflows/` produces. Say so in the pull
+  that nothing produces (the workflows that did are deleted). Say so in the pull
   request body; getting past it is the owner's step.
 
 **Gate 4:** stop. The owner does manual QA on the draft, decides when it is

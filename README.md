@@ -217,7 +217,7 @@ gcloud run services update gaiaproject-server --region <region> \
 
 ## Hosting
 
-The server is prepared for Google Cloud Run (see above) and the website for Vercel; nothing is deployed yet. The two GitHub workflows in `.github/workflows/` still describe the old Azure deployment: the backend one builds a project that no longer exists, and the website one still builds the deleted `Frontend/ProjectSvelte` and deploys it to Azure Static Web Apps on a push to main. Neither knows `Frontend/Web`.
+The server runs on Google Cloud Run and is deployed by hand (see above); the website is built for Vercel, which builds `Frontend/Web` itself once it is connected to the repository. The two GitHub workflows that deployed the old apps to Azure are deleted: a push to `main` runs nothing on GitHub.
 
 ## Free Software and assets used in this project
 
