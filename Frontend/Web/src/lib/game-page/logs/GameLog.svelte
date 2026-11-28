@@ -3,7 +3,7 @@
 	import PlayerLog from './PlayerLog.svelte';
 	import SystemLog from './SystemLog.svelte';
 
-	let { log, canRollback, doRollback }: { log: GameLogDto; canRollback: boolean; doRollback: (actionId: number) => void } = $props();
+	let { log, canRollback, doRollback }: { log: GameLogDto; canRollback: boolean; doRollback: (actionId: number) => void | Promise<void> } = $props();
 </script>
 
 {#if log.isSystem}

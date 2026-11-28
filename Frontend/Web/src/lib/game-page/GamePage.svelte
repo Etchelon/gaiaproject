@@ -11,10 +11,16 @@
 	import Page from '#lib/components/Page.svelte';
 	import type { GameStateDto } from '#lib/dto/interfaces.js';
 	import { getBrowserSupabase } from '#lib/supabase/browser.js';
+	import { ActiveView, isDialogView } from '#lib/utils/types.js';
 	import DesktopView from './desktop/DesktopView.svelte';
 	import { GameFetchQueue } from './GameFetchQueue.js';
 	import { setGamePageContext } from './GamePage.context.js';
 	import { GamePageLiveService } from './GamePageLive.service.js';
+	import AuctionDialog from './dialogs/auction/AuctionDialog.svelte';
+	import ConversionsDialog from './dialogs/conversions/ConversionsDialog.svelte';
+	import SelectRaceDialog from './dialogs/select-race/SelectRaceDialog.svelte';
+	import SortIncomesDialog from './dialogs/sort-incomes/SortIncomesDialog.svelte';
+	import TerransDecideIncomeDialog from './dialogs/terrans-decide-income/TerransDecideIncomeDialog.svelte';
 	import MobileView from './mobile/MobileView.svelte';
 	import StatusBar from './status-bar/StatusBar.svelte';
 	import { GamePageStore } from './store/GamePage.store.svelte.js';
@@ -33,21 +39,22 @@
 	const props: Props = $props();
 	const { id, query, userId } = untrack(() => props);
 
-	const store = new GamePageStore(
+	const store: GamePageStore = new GamePageStore(
 		untrack(() => props.game),
-		userId
+		userId,
+		// the page's own action or rollback was handled: the mover fetches the game itself
+		() => fetchQueue.request(true)
 	);
-	// the interactive half closes the move being built when a new view arrives
-	const fetchQueue = new GameFetchQueue(query, store, id, () => {});
+	// a new view closes the move being built
+	const fetchQueue = new GameFetchQueue(query, store, id, store.closeWorkflow);
 	setGamePageContext({
 		id,
 		store,
 		requestFetch: fetchQueue.request,
-		// the interactive half hands the element to the move being built
-		elementSelected: () => {}
+		elementSelected: (elementId, type) => store.activeWorkflow?.elementSelected(elementId, type)
 	});
-	// the server and the browser render the status of the same view
-	store.showView();
+	// the server and the browser render the status (and the move it starts) of the same view
+	const viewersTurnAtLoad = store.showView();
 
 	// Known in the browser only: until then both layouts are rendered and CSS shows the one that fits
 	let mounted = $state(false);
@@ -57,11 +64,23 @@
 		mounted = true;
 	});
 
-	// Every new view: what the page says about it, and the sound of the viewer's turn (on a big screen)
+	// Every new view, and every move dropped: what the page says about it and the move it starts (the old page's reactive
+	// block), and the sound of the viewer's turn (on a big screen). Skipped while a move is being built: the sector
+	// adjustments change the shown game without a new view.
+	let firstRun = true;
 	$effect(() => {
 		void store.game;
+		const workflow = store.activeWorkflow;
 		untrack(() => {
-			const viewersTurn = store.showView();
+			let viewersTurn: boolean;
+			if (firstRun) {
+				// the view the page was made with was shown at init
+				firstRun = false;
+				viewersTurn = viewersTurnAtLoad;
+			} else {
+				if (workflow) return;
+				viewersTurn = store.showView();
+			}
 			if (viewersTurn && isMobile === false) {
 				const audio = new Audio(playersTurnAudioUrl);
 				audio.volume = 0.5;
@@ -91,7 +110,8 @@
 
 {#snippet layout(mobile: boolean)}
 	<div class="game-page bg-gray-900" class:h-full={!mobile}>
-		<div class="status-bar" class:desktop={!mobile} class:mobile>
+		<!-- id once mounted, when only one layout is left -->
+		<div id={isMobile === mobile ? 'statusBar' : undefined} class="status-bar" class:desktop={!mobile} class:mobile>
 			<StatusBar isMobile={mobile} />
 		</div>
 		<div class="game-view" class:desktop={!mobile} class:mobile>
@@ -118,6 +138,20 @@
 		<div class:mobile-only={isMobile === undefined}>{@render layout(true)}</div>
 	{/if}
 </Page>
+
+{#if !store.isSpectator && store.currentPlayer && isDialogView(store.activeView)}
+	{#if store.activeView === ActiveView.RaceSelectionDialog}
+		<SelectRaceDialog />
+	{:else if store.activeView === ActiveView.AuctionDialog}
+		<AuctionDialog />
+	{:else if store.activeView === ActiveView.ConversionDialog}
+		<ConversionsDialog currentPlayer={store.currentPlayer} />
+	{:else if store.activeView === ActiveView.SortIncomesDialog}
+		<SortIncomesDialog currentPlayer={store.currentPlayer} />
+	{:else if store.activeView === ActiveView.TerransConversionsDialog}
+		<TerransDecideIncomeDialog currentPlayer={store.currentPlayer} />
+	{/if}
+{/if}
 
 <style>
 	.status-bar {

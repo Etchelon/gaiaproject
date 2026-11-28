@@ -14,12 +14,16 @@ export const routes = {
 		`api/GaiaProject/AllGames?kind=${kind}&page=${page}&pageSize=${pageSize}`,
 	createGame: 'api/GaiaProject/CreateGame',
 	searchUsers: (filter: string) => `api/Users/Search/${encodeURIComponent(filter)}`,
-	game: (id: string) => `api/GaiaProject/Game/${encodeURIComponent(id)}`
+	game: (id: string) => `api/GaiaProject/Game/${encodeURIComponent(id)}`,
+	action: (gameId: string) => `api/GaiaProject/Action/${encodeURIComponent(gameId)}`,
+	rollback: (gameId: string, actionId: number) => `api/GaiaProject/RollbackGameAtAction/${encodeURIComponent(gameId)}?actionId=${actionId}`,
+	notes: (gameId: string) => `api/GaiaProject/GetNotes/${encodeURIComponent(gameId)}`,
+	saveNotes: (gameId: string) => `api/GaiaProject/SaveNotes/${encodeURIComponent(gameId)}`
 };
 
 const base = API_BASE_URL.replace(/\/+$/, '');
 
-async function call<T>(method: 'GET' | 'POST', route: string, body?: unknown): Promise<T> {
+async function call<T>(method: 'GET' | 'POST' | 'PUT', route: string, body?: unknown): Promise<T> {
 	const { locals } = getRequestEvent();
 	const headers: Record<string, string> = {};
 	if (locals.user) {
@@ -58,5 +62,6 @@ async function call<T>(method: 'GET' | 'POST', route: string, body?: unknown): P
 
 export const api = {
 	get: <T>(route: string) => call<T>('GET', route),
-	post: <T = void>(route: string, body?: unknown) => call<T>('POST', route, body)
+	post: <T = void>(route: string, body?: unknown) => call<T>('POST', route, body),
+	put: <T = void>(route: string, body?: unknown) => call<T>('PUT', route, body)
 };

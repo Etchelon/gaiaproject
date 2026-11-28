@@ -1,5 +1,5 @@
 import { AdvancedTechnologyTileType, GamePhase, RoundBoosterType, StandardTechnologyTileType } from '#lib/dto/enums.js';
-import type { GameStateDto, PlayerInfoDto, PlayerInGameDto } from '#lib/dto/interfaces.js';
+import type { GameStateDto, HexDto, PlayerInfoDto, PlayerInGameDto } from '#lib/dto/interfaces.js';
 
 export type Nullable<T> = T | null;
 
@@ -14,6 +14,8 @@ export interface Point {
 export const DEFAULT_AVATAR = '/assets/person.png';
 
 const LAST_ROUND = 6;
+/** The index of a sector's central hex. */
+export const CENTRAL_HEX_INDEX = 9;
 
 export const assetUrl = (relativeUrl: string) => `/assets/Resources/${relativeUrl}`;
 
@@ -89,3 +91,7 @@ export const countActivatableActions = (player: PlayerInGameDto, includeGaiaform
 
 	return { available, all };
 };
+
+export function getHex(id: string, game: GameStateDto): HexDto {
+	return game.boardState.map.sectors.flatMap((s) => s.hexes).find((h) => h.id === id)!;
+}

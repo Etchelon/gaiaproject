@@ -1,24 +1,31 @@
-import type { AvailableActionDto, GameStateDto, PlayerInGameDto, RoundBoosterTileDto } from '#lib/dto/interfaces.js';
+import { isHttpError } from '@sveltejs/kit';
+import type { ActionDto, AvailableActionDto, GameStateDto, MapDto, PlayerInGameDto, RoundBoosterTileDto } from '#lib/dto/interfaces.js';
+import { performAction, rollbackGame } from '#lib/remote/game.remote.js';
 import { by, partition } from '#lib/utils/collections.js';
 import { isLastRound, type Nullable } from '#lib/utils/miscellanea.js';
 import { ActiveView, type LoadingStatus } from '#lib/utils/types.js';
-import type { InteractiveElement } from '../workflows/types.js';
+import type { ActionWorkflow } from '../workflows/action-workflow.base.svelte.js';
+import type { Command, WorkflowState } from '../workflows/types.js';
+import { fromAction, fromDecision } from '../workflows/utils.js';
 
 /** The live updates' connection, as the page shows it: see GamePageLive.service.ts. */
 export type ConnectionState = 'disconnected' | 'connecting' | 'connected' | 'disconnecting';
 
 /**
- * The game page's state: the view of the game it shows (replaced only by gameUpdated, never by an equal view) and what
- * the page says around it. The read side of the old site's store; actions, rollback, notes and the workflows' status
- * are the interactive half's.
+ * The game page's state: the view of the game it shows (replaced only by gameUpdated, never by an equal view), what the
+ * page says around it, the move being built (activeWorkflow) and the player's own action and rollback.
  */
 export class GamePageStore {
 	game = $state.raw<GameStateDto>(null!);
 	currentUserId = $state<Nullable<string>>(null);
 	statusMessage = $state('');
 	activeView = $state(ActiveView.Map);
+	/** the move being built, if any: the old page's activeWorkflow */
+	activeWorkflow = $state.raw<ActionWorkflow | null>(null);
 	/** the board elements the move being built makes clickable or selected */
-	interactiveElements = $state.raw<InteractiveElement[]>([]);
+	interactiveElements = $derived(this.activeWorkflow?.state.interactiveElements ?? []);
+	/** the status bar's buttons: the commands of the move being built */
+	availableCommands = $derived(this.activeWorkflow?.state.commands ?? []);
 	availableActions = $state.raw<AvailableActionDto[]>([]);
 	actionProgress = $state<LoadingStatus>('idle');
 	rollbackProgress = $state<LoadingStatus>('idle');
@@ -26,7 +33,15 @@ export class GamePageStore {
 	/** the ids of the users who have the page open (the channel's presence) */
 	onlineUsers = $state.raw<string[]>([]);
 
-	constructor(game: GameStateDto, currentUserId: Nullable<string>) {
+	/**
+	 * requestFetch: asks for a fetch of the game, once the store's own action or rollback was answered as handled (the
+	 * mover never waits for the live updates)
+	 */
+	constructor(
+		game: GameStateDto,
+		currentUserId: Nullable<string>,
+		private readonly requestFetch: () => void
+	) {
 		this.game = game;
 		this.currentUserId = currentUserId;
 	}
@@ -100,8 +115,9 @@ export class GamePageStore {
 	//#endregion
 
 	/**
-	 * What the page says about the view it shows (the old page's reactive block, before any workflow): the winners of a
-	 * game that ended, why somebody else is to play, or that the viewer should take an action. True on the viewer's turn.
+	 * What the page does with the view it shows (the old page's reactive block; the page skips it while a move is being
+	 * built): the winners of a game that ended, why somebody else is to play, or, on the viewer's turn, the move their
+	 * pending decision or single action starts, else "You should take an action". True on the viewer's turn.
 	 */
 	showView = (): boolean => {
 		this.clearStatus();
@@ -115,11 +131,24 @@ export class GamePageStore {
 
 		const isActivePlayer = activePlayer.id === this.currentPlayer?.id;
 		if (this.isSpectator || !isActivePlayer) {
+			this.closeWorkflow();
 			this.setStatusMessage(activePlayer.reason);
 			return false;
 		}
 
-		this.setWaitingForAction(activePlayer.availableActions);
+		let workflow: ActionWorkflow | null = null;
+		if (activePlayer.pendingDecision) {
+			workflow = fromDecision(this.currentPlayer!.id, this.game, activePlayer.pendingDecision);
+		} else if (activePlayer.availableActions?.length === 1) {
+			workflow = fromAction(this.currentPlayer!.id, this.game, activePlayer.availableActions[0], this);
+		}
+
+		if (!workflow) {
+			this.setWaitingForAction(activePlayer.availableActions);
+			return true;
+		}
+
+		this.startWorkflow(workflow);
 		return true;
 	};
 
@@ -127,6 +156,88 @@ export class GamePageStore {
 		this.activeView = ActiveView.Map;
 		this.statusMessage = '';
 	};
+
+	//#region The move being built
+
+	/** The page follows the workflow's steps; when it switches to another action (or is cancelled) a new one starts. */
+	startWorkflow = (workflow: ActionWorkflow) => {
+		workflow.onStateChange = this.setStatusFromWorkflow;
+		workflow.onSwitchToAction = (actionType) => {
+			this.closeWorkflow();
+			if (actionType === null) {
+				this.setWaitingForAction();
+				return;
+			}
+
+			const action = this.availableActions.find((act) => act.type === actionType)!;
+			this.startWorkflow(fromAction(this.currentPlayer!.id, this.game, action, this));
+		};
+		this.activeWorkflow = workflow;
+		this.setStatusFromWorkflow(workflow.state);
+	};
+
+	/** The move being built is dropped (a new view arrived, or another one starts): the page no longer follows it. */
+	closeWorkflow = () => {
+		const workflow = this.activeWorkflow;
+		if (!workflow) return;
+
+		workflow.onStateChange = () => {};
+		workflow.onSwitchToAction = () => {};
+		this.activeWorkflow = null;
+	};
+
+	/** A status bar command, a dialog's button: the workflow answers with the action to send, if any. */
+	handleCommand = (command: Command) => {
+		const workflow = this.activeWorkflow;
+		if (!workflow) throw new Error('How can you issue a command without an active workflow?!');
+
+		const action = workflow.handleCommand(command);
+		if (action) void this.executePlayerAction(action);
+	};
+
+	setStatusFromWorkflow = (state: WorkflowState) => {
+		this.statusMessage = state.message;
+		if (state.view !== undefined) this.activeView = state.view;
+	};
+
+	//#endregion
+
+	//#region The player's own action and rollback
+
+	/**
+	 * Sends the move (Action/{id}). Never twice: while one is out the status bar shows "Executing..." and no command. A
+	 * handled move refreshes the game itself, which clears the mark; a refused one says why and keeps the move.
+	 */
+	executePlayerAction = async (action: ActionDto) => {
+		if (this.actionProgress === 'loading') return;
+
+		this.actionProgress = 'loading';
+		try {
+			const result = await performAction({ gameId: this.game.id, action: { ...action } });
+			if (!result?.handled) throw new Error(result?.errorMessage ?? '');
+			this.requestFetch();
+		} catch (err) {
+			this.actionProgress = 'idle';
+			this.statusMessage = errorMessage(err);
+		}
+	};
+
+	/** The creator rolls the game back to just after the given action; the page refreshes the game itself. */
+	rollbackGameAtAction = async (actionId: number) => {
+		if (this.rollbackProgress === 'loading') return;
+
+		this.rollbackProgress = 'loading';
+		try {
+			await rollbackGame({ gameId: this.game.id, actionId });
+			this.rollbackProgress = 'success';
+			this.requestFetch();
+		} catch {
+			this.rollbackProgress = 'failure';
+			this.statusMessage = 'Rollback failed';
+		}
+	};
+
+	//#endregion
 
 	/** A new view of the game (never an equal one: see GameFetchQueue). */
 	gameUpdated = (game: GameStateDto) => {
@@ -147,15 +258,32 @@ export class GamePageStore {
 	setStatusMessage = (message: string) => {
 		this.activeView = ActiveView.Map;
 		this.statusMessage = message;
-		this.interactiveElements = [];
 	};
 
 	setWaitingForAction = (actions?: AvailableActionDto[]) => {
 		this.statusMessage = 'You should take an action';
-		this.interactiveElements = [];
 		this.activeView = ActiveView.Map;
 		if (actions) this.availableActions = actions;
 	};
+
+	//#region Sector adjustments (the setup's first move changes the shown map before it is sent)
+
+	rotateSector = (id: string, rotation: number) => {
+		const game = structuredClone(this.game);
+		const sector = game.boardState.map.sectors.find((s) => s.id === id);
+		if (!sector) throw new Error(`Sector with id ${id} not found.`);
+
+		sector.rotation = rotation;
+		this.game = game;
+	};
+
+	resetSectors = (map: MapDto) => {
+		const game = structuredClone(this.game);
+		game.boardState.map = map;
+		this.game = game;
+	};
+
+	//#endregion
 
 	//#region Live updates
 
@@ -180,6 +308,11 @@ export class GamePageStore {
 	};
 
 	//#endregion
+}
+
+function errorMessage(err: unknown): string {
+	if (isHttpError(err)) return err.body.message;
+	return err instanceof Error ? err.message : String(err);
 }
 
 function gameOverMessage(game: GameStateDto) {

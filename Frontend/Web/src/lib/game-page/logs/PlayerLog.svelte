@@ -1,19 +1,26 @@
 <script lang="ts">
 	import type { GameLogDto } from '#lib/dto/interfaces.js';
+	import Button from '#lib/ui/Button.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
 	import { assetUrl } from '#lib/utils/miscellanea.js';
 	import { getRaceColors, getRaceImage } from '#lib/utils/race-utils.js';
+	import { getGamePageContext } from '../GamePage.context.js';
 	import PlayerSubLog from './PlayerSubLog.svelte';
 
 	interface Props {
 		log: GameLogDto;
-		/** the viewer may roll the game back to this action (the rollback prompt is the interactive half's) */
+		/** the viewer (the game's creator) may roll the game back to this action */
 		canRollback: boolean;
-		doRollback: (actionId: number) => void;
+		doRollback: (actionId: number) => void | Promise<void>;
 	}
 
-	let { log }: Props = $props();
+	let { log, canRollback, doRollback }: Props = $props();
 
+	const { store } = getGamePageContext();
 	const [playerColor, textColor] = $derived(getRaceColors(log.race));
+	let isPromptingForRollback = $state(false);
+	const isRollingBack = $derived(store.rollbackProgress === 'loading');
 </script>
 
 <div class="flex items-center px-4 py-2 text-xl" style:background-color={playerColor} style:color={textColor}>
@@ -26,4 +33,27 @@
 			<PlayerSubLog {subLog} isAnotherPlayer={log.player !== subLog.player} />
 		{/each}
 	</div>
+	{#if canRollback && log.actionId !== null && log.actionId !== undefined}
+		<button
+			type="button"
+			class="ml-2 shrink-0 cursor-pointer rounded-full p-2 hover:bg-black/10"
+			aria-label="Rollback to this action"
+			onclick={() => (isPromptingForRollback = true)}
+		>
+			<Icon name="time-outline" />
+		</button>
+		<Dialog bind:open={isPromptingForRollback} title="Rollback game state?">
+			<p class="px-4 py-2">The game state will be rolled back to just after the selected action was performed</p>
+			{#snippet footer()}
+				<Button fill="clear" disabled={isRollingBack} onclick={() => (isPromptingForRollback = false)}>Cancel</Button>
+				<Button
+					disabled={isRollingBack}
+					onclick={async () => {
+						await doRollback(log.actionId!);
+						isPromptingForRollback = false;
+					}}>Yes</Button
+				>
+			{/snippet}
+		</Dialog>
+	{/if}
 </div>

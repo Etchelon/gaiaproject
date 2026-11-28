@@ -7,6 +7,8 @@
 		{ label: 'Research Board', view: ActiveView.ResearchBoard },
 		{ label: 'Scoring Board', view: ActiveView.ScoringBoard }
 	];
+	// a player's own notes (the old React page's tab; spectators have none)
+	const NOTES_VIEW = { label: 'Notes', view: ActiveView.NotesAndSettings };
 </script>
 
 <script lang="ts">
@@ -17,7 +19,10 @@
 	import PlayerBox from '../game-board/players/PlayerBox.svelte';
 	import ResearchBoard from '../game-board/research-board/ResearchBoard.svelte';
 	import ScoringBoard from '../game-board/scoring-board/ScoringBoard.svelte';
+	import { getGamePageContext } from '../GamePage.context.js';
 	import GameLog from '../logs/GameLog.svelte';
+	import PlayerNotes from '../notes/PlayerNotes.svelte';
+	import Spinner from '#lib/ui/Spinner.svelte';
 	import MainView from './MainView.svelte';
 
 	interface Props {
@@ -29,6 +34,8 @@
 	}
 
 	let { game, players, activeView, currentPlayerId = '', setActiveView }: Props = $props();
+
+	const { store } = getGamePageContext();
 
 	const canRollback = $derived(game.createdBy.id === currentPlayerId && game.currentPhase === GamePhase.Rounds);
 	const actualView = $derived(activeView === ActiveView.Map || activeView === ActiveView.PlayerArea ? ActiveView.Map : activeView);
@@ -79,6 +86,11 @@
 						roundBoosters={game.boardState.availableRoundBoosters}
 						federationTokens={game.boardState.availableFederations}
 					/>
+				{:else if actualView === ActiveView.NotesAndSettings}
+					<svelte:boundary>
+						<PlayerNotes gameId={game.id} />
+						{#snippet pending()}<Spinner padded />{/snippet}
+					</svelte:boundary>
 				{/if}
 				{#if playerAreaToShow}
 					<div class="absolute z-10 bg-gray-900" style={playerAreaModalStyle}>
@@ -87,7 +99,7 @@
 				{/if}
 			</div>
 			<div class="tabs flex shrink-0 items-center justify-center gap-4 bg-white">
-				{#each ACTIVATABLE_VIEWS as av (av.view)}
+				{#each store.isSpectator ? ACTIVATABLE_VIEWS : [...ACTIVATABLE_VIEWS, NOTES_VIEW] as av (av.view)}
 					<button type="button" class="tab gaia-font cursor-pointer text-center text-gray-900" class:active={actualView === av.view} onclick={() => setActiveView(av.view)}>
 						{av.label}
 					</button>
@@ -105,7 +117,7 @@
 			</div>
 			<div class="mt-2 flex w-full flex-col gap-2">
 				{#each game.gameLogs.toReversed() as log}
-					<GameLog {log} {canRollback} doRollback={() => {}} />
+					<GameLog {log} {canRollback} doRollback={store.rollbackGameAtAction} />
 				{/each}
 			</div>
 		</div>
