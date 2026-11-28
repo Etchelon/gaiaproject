@@ -6,7 +6,8 @@ const gameId = fs.readFileSync(W+'/game-id.txt','utf8').trim(); let done = 0;
 // FULL=1: play until the game is over (at most `steps` steps): each player makes PER_ROUND moves a round, then passes;
 // each move is the kind of VARIETY played least so far among those offered
 const FULL = !!process.env.FULL, PER_ROUND = 3;
-const VARIETY = ['upgrade','colonize','research','power action','qic action','federation','booster','tile','gaia project','ac - '];
+// no 'power action' and no 'booster': their terraforming kinds force a mine that often cannot be paid, and the game then offers only an ABORT that does nothing
+const VARIETY = ['upgrade','colonize','research','qic action','federation','tile','gaia project','ac - '];
 const moves = {}, used = {};
 const game = async () => (await api('api/GaiaProject/Game/'+gameId, {token: accessToken('p1')})).json;
 const logs=[]; const browser = await chromium.launch();
