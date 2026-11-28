@@ -93,9 +93,11 @@ Written and read by `GameDocumentSerializer`, the one place that knows the
 format, now on `System.Text.Json`. It stores **exactly the members stored
 today, and omits exactly what is omitted today**:
 
-- Fields are included; read-only properties are never written
-  (`IgnoreReadOnlyProperties`), which is why `[BsonIgnore]` needs no
-  replacement on a get-only member; a settable member that is `[BsonIgnore]`
+- Fields are included; a property without a setter is never written,
+  whatever its type (the serializer drops them itself: `System.Text.Json`'s
+  own option for read-only properties does not cover collection-typed ones
+  such as the computed `GaiaProjectGame.PendingDecisions`), which is why
+  `[BsonIgnore]` needs no replacement on a get-only member; a settable member that is `[BsonIgnore]`
   today becomes `[JsonIgnore]`; `PendingDecision.PlayerId` keeps being
   stored through its non-public setter (`[JsonInclude]`).
 - `[BsonIgnoreIfNull]` becomes "ignore when writing null" and
