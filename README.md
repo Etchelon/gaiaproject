@@ -77,9 +77,103 @@ docker buildx build --platform linux/amd64 -t <name> Backend
 
 add `--load` to keep the image locally.
 
+## Deploying the server to Google Cloud Run
+
+Prepared and written from the documentation, **not run**: no Google Cloud account was available when this was written (`gcloud` was not installed on the machine). Every command below was checked against the current Google Cloud documentation (the pages on deploying from source, on secrets, on billing settings and the `gcloud run deploy` reference), not executed. Values you must supply are in `<angle brackets>`. Run everything from the repository root.
+
+**1. Install the gcloud CLI and sign in.** On macOS (use `google-cloud-cli-darwin-x86_64.tar.gz` instead on an Intel machine; `uname -m` tells which you have):
+
+```
+curl -O https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-cli-darwin-arm.tar.gz
+tar -xf google-cloud-cli-darwin-arm.tar.gz
+./google-cloud-sdk/install.sh        # answer Y to the PATH question, then open a new terminal
+gcloud init                          # opens a browser to sign in, then asks for the project (create one with a billing account first)
+gcloud auth list                     # check
+```
+
+Cloud Run needs a Google Cloud project with billing enabled (a card), even when the usage stays inside the free allowance.
+
+**2. Choose a region next to the Supabase project's.** The server reads the database on almost every request, so the distance between the two matters more than the distance to the players. The project's region is in the Supabase dashboard (Project Settings, General). Pick the Cloud Run region in the same city or country from https://cloud.google.com/run/docs/locations (for a Supabase project in `eu-central-1`, Frankfurt, that is `europe-west3`).
+
+```
+gcloud config set project <project id>
+gcloud config set run/region <region>
+gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com
+```
+
+The first deploy from source also creates an Artifact Registry repository named `cloud-run-source-deploy` in that region by itself. If the deploy fails with a permission error on the build, grant the build account its role (it can take a couple of minutes to apply):
+
+```
+gcloud projects add-iam-policy-binding <project id> \
+  --member=serviceAccount:<project number>-compute@developer.gserviceaccount.com \
+  --role=roles/run.builder
+```
+
+(`gcloud projects describe <project id> --format='value(projectNumber)'` prints the project number.)
+
+**3. Store the Supabase secret key in Secret Manager.** The key is the project's secret key (Supabase dashboard, Project Settings, API Keys), never the publishable one. It never goes into a file of this repository.
+
+```
+gcloud secrets create supabase-secret-key --replication-policy=automatic
+printf '%s' '<the Supabase secret key>' | gcloud secrets versions add supabase-secret-key --data-file=-
+```
+
+Give the service's account access to it. A Cloud Run service runs as the project's default Compute Engine account unless you pass `--service-account` to the deploy:
+
+```
+gcloud secrets add-iam-policy-binding supabase-secret-key \
+  --member=serviceAccount:<project number>-compute@developer.gserviceaccount.com \
+  --role=roles/secretmanager.secretAccessor
+```
+
+**4. Deploy from source.** `--source Backend` makes Google Cloud build `Backend/Dockerfile` with `Backend/` as the context (the same image `docker build Backend` makes). Public access is needed because the website's server calls this address without a Google sign-in; the game's own checks (Supabase sign-in tokens) still apply to each route.
+
+```
+gcloud run deploy gaiaproject-server \
+  --source Backend \
+  --region <region> \
+  --allow-unauthenticated \
+  --min-instances 0 \
+  --max-instances 2 \
+  --memory 512Mi \
+  --cpu-throttling \
+  --set-env-vars 'Database__ProjectUrl=https://<project ref>.supabase.co,App__AllowedOrigins=<the website address, for example https://gaia.example.com>' \
+  --set-secrets 'Database__SecretKey=supabase-secret-key:latest'
+```
+
+`--cpu-throttling` is request-based billing (CPU only while a request is being served), `--min-instances 0` lets the service scale to zero, and `--max-instances 2` is a small cap. Cloud Run sets `PORT` itself; the server listens on it. Answer `y` if it offers to enable an API. The website's address goes into `App__AllowedOrigins` exactly as a browser writes it: scheme and host, no path and no trailing slash. For several addresses, put them in a file instead of the command line (`--env-vars-file`, YAML) since commas separate the variables. To change one variable later: `gcloud run services update gaiaproject-server --update-env-vars <NAME>=<value>`. The secret is read when an instance starts, and `latest` follows new versions; after storing a new version, deploy again.
+
+**5. Read back the address and check it.**
+
+```
+gcloud run services describe gaiaproject-server --region <region> --format='value(status.url)'
+curl -i <service address>/healthz        # 200 ok, touches nothing
+curl -i <service address>/healthz/db     # 200 ok after one real read of the database; 503 if the read fails
+```
+
+A 503 on `/healthz/db` with a good `/healthz` means the project address or the secret key is wrong, or the database is paused: the detail is in the service's log (`gcloud run services logs read gaiaproject-server --region <region>`). The website's own settings (Vercel) name the service: `API_BASE_URL=<service address>`.
+
+**6. Start the keep-awake job.** The migration `supabase/migrations/..._keep_awake.sql` schedules a database job that, every 10 minutes, sends one GET to the address stored in the Vault secret `keep_awake_url`. With no such secret it does nothing. In the Supabase dashboard's SQL editor (never in a file of this repository) run:
+
+```sql
+select vault.create_secret('<service address>/healthz/db', 'keep_awake_url');
+```
+
+To change the address later: `select vault.update_secret((select id from vault.secrets where name = 'keep_awake_url'), '<new address>/healthz/db');`. To stop the pings: `delete from vault.secrets where name = 'keep_awake_url';`. `select * from cron.job_run_details order by start_time desc limit 5;` shows the job's runs, and `select status_code, error_msg from net._http_response order by created desc limit 5;` what the service answered.
+
+**What the hosted Supabase project needs before any of this works.** None of it is applied by the repository's config file to a hosted project:
+
+-   The migrations of `supabase/migrations/` applied to it (including the keep-awake one, which enables `pg_cron` and `pg_net`).
+-   Asymmetric JWT signing keys (the server checks sign-in tokens with the project's published keys; a project still on the old shared secret has every signed-in request refused, and the server's start-up log line says so).
+-   Realtime on (private channels only, so "allow public access" can stay off).
+-   An email sender of your own (Supabase's built-in one allows only a few emails an hour and is for testing).
+-   The sign-in email template of `supabase/templates/magic_link.html` pasted into the dashboard (Authentication, Email Templates, Magic Link), and the website's addresses set as Site URL and redirect addresses (Authentication, URL Configuration).
+
+**What is not guaranteed.** Cloud Run may still remove an idle container at any time, and with `--min-instances 0` the first request after a quiet spell waits for a start (a few seconds); the ping every 10 minutes makes this less likely, it does not rule it out. Whether these pings count as activity for Supabase's pause rule on a free project is **not confirmed**: Supabase says free projects pause after about a week of inactivity and does not say what counts. Check the project's page now and then, and unpause it from the dashboard if needed.
+
 ## Hosting
 
-Where the server and the website will be hosted is not decided. The two GitHub workflows in `.github/workflows/` still describe the old Azure deployment: the backend one builds a project that no longer exists, and the website one still builds the deleted `Frontend/ProjectSvelte` and deploys it to Azure Static Web Apps on a push to main. Neither knows `Frontend/Web`.
+The server is prepared for Google Cloud Run (see above) and the website for Vercel; nothing is deployed yet. The two GitHub workflows in `.github/workflows/` still describe the old Azure deployment: the backend one builds a project that no longer exists, and the website one still builds the deleted `Frontend/ProjectSvelte` and deploys it to Azure Static Web Apps on a push to main. Neither knows `Frontend/Web`.
 
 ## Free Software and assets used in this project
 
