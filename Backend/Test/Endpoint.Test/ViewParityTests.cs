@@ -21,7 +21,7 @@ namespace Endpoint.Test
 		/// <summary>A signed-in user who plays in no recorded game and has no profile.</summary>
 		private const string StrangerId = "00000000-0000-4000-8000-00000000c0de";
 
-		/// <summary>The game lists, at the created line, at four evenly spaced lines and at the last line.</summary>
+		/// <summary>The game lists, at the created line, at four evenly spaced lines and at the last line; each answer kept as a snapshot.</summary>
 		[Theory]
 		[MemberData(nameof(ReplayTestsBase<GaiaHub>.Recordings), MemberType = typeof(ReplayTestsBase<GaiaHub>))]
 		public async Task ListsAreEqual(string recording)
@@ -33,7 +33,8 @@ namespace Endpoint.Test
 			{
 				if (checkpoints.Contains(index))
 				{
-					await CompareLists(servers, Players(loaded), where);
+					servers.Snapshots = new Snapshots($"ViewParityTests/ListsAreEqual/{where}", Snapshots.At(loaded, index), numbered: false);
+					await CompareLists(servers, Players(loaded));
 				}
 			});
 		}
@@ -53,7 +54,7 @@ namespace Endpoint.Test
 			});
 		}
 
-		private static async Task CompareLists(TwoServers servers, string[] players, string where)
+		private static async Task CompareLists(TwoServers servers, string[] players)
 		{
 			foreach (var kind in new[] { "waiting", "finished", "active" })
 			{
@@ -64,7 +65,7 @@ namespace Endpoint.Test
 				{
 					foreach (var (viewer, asUser) in Viewers(players, anonymous: false))
 					{
-						await servers.AssertSame(HttpMethod.Get, path, asUser, context: $"{where} viewer {viewer}");
+						await servers.AssertSame(HttpMethod.Get, path, asUser, context: Label($"{path} as {viewer}", players));
 					}
 				}
 			}
@@ -74,14 +75,15 @@ namespace Endpoint.Test
 				{
 					foreach (var (viewer, asUser) in Viewers(players, anonymous: true))
 					{
-						await servers.AssertSame(HttpMethod.Get, $"api/GaiaProject/AllGames?kind={kind}{paging}", asUser, context: $"{where} viewer {viewer}");
+						var path = $"api/GaiaProject/AllGames?kind={kind}{paging}";
+						await servers.AssertSame(HttpMethod.Get, path, asUser, context: Label($"{path} as {viewer}", players));
 					}
 				}
 			}
 			// kind is required: the old server answers a 400 validation problem without it
 			foreach (var path in new[] { "api/GaiaProject/UserGames", "api/GaiaProject/UserGames?kind=", "api/GaiaProject/AllGames", "api/GaiaProject/AllGames?kind=" })
 			{
-				await servers.AssertSame(HttpMethod.Get, path, players[0], context: $"{where} viewer {players[0]}");
+				await servers.AssertSame(HttpMethod.Get, path, players[0], context: Label($"{path} as {players[0]}", players));
 			}
 		}
 
@@ -126,6 +128,12 @@ namespace Endpoint.Test
 		internal static string[] Players(Recording recording)
 		{
 			return ((JArray)recording.Created["players"]!).Select(p => (string)p["id"]!).ToArray();
+		}
+
+		/// <summary>The text with each player's id written as player1, player2... in the order given: names a snapshot.</summary>
+		internal static string Label(string text, string[] players)
+		{
+			return players.Select((p, i) => (p, i)).Aggregate(text, (label, player) => label.Replace(player.p, $"player{player.i + 1}"));
 		}
 
 		/// <summary>Each player, a signed-in stranger and, when asked, an anonymous visitor (no user).</summary>

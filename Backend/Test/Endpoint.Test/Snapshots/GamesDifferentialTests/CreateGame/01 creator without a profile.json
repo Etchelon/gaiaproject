@@ -1,0 +1,17 @@
+{
+  "storage": {
+    "built": "no games; the profiles of the players of opening-2p; {created game} is the id of the game the test creates"
+  },
+  "request": {
+    "method": "POST",
+    "path": "api/GaiaProject/CreateGame",
+    "user": "00000000-0000-4000-8000-00000000c0de",
+    "body": "{\"playerIds\":[\"18cd95b7-7f1e-4e3a-b884-a7e7523dfc45\"],\"options\":{\"factionSelectionMode\":1,\"turnOrderSelectionMode\":0,\"auction\":false,\"rotateSectorsInSetup\":false,\"mapShape\":1,\"startingVPs\":10,\"gameName\":\"differential\"}}"
+  },
+  "response": {
+    "status": 400,
+    "contentType": "text/plain; charset=utf-8",
+    "bodyCompared": "text",
+    "body": "Choose a username first."
+  }
+}

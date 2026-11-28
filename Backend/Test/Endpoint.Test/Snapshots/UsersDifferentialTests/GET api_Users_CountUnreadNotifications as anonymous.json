@@ -1,0 +1,17 @@
+{
+  "storage": {
+    "built": "no games; the profiles of the two players of opening-2p"
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/Users/CountUnreadNotifications",
+    "user": null,
+    "body": null
+  },
+  "response": {
+    "status": 401,
+    "contentType": null,
+    "bodyCompared": "text",
+    "body": ""
+  }
+}

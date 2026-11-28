@@ -46,7 +46,7 @@ namespace Endpoint.Test
 		/// <summary>
 		/// Each collection set to null, alone, in two documents of a recorded game: the created one (the setup, with an
 		/// active player) and the last one (the game has ended, after federations and a full log). The old server must
-		/// answer 200, and both must answer the same for every viewer, in strict mode.
+		/// answer 200, and both must answer the same for every viewer, in strict mode; each answer is kept as a snapshot.
 		/// </summary>
 		[Theory]
 		[MemberData(nameof(OptionalCollections))]
@@ -64,16 +64,21 @@ namespace Endpoint.Test
 
 				var gameData = new InMemoryGameData();
 				gameData.Add(recording.GameId, document.ToString(Formatting.None), (string)created["initialStateDocument"]!);
-				using var servers = new TwoServers(gameData, new InMemoryUserData((JArray)created["players"]!));
+				var storage = Snapshots.At(recording, state == "created" ? 0 : recording.Lines.Count - 1, $"{path} set to null");
+				using var servers = new TwoServers(gameData, new InMemoryUserData((JArray)created["players"]!))
+				{
+					Snapshots = new Snapshots($"GameViewsTests/{path} null in the {state} document", storage, numbered: false),
+				};
+				var players = ViewParityTests.Players(recording);
 				var route = $"api/GaiaProject/Game/{recording.GameId}";
-				foreach (var (viewer, asUser) in ViewParityTests.Viewers(ViewParityTests.Players(recording), anonymous: true))
+				foreach (var (viewer, asUser) in ViewParityTests.Viewers(players, anonymous: true))
 				{
 					var where = $"{state} document, {path} null, viewer {viewer}";
 					using (var old = await servers.SendOld(HttpMethod.Get, route, asUser))
 					{
 						Assert.True(old.StatusCode == HttpStatusCode.OK, $"{where}: old server: status {(int)old.StatusCode}");
 					}
-					await servers.AssertSame(HttpMethod.Get, route, asUser, context: where);
+					await servers.AssertSame(HttpMethod.Get, route, asUser, context: $"viewer {ViewParityTests.Label(viewer, players)}");
 				}
 			}
 		}

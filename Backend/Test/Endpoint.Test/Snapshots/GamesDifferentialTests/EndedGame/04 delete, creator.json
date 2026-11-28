@@ -1,0 +1,16 @@
+{
+  "storage": {
+    "recording": "full-2p-basic",
+    "line": 115
+  },
+  "request": {
+    "method": "DELETE",
+    "path": "api/GaiaProject/DeleteGame/6b0a2227651a689ee7cfec14",
+    "user": "7daae607-0d6d-4b76-b8da-626606fb0d43",
+    "body": null
+  },
+  "response": {
+    "status": 500,
+    "bodyNotStored": "a 404 or 5xx body is not contract: the status only"
+  }
+}

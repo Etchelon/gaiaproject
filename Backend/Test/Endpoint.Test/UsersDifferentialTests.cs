@@ -10,7 +10,7 @@ namespace Endpoint.Test
 {
 	/// <summary>
 	/// The api/Users routes answer the same on the old and the new server, for the two players of a recording (who have
-	/// profiles), a user of another recording (signed in, no profile) and an anonymous visitor.
+	/// profiles), a user of another recording (signed in, no profile) and an anonymous visitor; each answer kept as a snapshot.
 	/// </summary>
 	public class UsersDifferentialTests : IClassFixture<UsersDifferentialTests.Servers>
 	{
@@ -22,7 +22,10 @@ namespace Endpoint.Test
 		/// <summary>One pair of servers for every case: the users routes change nothing the fakes hold.</summary>
 		public sealed class Servers : IDisposable
 		{
-			public TwoServers Both { get; } = new(new InMemoryGameData(), new InMemoryUserData(Players));
+			public TwoServers Both { get; } = new(new InMemoryGameData(), new InMemoryUserData(Players))
+			{
+				Snapshots = new Snapshots("UsersDifferentialTests", Snapshots.Built("no games; the profiles of the two players of opening-2p"), numbered: false),
+			};
 
 			public void Dispose() => Both.Dispose();
 		}
@@ -76,7 +79,8 @@ namespace Endpoint.Test
 				"noProfile" => NoProfile,
 				_ => null,
 			};
-			await _servers.AssertSame(new HttpMethod(method), path, asUser);
+			var label = $"{method} {path.Replace(First, "first").Replace(Second, "second").Replace(NoProfile, "noProfile")} as {user}";
+			await _servers.AssertSame(new HttpMethod(method), path, asUser, context: label);
 		}
 
 		private static string SwapCase(string text)

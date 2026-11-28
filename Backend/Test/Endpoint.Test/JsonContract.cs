@@ -41,6 +41,9 @@ namespace Endpoint.Test
 			return Compare(Normalise(expected, strict), Normalise(actual, strict), "");
 		}
 
+		/// <summary>The token as FirstDifference compares it.</summary>
+		public static JToken Normalised(JToken token, bool strict) => Normalise(token, strict);
+
 		private static JToken Normalise(JToken token, bool strict)
 		{
 			var copy = token.DeepClone();

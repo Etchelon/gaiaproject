@@ -1,0 +1,16 @@
+{
+  "storage": {
+    "built": "no games; the profiles of the players of opening-2p; {created game} is the id of the game the test creates"
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/Game/{created game}",
+    "user": "912f78ba-95b8-44b0-abb0-89c42e7e1e39",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyNotStored": "a game created by the test: its board and turn order are random"
+  }
+}

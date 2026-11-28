@@ -1,0 +1,21 @@
+{
+  "storage": {
+    "recording": "opening-2p",
+    "line": 1
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/AllGames?kind=finished",
+    "user": "18cd95b7-7f1e-4e3a-b884-a7e7523dfc45",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "strict",
+    "body": {
+      "items": [],
+      "hasMore": false
+    }
+  }
+}

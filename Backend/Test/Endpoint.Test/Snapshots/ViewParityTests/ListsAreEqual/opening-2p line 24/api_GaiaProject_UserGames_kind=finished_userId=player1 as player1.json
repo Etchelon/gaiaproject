@@ -1,0 +1,18 @@
+{
+  "storage": {
+    "recording": "opening-2p",
+    "line": 24
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/UserGames?kind=finished&userId=912f78ba-95b8-44b0-abb0-89c42e7e1e39",
+    "user": "912f78ba-95b8-44b0-abb0-89c42e7e1e39",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "strict",
+    "body": []
+  }
+}

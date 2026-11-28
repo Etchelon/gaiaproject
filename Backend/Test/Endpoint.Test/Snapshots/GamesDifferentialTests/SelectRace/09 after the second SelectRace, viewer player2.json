@@ -1,0 +1,16 @@
+{
+  "storage": {
+    "built": "no games, then a game created by the creator of opening-2p with its other player: {created game} is its id, {first} and {second} its players in the random turn order"
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/Game/{created game}",
+    "user": "{second}",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyNotStored": "a game created by the test: its board and turn order are random"
+  }
+}

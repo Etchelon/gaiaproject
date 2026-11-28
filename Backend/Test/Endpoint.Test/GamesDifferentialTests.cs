@@ -13,7 +13,8 @@ namespace Endpoint.Test
 	/// <summary>
 	/// The routes that change a game (Action, CreateGame, RollbackGameAtAction, GetNotes, SaveNotes, DeleteGame) answer
 	/// the same on the old and the new server, on storage loaded from a recording mid-game or after a full game has
-	/// ended; and the rows of the spec's "Deliberate differences" table that concern them answer as the table says.
+	/// ended, each answer kept as a snapshot; and the rows of the spec's "Deliberate differences" table that concern them
+	/// answer as the table says.
 	/// </summary>
 	public class GamesDifferentialTests
 	{
@@ -21,6 +22,9 @@ namespace Endpoint.Test
 		private const string NoProfileId = "00000000-0000-4000-8000-00000000c0de";
 
 		private const string Games = "api/GaiaProject";
+
+		/// <summary>Why the view of a game created by the test is not kept in its snapshot.</summary>
+		private const string NewGameView = "a game created by the test: its board and turn order are random";
 
 		/// <summary>A two-player game whose factions are picked in turn order (RaceSelectionMode.TurnOrder).</summary>
 		private static string CreateCommand(string otherPlayer) =>
@@ -30,7 +34,7 @@ namespace Endpoint.Test
 		public async Task Notes()
 		{
 			var (recording, storage) = await MidGame();
-			using var servers = new TwoServers(storage, Users(recording));
+			using var servers = new TwoServers(storage, Users(recording)) { Snapshots = MidGameSnapshots(recording, "Notes") };
 			var (creator, other) = CreatorAndOther(recording);
 			var notes = $"{Games}/GetNotes/{recording.GameId}";
 			var save = $"{Games}/SaveNotes/{recording.GameId}";
@@ -54,7 +58,7 @@ namespace Endpoint.Test
 		public async Task DeleteGame()
 		{
 			var (recording, storage) = await MidGame();
-			using var servers = new TwoServers(storage, Users(recording));
+			using var servers = new TwoServers(storage, Users(recording)) { Snapshots = MidGameSnapshots(recording, "DeleteGame") };
 			var (creator, other) = CreatorAndOther(recording);
 			var delete = $"{Games}/DeleteGame/{recording.GameId}";
 
@@ -68,7 +72,7 @@ namespace Endpoint.Test
 		public async Task RollbackGameAtAction()
 		{
 			var (recording, storage) = await MidGame();
-			using var servers = new TwoServers(storage, Users(recording));
+			using var servers = new TwoServers(storage, Users(recording)) { Snapshots = MidGameSnapshots(recording, "RollbackGameAtAction") };
 			var (creator, other) = CreatorAndOther(recording);
 			var rollback = $"{Games}/RollbackGameAtAction/{recording.GameId}";
 
@@ -88,7 +92,10 @@ namespace Endpoint.Test
 			var recording = Recording.Load("full-2p-basic");
 			var storage = await StorageAt(recording, recording.Lines.Count - 1);
 			Assert.NotNull((await storage.GetGame(recording.GameId)).Ended);
-			using var servers = new TwoServers(storage, Users(recording));
+			using var servers = new TwoServers(storage, Users(recording))
+			{
+				Snapshots = new Snapshots("GamesDifferentialTests/EndedGame", Snapshots.At(recording, recording.Lines.Count - 1)),
+			};
 			var (creator, other) = CreatorAndOther(recording);
 
 			await servers.AssertSame(HttpMethod.Get, $"{Games}/RollbackGameAtAction/{recording.GameId}?actionId=1", other, context: "rollback, non-creator");
@@ -102,7 +109,9 @@ namespace Endpoint.Test
 		public async Task CreateGame()
 		{
 			var recording = Recording.Load("opening-2p");
-			using var servers = new TwoServers(new InMemoryGameData(), Users(recording));
+			var snapshots = new Snapshots("GamesDifferentialTests/CreateGame",
+				Snapshots.Built("no games; the profiles of the players of opening-2p; {created game} is the id of the game the test creates"));
+			using var servers = new TwoServers(new InMemoryGameData(), Users(recording)) { Snapshots = snapshots };
 			var (creator, other) = CreatorAndOther(recording);
 			var create = $"{Games}/CreateGame";
 
@@ -127,11 +136,14 @@ namespace Endpoint.Test
 				Assert.Matches("^[0-9a-f]{24}$", oldId);
 				Assert.Matches("^[0-9a-f]{24}$", newId);
 				Assert.NotNull(await servers.NewGameData.GetGame(newId));
+				snapshots.Check(HttpMethod.Post, create, creator, CreateCommand(other), "created", @new, newId, bodyNotStored: "the id of the new game, random");
 
 				servers.NewGameData.CopyFrom(servers.OldGameData);
+				snapshots.Alias(oldId, "{created game}");
 				foreach (var (viewer, asUser) in ViewParityTests.Viewers(Players(recording), anonymous: true))
 				{
-					await servers.AssertSame(HttpMethod.Get, $"{Games}/Game/{oldId}", asUser, context: $"created game, viewer {viewer}");
+					await servers.AssertSame(HttpMethod.Get, $"{Games}/Game/{oldId}", asUser, context: $"created game, viewer {ViewParityTests.Label(viewer, Players(recording))}",
+						bodyNotStored: NewGameView);
 				}
 			}
 		}
@@ -144,7 +156,9 @@ namespace Endpoint.Test
 		public async Task SelectRace()
 		{
 			var recording = Recording.Load("opening-2p");
-			using var servers = new TwoServers(new InMemoryGameData(), Users(recording));
+			var snapshots = new Snapshots("GamesDifferentialTests/SelectRace", Snapshots.Built(
+				"no games, then a game created by the creator of opening-2p with its other player: {created game} is its id, {first} and {second} its players in the random turn order"));
+			using var servers = new TwoServers(new InMemoryGameData(), Users(recording)) { Snapshots = snapshots };
 			var (creator, other) = CreatorAndOther(recording);
 			using var created = await servers.SendOld(HttpMethod.Post, $"{Games}/CreateGame", creator, CreateCommand(other));
 			var gameId = await created.Content.ReadAsStringAsync();
@@ -154,11 +168,15 @@ namespace Endpoint.Test
 
 			var first = (await servers.OldGameData.GetGame(gameId)).ActivePlayerId;
 			var second = players.Single(p => p != first);
+			snapshots.Alias(gameId, "{created game}");
+			snapshots.Alias(first, "{first}");
+			snapshots.Alias(second, "{second}");
+			var inTurnOrder = new[] { first, second };
 			await servers.AssertSame(HttpMethod.Post, action, second, $$"""{"Type":1,"Race":{{(int)Race.Xenos}}}""", context: "not the active player");
 			await servers.AssertSame(HttpMethod.Post, action, first, $$"""{"Type":1,"Race":{{(int)Race.Terrans}}}""", context: "first SelectRace");
-			await AssertSameViews(servers, gameId, players, "after the first SelectRace");
+			await AssertSameViews(servers, gameId, inTurnOrder, "after the first SelectRace", NewGameView);
 			await servers.AssertSame(HttpMethod.Post, action, second, $$"""{"Type":"1","race":"{{(int)Race.Xenos}}"}""", context: "second SelectRace");
-			await AssertSameViews(servers, gameId, players, "after the second SelectRace");
+			await AssertSameViews(servers, gameId, inTurnOrder, "after the second SelectRace", NewGameView);
 
 			var users = Users(recording);
 			var (_, view) = await servers.Send(HttpMethod.Get, $"{Games}/Game/{gameId}", null);
@@ -174,7 +192,7 @@ namespace Endpoint.Test
 		public async Task ActionErrors()
 		{
 			var (recording, storage) = await MidGame();
-			using var servers = new TwoServers(storage, Users(recording));
+			using var servers = new TwoServers(storage, Users(recording)) { Snapshots = MidGameSnapshots(recording, "ActionErrors") };
 			var (creator, _) = CreatorAndOther(recording);
 			var action = $"{Games}/Action/{recording.GameId}";
 
@@ -235,23 +253,18 @@ namespace Endpoint.Test
 		/// Game/{id} for every player, a stranger and an anonymous visitor, after a request both servers handled on their
 		/// own storage: compared as the replay compares, since each server wrote its log timestamps at its own instant.
 		/// </summary>
-		private static async Task AssertSameViews(TwoServers servers, string gameId, string[] players, string where)
+		private static async Task AssertSameViews(TwoServers servers, string gameId, string[] players, string where, string? bodyNotStored = null)
 		{
 			foreach (var (viewer, asUser) in ViewParityTests.Viewers(players, anonymous: true))
 			{
-				var (old, @new) = await servers.Send(HttpMethod.Get, $"{Games}/Game/{gameId}", asUser);
-				using (old)
-				using (@new)
-				{
-					Assert.Equal(HttpStatusCode.OK, old.StatusCode);
-					Assert.Equal(HttpStatusCode.OK, @new.StatusCode);
-					var difference = JsonContract.FirstDifference(
-						JsonContract.Parse(await old.Content.ReadAsStringAsync()),
-						JsonContract.Parse(await @new.Content.ReadAsStringAsync()));
-					Assert.True(difference == null, $"{where}, viewer {viewer}: {difference}");
-				}
+				var status = await servers.AssertSame(HttpMethod.Get, $"{Games}/Game/{gameId}", asUser,
+					context: $"{where}, viewer {ViewParityTests.Label(viewer, players)}", strict: false, bodyNotStored: bodyNotStored);
+				Assert.Equal(HttpStatusCode.OK, status);
 			}
 		}
+
+		private static Snapshots MidGameSnapshots(Recording recording, string test) =>
+			new($"GamesDifferentialTests/{test}", Snapshots.At(recording, recording.Lines.Count - 1));
 
 		/// <summary>opening-2p at its last line: a game under way.</summary>
 		private static async Task<(Recording recording, InMemoryGameData storage)> MidGame()

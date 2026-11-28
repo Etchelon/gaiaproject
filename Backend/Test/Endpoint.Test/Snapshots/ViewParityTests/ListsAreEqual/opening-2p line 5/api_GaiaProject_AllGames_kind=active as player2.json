@@ -1,0 +1,61 @@
+{
+  "storage": {
+    "recording": "opening-2p",
+    "line": 5
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/AllGames?kind=active",
+    "user": "18cd95b7-7f1e-4e3a-b884-a7e7523dfc45",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "strict",
+    "body": {
+      "items": [
+        {
+          "players": [
+            {
+              "id": "912f78ba-95b8-44b0-abb0-89c42e7e1e39",
+              "username": "bobzmtgii",
+              "avatarUrl": "https://lorempixel.com/150/150",
+              "raceId": 6,
+              "raceName": "Xenos",
+              "color": "yellow",
+              "points": 10,
+              "isActive": true,
+              "placement": null
+            },
+            {
+              "id": "18cd95b7-7f1e-4e3a-b884-a7e7523dfc45",
+              "username": "alicezmtgii",
+              "avatarUrl": "https://lorempixel.com/150/150",
+              "raceId": 11,
+              "raceName": "Geodens",
+              "color": "orange",
+              "points": 10,
+              "isActive": false,
+              "placement": null
+            }
+          ],
+          "id": "6b0a16e6fd7a656ee266111f",
+          "name": "Walk game zmtgii",
+          "createdBy": {
+            "id": "18cd95b7-7f1e-4e3a-b884-a7e7523dfc45",
+            "username": "alicezmtgii",
+            "avatar": null,
+            "firstName": "Walk",
+            "lastName": "",
+            "memberSince": "2026-11-27T23:48:18.934631+00:00"
+          },
+          "created": "2026-11-27T23:48:54.653+00:00",
+          "ended": null,
+          "currentPhase": 0
+        }
+      ],
+      "hasMore": false
+    }
+  }
+}
