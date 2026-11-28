@@ -27,10 +27,10 @@
 </script>
 
 <div
-	class="flex h-full items-center justify-center gap-1 bg-white px-2 py-1 shadow-sm shadow-gray-500 md:gap-3 md:px-4 md:py-2"
+	class="flex h-full items-center justify-center gap-1 border-b border-rule bg-hull px-2 py-1 md:gap-3 md:px-4 md:py-2"
 	class:flex-col={useVerticalLayout}
 >
-	<div class="gaia-font flex-initial text-center text-xs text-gray-900 md:text-sm">{statusBarMessage}</div>
+	<div class="gaia-font flex-initial text-center text-xs text-starlight md:text-sm">{statusBarMessage}</div>
 	{#if !store.isSpectator}
 		{#if isIdle}
 			<div class="flex shrink-0 gap-1 md:gap-3">

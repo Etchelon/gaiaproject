@@ -93,14 +93,14 @@
 					</svelte:boundary>
 				{/if}
 				{#if playerAreaToShow}
-					<div class="absolute z-10 bg-gray-900" style={playerAreaModalStyle}>
+					<div class="absolute z-10 bg-hull" style={playerAreaModalStyle}>
 						<PlayerArea player={playerAreaToShow} framed />
 					</div>
 				{/if}
 			</div>
-			<div class="tabs flex shrink-0 items-center justify-center gap-4 bg-white">
+			<div class="tabs flex shrink-0 items-center justify-center gap-4 border-t border-rule bg-hull">
 				{#each store.isSpectator ? ACTIVATABLE_VIEWS : [...ACTIVATABLE_VIEWS, NOTES_VIEW] as av (av.view)}
-					<button type="button" class="tab gaia-font cursor-pointer text-center text-gray-900" class:active={actualView === av.view} onclick={() => setActiveView(av.view)}>
+					<button type="button" class="tab gaia-font cursor-pointer text-center text-nebula hover:text-starlight" class:active={actualView === av.view} onclick={() => setActiveView(av.view)}>
 						{av.label}
 					</button>
 				{/each}
@@ -130,10 +130,11 @@
 	}
 
 	.tab {
-		border-bottom: 0 solid black;
+		border-bottom: 0 solid var(--color-atmosphere);
 	}
 
 	.tab.active {
 		border-bottom-width: 3px;
+		color: var(--color-starlight);
 	}
 </style>

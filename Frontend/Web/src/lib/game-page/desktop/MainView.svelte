@@ -79,7 +79,7 @@
 
 <style>
 	.main-view {
-		background-color: black;
+		background-color: var(--color-space);
 	}
 
 	.minimap {

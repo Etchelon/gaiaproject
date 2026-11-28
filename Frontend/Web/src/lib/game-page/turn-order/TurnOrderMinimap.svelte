@@ -13,7 +13,7 @@
 	const item = $derived(direction === 'vertical' ? 'mt-1' : 'ml-2');
 </script>
 
-<div class="rounded-lg border-2 border-solid border-gray-400 bg-gray-900 p-2">
+<div class="rounded-lg border-2 border-solid border-gray-400 bg-hull p-2">
 	{#if isAuctionOngoing(game)}
 		<div class="gaia-font">Auction</div>
 		<div class={list}>

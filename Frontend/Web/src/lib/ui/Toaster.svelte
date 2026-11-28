@@ -2,4 +2,4 @@
 	import { Toaster } from 'svelte-sonner';
 </script>
 
-<Toaster position="bottom-center" theme="system" richColors closeButton />
+<Toaster position="bottom-center" theme="dark" richColors closeButton />

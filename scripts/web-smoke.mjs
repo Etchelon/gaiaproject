@@ -137,7 +137,7 @@ try {
   check("a signed-out /profile is redirected to sign-in", [302, 303, 307].includes(signedOut.status) && /\nlocation: \/login\r?\n/.test(signedOut.headers + "\n"), signedOut.status + "\n" + signedOut.headers);
   const signedOutNew = curl("/new-game");
   check("a signed-out /new-game is redirected to sign-in on the server", [302, 303, 307].includes(signedOutNew.status) && /\nlocation: \/login\r?\n/.test(signedOutNew.headers + "\n"), signedOutNew.status + "\n" + signedOutNew.headers);
-  check("the signed-out home lists everybody's games", home.status === 200 && home.body.includes("Ongoing games"));
+  check("the signed-out home lists everybody's games", home.status === 200 && home.body.includes("Games in progress") && (home.body.includes('href="/game/') || home.body.includes("Nothing here!")));
 
   // ask for a link in one browser...
   const email = "web-smoke-" + Date.now().toString(36) + "@example.com";
@@ -182,7 +182,7 @@ try {
 
   // the home page's list, read from the C# server through a query
   await second.goto(WEB + "/");
-  await second.getByText("Waiting for you").waitFor({ timeout: 10000 });
+  await second.getByRole("heading", { name: "Your turn" }).waitFor({ timeout: 10000 });
   await second.waitForLoadState("networkidle");
   check("the signed-in home lists the games waiting for the user", true);
 
@@ -197,13 +197,11 @@ try {
   await second.getByRole("link", { name: "New game" }).click();
   await second.waitForURL(WEB + "/new-game");
   await second.waitForLoadState("networkidle");
-  check("Start stays disabled until a player and a name are given", await second.getByRole("button", { name: "Start" }).isDisabled());
-  await second.getByRole("button", { name: "Search Player" }).click();
+  check("Launch game stays disabled until a player and a name are given", await second.getByRole("button", { name: "Launch game" }).isDisabled());
   await second.getByLabel("Search players").fill(friendName);
   await second.getByRole("button", { name: friendName, exact: true }).click();
-  await second.getByRole("button", { name: "Done" }).click();
-  await second.getByPlaceholder("Choose a game name (required)").fill(gameName);
-  await second.getByRole("button", { name: "Start" }).click();
+  await second.getByLabel("Game name").fill(gameName);
+  await second.getByRole("button", { name: "Launch game" }).click();
   await second.waitForURL(/\/game\/[0-9a-f]+$/, { timeout: 15000 });
   await second.getByRole("heading", { name: gameName }).waitFor({ timeout: 10000 });
   check("the new game is created and the browser goes to its page", true);
@@ -280,7 +278,7 @@ try {
   // sign out from the side menu
   await second.getByRole("button", { name: "Open the menu" }).click();
   await second.getByRole("button", { name: "Sign out" }).click();
-  await second.getByText("Welcome to Star Gate!").waitFor({ timeout: 10000 });
+  await second.getByText("Welcome to Gaia Project Online!").waitFor({ timeout: 10000 });
   check("sign-out from the menu signs the browser out", !(await opener.cookies(WEB)).some((c) => isAuthCookie(c) && c.value));
 
   console.log("web-smoke: " + passed + " checks passed");

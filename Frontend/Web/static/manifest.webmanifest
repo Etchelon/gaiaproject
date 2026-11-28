@@ -1,13 +1,13 @@
 {
-	"name": "Star Gate - Gaia Project online",
-	"short_name": "Star Gate",
+	"name": "Gaia Project Online",
+	"short_name": "Gaia Project",
 	"description": "Play Gaia Project online with your friends.",
 	"id": "/",
 	"start_url": "/",
 	"scope": "/",
 	"display": "standalone",
-	"theme_color": "#ffffff",
-	"background_color": "#ffffff",
+	"theme_color": "#070b16",
+	"background_color": "#070b16",
 	"icons": [
 		{
 			"src": "/icons/icon-192.png",

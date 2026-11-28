@@ -10,11 +10,11 @@ const OFFLINE_PAGE = `<!doctype html>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="color-scheme" content="light dark" />
-		<title>Offline - Star Gate</title>
+		<title>Offline · Gaia Project Online</title>
 	</head>
 	<body style="font-family: sans-serif; padding: 2rem">
 		<h1>You are offline</h1>
-		<p>Star Gate needs a connection. Reconnect, then <a href="">try again</a>.</p>
+		<p>Gaia Project Online needs a connection. Reconnect, then <a href="">try again</a>.</p>
 	</body>
 </html>`;
 

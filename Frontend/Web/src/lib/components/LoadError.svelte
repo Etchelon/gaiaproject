@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { refreshAll } from '$app/navigation';
-	import Button from '#lib/ui/Button.svelte';
 
 	interface Props {
 		/** what could not be done, e.g. "Could not fetch games" */
@@ -16,8 +15,8 @@
 </script>
 
 <!-- The content of a <svelte:boundary>'s failed snippet: a call failed; say so in place and offer to try again. -->
-<div class="gaia-font flex flex-col items-start gap-2 p-4" role="alert">
-	<p>{message}</p>
-	<small class="font-sans text-on-surface-muted">{detail}</small>
-	<Button fill="outline" onclick={() => refreshAll().finally(retry)}>Try again</Button>
+<div class="hud flex flex-col items-start gap-2 p-5" role="alert">
+	<p class="gaia-font">{message}</p>
+	<small class="text-nebula">{detail}</small>
+	<button type="button" class="btn btn-outline mt-1" onclick={() => refreshAll().finally(retry)}>Try again</button>
 </div>
