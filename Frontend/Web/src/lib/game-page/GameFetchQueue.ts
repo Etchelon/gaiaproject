@@ -1,5 +1,4 @@
 import { isHttpError } from '@sveltejs/kit';
-import { goto } from '$app/navigation';
 import type { RemoteQuery } from '$app/server';
 import type { GameStateDto } from '#lib/dto/interfaces.js';
 import type { GamePageStore } from './store/GamePage.store.svelte.js';
@@ -61,9 +60,10 @@ export class GameFetchQueue {
 		} catch (err) {
 			if (this.disposed) return;
 
-			// the game was deleted
+			// the game was deleted: no route matches /not-found, so goto refuses it; the server answers it with the
+			// "Not Found!" page
 			if (isHttpError(err, 404)) {
-				void goto('/not-found');
+				window.location.assign('/not-found');
 				return;
 			}
 
