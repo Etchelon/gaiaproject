@@ -24,11 +24,13 @@ that may restart or sleep needs (step 6).
   by anyone within a second or two without reloading, and shows which other
   players have the game open.
 - The server keeps nothing in memory between requests: no hub, no lists of
-  users, no cache of games.
+  users, no cache of games (the development-only recorder's per-game locks
+  aside).
 
 ## Non-goals
 
-- No change to the HTTP routes, the views, the stored format or the rules.
+- No change to the game's HTTP routes, the views, the stored format or the
+  rules. (The hub's own address, `hubs/gaia`, disappears with the hub.)
 - No notifications (they stay off, as since step 1).
 - No redesign of the game page; its "connected / online" indicators keep
   their meaning.
@@ -41,8 +43,9 @@ that may restart or sleep needs (step 6).
   changed" travels; what the game looks like is fetched by each viewer
   through `Game/{id}`, which already answers each viewer with their own
   view.
-- A page that silently stops updating: a stale view served after a move, or
-  a subscription that dies when the sign-in token is renewed.
+- A page that silently stops updating: after a dropped connection (Wi-Fi
+  blip, laptop asleep), after the sign-in token is renewed, or because the
+  mover's own page waited for a message that never came.
 
 ## Checked on the local stack before writing this (throwaway spike)
 
@@ -64,7 +67,18 @@ version the website already has):
 - `realtime.send` catches its own errors and raises a warning: a failed
   announcement cannot fail the statement that caused it. `service_role`
   (the role the server writes with) may execute it.
-- Reading one game row through the Supabase API: 28 KB, 5 to 10 ms.
+- Reading one game row through the Supabase API: 28 KB, 5 to 12 ms (an
+  early-game row; a finished game is measured during this step).
+- **A dropped connection is not recovered by the library** (found by the
+  spec's reviewer, reproduced by the author): after the socket is closed
+  under a subscribed channel, supabase-js 2.50.2 (realtime-js 2.11.15)
+  reconnects the socket, but the channel stays `errored` and receives
+  nothing, 40 seconds later and for good. A second `subscribe()` on it
+  does nothing; removing the channel and creating a new one subscribes at
+  once.
+- A renewed sign-in token reaches a joined channel without code of ours:
+  the library's heartbeat (every 25 seconds) sends the current token (read
+  in the library's source by the reviewer; pinned by a smoke case below).
 
 ## Approaches
 
@@ -75,8 +89,7 @@ version the website already has):
    code path, and it is sent only once the save is committed.
 2. **The server announces through Realtime's REST endpoint, the website
    refetches.** Same for the player; the server keeps an announcer, an HTTP
-   call and its failure handling. Its one advantage (the server chooses the
-   moment) is only needed if the games cache stays, see below.
+   call and its failure handling. It has no advantage here.
 3. **The server pushes each viewer's whole view, as today.** Needs one
    private topic per user per game and policies for them, sends 30 KB
    messages, and keeps the view-per-recipient logic that today sends every
@@ -102,8 +115,8 @@ row, that calls
   announces nothing, as today. A refused action saves nothing, so announces
   nothing, as today. A rollback updates the row, so it announces.
 - The trigger function is in `public`, returns `trigger`, has a fixed
-  empty `search_path`, and is not executable by `anon` or
-  `authenticated`.
+  empty `search_path`, and execute on it is revoked from `public`,
+  `anon` and `authenticated`.
 
 ### 2. Who may listen, who may speak
 
@@ -124,41 +137,68 @@ Channels are private (`config.private = true` on the client,
 ### 3. The website
 
 `@supabase/supabase-js` is already a dependency; `@microsoft/signalr`
-goes. `utils/hub-client.ts` and
+goes (`package.json` and `package-lock.json`). `utils/hub-client.ts` and
 `game-page/GamePageSignalRConnection.service.ts` are replaced by one
-service of the game page that owns the game's channel:
+service of the game page that owns the game's channel; the `HubClient`
+held by `app/index.svelte`, `app/App.context.ts` and `AuthService` goes,
+as do the imports of SignalR's `HubConnectionState` in the store, in
+`game-page/store/selectors.ts` and in `utils/selectors.ts`.
 
-- **Connect** (page shown, or the mobile app returning to the foreground):
-  make sure Realtime has the user's token (`supabase.realtime.setAuth`),
-  subscribe to `game:<id>` as a private channel with the presence key set
-  to the user's id, and once subscribed track presence and **fetch the game
-  once** (a change may have been missed while not subscribed).
-- **`changed` received:** fetch `Game/{id}` through the page's existing
-  HTTP client, then do what today's `GameStateChanged` handler does: close
-  the open workflow and put the fetched view in the store. If two
-  `changed` arrive while a fetch is running, one more fetch runs after it
-  (never two at once, never a missed last one).
+**One queue for fetching the game.** Everything below that says "fetch"
+means: ask `Game/{id}` through the page's existing HTTP client, never two
+requests at once, and if more fetches are asked for while one runs, exactly
+one more runs after it. What comes back is handled like this:
+
+- a view that differs from the one in the store (compared as JSON) is
+  applied the way today's `GameStateChanged` handler applies one: close
+  the open workflow, then `gameUpdated`;
+- a view equal to the one in the store is not applied again (applying it
+  would throw away a half-built move and replay the turn sound), but the
+  page's "loading" marks for an action or a rollback are cleared;
+- a failed request keeps the current view, logs a warning and leaves the
+  queue usable (the next fetch retries);
+- a 404 (the game was deleted) sends the page to `/not-found`;
+- on 401 and 403 the HTTP client already navigates away and answers with an
+  empty object: nothing is put in the store.
+
+**Who asks for a fetch:**
+
+- the channel, on every `changed`;
+- the channel, every time it becomes subscribed (a change may have been
+  missed while it was not);
+- the page itself, when its own action or rollback was answered as handled.
+  Today the mover's page waits for the hub's push to leave "loading"; it
+  must not depend on the channel for that.
+
+**The channel:**
+
+- **Connect** (page shown; the browser tab or the mobile app coming back to
+  the foreground, which on the web fires at every tab switch) is safe to
+  call any number of times: a channel that is subscribed or subscribing is
+  kept as it is; otherwise a new one is made. Making one always starts with
+  `await supabase.realtime.setAuth()` (without it a signed-in user is
+  refused, and a re-made channel must not carry an old token), then
+  subscribes to `game:<id>` as a private channel whose presence key is the
+  **session's** user id (not the profile's, which may still be loading),
+  and on becoming subscribed tracks presence and asks for a fetch.
+- **Recovery is ours, not the library's.** When the channel reports
+  `CHANNEL_ERROR`, `TIMED_OUT`, or a `CLOSED` the service did not ask
+  for, the service logs a warning, removes the channel
+  (`supabase.removeChannel`) and makes a new one after 1, 2, 5, then every
+  10 seconds until one subscribes. A refused join and a dropped socket look
+  the same and are treated the same.
+- **Connection state:** the store's `connectionState` becomes a small type
+  of the website's own. Subscribed is "connected"; from Connect until
+  subscribed, and all through recovery, it is "connecting"; "disconnected"
+  is reached only through Disconnect ("disconnecting" on the way).
 - **Presence:** the list of online users is the keys of the channel's
   presence state, replacing `SetOnlineUsers`, `UserJoinedGame` and
   `UserLeftGame`. A user with the game open in two tabs is online until
   the last tab leaves.
-- **Connection state:** the store's `connectionState` becomes a small
-  type of the website's own (connecting, connected, disconnecting,
-  disconnected) fed by the channel's subscribe status; the selectors that
-  read SignalR's enum read it instead. A channel error or time-out shows as
-  "connecting" while supabase-js retries, and a successful re-subscribe
-  goes through **Connect**'s "fetch the game once" again.
-- **Disconnect** (page left, mobile app to the background): untrack,
-  unsubscribe, remove the channel.
-- `AuthService` no longer hands a token factory to a hub. The builder
-  checks, in supabase-js itself, that a renewed sign-in token reaches the
-  open Realtime connection without code of ours (tokens last an hour), and
-  adds the one line needed if it does not; the report says how it was
-  checked.
+- **Disconnect** (page left; the mobile app, not the web, going to the
+  background): stop any pending recovery, untrack, remove the channel.
 - The unfinished `enqueueSnackbar` in today's service, which throws
-  "Method not implemented" when the connection fails, is not carried over:
-  a failed connection leaves the state at "disconnected" and logs a
-  warning.
+  "Method not implemented" when the connection fails, is not carried over.
 
 ### 4. The server
 
@@ -168,65 +208,105 @@ Deleted: `Live/` (the hub, the announcer, both registries),
 string in `Auth/SignIn.cs` (it existed only for the hub). `hubs/gaia`
 answers 404.
 
-**The games cache goes too.** `CachedGameDataProvider` keeps a game in
-memory from its first read until it is saved or until the hub sees the last
-user leave the game. Without a hub nobody empties it, and with the database
-announcing the change it is a real fault: a page told "changed" can ask for
-the game before the server has dropped its cached copy, be answered with
-the old state, and stay on it until the next move. `CachedGameDataProvider`
+**The games cache goes too.** `CachedGameDataProvider` (in the Engine
+library, `Backend/Libraries/Engine/DataAccess/`) keeps a game in memory
+from its first read; an entry leaves only when the game is saved or when
+the hub sees the last user leave the game. Without a hub, a game that is
+looked at and not played stays in memory for ever. The cache also hands the
+same game object to requests that run at the same time (an action changes
+it in place while a view is being built from it), and it is wrong as soon
+as two copies of the server run (step 6 may do that). `CachedGameDataProvider`
 and `AddMemoryCache` are removed; `IProvideGameData` is
-`SupabaseGameDataProvider`. The cost is one read of 5 to 10 ms per view
-(measured above). It also ends the sharing of one game object between
-requests that run at the same time.
+`SupabaseGameDataProvider`. The cost is one read of about 10 ms per view
+(measured above).
 
-### 5. Checks
+### 5. The order of the changes
+
+At every commit the website works against the server of the same commit:
+
+1. The migration (trigger and policies) and the smoke script's cases that
+   need nothing else. Nothing changes for the website, which still uses the
+   hub.
+2. The website switches to the channel. The hub is still there, unused.
+3. The server loses the hub, the announcer, the registries, the
+   query-string token, with their tests and smoke cases.
+4. The cache goes.
+
+### 6. Checks
 
 - **`Server.Test`:** `PushTests` and `AnnouncementTests` are deleted
   with the `Microsoft.AspNetCore.SignalR.Client` package; the hub case of
-  `AuthorizationTests` becomes "`hubs/gaia/negotiate` is not found". The
+  `AuthorizationTests` is replaced by a test of its own, outside that
+  class of 401 cases: "`hubs/gaia/negotiate` is not found". The
   replay and the 1,354 snapshot answers pass unchanged: recordings hold
   HTTP answers only, never pushes.
 - **A new smoke script, `scripts/realtime-smoke.mjs`**, against the local
-  stack and the running API (it creates its own two users and game, as
-  `api-smoke` does, and removes them):
+  stack and the running API. It uses the website's own copy of
+  `@supabase/supabase-js` (from `Frontend/ProjectSvelte/node_modules`, so
+  the version tested is the version shipped; a clear message if it is not
+  installed), makes three users (two players and one who is not in the
+  game) and one game, and cleans up after itself, the game before the
+  users. Cases:
   1. a signed-out client is refused on `game:<id>`;
   2. two signed-in clients on the game see each other in presence, and one
      leaving disappears for the other;
-  3. a real action through the API makes both receive `changed` with the
-     game's id within 5 seconds, and `Game/{id}` asked at that moment
-     already shows the action's result (the stale-read fault);
+  3. a real action through the API makes both players receive `changed`
+     with the game's id within 5 seconds, and `Game/{id}` asked at that
+     moment shows the action's result;
   4. a rollback through the API makes both receive `changed`;
   5. a refused action makes nobody receive anything within 2 seconds;
   6. a `changed` broadcast sent by a client is not received by the other;
-  7. a user who is not a player of the game still receives `changed`
-     (spectators).
-  Each case must be seen failing once for the reason it exists (for
-  example case 3 with the trigger dropped, case 6 with a permissive insert
-  policy), as the earlier smoke scripts were.
+  7. the user who is not a player receives `changed` too (spectators);
+  8. a client whose session was just refreshed still receives `changed`
+     for an action made 30 seconds later (the renewed token reached the
+     connection);
+  9. the recovery rule of section 3, written in the script as the website
+     will write it: after a client's socket is closed under it
+     (`client.realtime.conn.close()`), a `changed` for the next action is
+     received within 20 seconds.
+  Each case must be seen failing once for the reason it exists (case 3
+  with the trigger dropped, case 6 with a permissive insert policy, case 9
+  without the remove-and-recreate), as the earlier smoke scripts were. It
+  belongs with `api-smoke` (it needs the running API), not in `local-ci`.
 - **`api-smoke`:** its hub case becomes "`hubs/gaia/negotiate` answers
   404".
 - **`rls-smoke`:** unchanged and still passing (the new policies are on
-  another table).
+  another table). `npm run supabase:types` is run and is expected to
+  leave `db.ts` unchanged (trigger functions are not listed).
 - **For real:** `npm run walk` (its round never reloads the two pages, so
   it only passes if live updates work) and one `npm run walk:full` whose
-  recording replays; `npm run check` and the website build.
+  recording replays; `npm run check` and the website build. By hand, in the
+  walk's browser or a script of it: closing the page's socket
+  (`supabase.realtime.conn.close()` from the console) and making a move
+  from the other player shows the move within 20 seconds without a reload.
+  The size and read time of the finished game's row are measured and
+  reported.
 
-### 6. Skills
+### 7. Skills
 
-`api-contract` (the live-updates section: topic, event, payload, presence,
-the two policies, who announces), `local-dev` (no hub address; the new
-smoke), `local-ci` (the smoke list, the test counts), `dev-flow` ("hub
-message" becomes "live message" where it lists what makes a change
-architectural).
+Every place that still describes the hub: `api-contract` (its
+description, the table row for live updates, the live-updates section:
+topic, event, payload, presence, the two policies, who announces, and the
+closing rule that names "a hub message"), `local-dev` (the hub's address
+in the table of addresses; the new smoke script beside `api-smoke`),
+`dev-flow` ("hub message" where it lists what makes a change
+architectural and what a task must carry; "tests the hub's pushes") and its
+`references/review-prompts.md` ("hub message", twice). `local-ci` is
+checked for anything that names the hub and otherwise left alone.
 
 ## Decisions the owner may want to revisit
 
 - **The database announces, not the server.** If a reason appears to
   announce from code (for example announcing only some saves), approach 2
   is a small change.
-- **The games cache is removed.** Every view reads the database (5 to 10 ms
-  locally; a hosted database in another data centre will be slower, to be
+- **The games cache is removed.** Every view reads the database (about
+  10 ms locally; a hosted database in another data centre will be slower, to be
   measured in step 6).
+- **The website's Supabase library stays at 2.50.2** and the website
+  recovers a dropped connection itself. The current release is 2.119; it
+  may recover by itself, which would make that code unnecessary. Upgrading
+  it belongs to the website wishlist.
+- **One extra request per viewer per move**, and one after each own move.
 - **"Online" is what each browser says about itself.** The presence key is
   chosen by the client, so a signed-in user with technical skill could show
   another user as online. The hub took the id from the token. Nothing but
@@ -238,8 +318,8 @@ architectural).
 
 ## Left to the builder
 
-- The name and shape of the website's live service and of the connection
-  state type.
+- The name and shape of the website's live service, of the fetch queue and
+  of the connection state type.
 - Whether the trigger is declared `after update` of any column or of
   `state` only (every save writes `state`).
 - How the smoke script performs a real action and a rollback (the helpers
