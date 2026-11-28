@@ -66,7 +66,7 @@ namespace Server.Test.Fakes
 				.ToArray());
 		}
 
-		public Task<long> CountAllGames(bool active)
+		public virtual Task<long> CountAllGames(bool active)
 		{
 			return Task.FromResult((long)AllGames().Count(g => (g.Ended == null) == active));
 		}

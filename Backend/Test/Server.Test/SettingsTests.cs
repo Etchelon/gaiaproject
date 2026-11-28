@@ -6,12 +6,15 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
+using GaiaProject.Engine.DataAccess.Abstractions;
 using GaiaProject.Server;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Server.Test.Fakes;
 using Xunit;
 
 namespace Server.Test
@@ -36,6 +39,64 @@ namespace Server.Test
 
 			Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 			Assert.Equal("ok", await response.Content.ReadAsStringAsync());
+		}
+
+		[Theory]
+		[InlineData("GET")]
+		[InlineData("HEAD")]
+		public async Task HealthzDbAnswersOkWithoutAUserWhenTheDataCanBeRead(string method)
+		{
+			using var app = new SettingsApplication("Production", SettingsApplication.Production(), NoKeys);
+			using var client = app.CreateClient();
+
+			using var response = await client.SendAsync(new HttpRequestMessage(new HttpMethod(method), "healthz/db"));
+
+			Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+			if (method == "GET")
+			{
+				Assert.Equal("ok", await response.Content.ReadAsStringAsync());
+			}
+		}
+
+		[Fact]
+		public async Task HealthzDbAnswers503AndLogsTheDetailWhenTheDataCannotBeRead()
+		{
+			using var app = new SettingsApplication("Production", SettingsApplication.Production(), services =>
+			{
+				NoKeys(services);
+				services.RemoveAll<IProvideGameData>();
+				services.AddSingleton<IProvideGameData>(new BrokenGameData());
+			});
+			using var client = app.CreateClient();
+
+			using var response = await client.GetAsync("healthz/db");
+
+			Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+			var body = await response.Content.ReadAsStringAsync();
+			Assert.NotEmpty(body);
+			Assert.DoesNotContain("database is down", body);
+			Assert.Contains(app.Logs.Lines, l => l.Level == LogLevel.Error && l.Text.Contains("database is down"));
+		}
+
+		[Fact]
+		public async Task HealthzDoesNotTouchTheData()
+		{
+			using var app = new SettingsApplication("Production", SettingsApplication.Production(), services =>
+			{
+				NoKeys(services);
+				services.RemoveAll<IProvideGameData>();
+				services.AddSingleton<IProvideGameData>(new BrokenGameData());
+			});
+			using var client = app.CreateClient();
+
+			using var response = await client.GetAsync("healthz");
+
+			Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+		}
+
+		private sealed class BrokenGameData : InMemoryGameData
+		{
+			public override Task<long> CountAllGames(bool active) => throw new InvalidOperationException("the database is down");
 		}
 
 		[Theory]

@@ -62,6 +62,21 @@ app.Use(CurrentUser.FromSignIn);
 
 // For the host: the server is up (touches nothing)
 app.MapMethods("/healthz", ["GET", "HEAD"], () => "ok");
+// For keep-awake pings: the smallest real read through the normal data access (a count of the active games). Outside
+// the contract with the website, like /healthz. The error's detail goes to the log, never to the answer
+app.MapMethods("/healthz/db", ["GET", "HEAD"], async (IProvideGameData games) =>
+{
+	try
+	{
+		await games.CountAllGames(true);
+		return Results.Text("ok");
+	}
+	catch (Exception e)
+	{
+		app.Logger.LogError(e, "The database health check failed");
+		return Results.Text("the database cannot be read", statusCode: StatusCodes.Status503ServiceUnavailable);
+	}
+});
 app.MapUsers();
 app.MapGameQueries();
 app.MapGameCommands();
