@@ -48,7 +48,10 @@ start.
 - A secret in the image or in a committed file. The image holds no
   setting; the secret key arrives as an environment variable at run time.
 - A container that starts and then refuses everybody because a setting is
-  missing or wrong, with nothing in its log saying which.
+  missing or wrong, with nothing in its log saying which. That covers the
+  quiet kind too: a wrong issuer, or a project whose sign-in tokens the
+  server cannot check, refuses every signed-in request while the log says
+  nothing (today those refusals are logged below the level the log shows).
 - Local development changing: `dotnet run` with the Development profile
   behaves exactly as today, with no new variable to set.
 
@@ -73,19 +76,35 @@ start.
   `Backend/Server` and of the libraries it references are copied and
   restored first (so a code change does not download the packages again),
   then the sources, then `dotnet publish Backend/Server -c Release`.
-  Final stage on `mcr.microsoft.com/dotnet/aspnet:11.0`, running as the
-  image's unprivileged user, not root.
+  Final stage on `mcr.microsoft.com/dotnet/aspnet:11.0`, with a
+  `WORKDIR`, an exec-form `ENTRYPOINT`, and `USER $APP_UID`: the base
+  image creates an unprivileged user but does not switch to it.
+- **Built for the host's processor, whatever the builder's.** This Mac
+  builds for arm64; most hosts run amd64. The build stage runs on the
+  builder's own platform (`--platform=$BUILDPLATFORM`) and publishes for
+  the target (`-a $TARGETARCH`), so
+  `docker buildx build --platform linux/amd64 .` works here without
+  emulating the compiler.
+- The image holds no setting and no environment name: the container runs
+  as Production (the default), and `appsettings.Development.json` (which
+  holds the local stack's keys) is kept out of the image.
 - The map data file the Engine reads next to the executable must be in the
   published output (the proof below fails if it is not: no game can be
   created without it).
 - `.dockerignore`, rewritten: the build needs `Backend/` only, without
-  `bin/`, `obj/` and the test projects. Everything else stays out of
+  `bin/`, `obj/`, the test projects and every
+  `appsettings.Development.json`. Everything else stays out of
   the build context (the website, `node_modules`, `.git`, the walk's
   screenshots, local recordings, `supabase/`, `docs/`).
 - **Port.** The server listens on 8080 in the container (the base image's
-  default). Hosts that choose the port themselves pass it in `PORT`: when
-  `PORT` is set the server listens on it instead. Plain HTTP: the host
-  terminates HTTPS in front of it.
+  default), on every network interface. Hosts that choose the port
+  themselves pass it in `PORT`: outside Development, when `PORT` is set
+  the server listens on it instead (in Development it is ignored, so a
+  `PORT` left in a shell does not move `dotnet run`).
+- **Behind the host's proxy.** Plain HTTP: the host terminates HTTPS in
+  front of the container. The server never redirects to HTTPS (it would
+  loop behind a proxy) and reads no forwarded header: nothing in it looks
+  at the caller's scheme, host or address.
 
 ### 2. Settings
 
@@ -97,18 +116,40 @@ the container (`Section__Key`) and a line of
 |---|---|---|
 | `Database__ProjectUrl` | the Supabase project's address | yes |
 | `Database__SecretKey` | the project's secret key (the server writes games with it) | yes |
-| `App__AllowedOrigins` | the website addresses allowed to call the server, separated by commas | yes outside Development |
+| `App__AllowedOrigins` | the website addresses allowed to call the server, one string, separated by commas | yes |
 | `Authentication__ValidIssuer` | who signs the sign-in tokens | no: defaults to the project URL followed by `/auth/v1` |
 | `Authentication__ValidAudience` | the audience of the tokens | no: defaults to `authenticated` |
 | `Recording__Directory` | where the development recorder writes | no: unset means no recorder |
 | `PORT` | the port to listen on | no: 8080 |
 
-- The list of allowed addresses that is in the code today moves, unchanged,
-  to `appsettings.Development.json`, so local development is as before.
-- **Start-up fails, naming the setting,** when a required one is missing or
-  empty, when `Database__ProjectUrl` is not an absolute http or https
-  address, or when an allowed origin is not one. The message goes to the
-  log and the process exits with a non-zero code.
+- The list of allowed addresses that is in the code today moves to
+  `appsettings.Development.json`, as one comma-separated string with the
+  same entries, so local development is as before. (The dead
+  `App:Urls:ReactFrontend` key in that file goes.)
+- **Start-up fails, naming the setting,** by an exception thrown while the
+  server is being built (so the message is in the log, the process exits
+  with a non-zero code, and an in-process test can assert on it):
+  - a required setting is missing or empty;
+  - `Database__ProjectUrl` is not an absolute http or https address (a
+    trailing slash is trimmed, not refused);
+  - outside Development: `Database__ProjectUrl` is plain http and its host
+    is not `localhost`, `127.0.0.1` or `host.docker.internal` (the
+    sign-in keys must not be fetched over plain HTTP from the internet;
+    the same rule decides whether that fetch requires HTTPS);
+  - outside Development: an allowed origin is not an absolute http or https
+    address without a path. In Development the list is used as it is (it
+    holds a `capacitor://` entry and an old wildcard entry).
+- **What the log says when the settings are wrong but well-formed:**
+  - at start, one line with the effective project address, issuer,
+    audience, sign-in key address and allowed origins (never the secret
+    key);
+  - at start, the sign-in keys are fetched once: if they cannot be fetched,
+    or the project publishes none, an error line says so and what it means
+    ("no sign-in token can be checked; the project must sign with
+    asymmetric keys"). The server keeps running: the project may only be
+    slow to wake;
+  - a refused sign-in token is logged with its reason (the log level of
+    the authentication category is raised so that these lines show).
 - The explicit issuer stays possible because the local container needs it:
   it reaches the local stack at `http://host.docker.internal:54321`,
   while the tokens that stack signs name `http://127.0.0.1:54321/auth/v1`.
@@ -117,7 +158,8 @@ the container (`Section__Key`) and a line of
 
 `GET /healthz` answers 200 with the text `ok`, for anyone, without
 touching the database. Hosts call it to know the container is up; it is
-also what a "keep awake" ping would call.
+also what a "keep awake" ping would call. It is not part of the contract
+with the website (`api-contract`): the website never calls it.
 
 ### 4. Proof, on this machine
 
@@ -129,19 +171,30 @@ end whatever happened:
 1. `/healthz` answers 200 within 30 seconds of the start.
 2. `api-smoke` passes whole against the container (`API_BASE_URL`).
 3. `realtime-smoke` passes whole against the container.
-4. A request from an allowed website address gets the cross-origin
-   permission header; one from another address does not.
-5. The process in the container does not run as root.
-6. A container started without `Database__SecretKey` exits within 10
-   seconds with a non-zero code and a log line that names the setting; the
-   same for `App__AllowedOrigins`.
+4. The container is given one allowed address that is in no list today
+   (`https://game.example`): a request from it gets the cross-origin
+   permission header; one from `http://localhost:3000` (allowed in
+   Development, not here) does not.
+5. The process in the container does not run as root, and the image holds
+   no `appsettings.Development.json`.
+6. Each of these containers exits within 10 seconds with a non-zero code
+   and a log line naming the setting: `Database__SecretKey` set to an
+   empty value; `Database__ProjectUrl` set to `not-a-url`;
+   `Database__ProjectUrl` set to `http://example.com`; no
+   `App__AllowedOrigins`.
 7. With `PORT=9090` the server answers on 9090.
+8. A container given a wrong issuer starts, and a signed-in request to it
+   is refused with a log line that says why.
 
 The image's size is printed. The development recorder is off in the
-container, so `recording-smoke` is not part of this.
+container, so `recording-smoke` is not part of this. Once, by hand, not
+in the script: `docker buildx build --platform linux/amd64 .` succeeds on
+this arm64 machine.
 
 In-process tests (`Server.Test`): the health address; the defaults of the
-issuer and the audience; each start-up failure, by message.
+issuer and the audience; each start-up failure, by message; Development
+still starts with its unchanged list (every existing test runs as
+Development and must keep passing untouched).
 
 ### 5. Written down
 
@@ -151,16 +204,24 @@ issuer and the audience; each start-up failure, by message.
   settings above, how to run it all locally (pointing at the commands the
   `local-dev` skill keeps), how to build and try the container, and a
   plain statement that hosting is not decided yet.
-- Skills: `local-dev` (the container smoke; port 5081), `local-ci`
-  (the container smoke is run when `Dockerfile`, `.dockerignore` or
-  `Backend/Server` start-up code changes; it needs Docker and the stack).
+- Skills: every line this step makes false or incomplete. `local-dev`
+  gains the container smoke (port 5081; it needs Docker and the stack) and
+  loses what it says about the old `Dockerfile`; `local-ci` is corrected
+  where it describes the `Dockerfile` and the settings, and says that the
+  container smoke is run by hand, with `api-smoke` and `realtime-smoke`,
+  when `Dockerfile`, `.dockerignore`, `Backend/Server/Program.cs`,
+  `Backend/Server/appsettings*.json` or the code that reads the settings
+  changes (it is not one of `local-ci`'s own checks: it builds an image);
+  `api-contract` says `/healthz` is outside the contract.
 
 ## The second half: what the owner has to decide or do
 
 Listed so that nothing is forgotten; none of it is built in this step.
 
 1. **Where the container runs.** It is stateless, HTTP only, and wakes in a
-   few seconds, so "sleeps when idle" hosts fit. To compare when deciding:
+   few seconds, so "sleeps when idle" hosts fit. An image pushed from this
+   Mac must be built for the host's processor (`--platform linux/amd64`
+   for most); a host that builds from the repository does that itself. To compare when deciding:
    Google Cloud Run (free allowance, sleeps to zero, needs a Google Cloud
    account with a card), Render (a free web service that sleeps after 15
    idle minutes and wakes slowly), Koyeb, Fly.io and Railway (a few euros a
@@ -168,9 +229,15 @@ Listed so that nothing is forgotten; none of it is built in this step.
    upkeep). Prices and free allowances change: check them on the day.
 2. **A hosted Supabase project.** Its database gets the migrations of
    `supabase/migrations/` (a `supabase db push`, which the working rules
-   of this branch forbid without the owner). Free projects are paused after
-   a week without activity, which matters for a game played around a yearly
-   tournament.
+   of this branch forbid without the owner). It must sign its tokens with
+   asymmetric keys (the server checks them with the project's published
+   keys; a project still on the old shared secret would have every
+   signed-in request refused, and the start-up line of section 2 says so).
+   Realtime must be on, and "allow public channels" can be off (step 5 uses
+   private channels only). The time to read a game from the hosted
+   database is measured then (step 5 removed the cache; locally it is about
+   10 ms). Free projects are paused after about a week without activity,
+   which matters for a game played around a yearly tournament.
 3. **Sign-in emails.** Supabase's built-in sender is for testing (a few
    emails an hour). Real use needs an email service plugged into the
    project, and the project's allowed redirect addresses set to the
@@ -179,7 +246,8 @@ Listed so that nothing is forgotten; none of it is built in this step.
    only, or an allow-list for the community, is a choice.
 5. **The website's hosting.** It is static files and uses `#/` routes, so
    GitHub Pages, Cloudflare Pages or Netlify all serve it as it is. Its
-   production settings are three addresses and the publishable key.
+   production settings are two addresses (the server's, the project's) and
+   the publishable key.
 6. **The GitHub workflows and `main`.** Both existing workflows deploy to
    Azure on a push to `main`; `main`'s protection asks for two checks
    that no workflow produces. Before the migration is merged they are
@@ -194,8 +262,11 @@ Listed so that nothing is forgotten; none of it is built in this step.
   but ordinary; a switch to the "chiseled" image is one line.
 - **The issuer defaults to the project's own address.** One setting fewer
   for a hosted project; an explicit value still wins.
-- **Start-up is strict.** A missing allowed-origins list stops the server
-  outside Development instead of serving nobody silently.
+- **Start-up is strict.** A missing allowed-origins list, or a project
+  address in plain http on the internet, stops the server instead of
+  serving nobody, or serving unsafely, silently.
+- **Refused sign-in tokens are logged.** One line each; at this scale the
+  log stays small, and it is the only place a wrong issuer shows.
 - **The README is rewritten in part.**
 
 ## Left to the builder
