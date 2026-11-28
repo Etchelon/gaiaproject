@@ -1,5 +1,6 @@
-// Live-update checks that need pages of their own: 4 (a deleted game sends its page to /not-found) and 5 (no join
-// without a signed-in session). Each logs a "live check" line and throws on failure. Player 2 ends signed out.
+// Live-update checks that need pages of their own: 4 (a deleted game sends its page to /not-found), 5 (no join
+// without a signed-in session) and 7 (no join after the page is left). Each logs a "live check" line and throws on
+// failure. Player 2 ends signed out.
 import {chromium, open, W, APP, finish, api, accessToken, userId, gameId, watchRealtime, until} from './common.mjs';
 const logs=[]; const browser = await chromium.launch();
 
@@ -10,17 +11,23 @@ async function deletedGame() {
   const created = await api('api/GaiaProject/CreateGame', {token: accessToken('p1'), method: 'POST', body: command});
   const id = created.json;
   if (typeof id !== 'string' || !/^[0-9a-f]{24}$/.test(id)) throw new Error('live check 4 (deleted game): CreateGame answered '+JSON.stringify(created));
-  const {p} = await open(browser, 'p1', logs, W+'/p1-state.json');
-  const rt = await watchRealtime(p);
-  await p.goto(APP+'/#/game/'+id);
-  if (!await until(() => rt.subscribed > 0, 20000)) throw new Error('live check 4 (deleted game): the page never subscribed');
-  const del = await api('api/GaiaProject/DeleteGame/'+id, {token: accessToken('p1'), method: 'DELETE'});
-  if (del.status !== 204) throw new Error('live check 4 (deleted game): DeleteGame answered '+JSON.stringify(del));
-  await rt.drop();
-  const ok = await until(() => p.url().endsWith('#/not-found'), 20000);
-  const msg = 'live check 4 (deleted game): game '+id+' deleted, socket dropped; page now at '+p.url();
-  logs.push(msg);
-  if (!ok) { await p.screenshot({path: W+'/live-error-deleted-game.png'}); throw new Error(msg); }
+  let deleted = false;
+  try {
+    const {p} = await open(browser, 'p1', logs, W+'/p1-state.json');
+    const rt = await watchRealtime(p);
+    await p.goto(APP+'/#/game/'+id);
+    if (!await until(() => rt.subscribed > 0, 20000)) throw new Error('live check 4 (deleted game): the page never subscribed');
+    const del = await api('api/GaiaProject/DeleteGame/'+id, {token: accessToken('p1'), method: 'DELETE'});
+    deleted = del.status === 204;
+    if (!deleted) throw new Error('live check 4 (deleted game): DeleteGame answered '+JSON.stringify(del));
+    await rt.drop();
+    const ok = await until(() => p.url().endsWith('#/not-found'), 20000);
+    const msg = 'live check 4 (deleted game): game '+id+' deleted, socket dropped; page now at '+p.url();
+    logs.push(msg);
+    if (!ok) { await p.screenshot({path: W+'/live-error-deleted-game.png'}); throw new Error(msg); }
+  } finally {
+    if (!deleted) await api('api/GaiaProject/DeleteGame/'+id, {token: accessToken('p1'), method: 'DELETE'}).catch(() => {});
+  }
 }
 
 // 5a: a signed-out browser opens the walk's game
@@ -50,9 +57,28 @@ async function signsOut() {
   if (rt.joins !== joins) { await p.screenshot({path: W+'/live-error-signed-out.png'}); throw new Error(msg); }
 }
 
+// 7: the game page is left while the tab fires visibilitychange (Connect) and Realtime answers slowly, so leaving the
+// channel takes a while: nothing may join the game's topic again
+async function leftPage() {
+  const topic = 'realtime:game:'+gameId();
+  const {p} = await open(browser, 'p1', logs, W+'/p1-state.json');
+  const rt = await watchRealtime(p);
+  await p.goto(APP+'/#/game/'+gameId());
+  if (!await until(() => rt.subscribed > 0, 20000)) throw new Error('live check 7 (page left): p1 never subscribed');
+  await p.waitForTimeout(1000);
+  rt.delay = 1000;
+  const joins = rt.topics[topic];
+  await p.evaluate(() => { location.hash = '#/'; let k = 0; const t = setInterval(() => { document.dispatchEvent(new Event('visibilitychange')); if (++k >= 30) clearInterval(t); }, 100); });
+  await p.waitForTimeout(15000);
+  const left = !p.url().includes('#/game/');
+  const msg = 'live check 7 (page left): game page left while firing visibilitychange, Realtime answers 1 s late: '+(rt.topics[topic] - joins)+' joins for '+topic+' in the next 15 s; page now at '+p.url();
+  logs.push(msg);
+  if (!left || rt.topics[topic] !== joins) { await p.screenshot({path: W+'/live-error-page-left.png'}); throw new Error(msg); }
+}
+
 try {
   await deletedGame();
-  const failed = (await Promise.allSettled([signedOutVisitor(), signsOut()])).find(r => r.status === 'rejected');
+  const failed = (await Promise.allSettled([signedOutVisitor(), signsOut(), leftPage()])).find(r => r.status === 'rejected');
   if (failed) throw failed.reason;
 } catch(e){ logs.push('ERROR '+e.stack); }
 await finish(logs, browser);

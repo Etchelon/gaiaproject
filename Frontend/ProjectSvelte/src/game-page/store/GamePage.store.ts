@@ -210,8 +210,7 @@ export class GamePageStore implements IGamePageStore {
 	};
 
 	gameUpdated = (game: GameStateDto) => {
-		this.actionProgress.set("idle");
-		this.rollbackProgress.set("idle");
+		this.clearLoadingMarks();
 		this.game.set(game);
 		const gameIsOver = !isNil(game.ended);
 		if (!gameIsOver) {

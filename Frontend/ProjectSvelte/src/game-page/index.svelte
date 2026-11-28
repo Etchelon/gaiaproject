@@ -3,7 +3,7 @@
     import Page from "$components/Page.svelte";
 	import { isNil } from "lodash";
 	import type { Subscription } from "rxjs";
-	import { onMount } from "svelte";
+	import { onDestroy, onMount } from "svelte";
 	import { push } from "svelte-spa-router";
 	import { get, writable } from "svelte/store";
 	import { getAppContext } from "../app/App.context";
@@ -24,7 +24,7 @@
 		auth: { user },
 	} = getAppContext();
 
-	const store: GamePageStore = new GamePageStore(http, () => fetchQueue.request());
+	const store: GamePageStore = new GamePageStore(http, () => fetchQueue.request(true));
 
 	//#region Workflow management
 
@@ -65,6 +65,7 @@
 
 	const fetchQueue: GameFetchQueue = new GameFetchQueue(http, store, id, closeWorkflow);
 	const live = new GamePageLiveService(supabase, store, id, fetchQueue.request);
+	onDestroy(fetchQueue.dispose);
 
 	const ctx: IGamePageContext = {
 		id,

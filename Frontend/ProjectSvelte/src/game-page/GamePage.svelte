@@ -28,7 +28,8 @@
 	const { platform, auth } = getAppContext();
 	const { store, live, activeWorkflow, startWorkflow } = getGamePageContext();
 	const { activeView, currentPlayer, game, isSpectator, players } = store;
-	let appStateChangeListener: PluginListenerHandle;
+	let appStateChangeListener: PluginListenerHandle | undefined;
+	let destroyed = false;
 	let isMobile = false;
 
 	const checkIsMobile = () => {
@@ -42,18 +43,25 @@
 		}
 
 		await live.connect();
-		appStateChangeListener = await App.addListener("appStateChange", async ({ isActive }) => {
+		const listener = await App.addListener("appStateChange", async ({ isActive }) => {
 			if (isActive) {
 				await live.connect();
 			} else {
 				platform !== "web" && isMobile && (await live.disconnect());
 			}
 		});
+		// The page may have been left while this was awaited
+		if (destroyed) {
+			await listener.remove();
+			return;
+		}
+		appStateChangeListener = listener;
 	});
 
 	onDestroy(async () => {
-		await live.disconnect();
-		await appStateChangeListener.remove();
+		destroyed = true;
+		await appStateChangeListener?.remove();
+		await live.dispose();
 	});
 
 	$: {

@@ -18,6 +18,8 @@ export class GamePageLiveService {
 	private attempt = 0;
 	// Disconnect moves to a new epoch: a join still in flight from before it gives up
 	private epoch = 0;
+	// Set when the page is left: nothing makes the channel again after that
+	private disposed = false;
 
 	constructor(
 		private readonly supabase: TypedSupabaseClient,
@@ -28,7 +30,7 @@ export class GamePageLiveService {
 
 	// Safe to call any number of times: a channel that is subscribed, joining or waiting to be made again is kept
 	connect = async () => {
-		if (this.status !== "none") {
+		if (this.disposed || this.status !== "none") {
 			return;
 		}
 
@@ -53,13 +55,23 @@ export class GamePageLiveService {
 		this.store.setDisconnected();
 	};
 
+	// The page is left: disconnect for good
+	dispose = async () => {
+		this.disposed = true;
+		await this.disconnect();
+	};
+
 	private join = async (epoch: number) => {
 		this.status = "joining";
 		this.store.setConnecting();
 		try {
-			const { data } = await this.supabase.auth.getSession();
+			const { data, error } = await this.supabase.auth.getSession();
 			if (epoch !== this.epoch) {
 				return;
+			}
+			// A session that could not be read (its refresh failed, the network may not be back yet) is tried again
+			if (error) {
+				throw error;
 			}
 			// No channel and no recovery without a signed-in session
 			if (!data.session) {

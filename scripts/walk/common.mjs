@@ -59,10 +59,11 @@ export async function api(path, { token, method = "GET", body } = {}) {
   } catch {}
   return { status: res.status, json };
 }
-// Counts a page's Realtime sockets, joins and accepted joins, and can close its socket or block new ones. Call it
-// before p.goto: only sockets opened after it are seen. Vite's own socket (port 3000) is not a Realtime socket.
+// Counts a page's Realtime sockets, joins (also by topic) and accepted joins, can close its socket or block new ones, and
+// can hold back what the server sends by `delay` ms. Call it before p.goto: only sockets opened after it are seen. Vite's
+// own socket (port 3000) is not a Realtime socket.
 export async function watchRealtime(p) {
-  const rt = { sockets: 0, joins: 0, subscribed: 0, blocked: false, open: [] };
+  const rt = { sockets: 0, joins: 0, topics: {}, subscribed: 0, blocked: false, delay: 0, open: [] };
   const frame = (m) => {
     try {
       return JSON.parse(String(m));
@@ -79,6 +80,7 @@ export async function watchRealtime(p) {
       const f = frame(m);
       if (f.event === "phx_join") {
         rt.joins++;
+        rt.topics[f.topic] = (rt.topics[f.topic] ?? 0) + 1;
         joinRefs.add(f.ref);
       }
       server.send(m);
@@ -86,7 +88,12 @@ export async function watchRealtime(p) {
     server.onMessage((m) => {
       const f = frame(m);
       if (f.event === "phx_reply" && joinRefs.has(f.ref) && f.payload?.status === "ok") rt.subscribed++;
-      ws.send(m);
+      if (!rt.delay) return ws.send(m);
+      setTimeout(() => {
+        try {
+          ws.send(m);
+        } catch {}
+      }, rt.delay);
     });
     rt.open.push([ws, server]);
   });

@@ -80,7 +80,7 @@ if (n !== STEPS) {
   process.exit(1);
 }
 if (!FULL) step("06-round.mjs", ["2", "replay-reload", "end turn,colonize,research,charge"], { RELOAD: "p1" });
-if (!FULL) step("06-round.mjs", ["2", "live", "end turn,colonize,research,charge"], { LIVE: "1" });
+if (!FULL) step("06-round.mjs", ["3", "live", "end turn,colonize,research,charge"], { LIVE: "1" });
 // each player finds the game in their games list (active games only) and opens it from there
 step("07-list.mjs", ["p1", name]);
 step("07-list.mjs", ["p2", name]);
