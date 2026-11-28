@@ -110,7 +110,7 @@ namespace Endpoint.Test
 		{
 			var recording = Recording.Load("opening-2p");
 			var snapshots = new Snapshots("GamesDifferentialTests/CreateGame",
-				Snapshots.Built("no games; the profiles of the players of opening-2p; {created game} is the id of the game the test creates"));
+				Snapshots.Built("no games; the profiles of the players of opening-2p; {created game} is the id of the game the test creates", wallClockWritten: true));
 			using var servers = new TwoServers(new InMemoryGameData(), Users(recording)) { Snapshots = snapshots };
 			var (creator, other) = CreatorAndOther(recording);
 			var create = $"{Games}/CreateGame";
@@ -157,7 +157,7 @@ namespace Endpoint.Test
 		{
 			var recording = Recording.Load("opening-2p");
 			var snapshots = new Snapshots("GamesDifferentialTests/SelectRace", Snapshots.Built(
-				"no games, then a game created by the creator of opening-2p with its other player: {created game} is its id, {first} and {second} its players in the random turn order"));
+				"no games, then a game created by the creator of opening-2p with its other player: {created game} is its id, {first} and {second} its players in the random turn order", wallClockWritten: true));
 			using var servers = new TwoServers(new InMemoryGameData(), Users(recording)) { Snapshots = snapshots };
 			var (creator, other) = CreatorAndOther(recording);
 			using var created = await servers.SendOld(HttpMethod.Post, $"{Games}/CreateGame", creator, CreateCommand(other));

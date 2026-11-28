@@ -67,7 +67,8 @@ namespace Endpoint.Test
 				var storage = Snapshots.At(recording, state == "created" ? 0 : recording.Lines.Count - 1, $"{path} set to null");
 				using var servers = new TwoServers(gameData, new InMemoryUserData((JArray)created["players"]!))
 				{
-					Snapshots = new Snapshots($"GameViewsTests/{path} null in the {state} document", storage, numbered: false),
+					// Nothing nulled: the document as recorded, whose views other snapshots keep
+					Snapshots = nulled.Count == 0 ? null : new Snapshots($"GameViewsTests/{path} null in the {state} document", storage, numbered: false),
 				};
 				var players = ViewParityTests.Players(recording);
 				var route = $"api/GaiaProject/Game/{recording.GameId}";

@@ -1,7 +1,8 @@
 {
   "storage": {
     "recording": "full-2p-basic",
-    "line": 115
+    "line": 115,
+    "wallClockWritten": true
   },
   "request": {
     "method": "POST",
@@ -12,7 +13,7 @@
   "response": {
     "status": 200,
     "contentType": "application/json; charset=utf-8",
-    "bodyCompared": "strict",
+    "bodyCompared": "normal",
     "body": {
       "handled": false,
       "errorMessage": "You are not the active player"

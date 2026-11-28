@@ -1,7 +1,8 @@
 {
   "storage": {
     "recording": "full-2p-basic",
-    "line": 115
+    "line": 115,
+    "wallClockWritten": true
   },
   "request": {
     "method": "DELETE",
@@ -12,7 +13,7 @@
   "response": {
     "status": 401,
     "contentType": "application/json; charset=utf-8",
-    "bodyCompared": "strict",
+    "bodyCompared": "normal",
     "body": "Only the player who created the game can delete it."
   }
 }

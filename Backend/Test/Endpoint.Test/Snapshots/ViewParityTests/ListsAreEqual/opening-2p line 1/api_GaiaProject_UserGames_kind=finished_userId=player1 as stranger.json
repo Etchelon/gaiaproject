@@ -1,7 +1,8 @@
 {
   "storage": {
     "recording": "opening-2p",
-    "line": 1
+    "line": 1,
+    "wallClockWritten": false
   },
   "request": {
     "method": "GET",

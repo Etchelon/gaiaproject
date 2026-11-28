@@ -1,7 +1,8 @@
 {
   "storage": {
     "recording": "full-2p-basic",
-    "line": 92
+    "line": 92,
+    "wallClockWritten": true
   },
   "request": {
     "method": "GET",

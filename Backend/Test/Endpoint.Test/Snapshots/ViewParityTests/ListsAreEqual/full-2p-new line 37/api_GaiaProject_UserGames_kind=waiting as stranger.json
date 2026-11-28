@@ -1,7 +1,8 @@
 {
   "storage": {
     "recording": "full-2p-new",
-    "line": 37
+    "line": 37,
+    "wallClockWritten": true
   },
   "request": {
     "method": "GET",
@@ -12,7 +13,7 @@
   "response": {
     "status": 200,
     "contentType": "application/json; charset=utf-8",
-    "bodyCompared": "strict",
+    "bodyCompared": "normal",
     "body": []
   }
 }

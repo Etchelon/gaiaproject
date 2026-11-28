@@ -24,7 +24,7 @@ namespace Endpoint.Test
 		{
 			public TwoServers Both { get; } = new(new InMemoryGameData(), new InMemoryUserData(Players))
 			{
-				Snapshots = new Snapshots("UsersDifferentialTests", Snapshots.Built("no games; the profiles of the two players of opening-2p"), numbered: false),
+				Snapshots = new Snapshots("UsersDifferentialTests", Snapshots.Built("no games; the profiles of the two players of opening-2p", wallClockWritten: false), numbered: false),
 			};
 
 			public void Dispose() => Both.Dispose();

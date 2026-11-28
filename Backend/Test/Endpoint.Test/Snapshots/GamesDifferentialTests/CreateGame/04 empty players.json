@@ -1,6 +1,7 @@
 {
   "storage": {
-    "built": "no games; the profiles of the players of opening-2p; {created game} is the id of the game the test creates"
+    "built": "no games; the profiles of the players of opening-2p; {created game} is the id of the game the test creates",
+    "wallClockWritten": true
   },
   "request": {
     "method": "POST",

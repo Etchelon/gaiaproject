@@ -1,6 +1,7 @@
 {
   "storage": {
-    "built": "no games; the profiles of the two players of opening-2p"
+    "built": "no games; the profiles of the two players of opening-2p",
+    "wallClockWritten": false
   },
   "request": {
     "method": "PUT",
