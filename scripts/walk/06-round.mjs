@@ -21,9 +21,11 @@ for (const tag of ['p1','p2']) { P[tag] = await open(browser, tag, logs, W+'/'+t
 // a page's game loads: the browser no longer calls the API's Game/{id}; it refreshes the page's game query, a GET to
 // the website's /_app/remote/.../getGame (whose server then calls Game/{id})
 const gameLoads = {p1:0,p2:0}, navs={p1:0,p2:0};
+// every call of a page to the website's remote functions (the game query included): live check 2 wants none on a tab switch
+const remoteCalls = {p1:0,p2:0};
 for (const tag of ['p1','p2']) {
   const p = P[tag].p;
-  p.on('request', r => { if (isGameRequest(r)) gameLoads[tag]++; });
+  p.on('request', r => { if (isGameRequest(r)) gameLoads[tag]++; if (r.url().includes('/_app/remote/')) remoteCalls[tag]++; });
   p.on('framenavigated', f => { if (f === p.mainFrame()) navs[tag]++; });
 }
 const status = async p => (await p.locator('#statusBar').innerText().catch(()=> '?')).replace(/\s+/g,' ').trim();
@@ -49,18 +51,19 @@ const snap = async () => JSON.stringify(await game(), (k,v) => k==='timestamp' ?
 const statuses = async () => 'p1="'+await status(P.p1.p)+'" p2="'+await status(P.p2.p)+'"';
 let prevSnap = null;
 // check 2: tab switches fire visibilitychange, and the page calls Connect each time: nothing new may be fetched or joined
-// while subscribed; and Connect is really called: a channel stopped for want of a session is made again by a
-// visibilitychange once the session is back (nothing else makes it again)
+// while subscribed (no remote call at all: the old site started one more notification timer at every return to the tab);
+// and Connect is really called: a channel stopped for want of a session is made again by a visibilitychange once the
+// session is back (nothing else makes it again)
 async function tabSwitchCheck() {
   const p = P.p1.p;
   if (!await until(() => RT.p1.subscribed > 0, 20000)) throw new Error('live check 2 (tab switch): p1 never subscribed');
   await p.waitForTimeout(2000);
-  const b = {loads: gameLoads.p1, sockets: RT.p1.sockets, joins: RT.p1.joins};
+  const b = {loads: gameLoads.p1, remote: remoteCalls.p1, sockets: RT.p1.sockets, joins: RT.p1.joins};
   for (let k=0;k<3;k++) { await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(500); }
   await p.waitForTimeout(4000);
-  const msg = 'live check 2 (tab switch): 3 visibilitychange on p1: game query GETs '+b.loads+'->'+gameLoads.p1+', Realtime sockets '+b.sockets+'->'+RT.p1.sockets+', joins '+b.joins+'->'+RT.p1.joins;
+  const msg = 'live check 2 (tab switch): 3 visibilitychange on p1: game query GETs '+b.loads+'->'+gameLoads.p1+', remote calls '+b.remote+'->'+remoteCalls.p1+', Realtime sockets '+b.sockets+'->'+RT.p1.sockets+', joins '+b.joins+'->'+RT.p1.joins;
   logs.push(msg);
-  if (gameLoads.p1 !== b.loads || RT.p1.sockets !== b.sockets || RT.p1.joins !== b.joins) throw new Error(msg);
+  if (gameLoads.p1 !== b.loads || remoteCalls.p1 !== b.remote || RT.p1.sockets !== b.sockets || RT.p1.joins !== b.joins) throw new Error(msg);
   // the session lives in the website's cookies, which the page's Supabase client reads
   const ctx = P.p1.ctx; const saved = (await ctx.cookies(APP)).filter(isAuthCookie);
   await ctx.clearCookies({name: /^sb-.+-auth-token(\.\d+)?$/});
@@ -139,10 +142,12 @@ try {
       const title = await openDialog(a); const dlg = a.getByRole('dialog', {name:title, exact:true});
       logs.push('   dialog "'+title+'"');
       if (title === 'Sort power incomes') {
-        // every income in the order shown, then Confirm
+        // every income in the order shown, then Confirm, with plain clicks that give up after 5 s: a layer lying over the
+        // dialog (the old site's fault, for the player whose dialog opened second) fails the walk here
         const btns = dlg.getByRole('button').filter({hasNotText:/^\s*(Reset|Confirm)\s*$/}); const n = await btns.count();
-        for (let j=0;j<n;j++){ await btns.nth(j).click(); await a.waitForTimeout(200); }
-        await dlg.getByRole('button', {name:'Confirm'}).click();
+        for (let j=0;j<n;j++){ await btns.nth(j).click({timeout:5000}); await a.waitForTimeout(200); }
+        await dlg.getByRole('button', {name:'Confirm'}).click({timeout:5000});
+        logs.push('   fault check (sort incomes): '+active+"'s dialog took "+n+' plain clicks and Confirm, nothing lay over it');
       } else if (title === 'Convert power from Bowl 2') {
         // the power to convert, as credits (the last conversion offered) while it can, then Confirm
         for (let j=0;j<20 && await dlg.locator('.rectangle.active').count();j++){ await dlg.locator('.rectangle.active').last().click(); await a.waitForTimeout(150); }

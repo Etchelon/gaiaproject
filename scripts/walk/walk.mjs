@@ -2,7 +2,8 @@
 // Needs the local Supabase, the API on :5080 and the website (Frontend/Web) on WALK_APP_URL (http://localhost:3000 by
 // default). Usage: pnpm walk (STEPS=12 by default).
 // pnpm walk:full (WALK_FULL=1) rolls back once after those turns, then plays on until the game is over.
-// pnpm walk also runs the live-update checks (06-round.mjs with LIVE=1, then 12-live.mjs).
+// pnpm walk also runs the live-update checks (06-round.mjs with LIVE=1, then 12-live.mjs); both modes run 13-refused.mjs (the
+// page after a move the server refuses).
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -98,6 +99,7 @@ if (FULL) {
   step("09-rollback.mjs");
 }
 step("10-rename.mjs");
+step("13-refused.mjs");
 if (!FULL) step("12-live.mjs");
 step("11-signout.mjs");
 console.log("walk: game " + gameId());
