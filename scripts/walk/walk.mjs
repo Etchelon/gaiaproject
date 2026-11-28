@@ -8,6 +8,11 @@ import { W, gameId } from "./common.mjs";
 
 const STEPS = Number(process.env.STEPS ?? 12);
 const FULL = process.env.WALK_FULL === "1";
+// Hard limits, so a walk that goes wrong cannot run or fill the disk for hours: a wall-clock limit for the whole walk
+// (WALK_TIMEOUT_MIN), a cap on the turns of a full game, and a cap on screenshots (WALK_MAX_SCREENSHOTS, in common.mjs).
+const LIMIT_MIN = Number(process.env.WALK_TIMEOUT_MIN ?? (FULL ? 40 : 12));
+const FULL_MAX_STEPS = 400;
+const deadline = Date.now() + LIMIT_MIN * 60_000;
 const dir = (f) => fileURLToPath(new URL(f, import.meta.url));
 
 async function up(name, url, how) {
@@ -36,9 +41,21 @@ fs.rmSync(W, { recursive: true, force: true });
 fs.mkdirSync(W, { recursive: true });
 
 function step(script, args = [], env = {}) {
-  const r = spawnSync("node", [dir(script), ...args], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, env: { ...process.env, ...env } });
+  const left = deadline - Date.now();
+  // SIGTERM, not SIGKILL: Playwright closes its browsers when the script is asked to stop
+  const r = spawnSync("node", [dir(script), ...args], {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+    env: { ...process.env, ...env },
+    timeout: Math.max(1000, left),
+    killSignal: "SIGTERM",
+  });
   process.stdout.write(r.stdout ?? "");
   process.stderr.write(r.stderr ?? "");
+  if (r.error?.code === "ETIMEDOUT" || r.signal) {
+    console.error("walk: stopped, the walk ran past its limit of " + LIMIT_MIN + " minutes (in " + script + "); WALK_TIMEOUT_MIN allows more");
+    process.exit(1);
+  }
   if (r.status !== 0) {
     console.error("walk: " + script + " failed (exit " + r.status + ")");
     process.exit(1);
@@ -68,7 +85,7 @@ step("07-list.mjs", ["p2", name]);
 if (FULL) {
   // an ended game cannot be rolled back: roll back mid-game, then play until the game is over
   step("09-rollback.mjs");
-  const ended = step("06-round.mjs", ["2000", "full", "end turn,colonize,research,charge"], { FULL: "1" }).match(/^ENDED .*$/m);
+  const ended = step("06-round.mjs", [String(FULL_MAX_STEPS), "full", "end turn,colonize,research,charge"], { FULL: "1" }).match(/^ENDED .*$/m);
   if (!ended) {
     console.error("walk: the game did not end");
     process.exit(1);

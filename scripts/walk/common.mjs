@@ -8,6 +8,9 @@ fs.mkdirSync(W, { recursive: true });
 export const APP = "http://localhost:3000";
 export const API = "http://localhost:5080";
 const KNOWN_PAGEERROR = "rippleEffect.addRipple is not a function";
+// At most this many screenshots per walk (about 1.3 MB each); .walk/ is emptied when a walk starts.
+const MAX_SCREENSHOTS = Number(process.env.WALK_MAX_SCREENSHOTS ?? 120);
+const screenshots = () => fs.readdirSync(W).filter((f) => f.endsWith(".png")).length;
 
 export function attachLogs(p, tag, sink) {
   p.on("console", (m) => sink.push(tag + " [" + m.type() + "] " + m.text()));
@@ -21,6 +24,12 @@ export async function open(browser, tag, sink, storage) {
   const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 }, ...(storage ? { storageState: storage } : {}) });
   const p = await ctx.newPage();
   attachLogs(p, tag, sink);
+  // past the cap only the screenshots of an error are still taken
+  const shoot = p.screenshot.bind(p);
+  p.screenshot = async (options = {}) => {
+    if (options.path && !options.path.includes("-error-") && screenshots() >= MAX_SCREENSHOTS) return undefined;
+    return shoot(options);
+  };
   return { ctx, p };
 }
 // Ends a script: prints its log, fails on an ERROR line or on a pageerror other than the known one.
