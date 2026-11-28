@@ -90,6 +90,7 @@ session's user id.
 
 ## 3. Database: Supabase tables
 
+- **A new table needs its rights granted in the same migration.** A hosted Supabase project hands no table rights to the API roles by itself; the local stack does, so a missing grant only shows after a deploy ("permission denied for table …"). Grant `service_role` what the server needs and `authenticated` only what the website does with the user's own rights (see `supabase/migrations/*_table_grants.sql`); signed-out visitors get nothing.
 - The schema lives in `supabase/migrations/`, changed by a new migration
   file (`pnpm exec supabase migration new <name>`), never by editing an applied
   one. Apply it locally with `pnpm supabase:reset`. `lib/supabase/db.ts` is its
