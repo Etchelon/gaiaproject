@@ -96,6 +96,23 @@ sides next to each other.
   state) and `Backend/Libraries/Core/Model/User.cs`. A property
   without `[Column]` is not read from the table. A renamed column compiles
   and comes back empty.
+- `games.state` and `initial_game_states.state` hold the game as plain
+  JSON written by `GameDocumentSerializer`
+  (`Backend/Libraries/Engine/DataAccess`), the one place that knows the
+  stored format:
+  - Stored members: settable properties (a non-public setter only with
+    `[JsonInclude]`) and public fields, by their C# names. A property
+    without a setter is never stored, whatever its type: it is computed.
+  - Members marked `WhenWritingNull` or `WhenWritingDefault` are left out
+    of the document when null or false. A missing member reads back as its
+    initialiser: a game that ended is stored with `Actions` null, and reads
+    back with an empty list, which code such as `Clone()` relies on.
+  - Three polymorphic families (player actions, pending decisions, incomes)
+    carry a `$type` member holding the class name. A new subclass must be
+    added to its base class's `[JsonDerivedType]` list; a test fails
+    otherwise.
+  - Changing a stored class changes the format of games already saved. The
+    round-trip tests and the recordings are what notice.
 - The server uses the secret key and bypasses row level security. The app
   uses the publishable key and only reaches what a policy allows, so row
   level security is part of the contract: a table the app reads needs a

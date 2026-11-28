@@ -100,6 +100,9 @@ Supabase. Start the stack, no API restart needed.
   turns a local recording into the replay test
   `Backend/Test/Server.Test/Recordings/<name>.jsonl.gz`. It refuses a
   name that exists.
+- Local games saved before a change of the stored game format cannot be
+  read: the game lists fail as a whole. Run `npm run supabase:reset` and
+  delete `.recordings/*.jsonl`.
 - Do not edit a profile while its game is being recorded: profiles are
   recorded once, when the game is created.
 - `npm run walk`, from the repository root, plays the opening of a
