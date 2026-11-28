@@ -338,7 +338,12 @@ them only when a recording happens to contain the case.
   list in the ViewModels.
 - A mapping written as an expression swallows null references along the
   path (for example a count or a filter on a collection that is null) and
-  yields the default value; a null nested object maps to null.
+  yields the default value; a null nested object maps to null. Precisely
+  (found while porting, with AutoMapper 14): every `MapFrom(expression)`
+  catches `NullReferenceException` and `ArgumentNullException` raised while
+  the expression itself is evaluated and maps the default instead, so a
+  collection comes out as an empty array; exceptions raised later, while the
+  resulting sequence is enumerated, are not caught.
 - Conversions it applied silently: `bool?` to `bool` (`Hex.WasGaiaformed`),
   `short` to `int` (`Hex.Index`), arrays to lists, `Guid` to string
   (`UserViewModel.Id`).
