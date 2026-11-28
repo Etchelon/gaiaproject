@@ -61,7 +61,7 @@ check(3, res.status === 200 && ids.includes(B.id) && !ids.includes(A.id), res);
 // 4
 const anonHub = await api("hubs/gaia/negotiate?negotiateVersion=1", { method: "POST" });
 const aHub = await api(`hubs/gaia/negotiate?negotiateVersion=1&access_token=${A.accessToken}`, { method: "POST" });
-check(4, anonHub.status === 401 && aHub.status === 200, { anonHub, aHub });
+check(4, anonHub.status === 404 && aHub.status === 404, { anonHub, aHub });
 // 5: the new-game page's defaults for two players; GameManager.CreateGame adds the creator itself
 const command = {
   playerIds: [B.id],

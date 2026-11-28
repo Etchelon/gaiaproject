@@ -18,15 +18,5 @@ namespace Server.Test
 
 			Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
 		}
-
-		[Fact]
-		public async Task HubNegotiateWithoutAUserIsUnauthorized()
-		{
-			using var server = new SnapshotServer(new InMemoryGameData(), new InMemoryUserData());
-
-			using var response = await server.Send(HttpMethod.Post, "hubs/gaia/negotiate?negotiateVersion=1", null);
-
-			Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-		}
 	}
 }

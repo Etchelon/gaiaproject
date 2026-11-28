@@ -7,7 +7,6 @@ using GaiaProject.Engine.Logic;
 using GaiaProject.Server.Auth;
 using GaiaProject.Server.Games;
 using GaiaProject.Server.Json;
-using GaiaProject.Server.Live;
 using GaiaProject.Server.Recording;
 using GaiaProject.Server.Users;
 
@@ -23,10 +22,6 @@ builder.Services.AddTransient<IProvideGameData, CachedGameDataProvider>();
 builder.Services.AddTransient<UserManager>();
 builder.Services.AddTransient<GameManager>();
 builder.Services.AddTransient<GamesService>();
-builder.Services.AddSignalR();
-builder.Services.AddSingleton<ActiveGamesRegistry>();
-builder.Services.AddSingleton<ActiveUsersRegistry>();
-builder.Services.AddSingleton<IGameAnnouncer, HubAnnouncer>();
 
 builder.Services.AddCors();
 builder.Services.AddSupabaseSignIn(builder.Configuration);
@@ -57,7 +52,6 @@ app.Use(CurrentUser.FromSignIn);
 app.MapUsers();
 app.MapGameQueries();
 app.MapGameCommands();
-app.MapHub<GaiaHub>("hubs/gaia");
 
 app.Run();
 

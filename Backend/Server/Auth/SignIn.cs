@@ -32,23 +32,6 @@ public static class SignIn
 					RefreshInterval = TimeSpan.FromSeconds(30),
 					AutomaticRefreshInterval = TimeSpan.FromMinutes(10),
 				};
-				options.Events = new JwtBearerEvents
-				{
-					// SignalR sends the token in the query string: accepted only for the hubs
-					OnMessageReceived = context =>
-					{
-						if (!context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
-						{
-							return Task.CompletedTask;
-						}
-						var accessToken = context.Request.Query["access_token"];
-						if (!string.IsNullOrEmpty(accessToken))
-						{
-							context.Token = accessToken;
-						}
-						return Task.CompletedTask;
-					},
-				};
 			});
 		return services;
 	}
