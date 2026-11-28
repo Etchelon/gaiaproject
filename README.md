@@ -171,6 +171,50 @@ To change the address later: `select vault.update_secret((select id from vault.s
 
 **What is not guaranteed.** Cloud Run may still remove an idle container at any time, and with `--min-instances 0` the first request after a quiet spell waits for a start (a few seconds); the ping every 10 minutes makes this less likely, it does not rule it out. Whether these pings count as activity for Supabase's pause rule on a free project is **not confirmed**: Supabase says free projects pause after about a week of inactivity and does not say what counts. Check the project's page now and then, and unpause it from the dashboard if needed.
 
+## Deploying the website to Vercel
+
+Prepared and written from the documentation, **not run**: nothing was deployed and no Vercel account was used. What was proven on a development machine: `VERCEL=1 pnpm build` in `Frontend/Web` produces the Vercel build output (`.vercel/output`, one Node.js function in `dub1`), and the plain `pnpm build` still produces the Node build. Values you must supply are in `<angle brackets>`. The server (Cloud Run, above) should be up first: the website's setting `API_BASE_URL` is its address.
+
+**How the build picks the adapter.** `Frontend/Web/vite.config.ts` uses `@sveltejs/adapter-vercel` when the environment variable `VERCEL` is set (Vercel's build sets it) and `@sveltejs/adapter-node` everywhere else, so the local proofs and `node build` are unchanged. The function runs on Node.js in the region `dub1` (Dublin), next to the Supabase project in `eu-west-1` and the server in `europe-west1`. Change the region in `vite.config.ts` if the Supabase project or the server is elsewhere. Hobby plans have one function region, which is enough.
+
+**1. Import the repository.** Vercel, Add New, Project, import the GitHub repository, then set:
+
+| Setting (Project Settings, Build and Deployment) | Value |
+|---|---|
+| Framework Preset | SvelteKit (detected) |
+| Root Directory | `Frontend/Web` |
+| Include files outside the root directory in the Build Step | on (the default; the lock file and `pnpm-workspace.yaml` are at the repository root, one level up from the Root Directory) |
+| Install Command, Build Command, Output Directory | the defaults (no override): Vercel finds `pnpm-lock.yaml` and runs `pnpm install`, then the framework's build (`vite build`) |
+| Node.js Version | any: the `engines.node` range (`>=22.17`) in `package.json` overrides the dropdown, and Vercel maps that range to its newest offered major (26.x at the time of writing). The function runtime follows the build's Node, so it is `nodejs26.x` too |
+
+**2. Environment variables, before the first deploy.** Project Settings, Environment Variables.
+
+| Name | Value in production | Needed |
+|---|---|---|
+| `ENABLE_EXPERIMENTAL_COREPACK` | `1` | at build. Without it Vercel does not read `packageManager` and picks the pnpm for the lock file's format: `lockfileVersion: 9.0` means **pnpm 9 or 10** (Vercel's package-manager page), while this repository needs pnpm 12.4.2 (`packageManager`, `engines.pnpm >=12.4.2`, `engine-strict=true` in `Frontend/Web/.npmrc`, and the 14-day release-age rule in `pnpm-workspace.yaml`). The install would fail on the engine check. Do not remove the pin, the guard or the rule to get past it. |
+| `PUBLIC_SUPABASE_URL` | the Supabase project's address, `https://<ref>.supabase.co` | build and run time |
+| `PUBLIC_SUPABASE_PUBLISHABLE_KEY` | the project's publishable key (`sb_publishable_...`; public by design, never the secret key) | build and run time |
+| `API_BASE_URL` | the Cloud Run service address (`gcloud run services describe gaiaproject-server --region <region> --format='value(status.url)'`), no trailing path | build and run time |
+
+Give the three settings to **Production and Preview** (a preview needs them as much as production). They are not `static`, so the running function reads them from its environment when it starts, but the build also needs all three: SvelteKit runs the app to analyse it during `vite build` and validates them (`Frontend/Web/src/env.ts`); with one missing the build stops with `env_invalid` (seen locally). A changed variable reaches a deployment only after a new build. Do **not** set `ORIGIN`: that variable is adapter-node's.
+
+**3. Production branch.** Vercel deploys the repository's default branch (`main`) to production and every other branch to a preview. To deploy production from `develop/upgrade` instead, change the project's production branch (in the dashboard: Settings, Environments, Production, Branch Tracking; the exact wording was not confirmed from the documentation) before the first deploy.
+
+**4. Deploy, then tell Supabase and the server the address.** Note the production address (`https://<project>.vercel.app` or your own domain).
+
+-   Supabase dashboard, Authentication, URL Configuration: **Site URL** = `https://<site>`; **Redirect URLs** = `https://<site>/auth/confirm`. The sign-in link's address is built from the address the request came to (`<origin>/auth/confirm`), so it must be listed for every address sign-in is started from. For previews add the pattern `https://*-<team-or-account-slug>.vercel.app/**` (Supabase's documented example for Vercel previews; `*` and `**` are its wildcards). Without it, a sign-in started on an unlisted preview does not return to that preview.
+-   The sign-in template (`supabase/templates/magic_link.html`) must be in the dashboard (Authentication, Email Templates, Magic Link), see "What the hosted Supabase project needs" above.
+-   The server must accept the website: one command, with the website's address as the browser writes it (scheme and host, no trailing slash). For several addresses the `^@^` prefix makes `@` the separator instead of the comma:
+
+```bash
+gcloud run services update gaiaproject-server --region <region> \
+  --update-env-vars '^@^App__AllowedOrigins=https://<site>@https://<other-address>'
+```
+
+**5. Check.** Open `https://<site>/healthz` (prints `ok`), then sign in with an address you own: the mail's link must open `https://<site>/auth/confirm?...` and end signed in.
+
+**Not confirmed from the documentation or on a live deployment.** That Vercel's install really uses pnpm 12.4.2 through Corepack on its Node 26 image (the page names pnpm 12 as supported and Corepack with `ENABLE_EXPERIMENTAL_COREPACK`, but Node stopped bundling Corepack after Node 24); that Corepack finds the `packageManager` pin in the repository root when the install runs from `Frontend/Web`; that the request's address on a Vercel function is the site's real address (the adapter passes Vercel's request through unchanged and SvelteKit takes the origin from `request.url`; this is why `ORIGIN` is not needed). If the first build fails at the install step, the build log says which pnpm ran; a fallback to try is Install Command `npx pnpm@12.4.2 install --frozen-lockfile` and Build Command `npx pnpm@12.4.2 build`.
+
 ## Hosting
 
 The server is prepared for Google Cloud Run (see above) and the website for Vercel; nothing is deployed yet. The two GitHub workflows in `.github/workflows/` still describe the old Azure deployment: the backend one builds a project that no longer exists, and the website one still builds the deleted `Frontend/ProjectSvelte` and deploys it to Azure Static Web Apps on a push to main. Neither knows `Frontend/Web`.

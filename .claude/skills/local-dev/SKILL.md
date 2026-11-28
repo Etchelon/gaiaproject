@@ -140,6 +140,9 @@ first such request after the stack is up. With the stack up the line is
   by name. Never remove containers by a filter on `gaiaproject`: it matches the
   stack's own `supabase_*_gaiaproject`.
 
+The website's adapter is chosen by the `VERCEL` variable: set (Vercel's build sets it), `Frontend/Web/vite.config.ts` uses `@sveltejs/adapter-vercel`; unset, `adapter-node`.
+Local proofs (`web-smoke`, `web-play`, `pnpm walk`) always run against the Node build, never `VERCEL=1`; the Vercel build is proven by `VERCEL=1 pnpm build` producing `.vercel/output` (see the README).
+
 ## Stop
 
 Stop the background tasks this session started. Then check that ports 3000,
