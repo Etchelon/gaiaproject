@@ -8,7 +8,6 @@ using GaiaProject.Engine.DataAccess.Abstractions;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Board.Map;
 using GaiaProject.Engine.Model.Board;
-using MoreLinq.Extensions;
 using Xunit;
 using Xunit.Abstractions;
 

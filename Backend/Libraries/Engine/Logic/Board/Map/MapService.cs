@@ -4,13 +4,12 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
 using GaiaProject.Common.Extensions;
 using GaiaProject.Common.Utils;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Board;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Serialization;
 
 namespace GaiaProject.Engine.Logic.Board.Map
 {
@@ -76,8 +75,8 @@ namespace GaiaProject.Engine.Logic.Board.Map
 			var executablePath = Common.Filesystem.Utils.GetExecutingDirectoryName();
 			var path = Path.Combine(executablePath, "Logic/Board/Map/MapData.json");
 			var mapDataFile = File.ReadAllText(path, Encoding.UTF8);
-			var settings = new JsonSerializerSettings { ContractResolver = new CamelCasePropertyNamesContractResolver() };
-			_mapData = JsonConvert.DeserializeObject<MapData>(mapDataFile, settings);
+			var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+			_mapData = JsonSerializer.Deserialize<MapData>(mapDataFile, options);
 		}
 
 		public MapService(int nPlayers, MapShape mapShape) : this()

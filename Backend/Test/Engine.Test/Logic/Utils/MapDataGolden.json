@@ -1,0 +1,740 @@
+{
+  "HexPositions": [
+    {
+      "Row": 0,
+      "Column": 2
+    },
+    {
+      "Row": 1,
+      "Column": 1
+    },
+    {
+      "Row": 1,
+      "Column": 3
+    },
+    {
+      "Row": 2,
+      "Column": 0
+    },
+    {
+      "Row": 2,
+      "Column": 2
+    },
+    {
+      "Row": 2,
+      "Column": 4
+    },
+    {
+      "Row": 3,
+      "Column": 1
+    },
+    {
+      "Row": 3,
+      "Column": 3
+    },
+    {
+      "Row": 4,
+      "Column": 0
+    },
+    {
+      "Row": 4,
+      "Column": 2
+    },
+    {
+      "Row": 4,
+      "Column": 4
+    },
+    {
+      "Row": 5,
+      "Column": 1
+    },
+    {
+      "Row": 5,
+      "Column": 3
+    },
+    {
+      "Row": 6,
+      "Column": 0
+    },
+    {
+      "Row": 6,
+      "Column": 2
+    },
+    {
+      "Row": 6,
+      "Column": 4
+    },
+    {
+      "Row": 7,
+      "Column": 1
+    },
+    {
+      "Row": 7,
+      "Column": 3
+    },
+    {
+      "Row": 8,
+      "Column": 2
+    }
+  ],
+  "Sectors": [
+    {
+      "Id": "1",
+      "Planets": [
+        {
+          "HexIndex": 6,
+          "PlanetType": 1
+        },
+        {
+          "HexIndex": 7,
+          "PlanetType": 0
+        },
+        {
+          "HexIndex": 8,
+          "PlanetType": 2
+        },
+        {
+          "HexIndex": 10,
+          "PlanetType": 8
+        },
+        {
+          "HexIndex": 17,
+          "PlanetType": 5
+        },
+        {
+          "HexIndex": 18,
+          "PlanetType": 3
+        }
+      ]
+    },
+    {
+      "Id": "2",
+      "Planets": [
+        {
+          "HexIndex": 0,
+          "PlanetType": 4
+        },
+        {
+          "HexIndex": 1,
+          "PlanetType": 5
+        },
+        {
+          "HexIndex": 7,
+          "PlanetType": 6
+        },
+        {
+          "HexIndex": 10,
+          "PlanetType": 2
+        },
+        {
+          "HexIndex": 11,
+          "PlanetType": 1
+        },
+        {
+          "HexIndex": 16,
+          "PlanetType": 3
+        },
+        {
+          "HexIndex": 17,
+          "PlanetType": 8
+        }
+      ]
+    },
+    {
+      "Id": "3",
+      "Planets": [
+        {
+          "HexIndex": 0,
+          "PlanetType": 8
+        },
+        {
+          "HexIndex": 6,
+          "PlanetType": 7
+        },
+        {
+          "HexIndex": 10,
+          "PlanetType": 4
+        },
+        {
+          "HexIndex": 12,
+          "PlanetType": 6
+        },
+        {
+          "HexIndex": 16,
+          "PlanetType": 0
+        },
+        {
+          "HexIndex": 18,
+          "PlanetType": 2
+        }
+      ]
+    },
+    {
+      "Id": "4",
+      "Planets": [
+        {
+          "HexIndex": 0,
+          "PlanetType": 4
+        },
+        {
+          "HexIndex": 4,
+          "PlanetType": 3
+        },
+        {
+          "HexIndex": 8,
+          "PlanetType": 6
+        },
+        {
+          "HexIndex": 11,
+          "PlanetType": 5
+        },
+        {
+          "HexIndex": 12,
+          "PlanetType": 1
+        },
+        {
+          "HexIndex": 15,
+          "PlanetType": 0
+        }
+      ]
+    },
+    {
+      "Id": "5",
+      "Planets": [
+        {
+          "HexIndex": 0,
+          "PlanetType": 6
+        },
+        {
+          "HexIndex": 5,
+          "PlanetType": 8
+        },
+        {
+          "HexIndex": 6,
+          "PlanetType": 7
+        },
+        {
+          "HexIndex": 10,
+          "PlanetType": 3
+        },
+        {
+          "HexIndex": 16,
+          "PlanetType": 5
+        },
+        {
+          "HexIndex": 18,
+          "PlanetType": 2
+        }
+      ]
+    },
+    {
+      "Id": "5outlined",
+      "Planets": [
+        {
+          "HexIndex": 0,
+          "PlanetType": 6
+        },
+        {
+          "HexIndex": 5,
+          "PlanetType": 8
+        },
+        {
+          "HexIndex": 6,
+          "PlanetType": 7
+        },
+        {
+          "HexIndex": 10,
+          "PlanetType": 3
+        },
+        {
+          "HexIndex": 16,
+          "PlanetType": 5
+        }
+      ]
+    },
+    {
+      "Id": "6",
+      "Planets": [
+        {
+          "HexIndex": 2,
+          "PlanetType": 8
+        },
+        {
+          "HexIndex": 6,
+          "PlanetType": 1
+        },
+        {
+          "HexIndex": 7,
+          "PlanetType": 0
+        },
+        {
+          "HexIndex": 14,
+          "PlanetType": 7
+        },
+        {
+          "HexIndex": 15,
+          "PlanetType": 2
+        },
+        {
+          "HexIndex": 17,
+          "PlanetType": 8
+        }
+      ]
+    },
+    {
+      "Id": "6outlined",
+      "Planets": [
+        {
+          "HexIndex": 2,
+          "PlanetType": 8
+        },
+        {
+          "HexIndex": 7,
+          "PlanetType": 0
+        },
+        {
+          "HexIndex": 14,
+          "PlanetType": 7
+        },
+        {
+          "HexIndex": 15,
+          "PlanetType": 2
+        },
+        {
+          "HexIndex": 17,
+          "PlanetType": 8
+        }
+      ]
+    },
+    {
+      "Id": "7",
+      "Planets": [
+        {
+          "HexIndex": 2,
+          "PlanetType": 1
+        },
+        {
+          "HexIndex": 3,
+          "PlanetType": 8
+        },
+        {
+          "HexIndex": 4,
+          "PlanetType": 3
+        },
+        {
+          "HexIndex": 11,
+          "PlanetType": 7
+        },
+        {
+          "HexIndex": 12,
+          "PlanetType": 7
+        },
+        {
+          "HexIndex": 18,
+          "PlanetType": 4
+        }
+      ]
+    },
+    {
+      "Id": "7outlined",
+      "Planets": [
+        {
+          "HexIndex": 3,
+          "PlanetType": 8
+        },
+        {
+          "HexIndex": 4,
+          "PlanetType": 7
+        },
+        {
+          "HexIndex": 11,
+          "PlanetType": 7
+        },
+        {
+          "HexIndex": 12,
+          "PlanetType": 1
+        },
+        {
+          "HexIndex": 18,
+          "PlanetType": 4
+        }
+      ]
+    },
+    {
+      "Id": "8",
+      "Planets": [
+        {
+          "HexIndex": 0,
+          "PlanetType": 0
+        },
+        {
+          "HexIndex": 4,
+          "PlanetType": 6
+        },
+        {
+          "HexIndex": 5,
+          "PlanetType": 8
+        },
+        {
+          "HexIndex": 11,
+          "PlanetType": 5
+        },
+        {
+          "HexIndex": 12,
+          "PlanetType": 4
+        },
+        {
+          "HexIndex": 16,
+          "PlanetType": 8
+        }
+      ]
+    },
+    {
+      "Id": "9",
+      "Planets": [
+        {
+          "HexIndex": 1,
+          "PlanetType": 5
+        },
+        {
+          "HexIndex": 2,
+          "PlanetType": 8
+        },
+        {
+          "HexIndex": 5,
+          "PlanetType": 6
+        },
+        {
+          "HexIndex": 11,
+          "PlanetType": 4
+        },
+        {
+          "HexIndex": 12,
+          "PlanetType": 7
+        },
+        {
+          "HexIndex": 13,
+          "PlanetType": 1
+        }
+      ]
+    },
+    {
+      "Id": "10",
+      "Planets": [
+        {
+          "HexIndex": 2,
+          "PlanetType": 8
+        },
+        {
+          "HexIndex": 5,
+          "PlanetType": 8
+        },
+        {
+          "HexIndex": 6,
+          "PlanetType": 2
+        },
+        {
+          "HexIndex": 12,
+          "PlanetType": 7
+        },
+        {
+          "HexIndex": 13,
+          "PlanetType": 0
+        },
+        {
+          "HexIndex": 16,
+          "PlanetType": 3
+        }
+      ]
+    }
+  ],
+  "MapShapes": [
+    {
+      "ShapeId": 1,
+      "UsedSectors": [
+        "1",
+        "5outlined",
+        "2",
+        "3",
+        "6outlined",
+        "4",
+        "7outlined"
+      ],
+      "SectorPositions": [
+        {
+          "Row": 0,
+          "Column": 3
+        },
+        {
+          "Row": 1,
+          "Column": 8
+        },
+        {
+          "Row": 7,
+          "Column": 0
+        },
+        {
+          "Row": 8,
+          "Column": 5
+        },
+        {
+          "Row": 9,
+          "Column": 10
+        },
+        {
+          "Row": 15,
+          "Column": 2
+        },
+        {
+          "Row": 16,
+          "Column": 7
+        }
+      ]
+    },
+    {
+      "ShapeId": 2,
+      "UsedSectors": [
+        "1",
+        "5outlined",
+        "2",
+        "3",
+        "6outlined",
+        "4",
+        "7outlined"
+      ],
+      "SectorPositions": [
+        {
+          "Row": 0,
+          "Column": 3
+        },
+        {
+          "Row": 1,
+          "Column": 8
+        },
+        {
+          "Row": 7,
+          "Column": 0
+        },
+        {
+          "Row": 8,
+          "Column": 5
+        },
+        {
+          "Row": 9,
+          "Column": 10
+        },
+        {
+          "Row": 15,
+          "Column": 2
+        },
+        {
+          "Row": 16,
+          "Column": 7
+        }
+      ]
+    },
+    {
+      "ShapeId": 3,
+      "UsedSectors": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "SectorPositions": [
+        {
+          "Row": 0,
+          "Column": 1
+        },
+        {
+          "Row": 1,
+          "Column": 6
+        },
+        {
+          "Row": 2,
+          "Column": 11
+        },
+        {
+          "Row": 8,
+          "Column": 3
+        },
+        {
+          "Row": 9,
+          "Column": 8
+        },
+        {
+          "Row": 15,
+          "Column": 0
+        },
+        {
+          "Row": 16,
+          "Column": 5
+        },
+        {
+          "Row": 17,
+          "Column": 10
+        }
+      ]
+    },
+    {
+      "ShapeId": 4,
+      "UsedSectors": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ],
+      "SectorPositions": [
+        {
+          "Row": 0,
+          "Column": 3
+        },
+        {
+          "Row": 1,
+          "Column": 8
+        },
+        {
+          "Row": 2,
+          "Column": 13
+        },
+        {
+          "Row": 7,
+          "Column": 0
+        },
+        {
+          "Row": 8,
+          "Column": 5
+        },
+        {
+          "Row": 9,
+          "Column": 10
+        },
+        {
+          "Row": 10,
+          "Column": 15
+        },
+        {
+          "Row": 15,
+          "Column": 2
+        },
+        {
+          "Row": 16,
+          "Column": 7
+        },
+        {
+          "Row": 17,
+          "Column": 12
+        }
+      ]
+    },
+    {
+      "ShapeId": 5,
+      "UsedSectors": [
+        "1",
+        "5outlined",
+        "2",
+        "3",
+        "6outlined",
+        "4",
+        "7outlined"
+      ],
+      "SectorPositions": [
+        {
+          "Row": 0,
+          "Column": 3
+        },
+        {
+          "Row": 1,
+          "Column": 8
+        },
+        {
+          "Row": 7,
+          "Column": 0
+        },
+        {
+          "Row": 8,
+          "Column": 5
+        },
+        {
+          "Row": 9,
+          "Column": 10
+        },
+        {
+          "Row": 15,
+          "Column": 2
+        },
+        {
+          "Row": 16,
+          "Column": 7
+        }
+      ]
+    },
+    {
+      "ShapeId": 6,
+      "UsedSectors": [
+        "10",
+        "1",
+        "5",
+        "9",
+        "2",
+        "3",
+        "6",
+        "8",
+        "4",
+        "7"
+      ],
+      "SectorPositions": [
+        {
+          "Row": 0,
+          "Column": 3
+        },
+        {
+          "Row": 1,
+          "Column": 8
+        },
+        {
+          "Row": 2,
+          "Column": 13
+        },
+        {
+          "Row": 7,
+          "Column": 0
+        },
+        {
+          "Row": 8,
+          "Column": 5
+        },
+        {
+          "Row": 9,
+          "Column": 10
+        },
+        {
+          "Row": 10,
+          "Column": 15
+        },
+        {
+          "Row": 15,
+          "Column": 2
+        },
+        {
+          "Row": 16,
+          "Column": 7
+        },
+        {
+          "Row": 17,
+          "Column": 12
+        }
+      ]
+    }
+  ]
+}
