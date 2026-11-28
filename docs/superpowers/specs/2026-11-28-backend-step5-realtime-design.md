@@ -257,9 +257,8 @@ At every commit the website works against the server of the same commit:
   5. a refused action makes nobody receive anything within 2 seconds;
   6. a `changed` broadcast sent by a client is not received by the other;
   7. the user who is not a player receives `changed` too (spectators);
-  8. a client whose session was just refreshed still receives `changed`
-     for an action made 30 seconds later (the renewed token reached the
-     connection);
+  8. within 30 seconds of a client's session being refreshed, its Realtime
+     connection holds the new token, and `changed` still arrives;
   9. the recovery rule of section 3, written in the script as the website
      will write it: after a client's socket is closed under it
      (`client.realtime.conn.close()`), a `changed` for the next action is
@@ -322,5 +321,5 @@ checked for anything that names the hub and otherwise left alone.
   of the connection state type.
 - Whether the trigger is declared `after update` of any column or of
   `state` only (every save writes `state`).
-- How the smoke script performs a real action and a rollback (the helpers
-  of `api-smoke` and `recording-smoke` already do both).
+- Nothing about how the smoke script performs a real action and a rollback:
+  no existing script does either, so the plan spells both out.
