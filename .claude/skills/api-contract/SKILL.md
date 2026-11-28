@@ -1,6 +1,6 @@
 ---
 name: api-contract
-description: Use when adding or changing a backend route, endpoint, ViewModel, SignalR hub message or an enum the Svelte app reads; when the app needs a field or endpoint the backend does not expose yet; when a Supabase table, column or policy changes, or a C# model mapped to a table changes; when a plan task names this skill; or when src/dto/ or src/supabase/db.ts appears in a diff.
+description: Use when adding or changing a backend route, endpoint, ViewModel, Realtime channel or event, an enum the Svelte app reads; when the app needs a field or endpoint the backend does not expose yet; when a Supabase table, column or policy changes, or a C# model mapped to a table changes; when a plan task names this skill; or when src/dto/ or src/supabase/db.ts appears in a diff.
 ---
 
 # API contract
@@ -14,7 +14,7 @@ sides next to each other.
 | Contract | Backend side | App side (`Frontend/ProjectSvelte/src/`) |
 |---|---|---|
 | HTTP | endpoints in `Backend/Server/Games/*Endpoints.cs` and `Backend/Server/Users/UsersEndpoints.cs`, `*ViewModel` classes in `Backend/Libraries/ViewModels`, enums in `Backend/Libraries/Engine/Enums` | `dto/interfaces.ts`, `dto/enums.ts`, and the callers of `http.get/post/put/delete` |
-| Live updates | `Backend/Server/Live/GaiaHub.cs` | `game-page/GamePageSignalRConnection.service.ts` |
+| Live updates | the migration `supabase/migrations/20261128064139_game_changed_broadcast.sql` (no server code) | `game-page/GamePageLive.service.ts` |
 | Database | C# models with `[Table]`/`[Column]` attributes (`Backend/Libraries/Core/Model`) | `supabase/db.ts`, generated from the Supabase project |
 
 ## 1. HTTP: endpoints and ViewModels
@@ -60,18 +60,32 @@ sides next to each other.
   assigns it, and nothing warns: the replay and snapshot tests are what
   notice.
 
-## 2. Live updates: the hub
+## 2. Live updates: Supabase Realtime
 
-- Server to app: the constants at the top of `GaiaHub` (pushed through
-  `IGameAnnouncer`/`HubAnnouncer`)
-  (`GameStateChanged`, `SetOnlineUsers`, `UserJoinedGame`,
-  `UserLeftGame`) are the message names; the app subscribes with the same
-  words as string literals, `connection.on("GameStateChanged", ...)`.
-- App to server: the public methods of `GaiaHub` (`JoinGame`,
-  `LeaveGame`) are called by name, `hub.send("JoinGame", gameId)`.
-- A renamed constant or method breaks nothing at build time: the message is
-  simply never received. Change both files together, and check the payload
-  type against the Dto the handler expects.
+The contract, on both sides: topic `game:<id>`; event `changed`; payload
+`{ "gameId": "<id>" }`; channels are private; the presence key is the
+session's user id.
+
+- **Only the database announces.** The trigger `games_announce_changed` (after
+  every update of a game) calls `announce_game_changed()`, which broadcasts
+  `changed` on the game's topic. The API sends nothing and has no hub.
+- **Two policies on `realtime.messages`**, in the same migration: select for
+  signed-in users on topics like `game:%` (so they receive), and insert for
+  signed-in users on those topics only with `extension = 'presence'` (so
+  they can say who is here). No policy lets a client insert a broadcast:
+  nobody but the database can say `changed`.
+- **The website's side** is `game-page/GamePageLive.service.ts` (the channel,
+  presence, the connection state) and `GameFetchQueue.ts` (one fetch of the
+  game at a time after a ping). A ping carries no game content: the page
+  fetches the game over HTTP.
+- **The website recovers a dropped channel itself.** After a dropped
+  connection the installed `@supabase/supabase-js` (2.50.2) reconnects the
+  socket but leaves the channel errored, and it receives nothing; the
+  service makes a new channel after 1, 2, 5 and then every 10 seconds
+  until one subscribes.
+- A renamed topic, event or payload field breaks nothing at build time: the
+  ping is simply never received. Change the migration and the service
+  together, and check the payload against what the handler reads.
 
 ## 3. Database: Supabase tables
 
@@ -157,7 +171,7 @@ running app (`local-dev`) or say in the report that it was not called.
 
 ## For plan writers
 
-A task that touches an API route, a ViewModel, a hub message, a C# model
+A task that touches an API route, a ViewModel, a Realtime channel or event, a C# model
 mapped to a table or the Supabase schema carries this line, so the skill
 fires during execution without relying on its description:
 

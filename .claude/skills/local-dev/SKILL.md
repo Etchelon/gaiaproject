@@ -17,7 +17,6 @@ starts all three.
 | Supabase Studio | http://127.0.0.1:54323 | the same |
 | Mailpit (sign-in mails) | http://127.0.0.1:54324 | the same |
 | API | http://localhost:5080 | `dotnet run --project Backend/Server --launch-profile Server`, from the repository root |
-| SignalR hub | http://localhost:5080/hubs/gaia | the API |
 | Svelte app | http://localhost:3000 | `npm run dev`, in `Frontend/ProjectSvelte` |
 
 Postgres listens on 127.0.0.1:54322. The ports are fixed: the API's CORS
@@ -110,6 +109,13 @@ Supabase. Start the stack, no API restart needed.
   the API on http://localhost:5080 and the Svelte app on
   http://localhost:3000 running. It prints `walk: 12 steps` and
   `walk: game <id>`, and writes screenshots to `.walk/` (git-ignored).
+- Three scripts beside the walk need more than the stack, all run from the
+  repository root: `node scripts/api-smoke.mjs` (18 cases) and
+  `node scripts/realtime-smoke.mjs` (9 cases: the private channel, presence
+  and the `changed` the database announces) need the local Supabase and the
+  API on http://localhost:5080; `node scripts/recording-smoke.mjs` (5 cases)
+  needs the same with the API run from source (`dotnet run`), since it reads
+  the development recorder's files in `.recordings/`.
 - `npm run walk:full` plays the same game on to its end instead (a few moves
   per player a round, then a pass; about 15 minutes), with one rollback
   mid-game, and prints `walk: ENDED after round 6: <scores>`; its turns are

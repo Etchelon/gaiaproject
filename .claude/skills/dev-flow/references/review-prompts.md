@@ -52,7 +52,7 @@ Report, most severe first, each with the task number and a concrete fix:
    proof of behaviour).
 3. Spec requirements no task implements, and tasks the spec does not need.
 4. Repo rules the plan skips: a task touching an API route, a ViewModel, a
-   hub message, a C# model mapped to a table or the Supabase schema without
+   Realtime channel or event, a C# model mapped to a table or the Supabase schema without
    the `api-contract` line; a last task other than running `local-ci`; a
    commit message without the co-author line; a task that branches off
    `develop/upgrade` or touches `main`.
@@ -70,7 +70,7 @@ and append this block to "What to Check":
 ```
 **This repository:**
 - Nothing generates or checks the contract between the two sides. When an
-  API route, a ViewModel, an enum the app reads or a hub message changed:
+  API route, a ViewModel, an enum the app reads or a Realtime channel or event changed:
   the matching change in Frontend/ProjectSvelte/src/dto/ and in the app's
   callers is in this range, with the same names, casing and enum order
   (`api-contract` skill).

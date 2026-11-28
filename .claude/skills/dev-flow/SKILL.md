@@ -42,7 +42,7 @@ bounded, or architectural, and says so out loud.
 **Adds:**
 - In this repository a change is architectural when it changes the database
   (a Supabase table, column or policy, or a C# model mapped to a table),
-  adds or changes an API route, a ViewModel or a hub message, or
+  adds or changes an API route, a ViewModel or a Realtime channel or event, or
   changes source on both sides (`Backend/` and `Frontend/ProjectSvelte/`):
   those need the data decisions a spec records and the backend-then-frontend
   order a plan gives. Bounded is a change inside one side with none of those.
@@ -64,7 +64,7 @@ bounded, or architectural, and says so out loud.
 **Drives:** superpowers:writing-plans.
 
 **Adds**, inside the plan:
-- Every task that touches an API route, a ViewModel, a hub message, a C#
+- Every task that touches an API route, a ViewModel, a Realtime channel or event, a C#
   model mapped to a table or the Supabase schema carries the line: "Follow
   the `api-contract` skill: both sides of the contract in this task's
   commit."
@@ -107,10 +107,10 @@ skips the plan and is implemented directly.
   the code: the game rules in `Backend/Libraries/Engine` have
   `Backend/Test/Engine.Test` (xunit). The server is covered by `Backend/Test/Server.Test`, which replays
   recorded games, compares what the routes answer with stored snapshots and
-  tests the hub's pushes. The Core library and
+  does not cover live updates (the database announces them; `scripts/realtime-smoke.mjs` checks that). The Core library and
   the Svelte app have no tests: there the proof is the build plus the
   running app (`local-dev`).
-- An implementer that touches an API route, a ViewModel, a hub message, a
+- An implementer that touches an API route, a ViewModel, a Realtime channel or event, a
   table model or the schema invokes `api-contract`.
 - Nobody runs `local-ci` between tasks. A task that needs the human waits
   for them; the tasks that do not depend on it run on without it.
