@@ -159,7 +159,7 @@ public static class RecordingFilter
 
 	private static async Task<JsonObject> Created(IServiceProvider services, string gameId, string? createdBy)
 	{
-		// Creating a game does not fill the games cache, so these come from storage
+		// Read from storage, as every read of a game is
 		var gameData = services.GetRequiredService<IProvideGameData>();
 		var userData = services.GetRequiredService<IProvideUserData>();
 		var game = await gameData.GetGame(gameId);
@@ -194,7 +194,7 @@ public static class RecordingFilter
 	/// <summary>What Game/{id} returns to each player and to an anonymous visitor, built as that route builds it.</summary>
 	private static async Task<JsonObject> Views(IServiceProvider services, string gameId)
 	{
-		// Saving a handled action clears the cached game, so this reads it back from storage
+		// Read from storage, so this is the game as the handled action saved it
 		var game = (await services.GetRequiredService<GameManager>().GetGame(gameId))!;
 		var users = await GameViews.LoadUsers(services.GetRequiredService<UserManager>(), [game]);
 		var views = new JsonObject();

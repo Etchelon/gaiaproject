@@ -15,7 +15,6 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton(Supabase(builder.Configuration));
 builder.Services.AddTransient<SupabaseUserDataProvider>();
 builder.Services.AddTransient<IProvideUserData, SupabaseUserDataProvider>();
-builder.Services.AddTransient<SupabaseGameDataProvider>();
 builder.Services.AddTransient<IProvideGameData, SupabaseGameDataProvider>();
 builder.Services.AddTransient<UserManager>();
 builder.Services.AddTransient<GameManager>();
