@@ -13,7 +13,8 @@ export const routes = {
 	allGames: (kind: GameKind, page: number, pageSize: number) =>
 		`api/GaiaProject/AllGames?kind=${kind}&page=${page}&pageSize=${pageSize}`,
 	createGame: 'api/GaiaProject/CreateGame',
-	searchUsers: (filter: string) => `api/Users/Search/${encodeURIComponent(filter)}`
+	searchUsers: (filter: string) => `api/Users/Search/${encodeURIComponent(filter)}`,
+	game: (id: string) => `api/GaiaProject/Game/${encodeURIComponent(id)}`
 };
 
 const base = API_BASE_URL.replace(/\/+$/, '');

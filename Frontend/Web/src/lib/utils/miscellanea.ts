@@ -1,10 +1,91 @@
-import type { PlayerInfoDto } from '#lib/dto/interfaces.js';
+import { AdvancedTechnologyTileType, GamePhase, RoundBoosterType, StandardTechnologyTileType } from '#lib/dto/enums.js';
+import type { GameStateDto, PlayerInfoDto, PlayerInGameDto } from '#lib/dto/interfaces.js';
 
 export type Nullable<T> = T | null;
+
+export type Identifier = number | string;
+
+export interface Point {
+	x: number;
+	y: number;
+}
 
 /** The picture of a user who chose no avatar. */
 export const DEFAULT_AVATAR = '/assets/person.png';
 
+const LAST_ROUND = 6;
+
 export const assetUrl = (relativeUrl: string) => `/assets/Resources/${relativeUrl}`;
 
 export const playerInitials = (player: PlayerInfoDto) => player.username.substring(0, 2);
+
+export function isAuctionOngoing(game: GameStateDto): boolean {
+	if (!game.auctionState) return false;
+	if (game.currentPhase !== GamePhase.Setup) return false;
+	return !game.auctionState.auctionedRaces.every((o) => o.playerUsername !== null);
+}
+
+export function isLastRound(game: GameStateDto): boolean {
+	return game.currentRound === LAST_ROUND;
+}
+
+/** The classes of a board element's click area: clickable, selected or neither (see .interactive-element in layout.css). */
+export const interactiveElementClass = (isClickable: boolean, isSelected: boolean, rootClass = '') =>
+	`interactive-element${isSelected ? ' selected' : isClickable ? ' clickable' : ''}${rootClass ? ` ${rootClass}` : ''}`;
+
+/** The style of a box as wide as its parent with the given width to height ratio (its content is placed absolutely). */
+export const withAspectRatioW = (wTohRatio: number) => `
+	position: relative;
+	width: 100%;
+	padding-top: ${100 / wTohRatio}%
+`;
+
+const ACTIVATABLE_ROUND_BOOSTERS: RoundBoosterType[] = [RoundBoosterType.BoostRangeGainPower, RoundBoosterType.TerraformActionGainCredits];
+
+const ACTIVATABLE_ADVANCED_TILES: AdvancedTechnologyTileType[] = [
+	AdvancedTechnologyTileType.ActionGain1Qic5Credits,
+	AdvancedTechnologyTileType.ActionGain3Knowledge,
+	AdvancedTechnologyTileType.ActionGain3Ores
+];
+
+/** The player's special actions (race, buildings, booster, tiles, optionally gaiaformers): how many are still available, of all. */
+export const countActivatableActions = (player: PlayerInGameDto, includeGaiaformers: boolean) => {
+	const ps = player.state;
+	let all = 0;
+	let available = 0;
+
+	if (player.raceId === null) return { available: 0, all: 0 };
+
+	for (const space of [ps.planetaryInstituteActionSpace, ps.rightAcademyActionSpace, ps.raceActionSpace]) {
+		if (space === null || space === undefined) continue;
+		all += 1;
+		available += Number(space.isAvailable);
+	}
+
+	if (ps.roundBooster && ACTIVATABLE_ROUND_BOOSTERS.includes(ps.roundBooster.id)) {
+		all += 1;
+		available += Number(!ps.roundBooster.used);
+	}
+
+	const gain4PowerTile = ps.technologyTiles.find(
+		(tt) => tt.id === StandardTechnologyTileType.ActionGain4Power && (tt.coveredByAdvancedTile === null || tt.coveredByAdvancedTile === undefined)
+	);
+	if (gain4PowerTile) {
+		all += 1;
+		available += Number(!gain4PowerTile.used);
+	}
+
+	for (const tt of ps.technologyTiles) {
+		if (tt.coveredByAdvancedTile === null || tt.coveredByAdvancedTile === undefined) continue;
+		if (!ACTIVATABLE_ADVANCED_TILES.includes(tt.coveredByAdvancedTile)) continue;
+		all += 1;
+		available += Number(!tt.used);
+	}
+
+	if (includeGaiaformers) {
+		all += ps.unlockedGaiaformers;
+		available += ps.usableGaiaformers;
+	}
+
+	return { available, all };
+};
