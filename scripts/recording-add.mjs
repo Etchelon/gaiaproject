@@ -1,4 +1,4 @@
-// Copies a game recorded by the development recorder (.recordings/, see Backend/Endpoint/Recording) into the replay
+// Copies a game recorded by the development recorder (.recordings/, see Backend/Server/Recording) into the replay
 // test's recordings, gzipped. Usage: npm run recording:add -- <game id> <name>
 import fs from "node:fs";
 import path from "node:path";
@@ -12,7 +12,7 @@ if (!gameId || !name) {
 }
 const root = fileURLToPath(new URL("..", import.meta.url));
 const source = path.join(root, ".recordings", gameId + ".jsonl");
-const target = path.join(root, "Backend/Test/Endpoint.Test/Recordings", name + ".jsonl.gz");
+const target = path.join(root, "Backend/Test/Server.Test/Recordings", name + ".jsonl.gz");
 if (!fs.existsSync(source)) {
   console.error("recording:add: no recording " + source + " (games are recorded by the API run in Development)");
   process.exit(1);

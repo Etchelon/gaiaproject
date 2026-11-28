@@ -32,7 +32,7 @@ async function apiOk() {
 }
 await up("Mailpit (local Supabase)", "http://127.0.0.1:54324/", "npm run supabase:start");
 if (!(await apiOk())) {
-  console.error("walk: the API does not answer 200 at http://localhost:5080 (dotnet run --project Backend/Endpoint --launch-profile Endpoint)");
+  console.error("walk: the API does not answer 200 at http://localhost:5080 (dotnet run --project Backend/Server --launch-profile Server)");
   process.exit(2);
 }
 await up("the website", "http://localhost:3000/", "npm run dev in Frontend/ProjectSvelte");

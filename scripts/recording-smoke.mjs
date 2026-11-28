@@ -1,4 +1,4 @@
-// Checks the development recorder (Backend/Endpoint/Recording) against the API on API_BASE_URL (default http://localhost:5080),
+// Checks the development recorder (Backend/Server/Recording) against the API on API_BASE_URL (default http://localhost:5080),
 // started with Recording:Directory set. Usage: node scripts/recording-smoke.mjs [folder] [--no-file-assertions]
 // The folder (default .recordings) is where the API writes; --no-file-assertions only sends the requests
 // and prints what came back, to compare a run with the recorder on and one with it off.

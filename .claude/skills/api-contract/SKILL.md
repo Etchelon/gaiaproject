@@ -119,6 +119,8 @@ re-recording, in the same commit: `npm run walk`, delete the old file in
 that breaks it needs a new play-through, so say so to the owner before making
 such a change.
 
+The last commit that still contains the old server (`Backend/Endpoint`) and the side-by-side tests is `ef9d14a30afb9d182c9a92a139cdc5601e64fda1`: from a checkout of that commit, any recording can be replayed against the old server.
+
 Each of the first two proves one side is consistent with itself, never that
 the two agree.
 For that, reread the changed pair side by side, then call the route in the

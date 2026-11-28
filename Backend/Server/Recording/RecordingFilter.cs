@@ -15,8 +15,9 @@ namespace GaiaProject.Server.Recording;
 
 /// <summary>
 /// Development only, when Recording:Directory is set: records CreateGame, Action and RollbackGameAtAction with the
-/// views every player and an anonymous visitor would get from Game/{id} afterwards, in the old server's line format
-/// (Backend/Endpoint/Recording). It only observes: a failure to record is logged and the request goes on.
+/// views every player and an anonymous visitor would get from Game/{id} afterwards, in the line format the old server
+/// wrote and the replay tests read (Backend/Test/Server.Test/Recording.cs). It only observes: a failure to record is
+/// logged and the request goes on.
 /// </summary>
 public static class RecordingFilter
 {
