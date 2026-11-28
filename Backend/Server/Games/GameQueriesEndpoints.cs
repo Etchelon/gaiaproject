@@ -15,6 +15,8 @@ public static class GameQueriesEndpoints
 		var games = app.MapGroup("api/GaiaProject");
 		games.MapGet("UserGames", UserGames).RequireAuthorization();
 		games.MapGet("AllGames", AllGames);
+		// Anonymous allowed: a token, when sent, picks the viewer
+		games.MapGet("Game/{id}", Game);
 	}
 
 	/// <summary>
@@ -61,6 +63,18 @@ public static class GameQueriesEndpoints
 			Items = games.Select(g => GameViews.Info(g, users)).ToArray(),
 			HasMore = hasMore,
 		});
+	}
+
+	private static async Task<Results<Ok<GameStateViewModel>, NotFound>> Game(
+		string id, GameManager gameManager, UserManager userManager, CurrentUser currentUser)
+	{
+		var game = await gameManager.GetGame(id);
+		if (game == null)
+		{
+			return TypedResults.NotFound();
+		}
+		var users = await GameViews.LoadUsers(userManager, [game]);
+		return TypedResults.Ok(GameViews.State(game, currentUser.Id, users));
 	}
 
 	/// <summary>

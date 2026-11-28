@@ -89,7 +89,7 @@ namespace Endpoint.Test
 		/// Replays the recording against the old server and calls compare after the created line and after every later
 		/// line, once the new server holds a copy of the old server's games.
 		/// </summary>
-		private static async Task Replay(Recording recording, Func<TwoServers, int, string, Task> compare)
+		internal static async Task Replay(Recording recording, Func<TwoServers, int, string, Task> compare)
 		{
 			var created = recording.Created;
 			var gameData = new InMemoryGameData();
@@ -117,13 +117,13 @@ namespace Endpoint.Test
 			}
 		}
 
-		private static string[] Players(Recording recording)
+		internal static string[] Players(Recording recording)
 		{
 			return ((JArray)recording.Created["players"]!).Select(p => (string)p["id"]!).ToArray();
 		}
 
 		/// <summary>Each player, a signed-in stranger and, when asked, an anonymous visitor (no user).</summary>
-		private static IEnumerable<(string viewer, string? asUser)> Viewers(string[] players, bool anonymous)
+		internal static IEnumerable<(string viewer, string? asUser)> Viewers(string[] players, bool anonymous)
 		{
 			var viewers = players.Select(p => (p, (string?)p)).Append(("stranger", StrangerId));
 			return anonymous ? viewers.Append(("anonymous", null)) : viewers;
