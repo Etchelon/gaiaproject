@@ -7,15 +7,18 @@ description: Use when work on this repository is about to be pushed, a dev-flow 
 
 GitHub checks this repository only around `main`:
 `.github/workflows/main_gaiaproject-no-docker.yml` builds and deploys the API
-on a push to `main`, and `azure-static-web-apps-green-water-02c972703.yml`
+on a push to `main` (it and the `Dockerfile` still build the deleted
+`Backend/Endpoint`: that deployment is rebuilt later, and until then the
+workflow fails on `main`), and `azure-static-web-apps-green-water-02c972703.yml`
 builds and deploys the Svelte app on a push to `main` and on a pull request
 to it. Nothing runs on `develop/upgrade`, so this skill is the only check a
-commit gets there. It runs the build steps of those two workflows, plus the
-three checks no workflow runs: the Engine tests, the Endpoint replay
-test and `svelte-check`. For the
-build steps the workflow files are the source of truth: when this skill and
-a workflow disagree, follow the workflow and fix this skill in the same
-change.
+commit gets there. It runs the Svelte workflow's build steps and the backend build, plus the
+three checks no workflow runs: the Engine tests, the Server replay
+and snapshot tests and `svelte-check`. The Svelte workflow is the source of
+truth for the frontend build step. The backend workflow is not one for the
+backend build step: it names a project that no longer exists, so the build
+step here is `Backend/Server`, and the workflow is out of scope until
+deployment is rebuilt.
 
 ## Before running anything
 
@@ -65,7 +68,7 @@ repository); the exit code read from the command itself, not through a
 pipe, since `cmd | tail` reports tail's exit code.
 
 ```bash
-cd <repo> && dotnet build ./Backend/Endpoint/ --configuration Release > <scratchpad>/be-build.log 2>&1; echo "exit=$?"
+cd <repo> && dotnet build ./Backend/Server/ --configuration Release > <scratchpad>/be-build.log 2>&1; echo "exit=$?"
 ```
 
 Run the sides one after the other. Stop at the first failing step that
@@ -74,9 +77,9 @@ Run the sides one after the other. Stop at the first failing step that
 **backend**, each line prefixed with `cd <repo> && `, in this order:
 
 ```bash
-dotnet build ./Backend/Endpoint/ --configuration Release       # the workflow's build step
+dotnet build ./Backend/Server/ --configuration Release         # the backend build step (the workflow still names the deleted Endpoint)
 dotnet test ./Backend/Test/Engine.Test/ --configuration Release # no workflow runs it
-dotnet test ./Backend/Test/Endpoint.Test/ --configuration Release # replays the recorded games in memory; needs no Supabase
+dotnet test ./Backend/Test/Server.Test/ --configuration Release # replays the recorded games and compares the snapshots, in memory; needs no Supabase
 ```
 
 `supabase/**` changed: add, from the repository root,
@@ -85,7 +88,7 @@ dotnet test ./Backend/Test/Endpoint.Test/ --configuration Release # replays the 
 node scripts/rls-smoke.mjs   # needs the local Supabase
 ```
 
-The workflow builds the Endpoint project, not `Backend/Backend.sln`: a
+The build step names the Server project, not `Backend/Backend.sln`: a
 project only the solution lists is checked by neither. The workflow's
 `dotnet publish` step is skipped here: it compiles the same code again.
 
@@ -94,14 +97,14 @@ an export of the commit, so `bin/` and `obj/` never land in the repository:
 
 ```bash
 rm -rf <scratchpad>/be-ci && mkdir -p <scratchpad>/be-ci && git -C <repo> archive HEAD Backend | tar -x -C <scratchpad>/be-ci
-docker run --rm -v <scratchpad>/be-ci:/src -w /src mcr.microsoft.com/dotnet/sdk:11.0 dotnet build ./Backend/Endpoint/ --configuration Release
+docker run --rm -v <scratchpad>/be-ci:/src -w /src mcr.microsoft.com/dotnet/sdk:11.0 dotnet build ./Backend/Server/ --configuration Release
 docker run --rm -v <scratchpad>/be-ci:/src -w /src mcr.microsoft.com/dotnet/sdk:11.0 dotnet test ./Backend/Test/Engine.Test/ --configuration Release --filter "Category!=LocalSupabase"
-docker run --rm -v <scratchpad>/be-ci:/src -w /src mcr.microsoft.com/dotnet/sdk:11.0 dotnet test ./Backend/Test/Endpoint.Test/ --configuration Release
+docker run --rm -v <scratchpad>/be-ci:/src -w /src mcr.microsoft.com/dotnet/sdk:11.0 dotnet test ./Backend/Test/Server.Test/ --configuration Release
 ```
 
 The container cannot reach the local Supabase, so the `LocalSupabase` tests
 are filtered out there: report the Engine test line as `pass (without LocalSupabase)`.
-The Endpoint test needs no Supabase and runs whole.
+The Server test needs no Supabase and runs whole.
 
 **frontend**, each line prefixed with `cd <repo>/Frontend/ProjectSvelte && `,
 in this order:
@@ -137,8 +140,8 @@ failing step's output verbatim, if any. Then two lines about CI itself,
 since a green run here does not mean the workflows will pass:
 
 - `grep -n "dotnet-version" .github/workflows/main_gaiaproject-no-docker.yml`
-  against `grep "<TargetFramework>" Backend/Endpoint/Endpoint.csproj`: when
+  against `grep "<TargetFramework>" Backend/Server/Server.csproj`: when
   the workflow installs another major version than the project targets, say
-  that the backend workflow will fail on `main` until it is updated.
+  that the backend workflow will fail on `main` until it is updated (it fails anyway until deployment is rebuilt: it builds the deleted `Backend/Endpoint`).
 - `git fetch origin && git merge-base --is-ancestor origin/main HEAD || echo "main moved"`:
   say so when it prints.

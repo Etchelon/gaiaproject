@@ -1,6 +1,6 @@
 ---
 name: api-contract
-description: Use when adding or changing a backend route, controller, ViewModel, SignalR hub message or an enum the Svelte app reads; when the app needs a field or endpoint the backend does not expose yet; when a Supabase table, column or policy changes, or a C# model mapped to a table changes; when a plan task names this skill; or when src/dto/ or src/supabase/db.ts appears in a diff.
+description: Use when adding or changing a backend route, endpoint, ViewModel, SignalR hub message or an enum the Svelte app reads; when the app needs a field or endpoint the backend does not expose yet; when a Supabase table, column or policy changes, or a C# model mapped to a table changes; when a plan task names this skill; or when src/dto/ or src/supabase/db.ts appears in a diff.
 ---
 
 # API contract
@@ -13,31 +13,33 @@ sides next to each other.
 
 | Contract | Backend side | App side (`Frontend/ProjectSvelte/src/`) |
 |---|---|---|
-| HTTP | controllers in `Backend/Endpoint/Controllers`, `*ViewModel` classes in `Backend/Libraries/ViewModels`, enums in `Backend/Libraries/Engine/Enums` | `dto/interfaces.ts`, `dto/enums.ts`, and the callers of `http.get/post/put/delete` |
-| Live updates | `Backend/Endpoint/Hubs/GaiaHub.cs` | `game-page/GamePageSignalRConnection.service.ts` |
+| HTTP | endpoints in `Backend/Server/Games/*Endpoints.cs` and `Backend/Server/Users/UsersEndpoints.cs`, `*ViewModel` classes in `Backend/Libraries/ViewModels`, enums in `Backend/Libraries/Engine/Enums` | `dto/interfaces.ts`, `dto/enums.ts`, and the callers of `http.get/post/put/delete` |
+| Live updates | `Backend/Server/Live/GaiaHub.cs` | `game-page/GamePageSignalRConnection.service.ts` |
 | Database | C# models with `[Table]`/`[Column]` attributes (`Backend/Libraries/Core/Model`) | `supabase/db.ts`, generated from the Supabase project |
 
-## 1. HTTP: controllers and ViewModels
+## 1. HTTP: endpoints and ViewModels
 
-- **The URL is the C# name.** `ApiBaseController` routes
-  `api/[controller]/[action]`: `UsersController.Search` answers
-  `api/Users/Search/{filter}`. Renaming a class or a method renames the URL.
-  The app writes URLs as string literals, so find the callers with
-  `grep -rn "api/<Controller>/<Action>" Frontend/ProjectSvelte/src` and
+- **The URL is the route string.** Each route is declared explicitly in a
+  `*Endpoints.cs` file: `users.MapGet("Search/{filter}", Search)` in the
+  group `api/Users` answers `api/Users/Search/{filter}`. The C# method name is
+  not the URL: renaming the method changes nothing for the app, editing the
+  string does. The app writes URLs as string literals, so find the callers with
+  `grep -rn "api/<Group>/<Route>" Frontend/ProjectSvelte/src` and
   change them in the same commit. Also grep before deleting a route: a caller
   left behind compiles and fails only when clicked.
-- **Same verb, same template is fine.** Two methods of one controller with
-  `[HttpGet("{id}")]` get different URLs, because `[action]` is part of the
-  route. The build still prints warning `ASP0023` for them: here it is noise,
-  not a conflict. Two methods with the same name (overloads) do collide.
-- **Who may call.** `ApiBaseController` carries `[Authorize]`, so every
-  route needs a login unless it says `[AllowAnonymous]`. A new anonymous
+- **Who may call.** Authorization is set where the route is declared: on a
+  group (`MapGroup("api/Users").RequireAuthorization()`) or on a single
+  endpoint (`UserGames`). A route with neither is anonymous (`AllGames`,
+  `Game/{id}`, where a token, when sent, picks the viewer). A new anonymous
   route returns a ViewModel that names its fields, never a model class: a
   model gains private fields later.
 - **Names.** `XxxViewModel` in C# is `XxxDto` in `dto/interfaces.ts`
-  (`UserViewModel` is `UserInfoDto`). JSON goes through Newtonsoft with
-  camelCase names: `FirstName` arrives as `firstName`. A C# `DateTime`
-  arrives as an ISO string, a nullable type as `null`, not as a missing key.
+  (`UserViewModel` is `UserInfoDto`). JSON goes through `System.Text.Json`
+  (`Backend/Server/Json/ServerJson.cs`) with camelCase names: `FirstName`
+  arrives as `firstName`. A C# `DateTime` arrives as an ISO string, a nullable
+  type as `null`, not as a missing key. The two polymorphic members,
+  `PendingDecisionViewModel` and `NotificationViewModel`, name each subclass
+  with `[JsonDerivedType]` and write no type discriminator.
 - **Enums travel as numbers.** `dto/enums.ts` mirrors the enums the app
   reads, by member order and explicit values: those of
   `Backend/Libraries/Engine/Enums` (find one by `grep -rn "enum <Name>"`,
@@ -48,18 +50,20 @@ sides next to each other.
   member added in the middle on one side shifts every later value on that
   side only.
 - **Actions.** The app posts player actions to
-  `api/GaiaProject/Action/{gameId}` as free-form JSON (`JToken` on the
-  server), built in `game-page/workflows/` with PascalCase keys such as
+  `api/GaiaProject/Action/{gameId}` as free-form JSON (a `JsonElement`
+  that `Backend/Server/Games/ActionReader.cs` reads by its `Type`), built in `game-page/workflows/` with PascalCase keys such as
   `Type: ActionType.<...>`. A new or changed `*ActionViewModel` changes the
   workflow that builds it.
-- **Filling a ViewModel.** AutoMapper does it, from
-  `Backend/Endpoint/Mapping/Profiles.cs`. A new ViewModel property needs a
-  source property of the same name or a `ForMember` line there; without
-  either it stays at its default value and nothing complains.
+- **Filling a ViewModel.** Plain static functions under
+  `Backend/Server/Games/Views` (and `Users/UserViews.cs`) build the views. A
+  new ViewModel property stays at its default value until a line there
+  assigns it, and nothing warns: the replay and snapshot tests are what
+  notice.
 
 ## 2. Live updates: the hub
 
-- Server to app: the constants at the top of `GaiaHub`
+- Server to app: the constants at the top of `GaiaHub` (pushed through
+  `IGameAnnouncer`/`HubAnnouncer`)
   (`GameStateChanged`, `SetOnlineUsers`, `UserJoinedGame`,
   `UserLeftGame`) are the message names; the app subscribes with the same
   words as string literals, `connection.on("GameStateChanged", ...)`.
@@ -102,20 +106,26 @@ sides next to each other.
 ## 4. Check what can be checked
 
 ```bash
-cd <repo> && dotnet build ./Backend/Endpoint/ --configuration Release
+cd <repo> && dotnet build ./Backend/Server/ --configuration Release
 cd <repo>/Frontend/ProjectSvelte && npm run check
 ```
 
 ```bash
-cd <repo> && dotnet test ./Backend/Test/Endpoint.Test/ --configuration Release
+cd <repo> && dotnet test ./Backend/Test/Server.Test/ --configuration Release
 ```
 
 The replay test fails when a change alters what `Game/{id}` or `Action`
-answer for a recorded game. A deliberate contract change means
-re-recording, in the same commit: `npm run walk`, delete the old file in
-`Backend/Test/Endpoint.Test/Recordings/`, then
+answer for a recorded game, and the snapshot tests (stored answers under
+`Backend/Test/Server.Test/Snapshots/`) fail when any other route's answer
+changes; a missing or unused snapshot file fails too. A deliberate change of
+what a route answers means updating its snapshot in the same commit:
+`UPDATE_SNAPSHOTS=1 dotnet test ./Backend/Test/Server.Test/ --configuration Release`,
+then read the diff of the snapshot files. A change that breaks a recorded game
+means re-recording, in the same commit: `npm run walk`, delete the old file in
+`Backend/Test/Server.Test/Recordings/`, then
 `npm run recording:add -- <game id> <name>` under the same name. A recording made by a person playing (any other than
-`opening-2p`) cannot be regenerated by the walk; a deliberate contract change
+`opening-2p`; the full games come from `npm run walk:full`) cannot be
+regenerated by the plain walk; a deliberate contract change
 that breaks it needs a new play-through, so say so to the owner before making
 such a change.
 
@@ -128,7 +138,7 @@ running app (`local-dev`) or say in the report that it was not called.
 
 ## For plan writers
 
-A task that touches a controller, a ViewModel, a hub message, a C# model
+A task that touches an API route, a ViewModel, a hub message, a C# model
 mapped to a table or the Supabase schema carries this line, so the skill
 fires during execution without relying on its description:
 
@@ -139,10 +149,10 @@ fires during execution without relying on its description:
 
 | Mistake | What happens |
 |---|---|
-| Renaming a controller method "for clarity" | The URL changes; the app's string literal still compiles and gets a 404 |
+| Editing a route string "for clarity" | The URL changes; the app's string literal still compiles and gets a 404 |
 | Deleting a route without grepping the app | A button that fails only when someone clicks it |
 | Adding an enum member in the middle | Every later value means something else on the other side |
-| New ViewModel property, no mapping in `Profiles.cs` | The field arrives as `null` or `0`, with no error anywhere |
+| New ViewModel property, no line assigning it in `Backend/Server/Games/Views` | The field arrives as `null` or `0`, with no error anywhere; only the replay and snapshot tests notice |
 | Editing `db.ts` by hand to match a planned column | The types say the column exists; the database does not |
 | C# model property without `[Column]` | Always empty, although the row has the value |
 | New table read from the app, no select policy | Empty result, no error: row level security hides the rows |

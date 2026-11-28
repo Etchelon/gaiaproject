@@ -16,12 +16,12 @@ starts all three.
 | Supabase API | http://127.0.0.1:54321 | `npm run supabase:start`, from the repository root (Docker must run) |
 | Supabase Studio | http://127.0.0.1:54323 | the same |
 | Mailpit (sign-in mails) | http://127.0.0.1:54324 | the same |
-| API | http://localhost:5080 | `dotnet run --project Backend/Endpoint --launch-profile Endpoint`, from the repository root |
+| API | http://localhost:5080 | `dotnet run --project Backend/Server --launch-profile Server`, from the repository root |
 | SignalR hub | http://localhost:5080/hubs/gaia | the API |
 | Svelte app | http://localhost:3000 | `npm run dev`, in `Frontend/ProjectSvelte` |
 
 Postgres listens on 127.0.0.1:54322. The ports are fixed: the API's CORS
-list in `Backend/Endpoint/Program.cs` names `http://localhost:3000`, and the
+list in `Backend/Server/Program.cs` names `http://localhost:3000`, and the
 app's `.env.local` names `http://localhost:5080`. The API is not on 5000
 because macOS AirPlay Receiver listens there. Only one checkout can run the
 stack at a time. `npm run supabase:status` prints the stack's addresses and
@@ -31,8 +31,8 @@ keys; `npm run supabase:stop` stops it.
 
 | Setting | Where | Committed |
 |---|---|---|
-| `Database:ProjectUrl`, `Database:SecretKey` | `Backend/Endpoint/appsettings.Development.json` | yes: the local stack's keys are the same on every machine |
-| `Authentication:ValidIssuer` (`<project url>/auth/v1`), `Authentication:ValidAudience` | `Backend/Endpoint/appsettings.Development.json` | yes |
+| `Database:ProjectUrl`, `Database:SecretKey` | `Backend/Server/appsettings.Development.json` | yes: the local stack's keys are the same on every machine |
+| `Authentication:ValidIssuer` (`<project url>/auth/v1`), `Authentication:ValidAudience` | `Backend/Server/appsettings.Development.json` | yes |
 | `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_KEY` (the local publishable key) | `Frontend/ProjectSvelte/.env.local` (dev); `.env.production` is the hosted build's | yes |
 
 No user secret is needed. A hosted project's key never goes into a file,
@@ -59,7 +59,7 @@ included, never one against a hosted project (no `link`, `db push`,
    returns when the stack is up (the first run pulls images);
    `npm run supabase:status` confirms it. A stack already running is fine.
 4. **Start the API** as one background task (in Claude Code: Bash with
-   `run_in_background`): `dotnet run --project Backend/Endpoint --launch-profile Endpoint`.
+   `run_in_background`): `dotnet run --project Backend/Server --launch-profile Server`.
    It is ready when
    `curl -s -o /dev/null "http://localhost:5080/api/GaiaProject/AllGames?kind=active"`
    exits 0, whatever the status code: there is no health endpoint. Wait
@@ -83,7 +83,7 @@ below. Do not restart in a loop.
 | The output says | Cause |
 |---|---|
 | `Database:ProjectUrl is required` or `Database:SecretKey is required` | a setting of the table above is missing: `appsettings.Development.json` is read only when the API runs as Development (the launch profile sets it) |
-| `Error while validating the service descriptor` ... `Unable to resolve service for type '<T>'` | a class asks for `<T>` and `Program.cs` does not register it. That is a code change, not an environment problem: name every `<T>` in the output, since the first is rarely the only one |
+| `Error while validating the service descriptor` ... `Unable to resolve service for type '<T>'` | a class asks for `<T>` and `Backend/Server/Program.cs` does not register it. That is a code change, not an environment problem: name every `<T>` in the output, since the first is rarely the only one |
 | `address already in use` | step 1's port check was skipped or something started since |
 
 Supabase being down does not stop the API: it starts anyway and fetches the
@@ -98,7 +98,7 @@ Supabase. Start the stack, no API restart needed.
   Development nothing is recorded.
 - `npm run recording:add -- <game id> <name>`, from the repository root,
   turns a local recording into the replay test
-  `Backend/Test/Endpoint.Test/Recordings/<name>.jsonl.gz`. It refuses a
+  `Backend/Test/Server.Test/Recordings/<name>.jsonl.gz`. It refuses a
   name that exists.
 - Do not edit a profile while its game is being recorded: profiles are
   recorded once, when the game is created.
