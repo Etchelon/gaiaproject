@@ -1,6 +1,7 @@
 import * as v from 'valibot';
-import { query } from '$app/server';
-import type { GameInfoDto, Page } from '#lib/dto/interfaces.js';
+import { command, query } from '$app/server';
+import { MapShape, RaceSelectionMode, TurnOrderSelectionMode } from '#lib/dto/enums.js';
+import type { CreateGameCommand, GameInfoDto, Page } from '#lib/dto/interfaces.js';
 import { api, routes } from '#lib/server/api.js';
 import { requireUser } from '#lib/server/auth.js';
 
@@ -19,4 +20,34 @@ export const getAllGames = query(
 		pageSize: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(50))
 	}),
 	async ({ kind, page, pageSize }) => api.get<Page<GameInfoDto>>(routes.allGames(kind, page, pageSize))
+);
+
+/** Starts a game with the signed-in user and the chosen players; answers the new game's id. */
+export const createGame = command(
+	v.object({
+		gameName: v.pipe(v.string(), v.trim(), v.nonEmpty('Choose a game name.')),
+		playerIds: v.pipe(v.array(v.string()), v.minLength(1, 'Add at least 1 player.'), v.maxLength(3)),
+		raceSelectionMode: v.enum(RaceSelectionMode),
+		balancingMethod: v.nullable(v.picklist(['auction', 'sector-rotation'])),
+		startingVPs: v.pipe(v.number(), v.integer(), v.minValue(10))
+	}),
+	async ({ gameName, playerIds, raceSelectionMode, balancingMethod, startingVPs }) => {
+		requireUser('command');
+		const body: CreateGameCommand = {
+			playerIds,
+			options: {
+				gameName,
+				factionSelectionMode: raceSelectionMode,
+				turnOrderSelectionMode: TurnOrderSelectionMode.Random,
+				auction: balancingMethod === 'auction',
+				rotateSectorsInSetup: balancingMethod === 'sector-rotation',
+				mapShape: playerIds.length as MapShape, // as the old site did: the number of the other players
+				startingVPs
+			}
+		};
+		const id = await api.post<string>(routes.createGame, body);
+		void getUserGames('active').refresh();
+		void getUserGames('waiting').refresh();
+		return id;
+	}
 );

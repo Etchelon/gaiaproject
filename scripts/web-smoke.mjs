@@ -124,6 +124,61 @@ try {
   await second.waitForLoadState("networkidle");
   check("the signed-in home lists the games waiting for the user", true);
 
+  // a second user, signed in the ordinary way in a context of its own, with a username
+  const friend = await browser.newContext();
+  const friendPage = await friend.newPage();
+  current = friendPage;
+  const friendEmail = "web-smoke-" + Date.now().toString(36) + "b@example.com";
+  const friendName = "friend" + Date.now().toString(36);
+  await friendPage.goto(WEB + "/login");
+  await friendPage.waitForLoadState("networkidle");
+  const friendSince = new Date(Date.now() - 1000);
+  await friendPage.getByLabel("Your email").fill(friendEmail);
+  await friendPage.getByRole("button", { name: "Send me a sign-in link" }).click();
+  await friendPage.getByText("Check your inbox for the sign-in link.").waitFor({ timeout: 10000 });
+  await friendPage.goto(await signInLink(friendEmail, friendSince));
+  await friendPage.waitForURL(WEB + "/profile", { timeout: 10000 });
+  await friendPage.waitForLoadState("networkidle");
+  await friendPage.getByLabel("Choose your username").fill(friendName);
+  await friendPage.getByRole("button", { name: "Save" }).click();
+  await friendPage.getByText("Profile updated!").waitFor({ timeout: 10000 });
+
+  // the first user creates a game with the second through the new-game page
+  const gameName = "Smoke game " + Date.now().toString(36);
+  current = second;
+  await second.goto(WEB + "/games");
+  await second.waitForLoadState("networkidle");
+  await second.getByRole("link", { name: "New game" }).click();
+  await second.waitForURL(WEB + "/new-game");
+  await second.waitForLoadState("networkidle");
+  check("Start stays disabled until a player and a name are given", await second.getByRole("button", { name: "Start" }).isDisabled());
+  await second.getByRole("button", { name: "Search Player" }).click();
+  await second.getByLabel("Search players").fill(friendName);
+  await second.getByRole("button", { name: friendName, exact: true }).click();
+  await second.getByRole("button", { name: "Done" }).click();
+  await second.getByPlaceholder("Choose a game name (required)").fill(gameName);
+  await second.getByRole("button", { name: "Start" }).click();
+  await second.waitForURL(/\/game\/[0-9a-f]+$/, { timeout: 15000 });
+  const gameId = second.url().split("/").pop();
+  check("the new game is created and the browser goes to its page", (await second.content()).includes(gameId));
+
+  // both see it in their lists; the server renders the name in /games
+  const mine = curl("/games", cookieHeader(await opener.cookies(WEB)));
+  check("the creator's /games is rendered with the game's name", mine.status === 200 && mine.body.includes(gameName), String(mine.status));
+  const theirs = curl("/games", cookieHeader(await friend.cookies(WEB)));
+  check("the other player's /games is rendered with the game's name", theirs.status === 200 && theirs.body.includes(gameName), String(theirs.status));
+  const anonymous = curl("/games");
+  check("a signed-out /games is redirected to sign-in", [302, 303, 307].includes(anonymous.status) && /\nlocation: \/login\r?\n/.test(anonymous.headers + "\n"), String(anonymous.status));
+  current = friendPage;
+  await friendPage.goto(WEB + "/games");
+  await friendPage.getByText(gameName).waitFor({ timeout: 10000 });
+  check("the other player sees the game in the browser's list too", true);
+  await friendPage.getByRole("link", { name: "Finished" }).click();
+  await friendPage.waitForURL(WEB + "/games?kind=finished");
+  await friendPage.getByText("Nothing here!").waitFor({ timeout: 10000 });
+  check("the finished tab lists nothing for a new game", !(await friendPage.getByText(gameName).count()));
+  current = second;
+
   // sign out from the side menu
   await second.getByRole("button", { name: "Open the menu" }).click();
   await second.getByRole("button", { name: "Sign out" }).click();

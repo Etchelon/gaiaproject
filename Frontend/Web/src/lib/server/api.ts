@@ -11,7 +11,9 @@ import type { GameKind } from '#lib/utils/types.js';
 export const routes = {
 	userGames: (kind: GameKind) => `api/GaiaProject/UserGames?kind=${kind}`,
 	allGames: (kind: GameKind, page: number, pageSize: number) =>
-		`api/GaiaProject/AllGames?kind=${kind}&page=${page}&pageSize=${pageSize}`
+		`api/GaiaProject/AllGames?kind=${kind}&page=${page}&pageSize=${pageSize}`,
+	createGame: 'api/GaiaProject/CreateGame',
+	searchUsers: (filter: string) => `api/Users/Search/${encodeURIComponent(filter)}`
 };
 
 const base = API_BASE_URL.replace(/\/+$/, '');
@@ -39,6 +41,9 @@ async function call<T>(method: 'GET' | 'POST', route: string, body?: unknown): P
 		return (response.headers.get('content-type')?.includes('json') ? JSON.parse(text) : text) as T;
 	}
 	switch (response.status) {
+		case 400:
+			// the C# server explains a refusal in plain text ("Choose a username first.")
+			error(400, (await response.text()) || 'The game server refused the request.');
 		case 401:
 			error(401, 'Sign in to see this.');
 		case 403:
