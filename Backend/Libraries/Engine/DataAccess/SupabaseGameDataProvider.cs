@@ -4,7 +4,6 @@ using System.Threading.Tasks;
 using GaiaProject.Engine.DataAccess.Abstractions;
 using GaiaProject.Engine.DataAccess.Rows;
 using GaiaProject.Engine.Model;
-using MongoDB.Bson;
 using Supabase.Postgrest;
 using static Supabase.Postgrest.Constants;
 
@@ -23,13 +22,13 @@ namespace GaiaProject.Engine.DataAccess
 
 		public async Task<string> CreateGame(GaiaProjectGame game)
 		{
-			game.Id = ObjectId.GenerateNewId().ToString();
+			game.Id = GameIds.New();
 			await _client.From<GameRow>().Insert(ToRow(game), NoReturn);
 
 			// Save initial state to be able to time travel
 			var initialState = new InitialGaiaProjectGameState
 			{
-				Id = ObjectId.GenerateNewId().ToString(),
+				Id = GameIds.New(),
 				GameId = game.Id,
 				Players = game.Players,
 				BoardState = game.BoardState,
@@ -128,13 +127,13 @@ namespace GaiaProject.Engine.DataAccess
 
 		private static JsonElement ToState<T>(T document)
 		{
-			using var json = JsonDocument.Parse(BsonGameDocumentSerializer.ToJson(document));
+			using var json = JsonDocument.Parse(GameDocumentSerializer.ToJson(document));
 			return json.RootElement.Clone();
 		}
 
 		private static T FromState<T>(JsonElement state)
 		{
-			return BsonGameDocumentSerializer.FromJson<T>(state.GetRawText());
+			return GameDocumentSerializer.FromJson<T>(state.GetRawText());
 		}
 	}
 }

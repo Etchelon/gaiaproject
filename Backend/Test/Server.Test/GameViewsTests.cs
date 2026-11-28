@@ -96,7 +96,7 @@ namespace Server.Test
 			{
 				if (index == last)
 				{
-					document = BsonGameDocumentSerializer.ToJson(await server.GameData.GetGame(recording.GameId));
+					document = GameDocumentSerializer.ToJson(await server.GameData.GetGame(recording.GameId));
 				}
 			});
 			return document!;

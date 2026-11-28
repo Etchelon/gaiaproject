@@ -5,12 +5,11 @@ using System.Threading.Tasks;
 using GaiaProject.Engine.DataAccess;
 using GaiaProject.Engine.DataAccess.Abstractions;
 using GaiaProject.Engine.Model;
-using MongoDB.Bson;
 
 namespace Server.Test.Fakes
 {
 	/// <summary>
-	/// Game storage for a replay. Keeps every document as the JSON text of BsonGameDocumentSerializer and reads it back on
+	/// Game storage for a replay. Keeps every document as the JSON text of GameDocumentSerializer and reads it back on
 	/// every call, as SupabaseGameDataProvider does with the database, and behaves like it for every member.
 	/// </summary>
 	public class InMemoryGameData : IProvideGameData
@@ -28,12 +27,12 @@ namespace Server.Test.Fakes
 
 		public Task<GaiaProjectGame> GetGame(string id)
 		{
-			return Task.FromResult(_games.TryGetValue(id, out var json) ? BsonGameDocumentSerializer.FromJson<GaiaProjectGame>(json) : null!);
+			return Task.FromResult(_games.TryGetValue(id, out var json) ? GameDocumentSerializer.FromJson<GaiaProjectGame>(json) : null!);
 		}
 
 		public Task<InitialGaiaProjectGameState> GetInitialGameState(string gameId)
 		{
-			return Task.FromResult(_initialStates.TryGetValue(gameId, out var json) ? BsonGameDocumentSerializer.FromJson<InitialGaiaProjectGameState>(json) : null!);
+			return Task.FromResult(_initialStates.TryGetValue(gameId, out var json) ? GameDocumentSerializer.FromJson<InitialGaiaProjectGameState>(json) : null!);
 		}
 
 		public Task SaveGame(GaiaProjectGame game)
@@ -47,7 +46,7 @@ namespace Server.Test.Fakes
 			}
 			if (_games.ContainsKey(game.Id))
 			{
-				_games[game.Id] = BsonGameDocumentSerializer.ToJson(game);
+				_games[game.Id] = GameDocumentSerializer.ToJson(game);
 			}
 			return Task.CompletedTask;
 		}
@@ -74,12 +73,12 @@ namespace Server.Test.Fakes
 
 		public Task<string> CreateGame(GaiaProjectGame game)
 		{
-			game.Id = ObjectId.GenerateNewId().ToString();
-			_games[game.Id] = BsonGameDocumentSerializer.ToJson(game);
+			game.Id = GameIds.New();
+			_games[game.Id] = GameDocumentSerializer.ToJson(game);
 			// The initial state, to be able to time travel
-			_initialStates[game.Id] = BsonGameDocumentSerializer.ToJson(new InitialGaiaProjectGameState
+			_initialStates[game.Id] = GameDocumentSerializer.ToJson(new InitialGaiaProjectGameState
 			{
-				Id = ObjectId.GenerateNewId().ToString(),
+				Id = GameIds.New(),
 				GameId = game.Id,
 				Players = game.Players,
 				BoardState = game.BoardState,
@@ -128,7 +127,7 @@ namespace Server.Test.Fakes
 
 		private GaiaProjectGame[] AllGames()
 		{
-			return _games.Values.Select(BsonGameDocumentSerializer.FromJson<GaiaProjectGame>).ToArray();
+			return _games.Values.Select(GameDocumentSerializer.FromJson<GaiaProjectGame>).ToArray();
 		}
 
 		private void DropNotes(string gameId)
