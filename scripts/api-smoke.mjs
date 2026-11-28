@@ -1,8 +1,9 @@
-// Smoke test of the API (http://localhost:5080) against the local Supabase stack.
-import { randomBytes } from "node:crypto";
+// Smoke test of the API (API_BASE_URL, default http://localhost:5080) against the local Supabase stack.
+// Runs every case even after a failure.
+import { randomBytes, randomUUID } from "node:crypto";
 import { createUser, localKeys, rest } from "./local-supabase.mjs";
 
-const API = "http://localhost:5080";
+const API = process.env.API_BASE_URL ?? "http://localhost:5080";
 const { secretKey: secret } = await localKeys();
 const rand = () => randomBytes(4).toString("hex");
 const A = await createUser("api-alice");
@@ -15,6 +16,7 @@ for (const u of [A, B]) {
   if (res.status !== 201) throw new Error(`profile for ${u.email} failed: ${JSON.stringify(res)}`);
 }
 let passed = 0;
+const failed = [];
 let gameId = null;
 
 async function api(path, { token, method = "GET", body, headers = {} } = {}) {
@@ -30,15 +32,11 @@ async function api(path, { token, method = "GET", body, headers = {} } = {}) {
   return { status: res.status, json };
 }
 
-async function cleanup() {
-  if (gameId) await rest(`/games?id=eq.${gameId}`, { key: secret, method: "DELETE" });
-}
-
-async function check(n, ok, detail) {
+function check(n, ok, detail) {
   if (!ok) {
     console.error(`api-smoke: case ${n} failed: ${JSON.stringify(detail)}`);
-    await cleanup();
-    process.exit(n);
+    failed.push(n);
+    return;
   }
   passed++;
 }
@@ -47,7 +45,7 @@ const swapCase = (s) => [...s].map((c) => (c === c.toUpperCase() ? c.toLowerCase
 
 // 1
 let res = await api("api/GaiaProject/AllGames?kind=active");
-await check(1, res.status === 200 && Array.isArray(res.json?.items) && typeof res.json?.hasMore === "boolean", res);
+check(1, res.status === 200 && Array.isArray(res.json?.items) && typeof res.json?.hasMore === "boolean", res);
 // 2
 async function case2() {
   const anon = await api("api/GaiaProject/UserGames?kind=active");
@@ -55,15 +53,15 @@ async function case2() {
   return { ok: anon.status === 401 && asA.status === 200 && Array.isArray(asA.json), anon, asA };
 }
 let c2 = await case2();
-await check(2, c2.ok, c2);
+check(2, c2.ok, c2);
 // 3
 res = await api(`api/Users/Search/${encodeURIComponent(swapCase(B.username.slice(0, 4)))}`, { token: A.accessToken });
 const ids = Array.isArray(res.json) ? res.json.map((u) => u.id) : [];
-await check(3, res.status === 200 && ids.includes(B.id) && !ids.includes(A.id), res);
+check(3, res.status === 200 && ids.includes(B.id) && !ids.includes(A.id), res);
 // 4
 const anonHub = await api("hubs/gaia/negotiate?negotiateVersion=1", { method: "POST" });
 const aHub = await api(`hubs/gaia/negotiate?negotiateVersion=1&access_token=${A.accessToken}`, { method: "POST" });
-await check(4, anonHub.status === 401 && aHub.status === 200, { anonHub, aHub });
+check(4, anonHub.status === 401 && aHub.status === 200, { anonHub, aHub });
 // 5: the new-game page's defaults for two players; GameManager.CreateGame adds the creator itself
 const command = {
   playerIds: [B.id],
@@ -79,14 +77,14 @@ const command = {
 };
 res = await api("api/GaiaProject/CreateGame", { token: A.accessToken, method: "POST", body: command });
 gameId = typeof res.json === "string" && /^[0-9a-f]{24}$/.test(res.json) ? res.json : null;
-await check(5, res.status === 200 && gameId !== null, res);
+check(5, res.status === 200 && gameId !== null, res);
 // 6
 const game = await api(`api/GaiaProject/Game/${gameId}`, { token: B.accessToken });
 const names = Array.isArray(game.json?.players) ? game.json.players.map((p) => p.username).sort() : [];
 const bGames = await api("api/GaiaProject/UserGames?kind=active", { token: B.accessToken });
 const gameRow = await rest(`/games?id=eq.${gameId}&select=id`, { key: secret });
 const initialRow = await rest(`/initial_game_states?game_id=eq.${gameId}&select=game_id`, { key: secret });
-await check(
+check(
   6,
   game.status === 200 &&
     game.json.players.length === 2 &&
@@ -99,17 +97,56 @@ await check(
 );
 // 7
 res = await api("api/GaiaProject/CreateGame", { token: C.accessToken, method: "POST", body: { ...command, playerIds: [A.id] } });
-await check(7, res.status === 400 && /username/i.test(JSON.stringify(res.json)), res);
+check(7, res.status === 400 && /username/i.test(JSON.stringify(res.json)), res);
 // 8
 res = await api("api/GaiaProject/Game/000000000000000000000000");
-await check(8, res.status === 404, res);
+check(8, res.status === 404, res);
 // 9
 res = await api("api/GaiaProject/UserGames?kind=active", { headers: { Authorization: "Bearer not-a-token" } });
 c2 = await case2();
-await check(9, res.status === 401 && c2.ok, { res, c2 });
+check(9, res.status === 401 && c2.ok, { res, c2 });
 // 10
 res = await api("api/Users/Search/%28%25*", { token: A.accessToken });
-await check(10, res.status === 200 && Array.isArray(res.json), res);
+check(10, res.status === 200 && Array.isArray(res.json), res);
 
-await cleanup();
-console.log(`api-smoke: ${passed}/10 passed`);
+// 11
+const gameNotes = `api/GaiaProject/GetNotes/${gameId}`;
+res = await api(gameNotes, { token: A.accessToken });
+check(11, res.status === 204 && res.json === null, res);
+// 12
+const saved = await api(`api/GaiaProject/SaveNotes/${gameId}`, { token: A.accessToken, method: "PUT", body: { notes: "hello" } });
+const rawNotes = await fetch(`${API}/${gameNotes}`, { headers: { Authorization: `Bearer ${A.accessToken}` } });
+const rawText = await rawNotes.text();
+const bNotes = await api(gameNotes, { token: B.accessToken });
+check(
+  12,
+  saved.status >= 200 && saved.status < 300 && rawNotes.status === 200 && /^text\/plain/.test(rawNotes.headers.get("content-type") ?? "") && rawText === "hello" && bNotes.status === 204,
+  { saved, notes: { status: rawNotes.status, type: rawNotes.headers.get("content-type"), text: rawText }, bNotes },
+);
+// 13
+res = await api(`api/GaiaProject/SaveNotes/${gameId}`, { token: A.accessToken, method: "PUT", body: { notes: null } });
+check(13, res.status === 400, res);
+// 14
+const known = await api(`api/Users/Get/${B.id}`, { token: A.accessToken });
+const unknown = await api(`api/Users/Get/${randomUUID()}`, { token: A.accessToken });
+check(14, known.status === 200 && known.json?.username === B.username && unknown.status === 204, { known, unknown });
+// 15
+const unread = await api("api/Users/CountUnreadNotifications", { token: A.accessToken });
+const list = await api(`api/Users/GetUserNotifications?earlierThan=${encodeURIComponent(new Date().toISOString())}`, { token: A.accessToken });
+const read = await api("api/Users/SetNotificationRead/x", { token: A.accessToken, method: "PUT" });
+check(15, unread.status === 200 && unread.json === 0 && list.status === 200 && Array.isArray(list.json) && list.json.length === 0 && read.status === 204, { unread, list, read });
+// 16
+res = await api(`api/GaiaProject/RollbackGameAtAction/${gameId}`, { token: A.accessToken });
+check(16, res.status === 400 && res.json === "Action Id must be greater than 0", res);
+// 17: replaces the cleanup through the database
+const delB = await api(`api/GaiaProject/DeleteGame/${gameId}`, { token: B.accessToken, method: "DELETE" });
+const delA = await api(`api/GaiaProject/DeleteGame/${gameId}`, { token: A.accessToken, method: "DELETE" });
+const gone = await api(`api/GaiaProject/Game/${gameId}`, { token: A.accessToken });
+check(17, delB.status === 401 && delA.status === 204 && gone.status === 404, { delB, delA, gone });
+
+const total = 17;
+console.log(`api-smoke: ${passed}/${total} passed`);
+if (failed.length > 0) {
+  console.log(`failed: ${failed.join(", ")}`);
+  process.exit(1);
+}

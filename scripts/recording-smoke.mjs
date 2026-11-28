@@ -1,4 +1,4 @@
-// Checks the development recorder (Backend/Endpoint/Recording) against the API on http://localhost:5080,
+// Checks the development recorder (Backend/Endpoint/Recording) against the API on API_BASE_URL (default http://localhost:5080),
 // started with Recording:Directory set. Usage: node scripts/recording-smoke.mjs [folder] [--no-file-assertions]
 // The folder (default .recordings) is where the API writes; --no-file-assertions only sends the requests
 // and prints what came back, to compare a run with the recorder on and one with it off.
@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createUser, localKeys, rest } from "./local-supabase.mjs";
 
-const API = "http://localhost:5080";
+const API = process.env.API_BASE_URL ?? "http://localhost:5080";
 const PLACE_INITIAL_STRUCTURE = 3; // ActionType.PlaceInitialStructure in Frontend/ProjectSvelte/src/dto/enums.ts
 const args = process.argv.slice(2);
 const noFileAssertions = args.includes("--no-file-assertions");

@@ -31,10 +31,17 @@ async function kind(p){
   if (await cmdBtns(p).count()) return 'commands';
   return null;
 }
-let guard=0, attempt=0, lastN=1, chosen=null; const excluded=new Set();
+let guard=0, attempt=0, lastN=1, chosen=null, noProg=0; const excluded=new Set();
+// FULL: kinds of move (by their menu text) that made no progress or were refused: never chosen again; forcePass: that player passes for the rest of the round
+const avoid=new Set(); let forcePass=null;
+// the game as the API shows it to p1, without its timestamps: a step counts only when this changed
+const snap = async () => JSON.stringify(await game(), (k,v) => k==='timestamp' ? undefined : v);
+const statuses = async () => 'p1="'+await status(P.p1.p)+'" p2="'+await status(P.p2.p)+'"';
+let prevSnap = null;
 try {
   await Promise.all(['p1','p2'].map(t => P[t].p.goto(APP+'/#/game/'+gameId)));
   await P.p1.p.waitForTimeout(6000);
+  prevSnap = await snap();
   for (const t of ['p1','p2']) logs.push(t+' status: '+await status(P[t].p));
   if (process.env.RELOAD) { const t = process.env.RELOAD; const p = P[t].p;
     await p.screenshot({path:W+'/'+prefix+'-'+t+'-before-reload.png'}); const st0 = await status(p);
@@ -64,11 +71,12 @@ try {
       let idx = -1;
       if (!FULL) for (const pr of prefer){ idx = texts.findIndex(t=>!excluded.has(t) && t.toLowerCase().includes(pr.toLowerCase())); if (idx>=0) break; }
       else { const g = await game(); const key = active+':'+g.currentRound;
-        // a terraforming power action forces a mine, and the game offers no conversion then: without its 2 credits and 1 ore the player is stuck
-        const own = g.players.find(p=>p.id===g.activePlayer.id).state.resources, poor = own.credits < 2 || own.ores < 1;
-        if ((moves[key]??0) < PER_ROUND && guard < 4) {
-          const order = [...VARIETY].sort((x,y)=>(used[x]??0)-(used[y]??0)).filter(pr=>!(poor && pr==='power action'));
-          for (const pr of order){ idx = texts.findIndex(t=>!excluded.has(t) && t.toLowerCase().includes(pr)); if (idx>=0) { used[pr]=(used[pr]??0)+1; break; } }
+        // a terraforming power action or round booster forces a mine, and the game offers no conversion then: without its 2 credits and 1 ore the player is stuck
+        const own = g.players.find(p=>p.id===g.activePlayer.id).state.resources, poor = own.credits < 6 || own.ores < 6;
+        const passing = forcePass && forcePass.tag===active && forcePass.round===g.currentRound;
+        if ((moves[key]??0) < PER_ROUND && guard < 4 && !passing) {
+          const order = [...VARIETY].sort((x,y)=>(used[x]??0)-(used[y]??0)).filter(pr=>!(poor && (pr==='power action' || pr==='booster')));
+          for (const pr of order){ idx = texts.findIndex(t=>!excluded.has(t) && !avoid.has(t) && t.toLowerCase().includes(pr)); if (idx>=0) { used[pr]=(used[pr]??0)+1; break; } }
           if (idx>=0) moves[key]=(moves[key]??0)+1;
         } }
       if (idx<0) idx = texts.findIndex(t=>t==='Pass');
@@ -101,6 +109,13 @@ try {
     if (/do not have|cannot|not allowed|invalid/i.test(await status(a))) {
       logs.push('   rejected: "'+await status(a)+'" -> Cancel, try another');
       const c = a.locator('#statusBar ion-button', {hasText:'Cancel'}); if (await c.count()) await c.first().click();
+      if (FULL) {
+        await a.waitForTimeout(800);
+        const ab = a.locator('#statusBar ion-button', {hasText:'Abort'}); if (await ab.count()) await ab.first().click();
+        logs.push('   refused move "'+chosen+'": never again, '+active+' passes now');
+        if (chosen) avoid.add(chosen); forcePass = {tag: active, round: (await game()).currentRound};
+        attempt=0; chosen=null; await a.waitForTimeout(800); i--; continue;
+      }
       attempt++; await a.waitForTimeout(800);
       if (FULL && ++guard>12) throw new Error('refused '+guard+' times in a row: "'+await status(a)+'"');
       if (attempt >= Math.min(lastN, 6)) {
@@ -110,6 +125,14 @@ try {
       }
       i--; continue;
     }
+    const now = await snap();
+    if (now === prevSnap) {
+      logs.push('   no progress ('+(noProg+1)+' in a row): the game is unchanged');
+      if (++noProg >= 5) throw new Error('no progress: the game was unchanged after '+noProg+' steps in a row; '+await statuses());
+      if (FULL && chosen && chosen !== 'Pass') { avoid.add(chosen); forcePass = {tag: active, round: (await game()).currentRound}; logs.push('   stuck move "'+chosen+'": never again, '+active+' passes now'); }
+      attempt=0; excluded.clear(); chosen=null; i--; continue;
+    }
+    prevSnap = now; noProg=0; chosen=null;
     attempt=0; guard=0; excluded.clear(); done++;
     await a.screenshot({path:W+'/'+prefix+i+'-'+active+'-mover.png'});
     await o.screenshot({path:W+'/'+prefix+i+'-'+other+'-other.png'});
