@@ -60,7 +60,7 @@ const ids = Array.isArray(res.json) ? res.json.map((u) => u.id) : [];
 check(3, res.status === 200 && ids.includes(B.id) && !ids.includes(A.id), res);
 // 4
 const anonHub = await api("hubs/gaia/negotiate?negotiateVersion=1", { method: "POST" });
-const aHub = await api(`hubs/gaia/negotiate?negotiateVersion=1&access_token=${A.accessToken}`, { method: "POST" });
+const aHub = await api(`hubs/gaia/negotiate?negotiateVersion=1`, { token: A.accessToken, method: "POST" });
 check(4, anonHub.status === 404 && aHub.status === 404, { anonHub, aHub });
 // 5: the new-game page's defaults for two players; GameManager.CreateGame adds the creator itself
 const command = {
@@ -144,7 +144,15 @@ const delA = await api(`api/GaiaProject/DeleteGame/${gameId}`, { token: A.access
 const gone = await api(`api/GaiaProject/Game/${gameId}`, { token: A.accessToken });
 check(17, delB.status === 401 && delA.status === 204 && gone.status === 404, { delB, delA, gone });
 
-const total = 17;
+// 18: every read of a game reads the database (a row deleted behind the server's back is gone at once)
+res = await api("api/GaiaProject/CreateGame", { token: A.accessToken, method: "POST", body: command });
+const cacheGameId = typeof res.json === "string" && /^[0-9a-f]{24}$/.test(res.json) ? res.json : null;
+const before = await api(`api/GaiaProject/Game/${cacheGameId}`, { token: A.accessToken });
+const rowDeleted = await rest(`/games?id=eq.${cacheGameId}`, { key: secret, method: "DELETE" });
+const after = await api(`api/GaiaProject/Game/${cacheGameId}`, { token: A.accessToken });
+check(18, cacheGameId !== null && before.status === 200 && rowDeleted.status >= 200 && rowDeleted.status < 300 && after.status === 404, { cacheGameId, before: before.status, rowDeleted, after });
+
+const total = 18;
 console.log(`api-smoke: ${passed}/${total} passed`);
 if (failed.length > 0) {
   console.log(`failed: ${failed.join(", ")}`);

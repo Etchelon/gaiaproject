@@ -12,13 +12,11 @@ using GaiaProject.Server.Users;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddMemoryCache();
 builder.Services.AddSingleton(Supabase(builder.Configuration));
 builder.Services.AddTransient<SupabaseUserDataProvider>();
 builder.Services.AddTransient<IProvideUserData, SupabaseUserDataProvider>();
 builder.Services.AddTransient<SupabaseGameDataProvider>();
-builder.Services.AddTransient<CachedGameDataProvider>();
-builder.Services.AddTransient<IProvideGameData, CachedGameDataProvider>();
+builder.Services.AddTransient<IProvideGameData, SupabaseGameDataProvider>();
 builder.Services.AddTransient<UserManager>();
 builder.Services.AddTransient<GameManager>();
 builder.Services.AddTransient<GamesService>();
