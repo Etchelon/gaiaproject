@@ -280,7 +280,7 @@ try {
   // sign out from the side menu
   await second.getByRole("button", { name: "Open the menu" }).click();
   await second.getByRole("button", { name: "Sign out" }).click();
-  await second.getByText("Welcome to Star Gate!").waitFor({ timeout: 10000 });
+  await second.getByText("Welcome to Gaia Project Online!").waitFor({ timeout: 10000 });
   check("sign-out from the menu signs the browser out", !(await opener.cookies(WEB)).some((c) => isAuthCookie(c) && c.value));
 
   console.log("web-smoke: " + passed + " checks passed");

@@ -17,7 +17,7 @@
 </script>
 
 <svelte:head>
-	<title>{title === 'Star Gate' ? 'Star Gate - Gaia Project online' : `${title} - Star Gate`}</title>
+	<title>{title === 'Gaia Project Online' ? title : `${title} · Gaia Project Online`}</title>
 </svelte:head>
 
 <!-- A page of the shell: the header with the menu button and the title, the scrolling content, an optional footer. -->

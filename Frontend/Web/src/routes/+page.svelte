@@ -9,12 +9,12 @@
 	const user = $derived(await getSignedInUser());
 </script>
 
-<Page title="Star Gate">
+<Page title="Gaia Project Online">
 	{#if user}
 		<GamesList kind="waiting" />
 	{:else}
 		<div class="p-3 md:p-4">
-			<h1 class="gaia-font mt-2 text-base text-ion-secondary">Welcome to Star Gate!</h1>
+			<h1 class="gaia-font mt-2 text-base text-ion-secondary">Welcome to Gaia Project Online!</h1>
 			<Button href="/login" expand class="my-3"><Icon name="log-in" class="size-5" />Login to play!</Button>
 		</div>
 		<AllGamesList kind="active" />
