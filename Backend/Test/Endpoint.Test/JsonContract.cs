@@ -35,12 +35,13 @@ namespace Endpoint.Test
 		}
 
 		/// <summary>Null when the two are equal after normalisation, otherwise "&lt;json path&gt;: expected &lt;value&gt;, actual &lt;value&gt;".</summary>
-		public static string? FirstDifference(JToken expected, JToken actual)
+		/// <param name="strict">Masks nothing but "$type": log timestamps and "ended" are compared as values.</param>
+		public static string? FirstDifference(JToken expected, JToken actual, bool strict = false)
 		{
-			return Compare(Normalise(expected), Normalise(actual), "");
+			return Compare(Normalise(expected, strict), Normalise(actual, strict), "");
 		}
 
-		private static JToken Normalise(JToken token)
+		private static JToken Normalise(JToken token, bool strict)
 		{
 			var copy = token.DeepClone();
 			var objects = copy is JContainer container ? container.DescendantsAndSelf().OfType<JObject>() : Enumerable.Empty<JObject>();
@@ -49,7 +50,7 @@ namespace Endpoint.Test
 				property.Remove();
 			}
 			// ended: when the game ended, wall-clock time of the last action (root of a view only)
-			if (copy is JObject root)
+			if (!strict && copy is JObject root)
 			{
 				MarkInstant(root, "ended");
 				// timestamp: when a game log or sub-log was written, wall-clock time of the request

@@ -11,11 +11,16 @@ namespace Endpoint.Test.Fakes
 {
 	/// <summary>
 	/// User storage for a replay: the players of a recording's created line. Lookups behave like SupabaseUserDataProvider,
-	/// notifications like its stubs; members a replay does not use are not supported.
+	/// notifications like its stubs.
 	/// </summary>
 	public class InMemoryUserData : IProvideUserData
 	{
 		private readonly List<User> _users;
+
+		public InMemoryUserData()
+		{
+			_users = new List<User>();
+		}
 
 		/// <param name="players">The created line's players, parsed with dates as DateTimeOffset.</param>
 		public InMemoryUserData(JArray players)
@@ -50,8 +55,27 @@ namespace Endpoint.Test.Fakes
 		public Task SetNotificationsRead(IEnumerable<string> notificationIds) => Task.CompletedTask;
 		public Task<string> CreateUserNotification(Notification notification) => Task.FromResult("notification.Id");
 
-		public Task<User> GetUserByUsername(string username) => throw new NotSupportedException();
-		public Task<User[]> GetUsers(Expression<Func<User, bool>> predicate) => throw new NotSupportedException();
-		public Task<User[]> GetAllUsers() => throw new NotSupportedException();
+		public Task<User> GetUserByUsername(string username) => Task.FromResult(_users.SingleOrDefault(u => u.Username == username)!);
+		public Task<User[]> GetUsers(Expression<Func<User, bool>> predicate) => Task.FromResult(_users.Where(predicate.Compile()).ToArray());
+		public Task<User[]> GetAllUsers() => Task.FromResult(_users.ToArray());
+
+		/// <summary>Replaces the users of this instance with copies of the other's; the two are independent afterwards.</summary>
+		public void CopyFrom(InMemoryUserData other)
+		{
+			var copy = other._users.Select(u => new User
+			{
+				Id = u.Id,
+				Username = u.Username,
+				FirstName = u.FirstName,
+				MiddleName = u.MiddleName,
+				LastName = u.LastName,
+				Avatar = u.Avatar,
+				Birthdate = u.Birthdate,
+				Email = u.Email,
+				MemberSince = u.MemberSince,
+			}).ToList();
+			_users.Clear();
+			_users.AddRange(copy);
+		}
 	}
 }

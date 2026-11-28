@@ -9,6 +9,11 @@ namespace Endpoint.Test
 			return JsonContract.FirstDifference(JsonContract.Parse(expected), JsonContract.Parse(actual));
 		}
 
+		private static string? Strict(string expected, string actual)
+		{
+			return JsonContract.FirstDifference(JsonContract.Parse(expected), JsonContract.Parse(actual), strict: true);
+		}
+
 		[Fact]
 		public void EqualIgnoringPropertyOrder_ReturnsNull()
 		{
@@ -52,6 +57,29 @@ namespace Endpoint.Test
 			Assert.Null(Difference(
 				"""{ "ended": "2026-11-27T10:00:00Z", "gameLogs": [{ "timestamp": "2026-11-27T10:00:00Z", "message": "m", "subLogs": [{ "timestamp": "2026-11-27T10:00:00Z", "message": "s" }] }] }""",
 				"""{ "ended": "2026-11-28T09:30:00Z", "gameLogs": [{ "timestamp": "2026-11-28T09:30:00Z", "message": "m", "subLogs": [{ "timestamp": "2026-11-28T09:30:01Z", "message": "s" }] }] }"""));
+		}
+
+		[Fact]
+		public void Strict_ComparesLogTimestampsAndEnded()
+		{
+			Assert.Equal("ended: expected \"2026-11-27T10:00:00+00:00\", actual \"2026-11-28T09:30:00+00:00\"", Strict(
+				"""{ "ended": "2026-11-27T10:00:00Z" }""",
+				"""{ "ended": "2026-11-28T09:30:00Z" }"""));
+			Assert.Equal("gameLogs[0].timestamp: expected \"2026-11-27T10:00:00+00:00\", actual \"2026-11-27T10:00:01+00:00\"", Strict(
+				"""{ "gameLogs": [{ "timestamp": "2026-11-27T10:00:00Z", "subLogs": [] }] }""",
+				"""{ "gameLogs": [{ "timestamp": "2026-11-27T10:00:01Z", "subLogs": [] }] }"""));
+			Assert.Equal("gameLogs[0].subLogs[0].timestamp: expected \"2026-11-27T10:00:00+00:00\", actual \"2026-11-27T10:00:01+00:00\"", Strict(
+				"""{ "gameLogs": [{ "subLogs": [{ "timestamp": "2026-11-27T10:00:00Z" }] }] }""",
+				"""{ "gameLogs": [{ "subLogs": [{ "timestamp": "2026-11-27T10:00:01Z" }] }] }"""));
+			Assert.Null(Strict("""{ "ended": "2026-11-27T10:00:00Z" }""", """{ "ended": "2026-11-27T11:00:00+01:00" }"""));
+		}
+
+		[Fact]
+		public void Strict_StillIgnoresTypeAnnotations()
+		{
+			Assert.Null(Strict(
+				"""{ "$type": "A, X", "a": { "$type": "B, X", "b": [{ "$type": "C, X", "c": 1 }] } }""",
+				"""{ "a": { "$type": "D, Y", "b": [{ "c": 1 }] } }"""));
 		}
 
 		[Fact]

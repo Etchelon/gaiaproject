@@ -11,10 +11,10 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Endpoint.Test
 {
 	/// <summary>
-	/// The real API in memory, for one recording: storage and sign-in are replaced, the recorder is off, and Supabase's
+	/// The real API in memory, for one recording; the server under test is the assembly of <typeparamref name="TMarker"/>: storage and sign-in are replaced, the recorder is off, and Supabase's
 	/// address is a dead port, so nothing reaches the network. Routing, controllers, mapping and JSON are the real ones.
 	/// </summary>
-	public class ReplayApplication : WebApplicationFactory<Program>
+	public class ReplayApplication<TMarker> : WebApplicationFactory<TMarker> where TMarker : class
 	{
 		private readonly InMemoryGameData _gameData;
 		private readonly InMemoryUserData _userData;

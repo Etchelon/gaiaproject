@@ -1,20 +1,23 @@
 using System;
 using System.Collections.Concurrent;
+using System.Linq;
 using System.Threading.Tasks;
 using GaiaProject.Engine.DataAccess;
 using GaiaProject.Engine.DataAccess.Abstractions;
 using GaiaProject.Engine.Model;
+using MongoDB.Bson;
 
 namespace Endpoint.Test.Fakes
 {
 	/// <summary>
 	/// Game storage for a replay. Keeps every document as the JSON text of GameDocumentSerializer and reads it back on
-	/// every call, as SupabaseGameDataProvider does with the database. Members a replay does not use are not supported.
+	/// every call, as SupabaseGameDataProvider does with the database, and behaves like it for every member.
 	/// </summary>
 	public class InMemoryGameData : IProvideGameData
 	{
 		private readonly ConcurrentDictionary<string, string> _games = new();
 		private readonly ConcurrentDictionary<string, string> _initialStates = new();
+		private readonly ConcurrentDictionary<(string PlayerId, string GameId), string> _notes = new();
 
 		/// <summary>Stores the documents of a recording's created line as they were written.</summary>
 		public void Add(string gameId, string gameDocument, string initialStateDocument)
@@ -40,6 +43,7 @@ namespace Endpoint.Test.Fakes
 			{
 				game.Actions = null;
 				_initialStates.TryRemove(game.Id, out _);
+				DropNotes(game.Id);
 			}
 			if (_games.ContainsKey(game.Id))
 			{
@@ -48,12 +52,91 @@ namespace Endpoint.Test.Fakes
 			return Task.CompletedTask;
 		}
 
-		public Task<GaiaProjectGame[]> GetUserGames(string userId, bool onlyActive = true) => throw new NotSupportedException();
-		public Task<GaiaProjectGame[]> GetAllGames(bool active, int page, int pageSize) => throw new NotSupportedException();
-		public Task<long> CountAllGames(bool active) => throw new NotSupportedException();
-		public Task<string> CreateGame(GaiaProjectGame game) => throw new NotSupportedException();
-		public Task<string> GetPlayerNotes(string playerId, string gameId) => throw new NotSupportedException();
-		public Task SavePlayerNotes(string playerId, string gameId, string notes) => throw new NotSupportedException();
-		public Task DeleteGame(string id) => throw new NotSupportedException();
+		public Task<GaiaProjectGame[]> GetUserGames(string userId, bool onlyActive = true)
+		{
+			return Task.FromResult(AllGames().Where(g => g.Players.Any(p => p.Id == userId) && (!onlyActive || g.Ended == null)).ToArray());
+		}
+
+		public Task<GaiaProjectGame[]> GetAllGames(bool active, int page, int pageSize)
+		{
+			return Task.FromResult(AllGames()
+				.Where(g => (g.Ended == null) == active)
+				.OrderByDescending(g => g.Created)
+				.Skip(page * pageSize)
+				.Take(pageSize)
+				.ToArray());
+		}
+
+		public Task<long> CountAllGames(bool active)
+		{
+			return Task.FromResult((long)AllGames().Count(g => (g.Ended == null) == active));
+		}
+
+		public Task<string> CreateGame(GaiaProjectGame game)
+		{
+			game.Id = ObjectId.GenerateNewId().ToString();
+			_games[game.Id] = GameDocumentSerializer.ToJson(game);
+			// The initial state, to be able to time travel
+			_initialStates[game.Id] = GameDocumentSerializer.ToJson(new InitialGaiaProjectGameState
+			{
+				Id = ObjectId.GenerateNewId().ToString(),
+				GameId = game.Id,
+				Players = game.Players,
+				BoardState = game.BoardState,
+				Setup = game.Setup,
+			});
+			return Task.FromResult(game.Id);
+		}
+
+		public Task<string> GetPlayerNotes(string playerId, string gameId)
+		{
+			return Task.FromResult(_notes.TryGetValue((playerId, gameId), out var notes) ? notes : null!);
+		}
+
+		public Task SavePlayerNotes(string playerId, string gameId, string notes)
+		{
+			_notes[(playerId, gameId)] = notes;
+			return Task.CompletedTask;
+		}
+
+		public Task DeleteGame(string id)
+		{
+			// As the database does: the initial state and the notes follow by cascade
+			_games.TryRemove(id, out _);
+			_initialStates.TryRemove(id, out _);
+			DropNotes(id);
+			return Task.CompletedTask;
+		}
+
+		/// <summary>Replaces what this instance holds with a copy of what the other holds; the two are independent afterwards.</summary>
+		public void CopyFrom(InMemoryGameData other)
+		{
+			Replace(_games, other._games);
+			Replace(_initialStates, other._initialStates);
+			Replace(_notes, other._notes);
+		}
+
+		private static void Replace<TKey>(ConcurrentDictionary<TKey, string> target, ConcurrentDictionary<TKey, string> source) where TKey : notnull
+		{
+			var copy = source.ToArray();
+			target.Clear();
+			foreach (var (key, value) in copy)
+			{
+				target[key] = value;
+			}
+		}
+
+		private GaiaProjectGame[] AllGames()
+		{
+			return _games.Values.Select(GameDocumentSerializer.FromJson<GaiaProjectGame>).ToArray();
+		}
+
+		private void DropNotes(string gameId)
+		{
+			foreach (var key in _notes.Keys.Where(k => k.GameId == gameId))
+			{
+				_notes.TryRemove(key, out _);
+			}
+		}
 	}
 }

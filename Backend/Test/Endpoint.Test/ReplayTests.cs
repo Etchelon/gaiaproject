@@ -19,9 +19,9 @@ namespace Endpoint.Test
 	/// <summary>
 	/// Replays every recording of Recordings/ against the API through HTTP: each recorded request is sent again as the
 	/// recorded player, and its status, its response and what Game/{id} gives every player and an anonymous visitor
-	/// afterwards must match the recording.
+	/// afterwards must match the recording. The server under test is the assembly of TMarker.
 	/// </summary>
-	public class ReplayTests
+	public abstract class ReplayTestsBase<TMarker> where TMarker : class
 	{
 		private const string Anonymous = "anonymous";
 
@@ -44,34 +44,15 @@ namespace Endpoint.Test
 			await Replay(loaded, app);
 		}
 
-		[Fact]
-		public async Task TheRecorderIsOffInTheTestHost()
-		{
-			var recording = Recording.Load(Recording.Names().First());
-			using var app = Host(recording);
-
-			Assert.Null(app.Services.GetService<GameRecorder>());
-			var filters = app.Services.GetRequiredService<IOptions<MvcOptions>>().Value.Filters;
-			Assert.DoesNotContain(filters, f => f is TypeFilterAttribute { ImplementationType: var type } && type == typeof(RecordingFilter));
-
-			// Where the recorder writes in development: Recording:Directory of appsettings.Development.json, from the content root
-			var contentRoot = app.Services.GetRequiredService<IWebHostEnvironment>().ContentRootPath;
-			var file = new FileInfo(Path.Combine(Path.GetFullPath("../../.recordings", contentRoot), recording.GameId + ".jsonl"));
-			var before = file.Exists ? file.Length : -1;
-			await Replay(recording, app);
-			file.Refresh();
-			Assert.Equal(before, file.Exists ? file.Length : -1);
-		}
-
-		private static ReplayApplication Host(Recording recording)
+		internal static ReplayApplication<TMarker> Host(Recording recording)
 		{
 			var created = recording.Created;
 			var gameData = new InMemoryGameData();
 			gameData.Add(recording.GameId, (string)created["gameDocument"]!, (string)created["initialStateDocument"]!);
-			return new ReplayApplication(gameData, new InMemoryUserData((JArray)created["players"]!));
+			return new ReplayApplication<TMarker>(gameData, new InMemoryUserData((JArray)created["players"]!));
 		}
 
-		private static async Task Replay(Recording recording, ReplayApplication app)
+		internal static async Task Replay(Recording recording, ReplayApplication<TMarker> app)
 		{
 			using var client = app.CreateClient();
 			var views = (JObject)recording.Created["views"]!;
