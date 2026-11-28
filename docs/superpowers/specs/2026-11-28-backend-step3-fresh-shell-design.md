@@ -39,6 +39,12 @@ used.
   (the routes exist and answer as today). This overrides the roadmap's
   remark that they "come back with the fresh shell": bringing them back is a
   feature, and a rewrite that must prove sameness is the wrong place for it.
+  The notification calls the old shell made around a move are not carried
+  over either, and must come back with notifications: marking a game's
+  notifications read after a handled move (`SetNotificationsForGameRead`,
+  which the old `HandleAction` called for the user after every move), and the
+  "delayed notification" calls for offline players, ended games and deleted
+  games (they were already no-ops).
 - No redesign of the HTTP contract: route names, casing, enums as numbers
   and the shape of every answer stay, including their oddities.
 - The ViewModel classes (`Backend/Libraries/ViewModels`) keep their shape:

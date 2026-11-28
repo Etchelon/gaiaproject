@@ -28,7 +28,7 @@ namespace Server.Test
 	public sealed class Snapshots
 	{
 		/// <summary>Written by the run that sets it, read by every other run.</summary>
-		private static bool Updating => Environment.GetEnvironmentVariable("UPDATE_SNAPSHOTS") == "1";
+		internal static bool Updating => Environment.GetEnvironmentVariable("UPDATE_SNAPSHOTS") == "1";
 
 		/// <summary>The files used by this run, lower case: two requests must not share one (macOS ignores case).</summary>
 		private static readonly ConcurrentDictionary<string, string> Claimed = new();
@@ -341,12 +341,16 @@ namespace Server.Test
 	{
 		/// <summary>
 		/// Every file under Snapshots/ is used by a request of this run: a case that stops sending a request leaves its
-		/// file behind. A run filtered to tests that keep no snapshot uses none and has nothing to check; a run filtered to
+		/// file behind. A run with UPDATE_SNAPSHOTS=1 fails here by design: it wrote the files and checked nothing. A run filtered to tests that keep no snapshot uses none and has nothing to check; a run filtered to
 		/// some of the snapshot tests, or one where a snapshot test failed half-way, reports the files it did not reach.
 		/// </summary>
 		[Fact]
 		public void EverySnapshotFileIsUsed()
 		{
+			if (Snapshots.Updating)
+			{
+				Assert.Fail("snapshots were written, nothing was checked: run again without UPDATE_SNAPSHOTS");
+			}
 			if (!Snapshots.AnyClaimed)
 			{
 				return;

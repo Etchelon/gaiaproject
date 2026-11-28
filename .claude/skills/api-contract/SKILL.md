@@ -120,7 +120,9 @@ answer for a recorded game, and the snapshot tests (stored answers under
 changes; a missing or unused snapshot file fails too. A deliberate change of
 what a route answers means updating its snapshot in the same commit:
 `UPDATE_SNAPSHOTS=1 dotnet test ./Backend/Test/Server.Test/ --configuration Release`,
-then read the diff of the snapshot files. A change that breaks a recorded game
+then read the diff of the snapshot files. The update run ends with a failure by
+design ("snapshots were written, nothing was checked"): it checks nothing, so
+follow it with a normal run. A change that breaks a recorded game
 means re-recording, in the same commit: `npm run walk`, delete the old file in
 `Backend/Test/Server.Test/Recordings/`, then
 `npm run recording:add -- <game id> <name>` under the same name. A recording made by a person playing (any other than
