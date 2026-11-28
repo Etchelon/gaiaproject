@@ -107,6 +107,10 @@ Supabase. Start the stack, no API restart needed.
   the API on http://localhost:5080 and the Svelte app on
   http://localhost:3000 running. It prints `walk: 12 steps` and
   `walk: game <id>`, and writes screenshots to `.walk/` (git-ignored).
+- `npm run walk:full` plays the same game on to its end instead (a few moves
+  per player a round, then a pass; about 15 minutes), with one rollback
+  mid-game, and prints `walk: ENDED after round 6: <scores>`; its turns are
+  logged live to `.walk/full.log`. The recording `full-2p-basic` came from it.
 
 ## Stop
 

@@ -1,11 +1,13 @@
 // The two-player browser walk: sign-in, profile, game creation, the setup phase and STEPS turns of round 1.
 // Needs the local Supabase, the API on :5080 and the website on :3000. Usage: npm run walk (STEPS=12 by default).
+// npm run walk:full (WALK_FULL=1) rolls back once after those turns, then plays on until the game is over.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { W, gameId } from "./common.mjs";
 
 const STEPS = Number(process.env.STEPS ?? 12);
+const FULL = process.env.WALK_FULL === "1";
 const dir = (f) => fileURLToPath(new URL(f, import.meta.url));
 
 async function up(name, url, how) {
@@ -59,11 +61,22 @@ if (n !== STEPS) {
   console.error("walk: played " + n + " steps, expected " + STEPS);
   process.exit(1);
 }
-step("06-round.mjs", ["2", "replay-reload", "end turn,colonize,research,charge"], { RELOAD: "p1" });
-// each player finds the game in their games list and opens it from there
+if (!FULL) step("06-round.mjs", ["2", "replay-reload", "end turn,colonize,research,charge"], { RELOAD: "p1" });
+// each player finds the game in their games list (active games only) and opens it from there
 step("07-list.mjs", ["p1", name]);
 step("07-list.mjs", ["p2", name]);
-step("09-rollback.mjs");
+if (FULL) {
+  // an ended game cannot be rolled back: roll back mid-game, then play until the game is over
+  step("09-rollback.mjs");
+  const ended = step("06-round.mjs", ["2000", "full", "end turn,colonize,research,charge"], { FULL: "1" }).match(/^ENDED .*$/m);
+  if (!ended) {
+    console.error("walk: the game did not end");
+    process.exit(1);
+  }
+  console.log("walk: " + ended[0]);
+} else {
+  step("09-rollback.mjs");
+}
 step("10-rename.mjs");
 step("11-signout.mjs");
 console.log("walk: game " + gameId());

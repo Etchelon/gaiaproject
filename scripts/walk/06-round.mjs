@@ -1,9 +1,16 @@
-import {chromium, open, W, APP, finish} from './common.mjs';
+import {chromium, open, W, APP, finish, api, accessToken} from './common.mjs';
 import fs from 'node:fs';
 const steps = +process.argv[2]; const prefix = process.argv[3] || 'r';
 const prefer = (process.argv[4]||'').split(',').filter(Boolean);
 const gameId = fs.readFileSync(W+'/game-id.txt','utf8').trim(); let done = 0;
+// FULL=1: play until the game is over (at most `steps` steps): each player makes PER_ROUND moves a round, then passes;
+// each move is the kind of VARIETY played least so far among those offered
+const FULL = !!process.env.FULL, PER_ROUND = 3;
+const VARIETY = ['upgrade','colonize','research','power action','qic action','federation','booster','tile','gaia project','ac - '];
+const moves = {}, used = {};
+const game = async () => (await api('api/GaiaProject/Game/'+gameId, {token: accessToken('p1')})).json;
 const logs=[]; const browser = await chromium.launch();
+if (FULL) { const push = logs.push.bind(logs); logs.push = (...l) => { fs.appendFileSync(W+'/'+prefix+'.log', l.join('\n')+'\n'); return push(...l); }; }
 const P = {};
 for (const tag of ['p1','p2']) { P[tag] = await open(browser, tag, logs, W+'/'+tag+'-state.json'); }
 const gameLoads = {p1:0,p2:0}, navs={p1:0,p2:0};
@@ -36,6 +43,7 @@ try {
     const hasSession = await p.evaluate(() => Object.keys(localStorage).filter(k => k.includes('auth-token')).length);
     logs.push('RELOAD '+t+': navs '+navs0+'->'+navs[t]+'; status before "'+st0+'" after "'+await status(p)+'"; auth-token keys in localStorage: '+hasSession+'; url '+p.url()); }
   for (let i=1;i<=steps;i++){
+    if (FULL) { const g = await game(); if (g.ended) { logs.push('ENDED after round '+g.currentRound+': '+g.players.map(p=>p.username+' '+p.state.points).join(', ')); break; } }
     let active=null, k=null;
     for (let w=0;w<20 && !active;w++){ for (const t of ['p1','p2']) { k = await kind(P[t].p); if (k){ active=t; break; } } if(!active) await P.p1.p.waitForTimeout(500); }
     if (!active){ throw new Error('step '+i+': nobody can act; p1="'+await status(P.p1.p)+'" p2="'+await status(P.p2.p)+'"'); }
@@ -43,27 +51,41 @@ try {
     const before = {loads: gameLoads[other], navs: navs[other], st: await status(o)};
     logs.push('step '+i+' '+active+' ['+k+'] status "'+await status(a)+'"');
     if (k==='sort'){
-      const btns = a.locator('ion-modal ion-content ion-button'); const n = await btns.count();
-      for (let j=0;j<n;j++){ await btns.nth(j).click(); await a.waitForTimeout(300); }
-      await a.locator('ion-modal ion-footer ion-button', {hasText:'Confirm'}).click();
+      // events go to the dialog's own buttons: right after the dialog opens, a leftover overlay can catch real clicks
+      const dlg = a.locator('ion-modal.show-modal', {has: a.locator('ion-title', {hasText:'Sort power incomes'})}).last();
+      const btns = dlg.locator('ion-content ion-button'); const n = await btns.count();
+      for (let j=0;j<n;j++){ await btns.nth(j).dispatchEvent('click'); await a.waitForTimeout(300); }
+      await dlg.locator('ion-footer ion-button', {hasText:'Confirm'}).dispatchEvent('click');
     } else if (k==='actions'){
       await actionsBtn(a).click(); await a.waitForTimeout(1000);
       const items = a.locator('ion-modal.action-sheet ion-item');
       const texts = (await items.allInnerTexts()).map(s=>s.trim());
       logs.push('   available actions: '+JSON.stringify(texts));
-      let idx = -1; for (const pr of prefer){ idx = texts.findIndex(t=>!excluded.has(t) && t.toLowerCase().includes(pr.toLowerCase())); if (idx>=0) break; }
+      let idx = -1;
+      if (!FULL) for (const pr of prefer){ idx = texts.findIndex(t=>!excluded.has(t) && t.toLowerCase().includes(pr.toLowerCase())); if (idx>=0) break; }
+      else { const g = await game(); const key = active+':'+g.currentRound;
+        // a terraforming power action forces a mine, and the game offers no conversion then: without its 2 credits and 1 ore the player is stuck
+        const own = g.players.find(p=>p.id===g.activePlayer.id).state.resources, poor = own.credits < 2 || own.ores < 1;
+        if ((moves[key]??0) < PER_ROUND && guard < 4) {
+          const order = [...VARIETY].sort((x,y)=>(used[x]??0)-(used[y]??0)).filter(pr=>!(poor && pr==='power action'));
+          for (const pr of order){ idx = texts.findIndex(t=>!excluded.has(t) && t.toLowerCase().includes(pr)); if (idx>=0) { used[pr]=(used[pr]??0)+1; break; } }
+          if (idx>=0) moves[key]=(moves[key]??0)+1;
+        } }
       if (idx<0) idx = texts.findIndex(t=>t==='Pass');
       if (idx<0) idx = 0;
       chosen = texts[idx];
       logs.push('   choosing: '+texts[idx]);
       await items.nth(idx).click(); await a.waitForTimeout(1200);
       await a.screenshot({path:W+'/'+prefix+i+'-'+active+'-chose-action.png'});
-      if (++guard>8) throw new Error('stuck choosing actions'); i--; continue;
+      if (++guard>(FULL?12:8)) throw new Error('stuck choosing actions'); i--; continue;
     } else if (k==='click'){
       const n = await clickables(a).count(); lastN = n;
       await clickables(a).nth(attempt % n).click({force:true}); await a.waitForTimeout(800);
       logs.push('   clicked #'+(attempt % n)+' of '+n+' -> "'+await status(a)+'"');
       const conf = a.locator('#statusBar ion-button[color="primary"]').filter({visible:true}).filter({hasNotText:'Actions'});
+      // a choice between commands before the confirmation (what to upgrade to, the satellites' Done)
+      const choice = cmdBtns(a).filter({hasNotText:/^\s*(cancel|abort|reset)\s*$/i});
+      if (FULL && !await conf.count() && await choice.count()) { logs.push('   choosing: '+(await choice.first().innerText()).trim()); await choice.first().click(); await a.waitForTimeout(800); }
       if (await conf.count()) { logs.push('   pressing primary: '+(await conf.first().innerText()).trim()); await conf.first().click(); }
       else { if (++guard>8) throw new Error('stuck after click'); i--; continue; }
     } else if (k==='commands'){
@@ -80,6 +102,7 @@ try {
       logs.push('   rejected: "'+await status(a)+'" -> Cancel, try another');
       const c = a.locator('#statusBar ion-button', {hasText:'Cancel'}); if (await c.count()) await c.first().click();
       attempt++; await a.waitForTimeout(800);
+      if (FULL && ++guard>12) throw new Error('refused '+guard+' times in a row: "'+await status(a)+'"');
       if (attempt >= Math.min(lastN, 6)) {
         const ab = a.locator('#statusBar ion-button', {hasText:'Abort'}); if (await ab.count()) await ab.first().click();
         logs.push('   giving up on "'+chosen+'"'); excluded.add(chosen); attempt=0; await a.waitForTimeout(800);
