@@ -134,6 +134,15 @@ session's user id.
   policy that lets the signed-in user select those rows (today only the
   user's own `profiles` row), and a table only the backend may touch needs
   none. Policies are part of a migration: name the policy the change needs.
+- **The keep-awake job** (migration `..._keep_awake.sql`) is database-only: the
+  function `private.keep_awake()` and the pg_cron job `keep-awake` (every 10 minutes) live
+  in the `private` schema, which the API does not expose, so nothing of it is in
+  `db.ts` or callable through the REST API, and no website or server code reads it.
+  It sends one GET with pg_net to the address in the Vault secret
+  `keep_awake_url` (the server's `/healthz/db`). The address is not in the repository: a
+  hosted project gets it with `select vault.create_secret('https://<service>/healthz/db', 'keep_awake_url');`
+  and a local stack has no such secret, so it pings nothing. Never leave a test secret
+  in the local stack.
 
 ## 4. Check what can be checked
 
