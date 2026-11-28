@@ -1,4 +1,5 @@
-﻿using GaiaProject.Engine.Enums;
+﻿using System.Text.Json.Serialization;
+using GaiaProject.Engine.Enums;
 using MongoDB.Bson.Serialization.Attributes;
 
 namespace GaiaProject.Engine.Model.Actions
@@ -9,6 +10,7 @@ namespace GaiaProject.Engine.Model.Actions
 		public override ActionType Type => ActionType.ItarsBurnPowerForTechnologyTile;
 
 		[BsonIgnoreIfDefault]
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
 		public bool Accepted { get; set; }
 
 		public override string ToString()

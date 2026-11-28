@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Serialization;
 using GaiaProject.Common.Database;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Entities.Effects;
@@ -29,20 +30,25 @@ namespace GaiaProject.Engine.Model
 		public GameOptions Options { get; set; }
 
 		[BsonIgnoreIfNull]
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public BoardState BoardState { get; set; }
 
 		[BsonIgnoreIfNull]
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public SetupPhase Setup { get; set; }
 
 		[BsonIgnoreIfNull]
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public RoundsPhase Rounds { get; set; }
 
 		public int CurrentTurn { get; set; }
 
 		[BsonIgnoreIfNull]
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public List<PlayerAction> Actions = new List<PlayerAction>();
 
 		[BsonIgnoreIfNull]
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public List<GameLog> GameLogs { get; set; } = new List<GameLog>();
 
 		[BsonIgnore]

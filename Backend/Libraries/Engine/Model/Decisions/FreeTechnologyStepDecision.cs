@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Text.Json.Serialization;
 using GaiaProject.Engine.Enums;
 using MongoDB.Bson.Serialization.Attributes;
 
@@ -11,6 +12,7 @@ namespace GaiaProject.Engine.Model.Decisions
 		public override string Description => "must decide which technology to research";
 
 		[BsonIgnoreIfNull]
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public List<ResearchTrackType> ResearchableTechnologies { get; set; }
 
 		public FreeTechnologyStepDecision() { }

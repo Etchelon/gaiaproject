@@ -1,4 +1,5 @@
-﻿using GaiaProject.Engine.Enums;
+﻿using System.Text.Json.Serialization;
+using GaiaProject.Engine.Enums;
 using MongoDB.Bson.Serialization.Attributes;
 
 namespace GaiaProject.Engine.Model.Actions
@@ -11,6 +12,7 @@ namespace GaiaProject.Engine.Model.Actions
 		public BuildingType TargetBuildingType { get; set; }
 
 		[BsonIgnoreIfDefault]
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
 		public bool AndPass { get; set; }
 
 		public override string ToString()

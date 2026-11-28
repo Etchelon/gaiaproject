@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Serialization;
 using GaiaProject.Engine.Enums;
 using MongoDB.Bson.Serialization.Attributes;
 
@@ -13,6 +14,7 @@ namespace GaiaProject.Engine.Model.Players
 		public int Points { get; set; }
 
 		[BsonIgnoreIfNull]
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public int? AuctionPoints { get; set; }
 		public int TerraformingCost { get; set; } = 3;
 		public int? TempTerraformationSteps { get; set; }
@@ -33,6 +35,7 @@ namespace GaiaProject.Engine.Model.Players
 		public List<FederationToken> FederationTokens { get; set; } = new List<FederationToken>();
 
 		[BsonIgnoreIfNull]
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public RoundBooster RoundBooster { get; set; }
 
 		public PlayerState Clone()

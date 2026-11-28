@@ -1,4 +1,5 @@
-﻿using GaiaProject.Engine.Enums;
+﻿using System.Text.Json.Serialization;
+using GaiaProject.Engine.Enums;
 using MongoDB.Bson.Serialization.Attributes;
 
 namespace GaiaProject.Engine.Model.Players
@@ -10,6 +11,7 @@ namespace GaiaProject.Engine.Model.Players
 		public bool UsedForTechOrAdvancedTile { get; set; }
 
 		[BsonIgnoreIfNull]
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public string FederationId { get; set; }
 
 		public FederationToken Clone()

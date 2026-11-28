@@ -1,4 +1,5 @@
 ﻿using System.Linq;
+using System.Text.Json.Serialization;
 using GaiaProject.Engine.Enums;
 using MongoDB.Bson.Serialization.Attributes;
 
@@ -15,12 +16,14 @@ namespace GaiaProject.Engine.Model.Board
 		public int PowerValue { get; set; }
 
 		[BsonIgnoreIfDefault]
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
 		public bool ShowFederationMarker { get; set; }
 
 		public int PowerValueInFederation => RaceId == Race.Ivits && Type == BuildingType.IvitsSpaceStation
 			? PowerValue + 1
 			: PowerValue;
 
+		[JsonConstructor]
 		private Building() { }
 
 		public static class Factory

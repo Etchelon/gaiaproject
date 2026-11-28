@@ -11,7 +11,7 @@ using Xunit;
 
 namespace Engine.Test.DataAccess
 {
-	public class GameDocumentSerializerTests
+	public class BsonGameDocumentSerializerTests
 	{
 		[Fact]
 		public async Task RoundTripIsStable()

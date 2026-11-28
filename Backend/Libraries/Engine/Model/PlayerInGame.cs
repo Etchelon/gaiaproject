@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Model.Players;
 using MongoDB.Bson.Serialization.Attributes;
@@ -13,15 +14,19 @@ namespace GaiaProject.Engine.Model
 		public Race? RaceId { get; set; }
 
 		[BsonIgnoreIfNull]
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public bool? IsWinner { get; set; }
 
 		[BsonIgnoreIfNull]
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public int? Placement { get; set; }
 
 		[BsonIgnoreIfNull]
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public ActionState Actions { get; set; } = new ActionState();
 
 		[BsonIgnoreIfNull]
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public PlayerState State { get; set; }
 
 		[BsonIgnore]
