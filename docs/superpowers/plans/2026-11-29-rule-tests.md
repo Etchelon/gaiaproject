@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-**Every task's implementer reads this section, the File structure, and Task 2's "Checklist format", "Known bugs" and "Later" paragraphs before starting, whatever task they were given.** Test classes live in namespace `Rules.Test.<Folder>` (for example `Rules.Test.Building`), so `--filter "FullyQualifiedName~Rules.Test.Building"` selects a chapter.
+**Every task's implementer reads this section, the File structure, and Task 2's "Checklist format", "Known bugs" and "Later" paragraphs before starting, whatever task they were given.** Test classes live in namespace `Rules.Test.<Folder>` (for example `Rules.Test.Construction`), so `--filter "FullyQualifiedName~Rules.Test.Construction"` selects a chapter.
 
 - Branch `chore/tests` (from `main`). Start commit: the commit that adds this plan; reviews and `local-ci` measure from it. Never push to, commit to or merge into `main`. Do not push at all unless the owner asks.
 - Every commit message, in every task, ends with a blank line and:
@@ -54,7 +54,7 @@ Backend/Test/Rules.Test/
     ChecklistGuardTests.cs           ties CHECKLIST.md and the Rule traits together
     ScenarioSelfTests.cs             tests of the helper itself (trait Kind=Helper, not Rule)
   Snapshots/                         snapshot files (*.json)
-  Setup/ Turns/ Power/ Building/ Gaia/ Research/ Technology/ Federations/ Scoring/ Races/ Variants/
+  Setup/ Turns/ Power/ Construction/ Gaia/ Research/ Technology/ Federations/ Scoring/ Races/ Variants/
                                      rule tests, one folder per rulebook chapter
 Backend/Tools/Snapshot/
   Snapshot.csproj, Program.cs        live game -> Snapshots/<name>.json
@@ -70,7 +70,7 @@ Modified: `Backend/Backend.sln` (two projects), `.github/workflows/ci.yml` (one 
 ### Task 1: The rule test project and the scenario helper
 
 **Files:**
-- Create: `Backend/Test/Rules.Test/Rules.Test.csproj`, `Scenario/RuleGame.cs`, `Scenario/Boards.cs`, `Scenario/InMemoryGameData.cs`, `Scenario/NoUsers.cs`, `Scenario/RuleCheckException.cs`, `Guard/ScenarioSelfTests.cs`, `Building/MineTests.cs`, `Snapshots/self-test-reordered.json`
+- Create: `Backend/Test/Rules.Test/Rules.Test.csproj`, `Scenario/RuleGame.cs`, `Scenario/Boards.cs`, `Scenario/InMemoryGameData.cs`, `Scenario/NoUsers.cs`, `Scenario/RuleCheckException.cs`, `Guard/ScenarioSelfTests.cs`, `Construction/MineTests.cs`, `Snapshots/self-test-reordered.json`
 - Modify: `Backend/Backend.sln`, `.github/workflows/ci.yml`, `.claude/skills/local-ci/SKILL.md`
 
 **Interfaces:**
@@ -146,7 +146,7 @@ public void SkipSetupWithDefaultsWorksForAnySeating(Race[] races)
 
 - [ ] **Step 5: Run the self-tests.** `dotnet test Backend/Test/Rules.Test --filter Kind=Helper` — expected: all passed, none skipped.
 
-- [ ] **Step 6: Prove the helper with three rule tests** in `Building/MineTests.cs` (traits `ACT-MINE-01`, `ACT-MINE-02`, `ACT-MINE-03` — Task 4 gives them their final rows; until then Task 2's guard does not exist). Read RB p.10-11 ("Build a Mine") first and take the numbers from there:
+- [ ] **Step 6: Prove the helper with three rule tests** in `Construction/MineTests.cs` (traits `ACT-MINE-01`, `ACT-MINE-02`, `ACT-MINE-03` — Task 4 gives them their final rows; until then Task 2's guard does not exist). Read RB p.10-11 ("Build a Mine") first and take the numbers from there:
   - building a mine on the race's home planet type costs 1 ore and 2 credits;
   - each terraforming step costs the ore the race's terraforming level says (3 at level 0), and Terrans need N steps from their home type to the target type per the terraforming wheel;
   - a planet beyond navigation range is refused.
@@ -235,7 +235,7 @@ public void SkipSetupWithDefaultsWorksForAnySeating(Race[] races)
 ### Task 4: The full checklist from the rulebook
 
 **Files:**
-- Modify: `Backend/Test/Rules.Test/CHECKLIST.md`, `Backend/Test/Rules.Test/Building/MineTests.cs` (only if the `ACT-MINE` ids are renumbered)
+- Modify: `Backend/Test/Rules.Test/CHECKLIST.md`, `Backend/Test/Rules.Test/Construction/MineTests.cs` (only if the `ACT-MINE` ids are renumbered)
 
 Read the whole rulebook (24 pages) and the whole FAQ, then write every rule as a row with status `todo` (the three `ACT-MINE` rows stay `tested`, renumbered if needed together with their traits). Do not open the engine's code for this task: the checklist follows the rules, not the code. Coverage (spec, "The checklist") at least:
 
@@ -266,7 +266,7 @@ Every chapter task follows the same steps; only its folder, its checklist prefix
 |---|---|---|
 | 5 | `Setup/`, `Variants/` | `SETUP-`, `VAR-` (variants use `StartWithoutRaces` or `Create`; `Create` randomizes the board, so check properties only) |
 | 6 | `Turns/`, `Power/` | `TURN-`, `POWER-`, `FREE-`, `INCOME-`, `GAIAPHASE-`, `ACT-PASS-` |
-| 7 | `Building/`, `Gaia/` | `ACT-MINE-`, `ACT-UPGRADE-`, `ACT-GAIA-` |
+| 7 | `Construction/`, `Gaia/` | `ACT-MINE-`, `ACT-UPGRADE-`, `ACT-GAIA-` |
 | 8 | `Research/`, `Technology/` | `ACT-RESEARCH-`, `RESEARCH-`, `TILE-STD-`, `TILE-ADV-`, `ACT-POWERQIC-`, `ACT-SPECIAL-` |
 | 9 | `Federations/` | `ACT-FED-`, `FEDTOKEN-` |
 | 10 | `Scoring/` | `BOOST-`, `SCORE-ROUND-`, `SCORE-FINAL-`, `SCORE-END-` |
