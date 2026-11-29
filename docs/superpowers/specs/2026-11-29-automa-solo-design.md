@@ -1,6 +1,6 @@
 # Solo play against the Automa: design
 
-Date: 2026-11-29. Status: reviewed by two fresh reviewers (findings folded in); waiting for the owner's review.
+Date: 2026-11-29. Status: reviewed by two fresh reviewers (findings folded in); approved by the owner on 2026-11-29.
 
 ## Intent
 
@@ -328,7 +328,7 @@ Taklons with a planetary institute answers the leech, the turn does not move on.
 current and play a second turn. The fix is the same hand-off in that handler, in a commit of its own with a test; in
 games between people it changes only a case that stalls today. The rule for any further one: a shared fault the solo
 game depends on is fixed in the shared code when the replay test stays green without re-recording, each in its own
-commit and named in the final report; anything larger goes to the owner first. (Author's call 15: the owner confirms.)
+commit and named in the final report; anything larger goes to the owner first. (Confirmed by the owner on 2026-11-29.)
 
 ### 9. Server views and the contract with the website
 
@@ -428,7 +428,7 @@ Follow the `api-contract` skill: both sides in the same commit.
 13. Two action types (setup, card turn) instead of one, because an action type belongs to one phase.
 14. The Automa builds its left academy first.
 15. Shared faults the solo game depends on are fixed in the shared code (first one: the Taklons leech hand-off),
-    each in its own commit. **The owner confirms this one.**
+    each in its own commit. Confirmed by the owner on 2026-11-29.
 16. The website recognises the Automa's seat by its id, not by a new key on `PlayerInfo`.
 
 ## Left to the builder
