@@ -233,6 +233,28 @@ namespace Rules.Test.Construction
 			g.Expect("structure on 4-15", BuildingType.Mine, g.Hex("4-15").Buildings.Single().Type);
 		}
 
+		[Fact]
+		[Trait("Rule", "ACT-UPGRADE-01")]
+		public void AnUpgradeThePlayerCannotPayIsRefused()
+		{
+			// RB p.13: the upgrade's credits and ore are spent; with 5 of the 6 credits a trading station on 3-16 is refused
+			var g = Start().Edit(Race.Terrans, state => state.Resources.Credits = 5);
+
+			g.Refuses(Race.Terrans, UpgradeTo("3-16", BuildingType.TradingStation), "credits");
+		}
+
+		[Fact]
+		[Trait("Rule", "ACT-UPGRADE-19")]
+		public void OnlyAStructureOfThePlayerCanBeUpgraded()
+		{
+			// RB p.13: an upgrade replaces one of the player's structures. The empty Desert planet 3-18 and the Taklons' mine on
+			// 1-6 hold none of the Terrans'
+			var g = Start();
+
+			g.Refuses(Race.Terrans, UpgradeTo("3-18", BuildingType.TradingStation), "do not have any building");
+			g.Refuses(Race.Terrans, UpgradeTo("1-6", BuildingType.TradingStation), "do not have any building");
+		}
+
 		private static RuleGame Start()
 		{
 			return RuleGame.Start(Race.Terrans, Race.Taklons)

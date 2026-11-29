@@ -12,8 +12,8 @@ using static Rules.Test.Scenario.RuleSteps;
 namespace Rules.Test.Races
 {
 	/// <summary>
-	/// The Ivits, their single federation and their space stations (RB p.6, p.19, p.20; FAQ "Ivits space station and
-	/// satellites"). Their faction board, as printed: 4 ore, 15 credits, 3 knowledge and 1 Q.I.C., 2 power tokens in area I
+	/// The Ivits, their single federation and their space stations (RB p.6, p.19, p.20; FAQ "Can the Ivits place a space
+	/// station"). Their faction board, as printed: 4 ore, 15 credits, 3 knowledge and 1 Q.I.C., 2 power tokens in area I
 	/// and 4 in area II, no research level. 2-player games on the 2-player introductory map, the Ivits first: their planetary
 	/// institute stands on the Oxide planet 1-18, the Terrans' starting mines on 1-7 and 3-16. Around 1-18: the Volcanic
 	/// planet 1-17 and the empty spaces 1-16, 2-5 and 3-3 touch it; 2-5 touches the Desert planet 2-10 and the Ice planet 2-7
@@ -157,6 +157,77 @@ namespace Rules.Test.Races
 		}
 
 		[Fact]
+		[Trait("Rule", "RACE-IVITS-07")]
+		public void AnUpgradeInTheIvitsFederationRaisesItsPowerValueForTheNextExpansion()
+		{
+			// RB p.20: the expansion counts the total power value of the federation's structures. After the first federation
+			// (7, one token) the Ivits build a mine on the Ice planet 2-7, next to 2-10, which joins it (RB p.14: 8), and upgrade
+			// it to a trading station (RB p.13: 2, so 9). The academy on 2-0 (3) and the trading station on 2-1 (2), joined by a
+			// satellite on 2-2, then bring it to 14 = 7 x 2. Without the upgrade it would be 13, too little
+			var g = WithFederationStructures().Edit(Race.Ivits, state =>
+			{
+				state.Resources.Qic = 2;
+				state.Resources.Ores = 15;
+				state.Resources.Credits = 20;
+			});
+			g.Play(Race.Ivits, FirstFederation());
+			EndTurn(g, Race.Ivits);
+			g.Play(Race.Ivits, MineOn("2-7"));
+			g.Play(Race.Ivits, new PassTurnAction());
+			g.Play(Race.Ivits, UpgradeTo("2-7", BuildingType.TradingStation));
+			g.Play(Race.Ivits, new PassTurnAction());
+			g.PlaceBuilding(Race.Ivits, "2-0", BuildingType.AcademyRight)
+				.PlaceBuilding(Race.Ivits, "2-1", BuildingType.TradingStation);
+
+			g.Play(Race.Ivits, Form(new[] { "2-0", "2-1" }, new[] { "2-2" }, FederationTokenType.Ores));
+
+			var federation = g.Player(Race.Ivits).State.Federations.Single();
+			g.Expect("Ivits federation power value", 14, federation.TotalPowerValue);
+			g.Expect("Ivits Ores tokens", 1, g.Player(Race.Ivits).State.FederationTokens.Count(t => t.Type == FederationTokenType.Ores));
+		}
+
+		[Fact]
+		[Trait("Rule", "RACE-IVITS-07")]
+		public void AnAcademyUpgradedInTheIvitsFederationAddsOneForTheNextExpansion()
+		{
+			// RB p.13, p.20: a research lab (2) upgraded to an academy (3) raises the federation by 1. First federation: the
+			// institute on 1-18 (3), trading station on 1-17 (2) and research lab on 2-10 (2) by a satellite on 2-5, 7. The lab
+			// becomes an academy (8); trading stations on 2-0 and 2-1 (satellite on 2-2) and on the Titanium planet 4-0 (satellite
+			// on 2-15, next to 2-10), 6 in all, then bring it to 14 = 7 x 2
+			var g = WithLabInFederationStructures();
+			g.Play(Race.Ivits, FirstFederation());
+			EndTurn(g, Race.Ivits);
+			UpgradeLabToAcademy(g);
+			g.PlaceBuilding(Race.Ivits, "4-0", BuildingType.TradingStation);
+
+			g.Play(Race.Ivits, Form(new[] { "2-0", "2-1", "4-0" }, new[] { "2-2", "2-15" }, FederationTokenType.Ores));
+
+			g.Expect("Ivits federation power value", 14, g.Player(Race.Ivits).State.Federations.Single().TotalPowerValue);
+		}
+
+		[Fact]
+		[Trait("Rule", "RACE-IVITS-07")]
+		[Trait("Rule", "TILE-STD-13")]
+		public void WithTheFourPowerTileAnAcademyUpgradedInTheIvitsFederationAddsTwo()
+		{
+			// RB p.24: with the standard tile, the institute and the academies are worth 4. The Ivits take it first (the Q.I.C.
+			// action, RB p.23, with a step in Science), so their federation of 1-18, 1-17 and 2-10 is worth 4 + 2 + 2 = 8. The lab
+			// on 2-10 becomes an academy worth 4 (10); trading stations on 2-0 and 2-1 (4, satellite on 2-2) then bring it to 14
+			var g = WithLabInFederationStructures();
+			g.Play(Race.Ivits, new QicAction { ActionId = QicActionType.GainTechnologyTile });
+			g.Play(Race.Ivits, new ChooseTechnologyTileAction { TileId = (int)StandardTechnologyTileType.PassiveBigBuildingsWorth4Power });
+			g.Play(Race.Ivits, new ResearchTechnologyAction { TrackId = ResearchTrackType.Science });
+			EndTurn(g, Race.Ivits);
+			g.Play(Race.Ivits, FirstFederation());
+			g.Play(Race.Ivits, new PassTurnAction());
+			UpgradeLabToAcademy(g);
+
+			g.Play(Race.Ivits, Form(new[] { "2-0", "2-1" }, new[] { "2-2" }, FederationTokenType.Ores));
+
+			g.Expect("Ivits federation power value", 14, g.Player(Race.Ivits).State.Federations.Single().TotalPowerValue);
+		}
+
+		[Fact]
 		[Trait("Rule", "RACE-IVITS-08")]
 		public void EachIvitsExpansionGainsAFederationToken()
 		{
@@ -228,6 +299,20 @@ namespace Rules.Test.Races
 			PassUntilTurnOf(g, Race.Ivits);
 
 			g.Refuses(Race.Ivits, Station("1-16"), "not in range");
+		}
+
+		[Fact]
+		[Trait("Rule", "RACE-IVITS-11")]
+		public void TheIvitsPlaceOneSpaceStationPerRound()
+		{
+			// RB p.16, p.20: the station is the planetary institute's special action, once per round. After a station on 1-16
+			// the Ivits end their turn, the Terrans pass, and a second one on 3-3, next to 1-18, is refused
+			var g = Start();
+			g.Play(Race.Ivits, Station("1-16"));
+			g.Play(Race.Ivits, new PassTurnAction());
+			g.Play(Race.Terrans, Pass(FreeBooster(g)));
+
+			g.Refuses(Race.Ivits, Station("3-3"), "already placed");
 		}
 
 		[Fact]
@@ -346,7 +431,7 @@ namespace Rules.Test.Races
 		[Trait("Rule", "RACE-IVITS-17")]
 		public void ASpaceStationGoesOnASpaceWithASatellite()
 		{
-			// FAQ "Ivits space station and satellites": a space station can go on a space holding satellites. The Terrans have a
+			// FAQ "Can the Ivits place a space station": a space station can go on a space holding satellites. The Terrans have a
 			// satellite on 2-5
 			var g = Start().EditGame(game =>
 			{
@@ -364,7 +449,7 @@ namespace Rules.Test.Races
 		[Trait("Rule", "RACE-IVITS-17")]
 		public void ASatelliteGoesOnASpaceWithASpaceStation()
 		{
-			// RB p.20, FAQ "Ivits space station and satellites": opponents can place satellites on a space with a space station.
+			// RB p.20, FAQ "Can the Ivits place a space station": opponents can place satellites on a space with a space station.
 			// The Ivits place a station on 3-14 from their mine on 3-10, 2 spaces away, with 1 Q.I.C.; the Terrans' federation of
 			// 3-16, 3-18 and 3-12 takes its satellite there
 			var g = Start()
@@ -388,6 +473,37 @@ namespace Rules.Test.Races
 			return Start()
 				.PlaceBuilding(Race.Ivits, "1-17", BuildingType.TradingStation)
 				.PlaceBuilding(Race.Ivits, "2-10", BuildingType.TradingStation);
+		}
+
+		/// <summary>
+		/// The Ivits with a trading station on 1-17 and a research lab on 2-10, Q.I.C. for the tile action and satellites, and
+		/// credits and ore for an academy.
+		/// </summary>
+		private static RuleGame WithLabInFederationStructures()
+		{
+			return Start()
+				.PlaceBuilding(Race.Ivits, "1-17", BuildingType.TradingStation)
+				.PlaceBuilding(Race.Ivits, "2-10", BuildingType.ResearchLab)
+				.Edit(Race.Ivits, state =>
+				{
+					state.Resources.Qic = 6;
+					state.Resources.Ores = 15;
+					state.Resources.Credits = 20;
+				});
+		}
+
+		/// <summary>
+		/// The Ivits upgrade the research lab on 2-10 to the knowledge academy, take the 4 credits tile with a step in Science
+		/// and end their turn; then they have trading stations on 2-0 and 2-1 for the expansion.
+		/// </summary>
+		private static void UpgradeLabToAcademy(RuleGame g)
+		{
+			g.Play(Race.Ivits, UpgradeTo("2-10", BuildingType.AcademyLeft));
+			g.Play(Race.Ivits, new ChooseTechnologyTileAction { TileId = (int)StandardTechnologyTileType.Income4Coins });
+			g.Play(Race.Ivits, new ResearchTechnologyAction { TrackId = ResearchTrackType.Science });
+			g.Play(Race.Ivits, new PassTurnAction());
+			g.PlaceBuilding(Race.Ivits, "2-0", BuildingType.TradingStation)
+				.PlaceBuilding(Race.Ivits, "2-1", BuildingType.TradingStation);
 		}
 
 		/// <summary>The planetary institute on 1-18 (3) and the trading stations on 1-17 and 2-10 (2 + 2), a satellite on 2-5: 7.</summary>

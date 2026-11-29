@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Model.Actions;
 using Rules.Test.Federations;
@@ -76,6 +77,43 @@ namespace Rules.Test.Scoring
 			nine.Expect("Terrans VP of the end, 8 satellites less 9", 15 - 18, vpEight[Race.Terrans] - vpNine[Race.Terrans]);
 			nine.Expect("Hadsch Hallas VP of the end, Terrans with 7 satellites less 9", 0, vpSeven[Race.HadschHallas] - vpNine[Race.HadschHallas]);
 			nine.Expect("Hadsch Hallas VP of the end, Terrans with 8 satellites less 9", 0, vpEight[Race.HadschHallas] - vpNine[Race.HadschHallas]);
+		}
+
+		[Theory]
+		[Trait("Rule", "SCORE-FINAL-03")]
+		[InlineData(FinalScoringTileType.KnownPlanetTypes, 5)]
+		[InlineData(FinalScoringTileType.Sectors, 6)]
+		public void InATwoPlayerGameTheNeutralPlayerRanksAtThePrintedValue(FinalScoringTileType tile, int printed)
+		{
+			// RB p.7: with 2 players a neutral player ranks on each final tile at the value printed on it: 5 planet types, 6
+			// sectors. Two games of Terrans and Hadsch Hallas (1 planet type, 2 sectors) that differ only in the Terrans' count:
+			// one above the printed value (Terrans 18, neutral 12) and one below (neutral 18, Terrans 12), so the Terrans' VP of
+			// the end differ by 6 and the Hadsch Hallas' (third, 6) not at all. The other tile is the satellites', where nobody
+			// has one
+			var (above, vpAbove) = TwoPlayerEndWithTerransCount(tile, printed + 1);
+			var (_, vpBelow) = TwoPlayerEndWithTerransCount(tile, printed - 1);
+
+			above.Expect("Terrans VP of the end, above less below", 18 - 12, vpAbove[Race.Terrans] - vpBelow[Race.Terrans]);
+			above.Expect("Hadsch Hallas VP of the end, above less below", 0, vpAbove[Race.HadschHallas] - vpBelow[Race.HadschHallas]);
+		}
+
+		[Fact]
+		[Trait("Rule", "SCORE-FINAL-05")]
+		public void TheStructuresTileCountsThePlanetaryInstituteAndBothAcademies()
+		{
+			// RB p.18: every structure on the board. Terrans: the planetary institute on 10-13 and the academies on 3-16 and 4-15,
+			// 3 structures; Hadsch Hallas 3 mines: tied, 15 each; Ambas and Geodens 2: (6 + 0) / 2 = 3 each. Nobody has a Gaia
+			// planet, the other tile: (18 + 12 + 6 + 0) / 4 = 9 each
+			var g = StartFourPlayers(FinalScoringTileType.BuildingsOnTheMap, FinalScoringTileType.GaiaPlanets)
+				.PlaceBuilding(Race.Terrans, "10-13", BuildingType.PlanetaryInstitute)
+				.PlaceBuilding(Race.Terrans, "3-16", BuildingType.AcademyLeft)
+				.PlaceBuilding(Race.Terrans, "4-15", BuildingType.AcademyRight)
+				.PlaceBuilding(Race.HadschHallas, "5-10", BuildingType.Mine);
+			SkipToLastRound(g);
+
+			var vp = PlayGameEnd(EmptyResources(g));
+
+			ExpectGameEndVp(g, vp, (Race.Terrans, 15 + 9), (Race.HadschHallas, 15 + 9), (Race.Ambas, 3 + 9), (Race.Geodens, 3 + 9));
 		}
 
 		[Fact]
@@ -206,6 +244,28 @@ namespace Rules.Test.Scoring
 		/// Terrans and Hadsch Hallas on the 2-player introductory map, the satellites tile and the structures tile on the
 		/// board; in round 6 the Terrans get satellites on that many empty spaces of sector 4, then the game ends.
 		/// </summary>
+		/// <summary>
+		/// The 2-player game of Terrans and Hadsch Hallas at its end, with the tile and the satellites' on the board and the
+		/// Terrans' mines (shortcuts) raising their planet types or sectors to the count.
+		/// </summary>
+		private static (RuleGame G, Dictionary<Race, int> Vp) TwoPlayerEndWithTerransCount(FinalScoringTileType tile, int count)
+		{
+			// Beyond the Terra planets 1-7 (sector 1) and 3-16 (sector 3): planets of a new type, or in a new sector, in order
+			var planets = tile == FinalScoringTileType.KnownPlanetTypes
+				? new[] { "3-18", "3-12", "4-0", "1-17", "3-6" }
+				: new[] { "2-10", "4-15", "5outlined-0", "6outlined-7", "7outlined-12" };
+			var already = tile == FinalScoringTileType.KnownPlanetTypes ? 1 : 2;
+			var g = SkipToLastRound(WithFinalTiles(
+				RuleGame.Start(Race.Terrans, Race.HadschHallas).SkipSetupWithDefaults(),
+				tile, FinalScoringTileType.Satellites));
+			foreach (var hexId in planets.Take(count - already))
+			{
+				g.PlaceBuilding(Race.Terrans, hexId, BuildingType.Mine);
+			}
+			ExpectNoResearchScoring(g, Race.Terrans, Race.HadschHallas);
+			return (g, PlayGameEnd(EmptyResources(g)));
+		}
+
 		private static (RuleGame G, Dictionary<Race, int> Vp) TwoPlayerEndWithTerransSatellites(int satellites)
 		{
 			var spaces = new[] { "4-1", "4-2", "4-3", "4-5", "4-6", "4-7", "4-9", "4-10", "4-13" };

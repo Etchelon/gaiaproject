@@ -2,7 +2,7 @@
 
 One table per rulebook chapter. Status is `tested`, `known-bug`, `not-implemented` or `todo` (a working status only). The guard test `ChecklistAndTestsAgree` ties this file to the `Rule` traits of the test methods.
 
-Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errata and FAQ v1.0 (14 November 2017), which wins where it corrects the rulebook. `game option` and `README` mark the app's variants. Every rule is in our own words.
+Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errata and FAQ v1.0 (14 November 2017), cited by the opening words of a question or as `Errata, p.N` for the erratum to a rulebook page; the FAQ wins where it corrects the rulebook. `game option` and `README` mark the app's variants. Every rule is in our own words.
 
 ## Setup
 
@@ -62,6 +62,9 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | TURN-12 | At clean-up the round boosters taken at passing become the boosters held for the next round | RB p.16; RB p.17 | tested |
 | TURN-13 | At clean-up the round scoring tile of the round ends its effect | RB p.17 | tested |
 | TURN-14 | After the action phase of round 6 there is no clean-up: the game ends and final scoring follows | RB p.17; RB p.18 | tested |
+| TURN-15 | A player may end the turn together with a mine, an upgrade or the Lost Planet, taking no free action after it: the next player plays at once | RB p.10; RB p.16 | tested |
+| TURN-16 | When the action that ends the turn gives power offers, the next turn starts once every offer is answered | RB p.17 | tested |
+| TURN-17 | An upgrade to a research lab or an academy cannot end the turn before its tech tile is taken | RB p.13 | tested |
 | INCOME-01 | Income is gained at the start of every round, the first included | RB p.10 | tested |
 | INCOME-02 | Income comes from the faction board, the round booster held, the tech tiles owned and the research levels reached | RB p.10 | tested |
 | INCOME-03 | Every faction board gives its printed base income each round | RB p.10 | tested |
@@ -125,6 +128,8 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | FREE-13 | Spend 1 ore to gain 1 credit | RB p.16 | tested |
 | FREE-14 | Spend 1 ore to gain 1 power token in area I | RB p.16 | tested |
 | FREE-15 | Power spent on a conversion comes from area III and goes to area I | RB p.9; RB p.16 | tested |
+| FREE-16 | A free action is refused when the player lacks what it spends | RB p.16 | tested |
+| FREE-17 | The exchanges of a faction's planetary institute or faction board are refused to the other factions | RB p.20; RB p.21 | tested |
 
 ## Construction
 
@@ -172,6 +177,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | ACT-UPGRADE-16 | The Q.I.C. academy gives a special action: gain 1 Q.I.C., once per round | RB p.13; RB p.16 | tested |
 | ACT-UPGRADE-17 | Upgrading to the planetary institute unlocks the faction's planetary institute ability or action | RB p.13; RB p.20 | tested |
 | ACT-UPGRADE-18 | An upgrade gives power offers to the neighbours, like a mine | RB p.17 | tested |
+| ACT-UPGRADE-19 | An upgrade replaces one of the player's own structures: a planet without one cannot be upgraded | RB p.13 | tested |
 
 ## Gaia projects
 
@@ -294,6 +300,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | TILE-STD-12 | Standard tile: gain 3 VP each time a mine is built on a Gaia planet | RB p.8; RB p.24 | tested |
 | TILE-STD-13 | Standard tile: the power value of the planetary institute and the academies becomes 4 | RB p.24 | tested |
 | TILE-STD-14 | Standard tile: special action, charge 4 power, once per round | RB p.2; RB p.5 | tested |
+| TILE-STD-15 | Gaining a tech tile, the player may decline the advance it allows, for example to keep a federation token green side up rather than reach level 5 | RB p.13; RB p.15 | tested |
 | TILE-ADV-01 | An advanced tech tile can be taken instead of a standard one | RB p.13 | tested |
 | TILE-ADV-02 | An advanced tile needs the player's token at level 4 or 5 of the area under that tile | RB p.13 | known-bug |
 | TILE-ADV-03 | An advanced tile needs a federation token green side up, which is flipped to its gray side | RB p.13 | tested |
@@ -347,6 +354,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | ACT-FED-22 | Colonizing a planet that touches two own federations has no effect on them | RB p.14 | known-bug |
 | ACT-FED-23 | The satellites a player can build are those left after one is placed on each final scoring track | RB p.3; RB p.6 | known-bug |
 | ACT-FED-24 | A federation keeps its makeup when the power value of its structures later changes, even below 7 | RB p.20; RB p.24 | tested |
+| ACT-FED-25 | Only the planet colonized next to a federation joins it: another own planet next to that planet, in no federation, stays out | RB p.14 | known-bug |
 | FEDTOKEN-01 | Forming a federation gains one federation token of the player's choice from the supply, green side up | RB p.14 | tested |
 | FEDTOKEN-02 | The rewards of a federation token are gained at once | RB p.14 | tested |
 | FEDTOKEN-03 | A token type no longer in the supply cannot be chosen | RB p.2; RB p.4 | tested |
@@ -424,7 +432,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | RACE-TERRANS-04 | The Terrans' home planet type is Terra (blue) | RB p.20 | tested |
 | RACE-TERRANS-05 | In the Gaia phase the Terrans' Gaia area tokens move to area II instead of area I | RB p.10; RB p.20 | tested |
 | RACE-TERRANS-06 | Planetary institute: in the Gaia phase, the power moved from the Gaia area to area II can be used for resource free actions as if spending that much power | RB p.20 | tested |
-| RACE-TERRANS-07 | Planetary institute: the Terrans convert as tokens leave the Gaia areas, after the Itars have used their planetary institute | FAQ "Terrans and Itars in the Gaia phase" | known-bug |
+| RACE-TERRANS-07 | Planetary institute: the Terrans convert as tokens leave the Gaia areas, after the Itars have used their planetary institute | FAQ "During the Gaia phase, in what order" | known-bug |
 | RACE-LANTIDS-01 | The Lantids start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
 | RACE-LANTIDS-02 | The Lantids' home planet type is Terra (blue) | RB p.20 | tested |
 | RACE-LANTIDS-03 | With the mine action the Lantids may build a mine on a planet an opponent has colonized, the Lost Planet included | RB p.20 | tested |
@@ -433,7 +441,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | RACE-LANTIDS-06 | A Lantids mine on an opponent's planet counts as a normal mine (income, power value, power offers, federations, structure counts) | RB p.20 | tested |
 | RACE-LANTIDS-07 | A Lantids mine on an opponent's planet cannot be upgraded | RB p.20 | tested |
 | RACE-LANTIDS-08 | A Lantids mine on an opponent's planet does not count for any effect about planet types colonized | RB p.20 | tested |
-| RACE-LANTIDS-09 | A Lantids mine on an opponent's planet does not count for any effect about Gaia planets (round tiles, boosters, tech tiles, final scoring) | RB p.20; FAQ "Lantids and Gaia planets" | known-bug |
+| RACE-LANTIDS-09 | A Lantids mine on an opponent's planet does not count for any effect about Gaia planets (round tiles, boosters, tech tiles, final scoring) | RB p.20; FAQ "If an effect allows players to gain points for colonizing Gaia planets" | known-bug |
 | RACE-LANTIDS-10 | Planetary institute: each mine built on an opponent's planet gives the Lantids 2 knowledge | RB p.20 | tested |
 | RACE-TAKLONS-01 | The Taklons start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
 | RACE-TAKLONS-02 | The Taklons' home planet type is Swamp (brown) | RB p.20 | tested |
@@ -441,7 +449,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | RACE-TAKLONS-04 | The brainstone counts as one power token for Gaia projects, satellites and every other count of tokens | RB p.20 | tested |
 | RACE-TAKLONS-05 | Spending the brainstone from area III counts as spending 3 power | RB p.20 | tested |
 | RACE-TAKLONS-06 | Planetary institute: each accepted power offer also gives the Taklons one power token, before or after charging, as they choose | RB p.20 | tested |
-| RACE-TAKLONS-07 | Planetary institute: a declined power offer gives no power token | FAQ "Taklons planetary institute" | tested |
+| RACE-TAKLONS-07 | Planetary institute: a declined power offer gives no power token | FAQ "Do the Taklons gain a power token" | tested |
 | RACE-AMBAS-01 | The Ambas start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
 | RACE-AMBAS-02 | The Ambas' home planet type is Swamp (brown) | RB p.20 | tested |
 | RACE-AMBAS-03 | Planetary institute: once per round, as an action, the Ambas swap their planetary institute with one of their mines on the board | RB p.20 | tested |
@@ -456,6 +464,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | RACE-GLEENS-07 | Planetary institute: the Gleens gain their own federation token at once, with its rewards | RB p.20 | tested |
 | RACE-GLEENS-08 | Gaining the Gleens' federation token counts as forming a federation | RB p.20 | tested |
 | RACE-GLEENS-09 | The Gleens' planetary institute can still be part of a federation on the board | RB p.20 | tested |
+| RACE-GLEENS-10 | The Gleens may still exchange 4 power for 1 Q.I.C., gaining 1 ore instead, until their Q.I.C. academy | RB p.16; RB p.20 | known-bug |
 | RACE-XENOS-01 | The Xenos start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
 | RACE-XENOS-02 | The Xenos' home planet type is Desert (yellow) | RB p.20 | tested |
 | RACE-XENOS-03 | The Xenos place a third starting mine after every other starting mine | RB p.19; RB p.20 | tested |
@@ -477,7 +486,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | RACE-IVITS-14 | A space station can be connected by satellites and counts as power value 1 in the federation | RB p.20 | tested |
 | RACE-IVITS-15 | A space station is not a structure: placing it gives no power offers | RB p.20 | tested |
 | RACE-IVITS-16 | A space station is not a colonized planet but is a starting point for range | RB p.20 | tested |
-| RACE-IVITS-17 | A space station can go on a space with satellites, and satellites can be built on a space with a space station | RB p.20; FAQ "Ivits space station and satellites" | tested |
+| RACE-IVITS-17 | A space station can go on a space with satellites, and satellites can be built on a space with a space station | RB p.20; FAQ "Can the Ivits place a space station" | tested |
 | RACE-HADSCHHALLAS-01 | The Hadsch Hallas start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
 | RACE-HADSCHHALLAS-02 | The Hadsch Hallas' home planet type is Oxide (red) | RB p.20 | tested |
 | RACE-HADSCHHALLAS-03 | Planetary institute: the Hadsch Hallas may pay credits instead of power for free actions that gain resources | RB p.20 | known-bug |
@@ -510,21 +519,23 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | RACE-BALTAKS-06 | A Gaiaformer in the Bal T'aks' Gaia area is not available until the next Gaia phase | RB p.21 | tested |
 | RACE-BALTAKS-07 | In the next Gaia phase the Gaiaformers in the Bal T'aks' Gaia area return to the faction board | RB p.21 | tested |
 | RACE-BALTAKS-08 | Planetary institute: the Bal T'aks can advance in Navigation | RB p.21 | tested |
+| RACE-BALTAKS-09 | The Bal T'aks' Q.I.C. academy action gives 4 credits instead of 1 Q.I.C. | RB p.13; Bal T'aks faction board | tested |
 | RACE-NEVLAS-01 | The Nevlas start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
 | RACE-NEVLAS-02 | The Nevlas' home planet type is Ice (white) | RB p.21 | tested |
 | RACE-NEVLAS-03 | Free action: the Nevlas move one token from area III to their Gaia area to gain 1 knowledge | RB p.21 | tested |
 | RACE-NEVLAS-04 | That move is not spending power, and the token comes back in the Gaia phase by the normal rules | RB p.21 | tested |
 | RACE-NEVLAS-05 | Planetary institute: each token in area III counts as 2 power when the Nevlas spend power | RB p.21 | known-bug |
 | RACE-NEVLAS-06 | Planetary institute: tokens still count as one for Gaia projects, satellites and other token counts | RB p.21 | tested |
-| RACE-NEVLAS-07 | Planetary institute: paying an odd power cost of a power action loses the unused power | RB p.21; FAQ "Nevlas odd power costs" | tested |
-| RACE-NEVLAS-08 | Planetary institute: free actions with odd power costs can share one token, so no power is lost | FAQ "Nevlas odd power costs" | tested |
+| RACE-NEVLAS-07 | Planetary institute: paying an odd power cost of a power action loses the unused power | RB p.21; FAQ "Using the ability of their Planetary Institute, can the Nevlas" | tested |
+| RACE-NEVLAS-08 | Planetary institute: free actions with odd power costs can share one token, so no power is lost | FAQ "Using the ability of their Planetary Institute, can the Nevlas" | tested |
 | RACE-ITARS-01 | The Itars start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
 | RACE-ITARS-02 | The Itars' home planet type is Ice (white) | RB p.21 | tested |
 | RACE-ITARS-03 | When the Itars burn power, the discarded token goes to their Gaia area instead of the supply | RB p.21 | tested |
 | RACE-ITARS-04 | Planetary institute: in the Gaia phase the Itars may discard 4 tokens from their Gaia area to gain a standard or advanced tech tile, by the normal tech tile rules | RB p.21 | tested |
 | RACE-ITARS-05 | Planetary institute: the Itars may do so as many times as they can afford | RB p.21 | tested |
-| RACE-ITARS-06 | Planetary institute: the Itars take their tech tiles before the Gaia areas empty | FAQ "Terrans and Itars in the Gaia phase" | known-bug |
+| RACE-ITARS-06 | Planetary institute: the Itars take their tech tiles before the Gaia areas empty | FAQ "During the Gaia phase, in what order" | known-bug |
 | RACE-ITARS-07 | Tokens the Itars keep in their Gaia area after using their planetary institute, or after declining it, move to area I in that Gaia phase | RB p.10; RB p.21 | tested |
+| RACE-ITARS-08 | The Itars' knowledge academy gives 3 knowledge each income phase instead of 2 | RB p.13; Itars faction board | tested |
 
 ## Variants
 

@@ -1,6 +1,7 @@
 using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Model.Actions;
+using GaiaProject.Engine.Model.Board;
 using Rules.Test.Scenario;
 using Xunit;
 using static Rules.Test.Races.RaceSteps;
@@ -82,6 +83,44 @@ namespace Rules.Test.Races
 			g.Expect("Ambas VP for the swap", 0, g.Player(Race.Ambas).State.Points - vp);
 			g.Expect("Terrans decision after the swap", null, g.Player(Race.Terrans).Actions.PendingDecision?.Type);
 			ExpectPower(g, Race.Terrans, 1, 0, 0);
+		}
+
+		[Fact]
+		[Trait("Rule", "RACE-AMBAS-03")]
+		public void TheSwapNeedsOneOfTheAmbasMines()
+		{
+			// RB p.20: the planetary institute swaps with one of the Ambas' mines. Their trading station on 1-6 and the Terrans'
+			// mine on 1-7 are refused
+			var g = Start()
+				.PlaceBuilding(Race.Ambas, "2-11", BuildingType.PlanetaryInstitute)
+				.PlaceBuilding(Race.Ambas, "1-6", BuildingType.TradingStation);
+
+			g.Refuses(Race.Ambas, Swap("1-6"), "should contain a mine");
+			g.Refuses(Race.Ambas, Swap("1-7"), "should contain a mine");
+		}
+
+		[Fact]
+		[Trait("Rule", "RACE-AMBAS-03")]
+		[Trait("Rule", "RACE-LANTIDS-03")]
+		public void TheSwapLeavesALantidsMineOnThePlanetInPlace()
+		{
+			// RB p.20: the Ambas swap their institute with one of their mines; a Lantids mine built on that planet (RB p.20) is
+			// the Lantids' and stays. The Ambas' institute on 2-11, their mine on 1-6 shared with a Lantids mine (arranged)
+			var g = RuleGame.Start(Race.Ambas, Race.Lantids).SkipSetupWithDefaults()
+				.PlaceBuilding(Race.Ambas, "2-11", BuildingType.PlanetaryInstitute)
+				.EditGame(game =>
+				{
+					var lantids = game.Players.Single(p => p.RaceId == Race.Lantids);
+					game.BoardState.Map.Hexes.Single(h => h.Id == "1-6").Buildings.Add(Building.Factory.Create(BuildingType.Mine, lantids, "1-6", PlanetType.Swamp));
+					lantids.State.Buildings.Mines += 1;
+				});
+
+			g.Play(Race.Ambas, Swap("1-6"));
+
+			var onSixth = g.Hex("1-6").Buildings;
+			g.Expect("Ambas structure on 1-6", BuildingType.PlanetaryInstitute, onSixth.Single(b => b.PlayerId == g.Player(Race.Ambas).Id).Type);
+			g.Expect("Lantids structure on 1-6", BuildingType.Mine, onSixth.Single(b => b.PlayerId == g.Player(Race.Lantids).Id).Type);
+			g.Expect("structure on 2-11", BuildingType.Mine, g.Hex("2-11").Buildings.Single().Type);
 		}
 
 		private static RuleGame Start() => RuleGame.Start(Race.Ambas, Race.Terrans).SkipSetupWithDefaults();

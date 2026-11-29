@@ -73,7 +73,7 @@ namespace Rules.Test.Technology
 			var g = WithPowerTile();
 			g.Play(Race.Terrans, UsePowerTile);
 
-			g.Refuses(Race.Terrans, new PowerAction { ActionId = PowerActionType.Gain2Ores }, "action");
+			g.Refuses(Race.Terrans, new PowerAction { ActionId = PowerActionType.Gain2Ores }, "turn");
 		}
 
 		[Fact]
@@ -92,7 +92,7 @@ namespace Rules.Test.Technology
 				});
 			g.Play(Race.Terrans, new ColonizePlanetAction { TargetHexId = "4-15" });
 
-			g.Refuses(Race.Terrans, UsePowerTile, "action");
+			g.Refuses(Race.Terrans, UsePowerTile, "turn");
 		}
 
 		[Fact]
@@ -120,6 +120,17 @@ namespace Rules.Test.Technology
 			g.Play(Race.Terrans, new UseRightAcademyAction());
 
 			g.Expect("Terrans Q.I.C. gained", 1, g.Player(Race.Terrans).State.Resources.Qic - qic);
+		}
+
+		[Fact]
+		[Trait("Rule", "ACT-SPECIAL-01")]
+		public void AnotherFactionsBoardActionIsRefused()
+		{
+			// RB p.16, p.21: an action of a faction board belongs to that faction. The Terrans cannot take the Bescods' advance of
+			// their lowest research token
+			var g = TechSteps.Start();
+
+			g.Refuses(Race.Terrans, new BescodsResearchProgressAction(), "reserved");
 		}
 
 		private static UseTechnologyTileAction UsePowerTile => new() { TileId = (int)StandardTechnologyTileType.ActionGain4Power };

@@ -9,7 +9,7 @@ using static Rules.Test.Scenario.RuleSteps;
 namespace Rules.Test.Races
 {
 	/// <summary>
-	/// The Terrans (RB p.6, p.20; FAQ "Terrans and Itars in the Gaia phase"). Their starting state is the rulebook's example of
+	/// The Terrans (RB p.6, p.20; FAQ "During the Gaia phase, in what order"). Their starting state is the rulebook's example of
 	/// a faction board: the Setup chapter's tests carry those rows. 2-player games on the 2-player introductory map: the
 	/// Terrans' starting mines stand on 1-7 and 3-16, the Hadsch Hallas' on 1-18 and 4-4, the Itars' on 5outlined-0 and 2-7.
 	/// </summary>
@@ -74,7 +74,7 @@ namespace Rules.Test.Races
 		[Trait("Status", "KnownBug")]
 		public void TheItarsUseTheirPlanetaryInstituteBeforeTheTerransConvert()
 		{
-			// FAQ "Terrans and Itars in the Gaia phase": before the tokens leave the Gaia areas the Itars may discard 4 of theirs
+			// FAQ "During the Gaia phase, in what order": before the tokens leave the Gaia areas the Itars may discard 4 of theirs
 			// for a tech tile (RB p.21); the Terrans convert as the tokens leave. The Terrans play first, both have their
 			// planetary institute and 4 tokens in the Gaia area
 			var g = RuleGame.Start(Race.Terrans, Race.Itars).SkipSetupWithDefaults()

@@ -11,7 +11,7 @@ using static Rules.Test.Scenario.RuleSteps;
 namespace Rules.Test.Races
 {
 	/// <summary>
-	/// The Itars (RB p.6, p.10, p.21; FAQ "Terrans and Itars in the Gaia phase"). Their faction board, as printed: 5 ore, 15
+	/// The Itars (RB p.6, p.10, p.21; FAQ "During the Gaia phase, in what order"). Their faction board, as printed: 5 ore, 15
 	/// credits, 3 knowledge and 1 Q.I.C., 4 power tokens in area I and 4 in area II, no research level. 2-player games on the
 	/// 2-player introductory map: the Itars' starting mines stand on the Ice planets 5outlined-0 and 2-7, the Geodens' on 1-17
 	/// and 5outlined-16; the Itars' planetary institute goes on 5outlined-0.
@@ -98,7 +98,7 @@ namespace Rules.Test.Races
 		[Trait("Rule", "RACE-ITARS-06")]
 		public void TheItarsDecideBeforeTheirGaiaAreaEmpties()
 		{
-			// FAQ "Terrans and Itars in the Gaia phase": the Itars use their planetary institute before the power tokens leave
+			// FAQ "During the Gaia phase, in what order": the Itars use their planetary institute before the power tokens leave
 			// the Gaia areas. Their 4 tokens are still in the Gaia area when they are asked
 			var g = ToTheItarsDecision(gaiaArea: 4);
 
@@ -126,6 +126,22 @@ namespace Rules.Test.Races
 			var kept = takeTile ? gaiaArea - 4 : gaiaArea;
 			g.Expect("Itars tokens in the Gaia area", 0, g.Player(Race.Itars).State.Resources.Power.GaiaArea);
 			g.Expect("Itars tokens moved to area I", kept, g.Player(Race.Itars).State.Resources.Power.Bowl1 - bowl1);
+		}
+
+		[Fact]
+		[Trait("Rule", "RACE-ITARS-08")]
+		public void TheItarsKnowledgeAcademyGivesThreeKnowledge()
+		{
+			// RB p.13: the knowledge academy gives knowledge each income phase; the Itars' faction board prints 3 on it (2 on the
+			// other boards). With an academy on 2-7 in place of their mine, the knowledge academy's game earns 3 knowledge more
+			// than the Q.I.C. academy's, which gives an action and no income
+			var knowledgeAcademy = Start().PlaceBuilding(Race.Itars, "2-7", BuildingType.AcademyLeft);
+			var qicAcademy = Start().PlaceBuilding(Race.Itars, "2-7", BuildingType.AcademyRight);
+
+			var with = IncomeOfNextRound(knowledgeAcademy, Race.Itars, RoundBoosterType.TerraformActionGainCredits);
+			var without = IncomeOfNextRound(qicAcademy, Race.Itars, RoundBoosterType.TerraformActionGainCredits);
+
+			knowledgeAcademy.Expect("income the knowledge academy adds", new IncomeGained(0, 0, 3, 0, 0), with.Minus(without));
 		}
 
 		private static RuleGame Start() => RuleGame.Start(Race.Itars, Race.Geodens).SkipSetupWithDefaults();

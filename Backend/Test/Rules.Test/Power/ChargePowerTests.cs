@@ -130,6 +130,24 @@ namespace Rules.Test.Power
 		}
 
 		[Fact]
+		[Trait("Rule", "POWER-12")]
+		public void TheItarsMayDeclineAnOfferOfOnePower()
+		{
+			// RB p.17: any offer may be declined, 1 power too. The Itars' mine on 3-16, 2 spaces from the Hadsch Hallas' upgrade
+			// of 4-4, is offered 1 power; the Itars decline and their power stays as it was
+			var g = RuleGame.Start(Race.HadschHallas, Race.Itars).SkipSetupWithDefaults()
+				.PlaceBuilding(Race.Itars, "3-16", BuildingType.Mine)
+				.Edit(Race.Itars, state => SetPower(state, 6, 0, 0))
+				.Edit(Race.HadschHallas, EnoughToUpgrade);
+			UpgradeNearTerrans(g);
+			g.Expect("Itars decision", PendingDecisionType.ChargePower, g.Player(Race.Itars).Actions.PendingDecision?.Type);
+
+			g.Play(Race.Itars, new ChargePowerAction { Accepted = false });
+
+			ExpectPower(g, Race.Itars, 6, 0, 0);
+		}
+
+		[Fact]
 		[Trait("Rule", "POWER-13")]
 		public void AnAcceptedOfferIsChargedInFull()
 		{
@@ -161,6 +179,52 @@ namespace Rules.Test.Power
 			g.Expect("Terrans tokens in area I", 0, terrans.Resources.Power.Bowl1);
 			g.Expect("Terrans tokens in area II", 0, terrans.Resources.Power.Bowl2);
 			g.Expect("Terrans tokens in area III", 8, terrans.Resources.Power.Bowl3);
+		}
+
+		[Fact]
+		[Trait("Rule", "POWER-14")]
+		public void APlayerWhoseCycleTakesNoPowerGetsNoOffer()
+		{
+			// RB p.17: the player charges only what the cycle can take; with every token in area III it takes nothing (RB p.9),
+			// so the upgrade near the Terrans' trading station on 3-16 leaves them nothing to decide and the Hadsch Hallas play on
+			var g = Start(BuildingType.TradingStation).Edit(Race.Terrans, state => SetPower(state, 0, 0, 6));
+			var vp = g.Player(Race.Terrans).State.Points;
+
+			UpgradeNearTerrans(g);
+
+			g.Expect("Terrans decision", null, g.Player(Race.Terrans).Actions.PendingDecision?.Type);
+			g.Expect("active player", Race.HadschHallas, g.ActiveRace);
+			g.Expect("Terrans VP", vp, g.Player(Race.Terrans).State.Points);
+			ExpectPower(g, Race.Terrans, 0, 0, 6);
+		}
+
+		[Fact]
+		[Trait("Rule", "POWER-15")]
+		public void WithNoVictoryPointsAMineNearbyStillChargesItsFreePower()
+		{
+			// RB p.17: 1 power costs 0 VP, so a player with no VP left charges it. The Terrans' mine on 3-16, 2 spaces from the
+			// Hadsch Hallas' upgrade, offers 1 power
+			var g = Start(BuildingType.Mine).Edit(Race.Terrans, state => state.Points = 0);
+
+			var (charged, vpSpent) = AcceptOffer(g);
+
+			g.Expect("power charged", 1, charged);
+			g.Expect("VP spent", 0, vpSpent);
+		}
+
+		[Fact]
+		[Trait("Rule", "POWER-15")]
+		[Trait("Status", "KnownBug")]
+		public void WithNoVictoryPointsTheFreePowerOfALargerOfferIsStillCharged()
+		{
+			// RB p.17: a player without the VP for the whole offer spends what they have and charges accordingly: with 0 VP, the
+			// trading station's offer of 2 still charges the 1 power that costs nothing
+			var g = Start(BuildingType.TradingStation).Edit(Race.Terrans, state => state.Points = 0);
+
+			var (charged, vpSpent) = AcceptOffer(g);
+
+			g.Expect("power charged", 1, charged);
+			g.Expect("VP spent", 0, vpSpent);
 		}
 
 		[Fact]
@@ -199,6 +263,7 @@ namespace Rules.Test.Power
 			g.Play(Race.HadschHallas, new UpgradeExistingStructureAction { TargetHexId = "1-18", TargetBuildingType = BuildingType.TradingStation });
 
 			g.Expect("first to answer", Race.Geodens, g.ActiveRace);
+			g.RefusesOutOfTurn(Race.Terrans, new ChargePowerAction { Accepted = false });
 			g.Play(Race.Geodens, new ChargePowerAction { Accepted = false });
 			g.Expect("second to answer", Race.Terrans, g.ActiveRace);
 			g.Play(Race.Terrans, new ChargePowerAction { Accepted = false });

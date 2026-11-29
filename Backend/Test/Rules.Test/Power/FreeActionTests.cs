@@ -241,6 +241,64 @@ namespace Rules.Test.Power
 			g.Refuses(Race.Terrans, Convert(Conversion.PowerToCredit));
 		}
 
+		[Theory]
+		[Trait("Rule", "FREE-16")]
+		[InlineData(Conversion.OreToCredit, "ores")]
+		[InlineData(Conversion.KnowledgeToCredit, "knowledge")]
+		[InlineData(Conversion.QicToOre, "qic")]
+		public void AFreeActionSpendingWhatThePlayerLacksIsRefused(Conversion conversion, string spent)
+		{
+			// RB p.16: a free action is taken as many times as the player can afford it. With no ore, knowledge and Q.I.C., the
+			// exchanges that spend one of them are refused
+			var g = Start(state =>
+			{
+				state.Resources.Ores = 0;
+				state.Resources.Knowledge = 0;
+				state.Resources.Qic = 0;
+			});
+
+			g.Refuses(Race.Terrans, Convert(conversion), spent);
+		}
+
+		[Fact]
+		[Trait("Rule", "FREE-17")]
+		public void AFactionsOwnFreeActionIsRefusedToTheOthers()
+		{
+			// RB p.21: the Nevlas' exchanges with their planetary institute are theirs (each area III token worth 2 power); the
+			// Terrans, with power in area III, cannot use the one that turns 1 token into 2 credits
+			var g = Start(state => SetPower(state, 0, 0, 4));
+
+			g.Refuses(Race.Terrans, Convert(Conversion.NevlasPowerTo2Credits), "reserved");
+		}
+
+		[Theory]
+		[Trait("Rule", "INCOME-10")]
+		[InlineData(Conversion.OreToCredit)]
+		[InlineData(Conversion.QicToOre)]
+		[InlineData(Conversion.PowerToKnowledge)]
+		public void AnExchangeBeyondTheLimitLosesWhatIsAboveIt(Conversion conversion)
+		{
+			// RB p.10: credits never go above 30, ore and knowledge above 15, and anything gained beyond is lost; RB p.16: the
+			// exchange is paid in full. At 30 credits, 15 ore or 15 knowledge, an ore, a Q.I.C. or 4 power is spent for nothing
+			var g = Start(state =>
+			{
+				state.Resources.Credits = 30;
+				state.Resources.Ores = 15;
+				state.Resources.Knowledge = 15;
+				state.Resources.Qic = 1;
+				SetPower(state, 0, 0, 4);
+			});
+
+			g.Play(Race.Terrans, Convert(conversion));
+
+			var after = g.Player(Race.Terrans).State.Resources;
+			g.Expect("Terrans credits", 30, after.Credits);
+			g.Expect("Terrans ore", conversion == Conversion.OreToCredit ? 14 : 15, after.Ores);
+			g.Expect("Terrans knowledge", 15, after.Knowledge);
+			g.Expect("Terrans Q.I.C.", conversion == Conversion.QicToOre ? 0 : 1, after.Qic);
+			g.Expect("Terrans tokens in area III", conversion == Conversion.PowerToKnowledge ? 0 : 4, after.Power.Bowl3);
+		}
+
 		private static RuleGame Start(System.Action<PlayerState> terrans)
 		{
 			return RuleGame.Start(Race.Terrans, Race.Geodens).SkipSetupWithDefaults()

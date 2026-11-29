@@ -28,6 +28,16 @@ namespace Rules.Test.Setup
 		}
 
 		[Fact]
+		[Trait("Rule", "SETUP-26")]
+		public void AStartingMineCannotGoOnAnEmptySpace()
+		{
+			// RB p.19: a starting mine goes on a planet of the home type. The empty space 1-4, next to 1-7, is refused
+			var g = RuleGame.Start(Race.Terrans, Race.Taklons);
+
+			g.Refuses(Race.Terrans, Mine("1-4"), "empty space");
+		}
+
+		[Fact]
 		[Trait("Rule", "SETUP-27")]
 		public void SecondMinesArePlacedInReverseTurnOrderOnAnotherPlanet()
 		{
@@ -173,6 +183,18 @@ namespace Rules.Test.Setup
 				.Edit(Race.Terrans, state => state.Buildings.Satellites = satellites)
 				.SkipToGameEnd();
 			return g.Player(Race.Terrans).State.Points;
+		}
+
+		[Fact]
+		[Trait("Rule", "SETUP-31")]
+		public void ARoundBoosterAlreadyChosenCannotBeChosenAgain()
+		{
+			// RB p.7: each player chooses one of the boosters; the Geodens' choice is no longer there for the Taklons
+			var g = PlaceStartingMines3P();
+			var first = g.Game.BoardState.RoundBoosters.AvailableRoundBooster.First().Id;
+			g.Play(Race.Geodens, new SelectStartingRoundBoosterAction { Booster = first });
+
+			g.Refuses(Race.Taklons, new SelectStartingRoundBoosterAction { Booster = first }, "already taken");
 		}
 
 		private static RuleGame PlaceStartingMines3P()

@@ -122,6 +122,23 @@ namespace Rules.Test.Construction
 		/// Q.I.C. for range) and the Taklons passed first; the Gaia phase has made it a Gaia planet carrying the Gaiaformer.
 		/// The Terrans have resources for a mine.
 		/// </summary>
+		[Fact]
+		[Trait("Rule", "ACT-MINE-09")]
+		[Trait("Rule", "ACT-MINE-13")]
+		public void AGaiaPlanetMineOutOfRangeNeedsAQicForRangeAndOneForThePlanet()
+		{
+			// RB p.11: the Gaia planet takes 1 Q.I.C.; RB p.11: each Q.I.C. adds 2 to the range. The Gaia planet 3-6 is 2 spaces
+			// from the Terrans' 3-16 (range 1): with a single Q.I.C. the mine is refused
+			var g = RuleGame.Start(Race.Terrans, Race.Taklons).SkipSetupWithDefaults().Edit(Race.Terrans, state =>
+			{
+				state.Resources.Ores = 5;
+				state.Resources.Credits = 5;
+				state.Resources.Qic = 1;
+			});
+
+			g.Refuses(Race.Terrans, new ColonizePlanetAction { TargetHexId = "3-6" }, "qic");
+		}
+
 		private static RuleGame WithGaiaformedPlanet()
 		{
 			var g = RuleGame.Start(Race.Terrans, Race.Taklons)

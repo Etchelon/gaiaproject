@@ -70,7 +70,7 @@ namespace Rules.Test.Construction
 			g.Play(Race.Terrans, new PassTurnAction());
 			g.Play(Race.Taklons, Pass(FreeBooster(g)));
 
-			g.Refuses(Race.Terrans, new UseRightAcademyAction());
+			g.Refuses(Race.Terrans, new UseRightAcademyAction(), "already used");
 		}
 
 		[Fact]

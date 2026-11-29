@@ -103,6 +103,16 @@ namespace Rules.Test.Variants
 			g.Expect("first player of round 1", Race.Terrans, g.ActiveRace);
 		}
 
+		[Fact]
+		[Trait("Rule", "VAR-07")]
+		public void OnlyTheRacesUpForAuctionCanBeBidFor()
+		{
+			// README: the bids are for the races put up for auction. The Terrans and the Taklons are; the Nevlas are not
+			var g = RandomAuction(Race.Terrans, Race.Taklons);
+
+			g.RefusesAs("P1", new BidForRaceAction { Race = Race.Nevlas, Points = 0 }, "not in game");
+		}
+
 		private static RuleGame RandomAuction(params Race[] drawn)
 		{
 			return RuleGame.StartWithoutRaces(drawn.Length, new GameOptions { GameName = "Auction", FactionSelectionMode = RaceSelectionMode.Random, Auction = true })

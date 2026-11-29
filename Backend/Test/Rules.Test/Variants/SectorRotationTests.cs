@@ -47,6 +47,43 @@ namespace Rules.Test.Variants
 		}
 
 		[Fact]
+		[Trait("Rule", "VAR-11")]
+		[Trait("Rule", "SETUP-06")]
+		public void ARotationThatPutsTwoPlanetsOfOneTypeSideBySideIsRefused()
+		{
+			// RB p.19: on an assembled board two planets of the same type are never adjacent. Sector 3 of the 2-player first-game
+			// board turned four steps brings one of its planets next to the planet of the same type on 2-10, in sector 2
+			var g = RuleGame.StartWithoutRaces(2, Options(RaceSelectionMode.TurnOrder));
+
+			g.RefusesAs("P2", new AdjustSectorsAction
+			{
+				Adjustments = new List<AdjustSectorsAction.SectorAdjustment> { new() { SectorId = "3", Rotation = 4 } },
+			}, "invalid");
+		}
+
+		[Fact]
+		[Trait("Rule", "VAR-11")]
+		[Trait("Rule", "VAR-07")]
+		public void WithSectorRotationTheAuctionFollowsTheRacesChosenAfterIt()
+		{
+			// Game options: the sectors are rotated before the races are chosen (FAQ "Errata, p.19"), and with an auction the
+			// chosen races are then put up for bids (README). P2 rotates nothing, P1 and P2 choose the Nevlas and the Firaks, and
+			// the auction of those two begins with P1
+			var options = Options(RaceSelectionMode.TurnOrder);
+			options.Auction = true;
+			var g = RuleGame.StartWithoutRaces(2, options);
+			g.PlayAs("P2", new AdjustSectorsAction { Adjustments = new List<AdjustSectorsAction.SectorAdjustment>() });
+
+			g.Expect("setup step after the rotation", SetupSubPhase.SelectRaces, g.Game.Setup.SubPhase);
+			g.PlayAs("P1", new SelectRaceAction { Race = Race.Nevlas });
+			g.PlayAs("P2", new SelectRaceAction { Race = Race.Firaks });
+
+			g.Expect("setup step", SetupSubPhase.Auction, g.Game.Setup.SubPhase);
+			g.Expect("races up for auction", "Nevlas,Firaks", string.Join(",", g.Game.Setup.AuctionState.AvailableRaces));
+			g.Expect("first to bid", "P1", g.Game.ActivePlayerId);
+		}
+
+		[Fact]
 		[Trait("Rule", "VAR-12")]
 		public void SectorRotationNeedsRaceSelectionByFreeChoice()
 		{

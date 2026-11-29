@@ -264,6 +264,26 @@ namespace Rules.Test.Races
 			g.Expect("Bescods federation power value", 7, g.Player(Race.Bescods).State.Federations.Single().TotalPowerValue);
 		}
 
+		[Fact]
+		[Trait("Rule", "RACE-BESCODS-08")]
+		public void WithThePlanetaryInstituteATitaniumStructureBuiltLaterIsWorthOneMore()
+		{
+			// RB p.21: with the planetary institute, the structures on Titanium planets are worth one more in power value (RB
+			// p.14). After the institute on 3-10, the Bescods upgrade their mine on the Titanium planet 2-0 to a trading station:
+			// it is worth 2 + 1
+			var g = Start()
+				.PlaceBuilding(Race.Bescods, "3-10", BuildingType.ResearchLab)
+				.Edit(Race.Bescods, Plenty);
+			g.Play(Race.Bescods, UpgradeTo("3-10", BuildingType.PlanetaryInstitute));
+			EndTurn(g, Race.Bescods);
+
+			g.Play(Race.Bescods, UpgradeTo("2-0", BuildingType.TradingStation));
+
+			var station = g.Hex("2-0").Buildings.Single();
+			g.Expect("structure on 2-0", BuildingType.TradingStation, station.Type);
+			g.Expect("power value of the trading station on 2-0", 3, station.PowerValue);
+		}
+
 		private static RuleGame Start() => RuleGame.Start(Race.Bescods, Race.Geodens).SkipSetupWithDefaults();
 
 		/// <summary>Enough credits and ore for any upgrade. A shortcut: no rule runs.</summary>

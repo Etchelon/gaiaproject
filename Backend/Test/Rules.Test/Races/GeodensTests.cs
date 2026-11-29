@@ -1,8 +1,10 @@
 using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Model.Actions;
 using GaiaProject.Engine.Model.Players;
 using Rules.Test.Scenario;
 using Xunit;
 using static Rules.Test.Races.RaceSteps;
+using static Rules.Test.Scenario.RuleSteps;
 
 namespace Rules.Test.Races
 {
@@ -75,6 +77,35 @@ namespace Rules.Test.Races
 			g.Play(Race.Geodens, MineOn("2-1"));
 
 			g.Expect("Geodens knowledge for the Volcanic planet", 0, g.Player(Race.Geodens).State.Resources.Knowledge - knowledge);
+		}
+
+		[Theory]
+		[Trait("Rule", "RACE-GEODENS-03")]
+		[InlineData(true, 3)]
+		[InlineData(false, 0)]
+		public void TheLostPlanetIsANewPlanetTypeForThePlanetaryInstitute(bool planetaryInstitute, int knowledge)
+		{
+			// RB p.22: placing the Lost Planet counts as the mine action and the Lost Planet is a planet type of its own; RB p.21:
+			// the Geodens' planetary institute gives 3 knowledge for the first mine on each type, nothing without it. The Geodens
+			// research Navigation to level 5 (RB p.15: 4 knowledge a level, a federation token for level 5, both given) and place
+			// the Lost Planet on the empty space 1-12, next to 1-17
+			var g = Start();
+			if (planetaryInstitute)
+			{
+				g.PlaceBuilding(Race.Geodens, "1-17", BuildingType.PlanetaryInstitute);
+			}
+			ResearchTo(g, Race.Geodens, ResearchTrackType.Navigation, 0, 4);
+			g.Edit(Race.Geodens, state =>
+			{
+				state.FederationTokens.Add(FederationToken.FromBonus(FederationTokenType.Credits));
+				state.Resources.Knowledge = 4;
+			});
+			g.Play(Race.Geodens, new ResearchTechnologyAction { TrackId = ResearchTrackType.Navigation });
+			var before = g.Player(Race.Geodens).State.Resources.Knowledge;
+
+			g.Play(Race.Geodens, new PlaceLostPlanetAction { HexId = "1-12" });
+
+			g.Expect("Geodens knowledge for the Lost Planet", knowledge, g.Player(Race.Geodens).State.Resources.Knowledge - before);
 		}
 
 		private static RuleGame Start() => RuleGame.Start(Race.Geodens, Race.Terrans).SkipSetupWithDefaults();

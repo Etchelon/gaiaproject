@@ -24,6 +24,19 @@ namespace Rules.Test.Gaia
 		}
 
 		[Fact]
+		[Trait("Rule", "ACT-GAIA-05")]
+		public void AtLevelOneAGaiaProjectIsRefusedWithFewerThanSixTokens()
+		{
+			// RB p.22 and the FAQ errata to page 12: six tokens must be moved; the Terrans have five in areas I, II and III, then
+			// four
+			var g = Start().Edit(Race.Terrans, state => SetPower(state, 2, 2, 1));
+			g.Refuses(Race.Terrans, new StartGaiaProjectAction { HexId = "1-10" }, "power tokens");
+			g.Edit(Race.Terrans, state => SetPower(state, 2, 1, 1));
+
+			g.Refuses(Race.Terrans, new StartGaiaProjectAction { HexId = "1-10" }, "power tokens");
+		}
+
+		[Fact]
 		[Trait("Rule", "ACT-GAIA-06")]
 		public void AtLevelTwoAGaiaProjectMovesSixTokens()
 		{

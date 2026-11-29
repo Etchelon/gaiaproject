@@ -145,6 +145,38 @@ namespace Rules.Test.Races
 			g.Expect("Gleens federation", "3-12,3-14,3-16,3-18", Members(g.Player(Race.Gleens).State.Federations.Single()));
 		}
 
+		[Fact]
+		[Trait("Rule", "RACE-GLEENS-04")]
+		public void WithTheQicAcademyFourPowerBuyAQic()
+		{
+			// RB p.20: once the Gleens have the Q.I.C. academy they gain Q.I.C. normally; RB p.16: 4 power buy 1 Q.I.C. The
+			// academy on 2-10, 4 tokens in area III
+			var g = Start().PlaceBuilding(Race.Gleens, "2-10", BuildingType.AcademyRight).Edit(Race.Gleens, state => SetPower(state, 0, 0, 4));
+			var qic = g.Player(Race.Gleens).State.Resources.Qic;
+
+			g.Play(Race.Gleens, new ConversionsAction { Conversions = new() { Conversion.PowerToQic } });
+
+			g.Expect("Gleens Q.I.C. gained", 1, g.Player(Race.Gleens).State.Resources.Qic - qic);
+		}
+
+		[Fact]
+		[Trait("Rule", "RACE-GLEENS-10")]
+		[Trait("Status", "KnownBug")]
+		public void TheGleensExchangeFourPowerForOreInsteadOfQic()
+		{
+			// RB p.16: 4 power buy 1 Q.I.C. (the Gleens' board prints the exchange too); RB p.20: the Gleens gain that much ore
+			// instead, until their Q.I.C. academy. With 4 tokens in area III they take the exchange and gain 1 ore
+			var g = Start().Edit(Race.Gleens, state => SetPower(state, 0, 0, 4));
+			var before = g.Player(Race.Gleens).State.Resources.Clone();
+
+			g.Play(Race.Gleens, new ConversionsAction { Conversions = new() { Conversion.PowerToQic } });
+
+			var after = g.Player(Race.Gleens).State.Resources;
+			g.Expect("Gleens ore gained", 1, after.Ores - before.Ores);
+			g.Expect("Gleens Q.I.C. gained", 0, after.Qic - before.Qic);
+			g.Expect("Gleens tokens in area III", 0, after.Power.Bowl3);
+		}
+
 		private static RuleGame Start() => RuleGame.Start(Race.Gleens, Race.Terrans).SkipSetupWithDefaults();
 	}
 }

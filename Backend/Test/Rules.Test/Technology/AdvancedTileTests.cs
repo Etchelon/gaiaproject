@@ -146,6 +146,25 @@ namespace Rules.Test.Technology
 			g.Expect("income the covered tile adds", new IncomeGained(0, 0, 0, 0, 0), with.Minus(without));
 		}
 
+		[Theory]
+		[Trait("Rule", "TILE-ADV-05")]
+		[InlineData(StandardTechnologyTileType.Income4Coins, 0, 4, 0, 0)]
+		[InlineData(StandardTechnologyTileType.Income1Knowledge1Coin, 0, 1, 1, 0)]
+		[InlineData(StandardTechnologyTileType.Income1Ore1Power, 1, 0, 0, 1)]
+		public void AnIncomeTileCoveredInPlayGivesNoMoreIncome(StandardTechnologyTileType incomeTile, int ore, int credits, int knowledge, int power)
+		{
+			// RB p.13: a covered standard tile has no effect. The Terrans own an income tile (RB p.24: 4 credits; 1 knowledge and
+			// 1 credit; 1 ore and 1 power) and take the advanced tile above Terraforming, covering it; in the other game they cover
+			// the 7 VP tile instead. Both step in Science (RB p.13). The other game's income is higher by the tile's income
+			var covering = CoverInPlay(incomeTile, incomeTile);
+			var keeping = CoverInPlay(incomeTile, TechSteps.Covered);
+
+			var covered = IncomeOfNextRound(covering, Race.Terrans, RoundBoosterType.TerraformActionGainCredits);
+			var kept = IncomeOfNextRound(keeping, Race.Terrans, RoundBoosterType.TerraformActionGainCredits);
+
+			covering.Expect("income the covered tile no longer gives", new IncomeGained(ore, credits, knowledge, 0, power), kept.Minus(covered));
+		}
+
 		[Fact]
 		[Trait("Rule", "TILE-ADV-06")]
 		public void AnAdvancedTileCannotCoverAnotherAdvancedTile()
@@ -226,6 +245,20 @@ namespace Rules.Test.Technology
 		/// The Terrans' planetary institute on 3-16, trading stations on 3-18 and 1-7, mine on 3-12, and level 4 of Terraforming.
 		/// They take the big buildings tile with the Q.I.C. action, step in Science and end their turn; the Taklons pass.
 		/// </summary>
+		/// <summary>
+		/// The Terrans, owning the income tile, take the advanced tile above Terraforming by the Q.I.C. action, covering the tile
+		/// given, step in Science and end their turn.
+		/// </summary>
+		private static RuleGame CoverInPlay(StandardTechnologyTileType incomeTile, StandardTechnologyTileType covered)
+		{
+			var g = TechSteps.Start().GiveTechnologyTile(Race.Terrans, (int)incomeTile, advanced: false);
+			TechSteps.ReadyForAdvancedTile(g, Race.Terrans, AboveTerraforming);
+			g.Play(Race.Terrans, TechSteps.Advanced(AboveTerraforming, covered));
+			g.Play(Race.Terrans, new ResearchTechnologyAction { TrackId = ResearchTrackType.Science });
+			g.Play(Race.Terrans, new PassTurnAction());
+			return g;
+		}
+
 		private static RuleGame WithBigBuildingsTile()
 		{
 			var g = TechSteps.Start()

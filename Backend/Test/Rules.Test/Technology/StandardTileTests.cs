@@ -84,6 +84,49 @@ namespace Rules.Test.Technology
 			g.Expect("Terrans knowledge spent", 0, knowledge - g.Player(Race.Terrans).State.Resources.Knowledge);
 		}
 
+		[Fact]
+		[Trait("Rule", "TILE-STD-15")]
+		public void ThePlayerMayTakeTheLevelFiveStepOfATileFlippingAFederationToken()
+		{
+			// RB p.13: with a tech tile the player may advance in the area above it; RB p.15: level 5 also needs a federation
+			// token flipped to its gray side. At level 4 of Terraforming with a green token, the Terrans take the tile below
+			// Terraforming and accept the step: level 5, the token gray side up
+			var g = WithTileAction(AtTerraformingFourWithAGreenToken());
+			g.Play(Race.Terrans, TechSteps.Standard(StandardTechnologyTileType.ActionGain4Power));
+			g.Expect("Terrans decision", PendingDecisionType.AcceptOrDeclineLastStep, g.Player(Race.Terrans).Actions.PendingDecision?.Type);
+
+			g.Play(Race.Terrans, new AcceptOrDeclineLastStepAction { Accepted = true, Track = ResearchTrackType.Terraformation });
+
+			g.Expect("Terrans level in Terraforming", 5, ResearchLevel(g, Race.Terrans, ResearchTrackType.Terraformation));
+			g.Expect("Terrans token gray side up", true, g.Player(Race.Terrans).State.FederationTokens.Single(t => t.Type == FederationTokenType.Credits).UsedForTechOrAdvancedTile);
+		}
+
+		[Fact]
+		[Trait("Rule", "TILE-STD-15")]
+		public void ThePlayerMayDeclineTheStepOfATileAndKeepTheFederationTokenGreen()
+		{
+			// RB p.13: the step is optional. Declining it, the Terrans keep the tile, stay at level 4 and keep their token green
+			var g = WithTileAction(AtTerraformingFourWithAGreenToken());
+			g.Play(Race.Terrans, TechSteps.Standard(StandardTechnologyTileType.ActionGain4Power));
+
+			g.Play(Race.Terrans, new AcceptOrDeclineLastStepAction { Accepted = false, Track = ResearchTrackType.Terraformation });
+
+			var state = g.Player(Race.Terrans).State;
+			g.Expect("Terrans owns the Terraforming tile", true, state.StandardTechnologyTiles.Any(t => t.Id == StandardTechnologyTileType.ActionGain4Power));
+			g.Expect("Terrans level in Terraforming", 4, ResearchLevel(g, Race.Terrans, ResearchTrackType.Terraformation));
+			g.Expect("Terrans token gray side up", false, state.FederationTokens.Single().UsedForTechOrAdvancedTile);
+		}
+
+		/// <summary>The Terrans at level 4 of Terraforming with a federation token green side up. Shortcuts.</summary>
+		private static RuleGame AtTerraformingFourWithAGreenToken()
+		{
+			return TechSteps.Start().Edit(Race.Terrans, state =>
+			{
+				state.ResearchAdvancements.Single(a => a.Track == ResearchTrackType.Terraformation).Steps = 4;
+				state.FederationTokens.Add(FederationToken.FromBonus(FederationTokenType.Credits));
+			});
+		}
+
 		/// <summary>The Terrans play the Q.I.C. action for a tech tile, with 4 Q.I.C. given.</summary>
 		private static RuleGame WithTileAction(RuleGame g)
 		{

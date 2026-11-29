@@ -90,6 +90,31 @@ namespace Rules.Test.Scoring
 		}
 
 		[Fact]
+		[Trait("Rule", "BOOST-18")]
+		public void BoosterNineScoresBothAcademies()
+		{
+			// RB p.23: 4 VP per planetary institute and academy. The Terrans' institute on 1-7 and academies on 3-16 and 4-15:
+			// 12 VP
+			var g = WithBooster(RoundBoosterType.PassPointsPerBigBuildingsGainPower)
+				.PlaceBuilding(Race.Terrans, "1-7", BuildingType.PlanetaryInstitute)
+				.PlaceBuilding(Race.Terrans, "3-16", BuildingType.AcademyLeft)
+				.PlaceBuilding(Race.Terrans, "4-15", BuildingType.AcademyRight);
+
+			g.Expect("Terrans VP gained passing", 12, PassingVp(g));
+		}
+
+		[Fact]
+		[Trait("Rule", "BOOST-18")]
+		public void BoosterNineScoresAnAcademyWithoutAPlanetaryInstitute()
+		{
+			// RB p.23: 4 VP per planetary institute and academy. The Terrans' only big building is the Q.I.C. academy on 3-16: 4 VP
+			var g = WithBooster(RoundBoosterType.PassPointsPerBigBuildingsGainPower)
+				.PlaceBuilding(Race.Terrans, "3-16", BuildingType.AcademyRight);
+
+			g.Expect("Terrans VP gained passing", 4, PassingVp(g));
+		}
+
+		[Fact]
 		[Trait("Rule", "BOOST-20")]
 		public void BoosterTenScoresOneVpPerGaiaPlanetButNotForAGaiaformer()
 		{

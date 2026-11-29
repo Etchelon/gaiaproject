@@ -88,6 +88,24 @@ namespace Rules.Test.Technology
 		}
 
 		[Fact]
+		[Trait("Rule", "TILE-ADV-13")]
+		public void TheLostPlanetCountsAsAMineForTwoVpPerMine()
+		{
+			// RB p.22: the Lost Planet counts as a planet with a mine. The Terrans research Navigation to level 5 and place it on
+			// 3-17, end the turn (the Taklons have passed), then take the tile: the two starting mines and the Lost Planet, 6 VP
+			var g = TechSteps.Start();
+			Research.ResearchSteps.StepTo(g, ResearchTrackType.Navigation, 5);
+			g.Play(Race.Terrans, new PlaceLostPlanetAction { HexId = "3-17" });
+			g.Play(Race.Terrans, new PassTurnAction());
+			TechSteps.ReadyForAdvancedTile(g, Race.Terrans, AdvancedTechnologyTileType.Immediate2PointsPerMine);
+			var before = g.Player(Race.Terrans).State.Points;
+
+			g.Play(Race.Terrans, TechSteps.Advanced(AdvancedTechnologyTileType.Immediate2PointsPerMine));
+
+			g.Expect("Terrans VP gained", 6, g.Player(Race.Terrans).State.Points - before);
+		}
+
+		[Fact]
 		[Trait("Rule", "TILE-ADV-14")]
 		public void PassingGivesThreeVpPerResearchLab()
 		{

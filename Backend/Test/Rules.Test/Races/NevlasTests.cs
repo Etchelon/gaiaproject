@@ -11,8 +11,8 @@ using static Rules.Test.Scenario.RuleSteps;
 namespace Rules.Test.Races
 {
 	/// <summary>
-	/// The Nevlas (RB p.6, p.21; FAQ "Nevlas odd power costs"). Their faction board, as printed: 4 ore, 15 credits, 2 knowledge
-	/// and 1 Q.I.C., 2 power tokens in area I and 4 in area II, level 1 of Science. 2-player games on the 2-player
+	/// The Nevlas (RB p.6, p.21; FAQ "Using the ability of their Planetary Institute, can the Nevlas"). Their faction board,
+	/// as printed: 4 ore, 15 credits, 2 knowledge and 1 Q.I.C., 2 power tokens in area I and 4 in area II, level 1 of Science. 2-player games on the 2-player
 	/// introductory map: the Nevlas' starting mines stand on the Ice planets 5outlined-0 and 2-7, the Geodens' on 1-17 and
 	/// 5outlined-16; the Nevlas' planetary institute goes on 5outlined-0 unless a test needs it elsewhere.
 	/// </summary>
@@ -158,12 +158,33 @@ namespace Rules.Test.Races
 			ExpectPower(g, Race.Nevlas, 0, 0, 1);
 		}
 
+		[Theory]
+		[Trait("Rule", "RACE-NEVLAS-05")]
+		[InlineData(Conversion.NevlasPowerTo2Credits, 1, 0, 2, 0)]
+		[InlineData(Conversion.Nevlas2PowerToKnowledge, 2, 0, 0, 1)]
+		[InlineData(Conversion.Nevlas3PowerTo2Ores, 3, 2, 0, 0)]
+		public void WithThePlanetaryInstituteEachTokenSpentIsTwoPowerOfAnExchange(Conversion conversion, int tokens, int ore, int credits, int knowledge)
+		{
+			// RB p.21: with the planetary institute each area III token is spent as 2 power; RB p.16: 1 power a credit, 4 power a
+			// knowledge, 3 power an ore. 1 token buys 2 credits, 2 tokens 1 knowledge, 3 tokens 2 ore; spent tokens go to area I
+			var g = WithPlanetaryInstitute().Edit(Race.Nevlas, state => SetPower(state, 0, 0, 3));
+			var before = g.Player(Race.Nevlas).State.Resources.Clone();
+
+			Convert(g, conversion);
+
+			var after = g.Player(Race.Nevlas).State.Resources;
+			g.Expect("Nevlas ore gained", ore, after.Ores - before.Ores);
+			g.Expect("Nevlas credits gained", credits, after.Credits - before.Credits);
+			g.Expect("Nevlas knowledge gained", knowledge, after.Knowledge - before.Knowledge);
+			ExpectPower(g, Race.Nevlas, tokens, 0, 3 - tokens);
+		}
+
 		[Fact]
 		[Trait("Rule", "RACE-NEVLAS-07")]
 		public void WithThePlanetaryInstituteAnOddCostPowerActionLosesTheUnusedPower()
 		{
-			// RB p.21 and FAQ "Nevlas odd power costs": paying an odd power cost of a power action, the unspent power is lost.
-			// The power action of 2 power tokens costs 3 power (RB p.23): the Nevlas pay 2 tokens (4 power) of their 3 in area III, and
+			// RB p.21 and FAQ "Using the ability of their Planetary Institute, can the Nevlas": paying an odd power cost of a
+			// power action, the unspent power is lost. The power action of 2 power tokens costs 3 power (RB p.23): the Nevlas pay 2 tokens (4 power) of their 3 in area III, and
 			// gain 2 tokens in area I (RB p.9, p.23)
 			var g = WithPlanetaryInstitute().Edit(Race.Nevlas, state => SetPower(state, 0, 0, 3));
 
@@ -176,8 +197,8 @@ namespace Rules.Test.Races
 		[Trait("Rule", "RACE-NEVLAS-08")]
 		public void WithThePlanetaryInstituteTwoOddCostFreeActionsShareAToken()
 		{
-			// FAQ "Nevlas odd power costs": free actions with odd power costs can share a token, as in the FAQ's example: 2 tokens
-			// (4 power) pay 1 ore (3 power, RB p.16) and 1 credit (1 power)
+			// FAQ "Using the ability of their Planetary Institute, can the Nevlas": free actions with odd power costs can share a
+			// token, as in the FAQ's example: 2 tokens (4 power) pay 1 ore (3 power, RB p.16) and 1 credit (1 power)
 			var g = WithPlanetaryInstitute().Edit(Race.Nevlas, state => SetPower(state, 0, 0, 2));
 			var before = g.Player(Race.Nevlas).State.Resources.Clone();
 

@@ -98,6 +98,16 @@ namespace Rules.Test.Races
 		}
 
 		[Fact]
+		[Trait("Rule", "RACE-HADSCHHALLAS-04")]
+		public void WithThePlanetaryInstituteNoCreditsBuyNoQic()
+		{
+			// RB p.16: a free action is paid in full; with no credits the Hadsch Hallas cannot buy a Q.I.C.
+			var g = WithPlanetaryInstitute().Edit(Race.HadschHallas, state => state.Resources.Credits = 0);
+
+			g.Refuses(Race.HadschHallas, new ConversionsAction { Conversions = new List<Conversion> { Conversion.HadschHallas4CreditsToQic } }, "credits below 0");
+		}
+
+		[Fact]
 		[Trait("Rule", "RACE-HADSCHHALLAS-05")]
 		public void WithThePlanetaryInstituteThreeCreditsBuyOneOre()
 		{

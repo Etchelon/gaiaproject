@@ -85,6 +85,18 @@ namespace Rules.Test.Scoring
 
 		[Fact]
 		[Trait("Rule", "SCORE-ROUND-05")]
+		public void TheSecondBigBuildingTileScoresTheSame()
+		{
+			// RB p.5, p.24: two of the ten round tiles give 5 VP for each upgrade to a planetary institute or an academy; the
+			// second copy scores like the first
+			var g = WithRoundTile(Start(), RoundScoringTileType.PointsPerBigBuilding5Bis)
+				.PlaceBuilding(Race.Terrans, "3-16", BuildingType.TradingStation);
+
+			g.Expect("Terrans VP gained", 5, UpgradeVp(g, "3-16", BuildingType.PlanetaryInstitute));
+		}
+
+		[Fact]
+		[Trait("Rule", "SCORE-ROUND-05")]
 		public void TheBigBuildingTileScoresAnUpgradeToAnAcademy()
 		{
 			// RB p.24: 5 VP for each upgrade to a planetary institute or an academy during the round

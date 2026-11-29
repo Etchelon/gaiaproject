@@ -135,6 +135,22 @@ namespace Rules.Test.Races
 			g.Expect("Bal T'aks level in Navigation", 1, ResearchLevel(g, Race.BalTaks, ResearchTrackType.Navigation));
 		}
 
+		[Fact]
+		[Trait("Rule", "RACE-BALTAKS-09")]
+		public void TheBalTaksQicAcademyGivesFourCredits()
+		{
+			// RB p.13, p.16: the Q.I.C. academy's special action, once per round; the Bal T'aks' faction board prints 4 credits
+			// on it instead of 1 Q.I.C. With the academy on 1-17
+			var g = Start().PlaceBuilding(Race.BalTaks, "1-17", BuildingType.AcademyRight);
+			var before = g.Player(Race.BalTaks).State.Resources.Clone();
+
+			g.Play(Race.BalTaks, new UseRightAcademyAction());
+
+			var after = g.Player(Race.BalTaks).State.Resources;
+			g.Expect("Bal T'aks credits gained", 4, after.Credits - before.Credits);
+			g.Expect("Bal T'aks Q.I.C. gained", 0, after.Qic - before.Qic);
+		}
+
 		private static RuleGame Start() => RuleGame.Start(Race.BalTaks, Race.Terrans).SkipSetupWithDefaults();
 
 		private static void MoveGaiaformer(RuleGame g)

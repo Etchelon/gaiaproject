@@ -148,6 +148,21 @@ namespace Rules.Test.Races
 			g.Expect("Firaks new tile", true, after.StandardTechnologyTiles.Any(t => t.Id == tile));
 		}
 
+		[Fact]
+		[Trait("Rule", "RACE-FIRAKS-03")]
+		public void TheDowngradeNeedsOneOfTheFiraksResearchLabs()
+		{
+			// RB p.21: the Firaks downgrade one of their research labs. Their trading station on 3-12 and the Geodens' research
+			// lab on 1-17 are refused
+			var g = WithResearchLab()
+				.PlaceBuilding(Race.Firaks, "2-0", BuildingType.PlanetaryInstitute)
+				.PlaceBuilding(Race.Firaks, "3-12", BuildingType.TradingStation)
+				.PlaceBuilding(Race.Geodens, "1-17", BuildingType.ResearchLab);
+
+			g.Refuses(Race.Firaks, new FiraksDowngradeResearchLabAction { HexId = "3-12" }, "should contain a research lab");
+			g.Refuses(Race.Firaks, new FiraksDowngradeResearchLabAction { HexId = "1-17" }, "should contain a research lab");
+		}
+
 		/// <summary>The Firaks, first, with a research lab on 3-10.</summary>
 		private static RuleGame WithResearchLab()
 		{

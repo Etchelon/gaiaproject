@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Model.Actions;
@@ -143,7 +144,10 @@ namespace Rules.Test.Construction
 					state.Resources.Qic = 2;
 				});
 
-			g.Refuses(Race.Terrans, new ColonizePlanetAction { TargetHexId = "1-10" });
+			// The engine refuses it with a KeyNotFoundException (Transdim has no terraforming cost), listed in LATER.md
+			var refusal = g.Refuses(Race.Terrans, new ColonizePlanetAction { TargetHexId = "1-10" });
+
+			g.Expect("exception refusing the mine", typeof(KeyNotFoundException), refusal.ExceptionType);
 		}
 
 		[Fact]
@@ -160,7 +164,7 @@ namespace Rules.Test.Construction
 					state.Resources.Ores = 9;
 					state.Resources.Credits = 15;
 				});
-			g.Refuses(Race.Terrans, new ColonizePlanetAction { TargetHexId = "3-18" });
+			g.Refuses(Race.Terrans, new ColonizePlanetAction { TargetHexId = "3-18" }, "ores");
 
 			g.Edit(Race.Terrans, state =>
 			{
@@ -168,7 +172,7 @@ namespace Rules.Test.Construction
 				state.Resources.Credits = 1;
 			});
 
-			g.Refuses(Race.Terrans, new ColonizePlanetAction { TargetHexId = "3-18" });
+			g.Refuses(Race.Terrans, new ColonizePlanetAction { TargetHexId = "3-18" }, "credits");
 		}
 
 		/// <summary>Terrans and Taklons in round 1, the Terrans with mines on these hexes too and resources for any mine.</summary>

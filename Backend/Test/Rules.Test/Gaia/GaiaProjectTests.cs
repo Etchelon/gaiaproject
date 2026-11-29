@@ -38,9 +38,10 @@ namespace Rules.Test.Gaia
 			});
 			StartGaiaProject(g, "1-10");
 
-			g.Refuses(Race.Terrans, new StartGaiaProjectAction { HexId = "1-10" });
-			g.Refuses(Race.Terrans, new StartGaiaProjectAction { HexId = "3-18" });
-			g.Refuses(Race.Terrans, new StartGaiaProjectAction { HexId = "3-6" });
+			g.Refuses(Race.Terrans, new StartGaiaProjectAction { HexId = "1-10" }, "already taken");
+			// The engine gives the same message for a planet that is not Transdim (LATER.md)
+			g.Refuses(Race.Terrans, new StartGaiaProjectAction { HexId = "3-18" }, "already taken");
+			g.Refuses(Race.Terrans, new StartGaiaProjectAction { HexId = "3-6" }, "already taken");
 		}
 
 		[Fact]
@@ -72,7 +73,7 @@ namespace Rules.Test.Gaia
 					state.Resources.Qic = 2;
 				});
 
-			g.Refuses(Race.Taklons, new StartGaiaProjectAction { HexId = "2-17" });
+			g.Refuses(Race.Taklons, new StartGaiaProjectAction { HexId = "2-17" }, "gaiaformers");
 		}
 
 		[Fact]

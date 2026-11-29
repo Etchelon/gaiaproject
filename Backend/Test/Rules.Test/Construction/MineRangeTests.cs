@@ -1,3 +1,4 @@
+using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Model.Actions;
 using GaiaProject.Engine.Model.Board;
@@ -101,6 +102,21 @@ namespace Rules.Test.Construction
 			var after = g.Player(Race.Terrans).State.Resources;
 			g.Expect("Terrans Q.I.C. spent", 2, before.Qic - after.Qic);
 			g.Expect("Terrans ore spent", 4, before.Ores - after.Ores);
+		}
+
+		[Fact]
+		[Trait("Rule", "ACT-MINE-13")]
+		public void TheQicForRangeCanBeSpentInTheTurnBeforeTheMine()
+		{
+			// RB p.11: each Q.I.C. spent adds 2 to the range. The Terrans spend their only Q.I.C. on range first (the exchange the
+			// website offers), then build on 4-15, 3 spaces from 3-16: in range, with no Q.I.C. left to pay
+			var g = Start(qic: 1);
+			g.Play(Race.Terrans, new ConversionsAction { Conversions = new() { Conversion.BoostRange } });
+
+			g.Play(Race.Terrans, new ColonizePlanetAction { TargetHexId = "4-15" });
+
+			g.Expect("structure on 4-15", BuildingType.Mine, g.Hex("4-15").Buildings.Single().Type);
+			g.Expect("Terrans Q.I.C. left", 0, g.Player(Race.Terrans).State.Resources.Qic);
 		}
 
 		private static RuleGame Start(int qic)

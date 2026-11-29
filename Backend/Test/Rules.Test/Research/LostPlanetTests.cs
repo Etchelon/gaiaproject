@@ -55,6 +55,22 @@ namespace Rules.Test.Research
 		}
 
 		[Fact]
+		[Trait("Rule", "RESEARCH-11")]
+		public void TheLostPlanetCannotGoOnASpaceStation()
+		{
+			// RB p.22: only a space with no space station. The Terrans play against the Ivits, whose space station stands on 3-17,
+			// 2 spaces from 3-16 (arranged)
+			var g = RuleGame.Start(Race.Terrans, Race.Ivits).SkipSetupWithDefaults().EditGame(game =>
+			{
+				var ivits = game.Players.Single(p => p.RaceId == Race.Ivits);
+				game.BoardState.Map.Hexes.Single(h => h.Id == "3-17").Buildings.Add(Building.Factory.Create(BuildingType.IvitsSpaceStation, ivits, "3-17", null));
+			});
+			AtNavigationFive(g);
+
+			g.Refuses(Race.Terrans, new PlaceLostPlanetAction { HexId = "3-17" }, "space station");
+		}
+
+		[Fact]
 		[Trait("Rule", "RESEARCH-12")]
 		public void TheLostPlanetGoesWithinRangeLikeAMine()
 		{

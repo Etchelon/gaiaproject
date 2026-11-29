@@ -165,6 +165,47 @@ namespace Rules.Test.Research
 			g.Expect("Terrans VP gained", 4, g.Player(Race.Terrans).State.Points - points);
 		}
 
+		[Fact]
+		[Trait("Rule", "ACT-POWERQIC-15")]
+		public void WithTokensOfTwoTypesThePlayerChoosesWhichToScoreAgain()
+		{
+			// RB p.23: the rewards of one of the player's own tokens. The Terrans own the token of 7 VP and 6 credits and the one
+			// of 6 VP and 2 knowledge (RB p.2); they choose the second
+			var g = WithToken(usedForTile: true).Edit(Race.Terrans, state => state.FederationTokens.Add(FederationToken.FromBonus(FederationTokenType.Knowledge)));
+			var before = g.Player(Race.Terrans).State.Clone();
+			g.Play(Race.Terrans, new QicAction { ActionId = QicActionType.RescoreFederationBonus });
+
+			g.Play(Race.Terrans, new RescoreFederationTokenAction { Token = FederationTokenType.Knowledge });
+
+			var after = g.Player(Race.Terrans).State;
+			g.Expect("Terrans Q.I.C. spent", 3, before.Resources.Qic - after.Resources.Qic);
+			g.Expect("Terrans VP gained", 6, after.Points - before.Points);
+			g.Expect("Terrans knowledge gained", 2, after.Resources.Knowledge - before.Resources.Knowledge);
+			g.Expect("Terrans credits gained", 0, after.Resources.Credits - before.Resources.Credits);
+		}
+
+		[Fact]
+		[Trait("Rule", "ACT-POWERQIC-15")]
+		public void ATokenThePlayerDoesNotOwnCannotBeScoredAgain()
+		{
+			// RB p.23: only one of the player's own tokens. With the 7 VP and 6 credits token and the 6 VP and 2 knowledge one,
+			// the Terrans cannot choose the token of 7 VP and 2 ore
+			var g = WithToken(usedForTile: true).Edit(Race.Terrans, state => state.FederationTokens.Add(FederationToken.FromBonus(FederationTokenType.Knowledge)));
+			g.Play(Race.Terrans, new QicAction { ActionId = QicActionType.RescoreFederationBonus });
+
+			g.Refuses(Race.Terrans, new RescoreFederationTokenAction { Token = FederationTokenType.Ores }, "don't have");
+		}
+
+		[Fact]
+		[Trait("Rule", "ACT-POWERQIC-02")]
+		public void AQicActionIsRefusedWithoutTheQicToPayIt()
+		{
+			// RB p.15, p.23: the tech tile action costs 4 Q.I.C.; the Terrans have 3
+			var g = ResearchSteps.Start().Edit(Race.Terrans, state => state.Resources.Qic = 3);
+
+			g.Refuses(Race.Terrans, new QicAction { ActionId = QicActionType.GainTechnologyTile }, "qic");
+		}
+
 		/// <summary>The game of ResearchSteps; the Terrans own the federation token of 7 VP and 6 credits and hold 3 Q.I.C.</summary>
 		private static RuleGame WithToken(bool usedForTile)
 		{

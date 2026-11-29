@@ -149,6 +149,16 @@ namespace Rules.Test.Turns
 			g.Expect("Terrans VP for passing in round 2", 2, g.Player(Race.Terrans).State.Points - vp);
 		}
 
+		[Fact]
+		[Trait("Rule", "ACT-PASS-02")]
+		public void BeforeRoundSixAPassMustTakeABooster()
+		{
+			// RB p.16: passing, the player takes one of the available boosters; only round 6 takes none
+			var g = Start();
+
+			g.Refuses(Race.Terrans, new PassAction(), "round booster");
+		}
+
 		private static RuleGame Start()
 		{
 			var g = RuleGame.Start(Race.Terrans, Race.Geodens).SkipSetupWithDefaults();

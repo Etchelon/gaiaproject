@@ -1,6 +1,7 @@
 using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Model.Actions;
+using GaiaProject.Engine.Model.Board;
 using GaiaProject.Engine.Model.Players;
 using Rules.Test.Scenario;
 using Xunit;
@@ -11,8 +12,9 @@ using static Rules.Test.Scenario.RuleSteps;
 namespace Rules.Test.Races
 {
 	/// <summary>
-	/// The Lantids (RB p.20; FAQ "Lantids and Gaia planets"). Their faction board, as printed: 4 ore, 13 credits, 3 knowledge
-	/// and 1 Q.I.C., 4 power tokens in area I and none in area II, no research level. A 2-player game on the 2-player
+	/// The Lantids (RB p.20; FAQ "If an effect allows players to gain points for colonizing Gaia planets"). Their faction
+	/// board, as printed: 4 ore, 13 credits, 3 knowledge and 1 Q.I.C., 4 power tokens in area I and none in area II, no
+	/// research level. A 2-player game on the 2-player
 	/// introductory map, the Lantids first: their starting mines stand on the Terra planets 1-7 and 3-16, the Geodens' on 1-17
 	/// and 5outlined-16. The Desert planet 3-18 touches 3-16; the Gaia planet 3-6 is 2 spaces from 3-16.
 	/// </summary>
@@ -223,8 +225,8 @@ namespace Rules.Test.Races
 		[Trait("Status", "KnownBug")]
 		public void AMineOnAnOpponentsGaiaPlanetScoresNothingForGaiaPlanets()
 		{
-			// RB p.20, FAQ "Lantids and Gaia planets": it does not count for effects about Gaia planets. Round 1's scoring tile
-			// gives 3 VP for a mine on a Gaia planet (RB p.24); the Geodens' mine stands on the Gaia planet 3-6, 2 spaces from
+			// RB p.20, FAQ "If an effect allows players to gain points for colonizing Gaia planets": it does not count for effects
+			// about Gaia planets. Round 1's scoring tile gives 3 VP for a mine on a Gaia planet (RB p.24); the Geodens' mine stands on the Gaia planet 3-6, 2 spaces from
 			// 3-16, in range with the Lantids' Q.I.C.
 			var g = Start()
 				.EditGame(game => game.BoardState.ScoringBoard.ScoringTiles.Single(t => t.RoundNumber == 1).Id = RoundScoringTileType.PointsPerGaiaPlanet3)
@@ -250,6 +252,31 @@ namespace Rules.Test.Races
 			g.Play(Race.Lantids, new ColonizePlanetAction { TargetHexId = "3-18" });
 
 			g.Expect("Lantids knowledge gained", 2, g.Player(Race.Lantids).State.Resources.Knowledge - before);
+		}
+
+		[Fact]
+		[Trait("Rule", "RACE-LANTIDS-06")]
+		[Trait("Rule", "TILE-STD-13")]
+		public void TheFourPowerTileOfTheLantidsLeavesTheOpponentsInstituteOnASharedPlanetAtThree()
+		{
+			// RB p.24: the tile raises the power value of the owner's planetary institute and academies to 4; RB p.20: a Lantids
+			// mine shares the planet with the opponent's structure. The Lantids, with a mine on the Geodens' institute planet 1-17
+			// (arranged), take the tile by the Q.I.C. action (RB p.23): the Geodens' institute stays at 3
+			var g = Start()
+				.PlaceBuilding(Race.Geodens, "1-17", BuildingType.PlanetaryInstitute)
+				.EditGame(game =>
+				{
+					var lantids = game.Players.Single(p => p.RaceId == Race.Lantids);
+					game.BoardState.Map.Hexes.Single(h => h.Id == "1-17").Buildings.Add(Building.Factory.Create(BuildingType.Mine, lantids, "1-17", PlanetType.Volcanic));
+					lantids.State.Buildings.Mines += 1;
+					lantids.State.Resources.Qic = 4;
+				});
+			g.Play(Race.Lantids, new QicAction { ActionId = QicActionType.GainTechnologyTile });
+
+			g.Play(Race.Lantids, new ChooseTechnologyTileAction { TileId = (int)StandardTechnologyTileType.PassiveBigBuildingsWorth4Power });
+
+			var institute = g.Hex("1-17").Buildings.Single(b => b.PlayerId == g.Player(Race.Geodens).Id);
+			g.Expect("power value of the Geodens' institute on 1-17", 3, institute.PowerValue);
 		}
 
 		private static RuleGame Start() => RuleGame.Start(Race.Lantids, Race.Geodens).SkipSetupWithDefaults();
