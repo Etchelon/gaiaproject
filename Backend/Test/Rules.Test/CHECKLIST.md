@@ -48,83 +48,83 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 
 | Id | Rule | Source | Status |
 |----|------|--------|--------|
-| TURN-01 | The game lasts six rounds | RB p.10 | todo |
-| TURN-02 | Each round runs four phases in order: income, Gaia, actions, clean-up | RB p.10 | todo |
-| TURN-03 | In the action phase the first player takes the first turn, then the others follow in turn order | RB p.10 | todo |
-| TURN-04 | A turn is exactly one action (or passing), plus any free actions before or after it | RB p.10; RB p.16 | todo |
-| TURN-05 | Free actions alone do not end a turn: the player must still take an action or pass | RB p.16 | todo |
-| TURN-06 | The same action may be taken in several turns of a round, except passing, which happens once per round | RB p.10 | todo |
-| TURN-07 | Turns go round until every player has passed; a player who passed takes no more turns that round | RB p.10; RB p.16 | todo |
-| TURN-08 | The action phase ends when the last player passes | RB p.10 | todo |
-| TURN-09 | The first player to pass in a round is the first player of the next round | RB p.16 | todo |
-| TURN-10 | The turn order of the next round is the order in which the players passed | RB p.19 | todo |
-| TURN-11 | At clean-up the action tokens leave all power, Q.I.C. and special action spaces, so those actions can be taken again | RB p.17 | todo |
-| TURN-12 | At clean-up the round boosters taken at passing become the boosters held for the next round | RB p.16; RB p.17 | todo |
-| TURN-13 | At clean-up the round scoring tile of the round ends its effect | RB p.17 | todo |
-| TURN-14 | After the action phase of round 6 there is no clean-up: the game ends and final scoring follows | RB p.17; RB p.18 | todo |
-| INCOME-01 | Income is gained at the start of every round, the first included | RB p.10 | todo |
-| INCOME-02 | Income comes from the faction board, the round booster held, the tech tiles owned and the research levels reached | RB p.10 | todo |
-| INCOME-03 | Every faction board gives its printed base income each round | RB p.10 | todo |
-| INCOME-04 | Each mine taken off the faction board uncovers the income printed under it, gained each round | RB p.7; RB p.10 | todo |
+| TURN-01 | The game lasts six rounds | RB p.10 | tested |
+| TURN-02 | Each round runs four phases in order: income, Gaia, actions, clean-up | RB p.10 | tested |
+| TURN-03 | In the action phase the first player takes the first turn, then the others follow in turn order | RB p.10 | tested |
+| TURN-04 | A turn is exactly one action (or passing), plus any free actions before or after it | RB p.10; RB p.16 | known-bug |
+| TURN-05 | Free actions alone do not end a turn: the player must still take an action or pass | RB p.16 | tested |
+| TURN-06 | The same action may be taken in several turns of a round, except passing, which happens once per round | RB p.10 | tested |
+| TURN-07 | Turns go round until every player has passed; a player who passed takes no more turns that round | RB p.10; RB p.16 | tested |
+| TURN-08 | The action phase ends when the last player passes | RB p.10 | tested |
+| TURN-09 | The first player to pass in a round is the first player of the next round | RB p.16 | tested |
+| TURN-10 | The turn order of the next round is the order in which the players passed | RB p.19 variable turn order (the app always uses it) | tested |
+| TURN-11 | At clean-up the action tokens leave all power, Q.I.C. and special action spaces, so those actions can be taken again | RB p.17 | tested |
+| TURN-12 | At clean-up the round boosters taken at passing become the boosters held for the next round | RB p.16; RB p.17 | tested |
+| TURN-13 | At clean-up the round scoring tile of the round ends its effect | RB p.17 | tested |
+| TURN-14 | After the action phase of round 6 there is no clean-up: the game ends and final scoring follows | RB p.17; RB p.18 | tested |
+| INCOME-01 | Income is gained at the start of every round, the first included | RB p.10 | tested |
+| INCOME-02 | Income comes from the faction board, the round booster held, the tech tiles owned and the research levels reached | RB p.10 | tested |
+| INCOME-03 | Every faction board gives its printed base income each round | RB p.10 | tested |
+| INCOME-04 | Each mine taken off the faction board uncovers the income printed under it, gained each round | RB p.7; RB p.10 | tested |
 | INCOME-05 | Each trading station taken off the faction board uncovers the credit income printed under it | RB p.10; RB p.13 | todo |
 | INCOME-06 | Each research lab taken off the faction board uncovers the knowledge income printed under it | RB p.10; RB p.13 | todo |
 | INCOME-07 | The planetary institute taken off the faction board uncovers its printed income of power and a power token | RB p.10; RB p.20 | todo |
-| INCOME-08 | The academy chosen for income gives 2 knowledge every round | RB p.13 | todo |
-| INCOME-09 | A structure put back on the faction board by an upgrade covers its income space again | RB p.13 | todo |
-| INCOME-10 | Ore and knowledge never go above 15 and credits never above 30: any gain beyond is lost | RB p.10 | todo |
-| INCOME-11 | The player chooses the order in which income sources that charge power and that gain power tokens are applied | RB p.10 | todo |
-| INCOME-12 | The income of one source is taken all at once, before the next source | RB p.10 | todo |
-| GAIAPHASE-01 | In the Gaia phase every power token in a Gaia area moves to area I | RB p.10 | todo |
-| GAIAPHASE-02 | In the Gaia phase a Gaiaformer on a Transdim planet turns that planet into a Gaia planet | RB p.10 | todo |
-| GAIAPHASE-03 | The Gaiaformer stays on the new Gaia planet until its owner builds a mine there | RB p.10; RB p.12 | todo |
-| GAIAPHASE-04 | A Gaia planet made by a Gaia project counts as a Gaia planet for every rule, like a printed one | RB p.10 | todo |
-| GAIAPHASE-05 | A Gaia project started in round 6 is never completed | RB p.12 | todo |
-| ACT-PASS-01 | Passing ends the player's turns for the rest of the round | RB p.16 | todo |
-| ACT-PASS-02 | On passing the player takes one of the available round boosters, including one another player returned this round | RB p.16 | todo |
-| ACT-PASS-03 | On passing the player returns the booster held, which becomes available to the players who pass later | RB p.16 | todo |
-| ACT-PASS-04 | A player cannot take back the booster they are returning | RB p.16 | todo |
-| ACT-PASS-05 | In round 6 passing returns the booster held and takes no new one | RB p.16 | todo |
-| ACT-PASS-06 | The pass effect of the booster being returned triggers on passing, in round 6 too | RB p.16; RB p.23 | todo |
-| ACT-PASS-07 | The pass effect of every advanced tech tile owned triggers each time the player passes | RB p.16; RB p.24 | todo |
+| INCOME-08 | The academy chosen for income gives 2 knowledge every round | RB p.13 | tested |
+| INCOME-09 | A structure put back on the faction board by an upgrade covers its income space again | RB p.13 | tested |
+| INCOME-10 | Ore and knowledge never go above 15 and credits never above 30: any gain beyond is lost | RB p.10 | tested |
+| INCOME-11 | The player chooses the order in which income sources that charge power and that gain power tokens are applied | RB p.10 | tested |
+| INCOME-12 | The income of one source is taken all at once, before the next source | RB p.10 | tested |
+| GAIAPHASE-01 | In the Gaia phase every power token in a Gaia area moves to area I | RB p.10 | tested |
+| GAIAPHASE-02 | In the Gaia phase a Gaiaformer on a Transdim planet turns that planet into a Gaia planet | RB p.10 | tested |
+| GAIAPHASE-03 | The Gaiaformer stays on the new Gaia planet until its owner builds a mine there | RB p.10; RB p.12 | tested |
+| GAIAPHASE-04 | A Gaia planet made by a Gaia project counts as a Gaia planet for every rule, like a printed one | RB p.10 | tested |
+| GAIAPHASE-05 | A Gaia project started in round 6 is never completed | RB p.12 | tested |
+| ACT-PASS-01 | Passing ends the player's turns for the rest of the round | RB p.16 | tested |
+| ACT-PASS-02 | On passing the player takes one of the available round boosters, including one another player returned this round | RB p.16 | tested |
+| ACT-PASS-03 | On passing the player returns the booster held, which becomes available to the players who pass later | RB p.16 | tested |
+| ACT-PASS-04 | A player cannot take back the booster they are returning | RB p.16 | tested |
+| ACT-PASS-05 | In round 6 passing returns the booster held and takes no new one | RB p.16 | tested |
+| ACT-PASS-06 | The pass effect of the booster being returned triggers on passing, in round 6 too | RB p.16; RB p.23 | tested |
+| ACT-PASS-07 | The pass effect of every advanced tech tile owned triggers each time the player passes | RB p.16; RB p.24 | tested |
 
 ## Power
 
 | Id | Rule | Source | Status |
 |----|------|--------|--------|
-| POWER-01 | Charging one power moves a token from area I to area II when area I has one | RB p.9 | todo |
-| POWER-02 | Charging one power moves a token from area II to area III when area I is empty | RB p.9 | todo |
-| POWER-03 | Charging with areas I and II both empty does nothing: the rest of the charge is lost | RB p.9 | todo |
-| POWER-04 | Only tokens in area III can be spent; spending moves them to area I | RB p.9 | todo |
-| POWER-05 | Gaining power tokens puts new tokens from the supply in area I | RB p.9 | todo |
-| POWER-06 | Discarding power removes tokens from any power areas except the Gaia area, unless an effect says otherwise | RB p.9 | todo |
-| POWER-07 | Tokens in the Gaia area can be neither charged nor spent until the Gaia phase moves them | RB p.9; RB p.10 | todo |
-| POWER-08 | When a player builds a mine or upgrades a structure, every other player with a structure within 2 spaces of it gets a power offer | RB p.17 | todo |
-| POWER-09 | The offer equals the highest power value among that player's structures within 2 spaces; several structures do not add up | RB p.17 | todo |
-| POWER-10 | The power values used by offers are 1 for a mine, 2 for a trading station or research lab, 3 for a planetary institute or academy | RB p.14; RB p.17 | todo |
-| POWER-11 | Accepting an offer costs one VP less than the power charged (1/2/3/4 power cost 0/1/2/3 VP) | RB p.17 | todo |
-| POWER-12 | An offer can be declined at no cost | RB p.17 | todo |
-| POWER-13 | An offer is accepted in full or declined: a player cannot pay fewer VP to charge less | RB p.17 | todo |
-| POWER-14 | When the power cycle cannot absorb the whole offer, the player charges only what fits and pays VP for that amount | RB p.17 | todo |
-| POWER-15 | When the player has too few VP for the whole offer, they may charge as much as their VP pay for | RB p.17 | todo |
-| POWER-16 | Offers are answered in turn order starting from the player after the one who built | RB p.17 | todo |
-| POWER-17 | A player who has passed still gets and may accept power offers | RB p.17 | todo |
-| POWER-18 | Only power charged through an offer costs VP; every other charge is free | RB p.17 | todo |
-| POWER-19 | Forming a federation, building satellites or starting a Gaia project gives no power offer | RB p.17 | todo |
-| FREE-01 | Free actions can be taken any number of times during one's own turn, before or after the action | RB p.16 | todo |
-| FREE-02 | Free actions can be taken before passing but not after | RB p.16 | todo |
-| FREE-03 | Free actions cannot be taken outside one's own turn: during another player's turn, while answering a power offer, or in another phase | RB p.16 | todo |
-| FREE-04 | Burning power: discard one token from area II to move another token from area II to area III | RB p.16 | todo |
-| FREE-05 | Burning power is allowed while area I still has tokens | RB p.16 | todo |
-| FREE-06 | Burning power needs at least two tokens in area II | RB p.16 | todo |
-| FREE-07 | Spend 4 power to gain 1 Q.I.C. | RB p.16 | todo |
-| FREE-08 | Spend 3 power to gain 1 ore | RB p.16 | todo |
-| FREE-09 | Spend 1 Q.I.C. to gain 1 ore | RB p.16 | todo |
-| FREE-10 | Spend 4 power to gain 1 knowledge | RB p.16 | todo |
-| FREE-11 | Spend 1 power to gain 1 credit | RB p.16 | todo |
-| FREE-12 | Spend 1 knowledge to gain 1 credit | RB p.16 | todo |
-| FREE-13 | Spend 1 ore to gain 1 credit | RB p.16 | todo |
-| FREE-14 | Spend 1 ore to gain 1 power token in area I | RB p.16 | todo |
-| FREE-15 | Power spent on a conversion comes from area III and goes to area I | RB p.9; RB p.16 | todo |
+| POWER-01 | Charging one power moves a token from area I to area II when area I has one | RB p.9 | tested |
+| POWER-02 | Charging one power moves a token from area II to area III when area I is empty | RB p.9 | tested |
+| POWER-03 | Charging with areas I and II both empty does nothing: the rest of the charge is lost | RB p.9 | tested |
+| POWER-04 | Only tokens in area III can be spent; spending moves them to area I | RB p.9 | tested |
+| POWER-05 | Gaining power tokens puts new tokens from the supply in area I | RB p.9 | tested |
+| POWER-06 | Discarding power removes tokens from any power areas except the Gaia area, unless an effect says otherwise | RB p.9 | tested |
+| POWER-07 | Tokens in the Gaia area can be neither charged nor spent until the Gaia phase moves them | RB p.9; RB p.10 | tested |
+| POWER-08 | When a player builds a mine or upgrades a structure, every other player with a structure within 2 spaces of it gets a power offer | RB p.17 | tested |
+| POWER-09 | The offer equals the highest power value among that player's structures within 2 spaces; several structures do not add up | RB p.17 | tested |
+| POWER-10 | The power values used by offers are 1 for a mine, 2 for a trading station or research lab, 3 for a planetary institute or academy | RB p.14; RB p.17 | tested |
+| POWER-11 | Accepting an offer costs one VP less than the power charged (1/2/3/4 power cost 0/1/2/3 VP) | RB p.17 | tested |
+| POWER-12 | An offer can be declined at no cost | RB p.17 | tested |
+| POWER-13 | An offer is accepted in full or declined: a player cannot pay fewer VP to charge less | RB p.17 | tested |
+| POWER-14 | When the power cycle cannot absorb the whole offer, the player charges only what fits and pays VP for that amount | RB p.17 | tested |
+| POWER-15 | When the player has too few VP for the whole offer, they may charge as much as their VP pay for | RB p.17 | known-bug |
+| POWER-16 | Offers are answered in turn order starting from the player after the one who built | RB p.17 | tested |
+| POWER-17 | A player who has passed still gets and may accept power offers | RB p.17 | tested |
+| POWER-18 | Only power charged through an offer costs VP; every other charge is free | RB p.17 | tested |
+| POWER-19 | Forming a federation, building satellites or starting a Gaia project gives no power offer | RB p.17 | tested |
+| FREE-01 | Free actions can be taken any number of times during one's own turn, before or after the action | RB p.16 | tested |
+| FREE-02 | Free actions can be taken before passing but not after | RB p.16 | tested |
+| FREE-03 | Free actions cannot be taken outside one's own turn: during another player's turn, while answering a power offer, or in another phase | RB p.16 | known-bug |
+| FREE-04 | Burning power: discard one token from area II to move another token from area II to area III | RB p.16 | tested |
+| FREE-05 | Burning power is allowed while area I still has tokens | RB p.16 | tested |
+| FREE-06 | Burning power needs at least two tokens in area II | RB p.16 | tested |
+| FREE-07 | Spend 4 power to gain 1 Q.I.C. | RB p.16 | tested |
+| FREE-08 | Spend 3 power to gain 1 ore | RB p.16 | tested |
+| FREE-09 | Spend 1 Q.I.C. to gain 1 ore | RB p.16 | tested |
+| FREE-10 | Spend 4 power to gain 1 knowledge | RB p.16 | tested |
+| FREE-11 | Spend 1 power to gain 1 credit | RB p.16 | tested |
+| FREE-12 | Spend 1 knowledge to gain 1 credit | RB p.16 | tested |
+| FREE-13 | Spend 1 ore to gain 1 credit | RB p.16 | tested |
+| FREE-14 | Spend 1 ore to gain 1 power token in area I | RB p.16 | tested |
+| FREE-15 | Power spent on a conversion comes from area III and goes to area I | RB p.9; RB p.16 | tested |
 
 ## Construction
 
