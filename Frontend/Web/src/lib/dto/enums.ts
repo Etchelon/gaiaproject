@@ -137,6 +137,8 @@ export enum ActionType {
 	RescoreFederationToken,
 	TaklonsLeech,
 	AcceptOrDeclineLastStep,
+	AutomaSetup,
+	AutomaTurn,
 }
 
 export enum PendingDecisionType {

@@ -119,6 +119,7 @@ namespace GaiaProject.Engine.Logic
 					ret = HandleAction(ret, nextAction, false);
 				}
 
+				ret = PlayAutoma(ret);
 				if (persist)
 				{
 					await _gameDataProvider.SaveGame(ret);
@@ -278,7 +279,13 @@ namespace GaiaProject.Engine.Logic
 				player.State = Factory.InitialPlayerState(player.RaceId.Value, ++i);
 			}
 			await _gameDataProvider.CreateGame(newGame);
-			return newGame;
+			// A person dealt Ivits does not place first: the Automa may be the first to act
+			var played = PlayAutoma(newGame);
+			if (!ReferenceEquals(played, newGame))
+			{
+				await _gameDataProvider.SaveGame(played);
+			}
+			return played;
 		}
 
 		private void RandomizePlayersOrder(List<PlayerInGame> players)
@@ -315,6 +322,8 @@ namespace GaiaProject.Engine.Logic
 			try
 			{
 				var newState = HandleAction(game, action);
+				// An AutomaTurnException is not a refused move: nothing is saved and the request fails
+				newState = PlayAutoma(newState);
 				await _gameDataProvider.SaveGame(newState);
 				return HandleActionResult.Ok(newState);
 			}
@@ -363,6 +372,40 @@ namespace GaiaProject.Engine.Logic
 			{
 				this._logger.LogError(ex, "Error trying to execute action {ActionId} in game {Id}", action.Id, game.Id);
 				throw ex;
+			}
+		}
+
+		/// <summary>
+		/// Plays the Automa for as long as it is the active player. Called once per request, never per stored action:
+		/// the Automa's actions are stored, and a replay applies them as it applies the person's.
+		/// </summary>
+		private GaiaProjectGame PlayAutoma(GaiaProjectGame game)
+		{
+			const int maxActions = 200;
+			var current = game;
+			try
+			{
+				var applied = 0;
+				while (current.Ended == null && current.ActivePlayer?.IsAutoma == true)
+				{
+					if (++applied > maxActions)
+					{
+						throw new InvalidOperationException($"The Automa took more than {maxActions} actions in a row.");
+					}
+					PlayerAction action = current.CurrentPhaseId == GamePhase.Setup
+						? new AutomaSetupAction()
+						: new AutomaTurnAction();
+					action.PlayerId = PlayerInGame.AutomaId;
+					action.PlayerUsername = PlayerInGame.AutomaId;
+					current = HandleAction(current, action);
+				}
+				return current;
+			}
+			catch (Exception ex)
+			{
+				var failure = new AutomaTurnException(current, ex);
+				_logger.LogError(ex, "{Failure}", failure.Message);
+				throw failure;
 			}
 		}
 

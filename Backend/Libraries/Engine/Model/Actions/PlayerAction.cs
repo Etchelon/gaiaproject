@@ -41,6 +41,8 @@ namespace GaiaProject.Engine.Model.Actions
 	[JsonDerivedType(typeof(UseRoundBoosterAction), nameof(UseRoundBoosterAction))]
 	[JsonDerivedType(typeof(UseTechnologyTileAction), nameof(UseTechnologyTileAction))]
 	[JsonDerivedType(typeof(AcceptOrDeclineLastStepAction), nameof(AcceptOrDeclineLastStepAction))]
+	[JsonDerivedType(typeof(AutomaSetupAction), nameof(AutomaSetupAction))]
+	[JsonDerivedType(typeof(AutomaTurnAction), nameof(AutomaTurnAction))]
 	public abstract class PlayerAction
 	{
 		/// <summary>

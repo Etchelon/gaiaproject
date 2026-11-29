@@ -34,7 +34,7 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Setup
 			ret.Add(new IncomeVariationEffect(IncomeSource.Buildings));
 
 			// Determine next player
-			var nextPlayerId = DetermineNextPlayer(game);
+			var nextPlayerId = DetermineNextPlayer(game, _player);
 			if (nextPlayerId != null)
 			{
 				ret.Add(new PassTurnToPlayerEffect(nextPlayerId, ActionType.PlaceInitialStructure));
@@ -48,7 +48,7 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Setup
 			return ret;
 		}
 
-		private string DetermineNextPlayer(GaiaProjectGame game)
+		public static string DetermineNextPlayer(GaiaProjectGame game, PlayerInGame placingPlayer)
 		{
 			var playersAndBuildings = game.Players
 				.OrderBy(p => p.TurnOrder)
@@ -63,7 +63,7 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Setup
 							? (p.State.Buildings.PlanetaryInstitute ? 1 : 0)
 							: p.State.Buildings.Mines)
 							// Effect has not been applied yet so consider that current player has 1 more deployed building
-							+ (p.Id == _player.Id ? 1 : 0)
+							+ (p.Id == placingPlayer.Id ? 1 : 0)
 					};
 					return ret;
 				})
@@ -86,7 +86,7 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Setup
 				return null;
 			}
 
-			var currentPlayerRace = _player.RaceId.Value;
+			var currentPlayerRace = placingPlayer.RaceId.Value;
 			var nPlayers = withoutIvits.Length;
 			var currentPlayer = withoutIvits.Single(p => p.Race == currentPlayerRace);
 			var currentPlayerIndex = Array.IndexOf(withoutIvits, currentPlayer);
