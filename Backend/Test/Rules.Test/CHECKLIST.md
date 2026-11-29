@@ -323,43 +323,43 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 
 | Id | Rule | Source | Status |
 |----|------|--------|--------|
-| ACT-FED-01 | A federation is made only of planets the player has colonized | RB p.14 | todo |
-| ACT-FED-02 | The structures of a federation must have a total power value of at least 7 | RB p.14 | todo |
-| ACT-FED-03 | A mine has power value 1 in a federation | RB p.14 | todo |
-| ACT-FED-04 | A trading station has power value 2 in a federation | RB p.14 | todo |
-| ACT-FED-05 | A research lab has power value 2 in a federation | RB p.14 | todo |
-| ACT-FED-06 | The planetary institute has power value 3 in a federation | RB p.14 | todo |
-| ACT-FED-07 | An academy has power value 3 in a federation | RB p.14 | todo |
-| ACT-FED-08 | Colonized planets directly adjacent to each other are connected | RB p.14 | todo |
-| ACT-FED-09 | Planets that are not adjacent must be connected by satellites built in the same action | RB p.14 | todo |
-| ACT-FED-10 | Each satellite costs one power token, discarded | RB p.14 | todo |
-| ACT-FED-11 | A satellite goes on a space adjacent to one of the federation's planets or satellites | RB p.14 | todo |
-| ACT-FED-12 | A satellite cannot go on a planet | RB p.14 | todo |
-| ACT-FED-13 | A space holds at most one satellite of each player | RB p.14 | todo |
-| ACT-FED-14 | Satellites of different players may share a space | RB p.14 | todo |
-| ACT-FED-15 | All the planets of the federation are connected within the single action that forms it | RB p.14 | todo |
-| ACT-FED-16 | The federation must use as few satellites as possible to connect its planets | RB p.14 | todo |
-| ACT-FED-17 | A federation that would still be valid with one planet and one satellite fewer is refused | RB p.14 | todo |
-| ACT-FED-18 | The player chooses which planets to include, even farther ones, as long as the federation is otherwise valid | RB p.14 | todo |
-| ACT-FED-19 | A planet or satellite can belong to only one federation | RB p.14 | todo |
-| ACT-FED-20 | No planet or satellite of a new federation may be directly adjacent to a planet or satellite of another own federation | RB p.14 | todo |
-| ACT-FED-21 | A planet colonized next to an own federation joins it, with no reward | RB p.14 | todo |
-| ACT-FED-22 | Colonizing a planet that touches two own federations has no effect on them | RB p.14 | todo |
-| ACT-FED-23 | The satellites a player can build are those left after one is placed on each final scoring track | RB p.3; RB p.6 | todo |
-| ACT-FED-24 | A federation keeps its makeup when the power value of its structures later changes, even below 7 | RB p.20; RB p.24 | todo |
-| FEDTOKEN-01 | Forming a federation gains one federation token of the player's choice from the supply, green side up | RB p.14 | todo |
-| FEDTOKEN-02 | The rewards of a federation token are gained at once | RB p.14 | todo |
-| FEDTOKEN-03 | A token type no longer in the supply cannot be chosen | RB p.2; RB p.4 | todo |
-| FEDTOKEN-04 | Federation token: 12 VP | RB p.2; RB p.14 | todo |
-| FEDTOKEN-05 | Federation token: 8 VP and 1 Q.I.C. | RB p.2 | todo |
-| FEDTOKEN-06 | Federation token: 8 VP and 2 power tokens | RB p.2 | todo |
-| FEDTOKEN-07 | Federation token: 7 VP and 2 ore | RB p.2 | todo |
-| FEDTOKEN-08 | Federation token: 7 VP and 6 credits | RB p.2 | todo |
-| FEDTOKEN-09 | Federation token: 6 VP and 2 knowledge | RB p.2; RB p.8; RB p.14 | todo |
-| FEDTOKEN-10 | The Gleens' federation token: 1 ore, 1 knowledge and 2 credits | RB p.2; RB p.4; RB p.20 | todo |
-| FEDTOKEN-11 | The 12 VP token has no green side: it can never pay for an advanced tile or a level 5 | RB p.4; RB p.14 | todo |
-| FEDTOKEN-12 | A green token is flipped to gray once, to pay for an advanced tech tile or a level 5 | RB p.13; RB p.14; RB p.15 | todo |
-| FEDTOKEN-13 | A gray token cannot pay for an advanced tech tile or a level 5 | RB p.13; RB p.14 | todo |
+| ACT-FED-01 | A federation is made only of planets the player has colonized | RB p.14 | tested |
+| ACT-FED-02 | The structures of a federation must have a total power value of at least 7 | RB p.14 | tested |
+| ACT-FED-03 | A mine has power value 1 in a federation | RB p.14 | tested |
+| ACT-FED-04 | A trading station has power value 2 in a federation | RB p.14 | tested |
+| ACT-FED-05 | A research lab has power value 2 in a federation | RB p.14 | tested |
+| ACT-FED-06 | The planetary institute has power value 3 in a federation | RB p.14 | tested |
+| ACT-FED-07 | An academy has power value 3 in a federation | RB p.14 | tested |
+| ACT-FED-08 | Colonized planets directly adjacent to each other are connected | RB p.14 | tested |
+| ACT-FED-09 | Planets that are not adjacent must be connected by satellites built in the same action | RB p.14 | known-bug |
+| ACT-FED-10 | Each satellite costs one power token, discarded | RB p.14 | tested |
+| ACT-FED-11 | A satellite goes on a space adjacent to one of the federation's planets or satellites | RB p.14 | known-bug |
+| ACT-FED-12 | A satellite cannot go on a planet | RB p.14 | known-bug |
+| ACT-FED-13 | A space holds at most one satellite of each player | RB p.14 | known-bug |
+| ACT-FED-14 | Satellites of different players may share a space | RB p.14 | tested |
+| ACT-FED-15 | All the planets of the federation are connected within the single action that forms it | RB p.14 | known-bug |
+| ACT-FED-16 | The federation must use as few satellites as possible to connect its planets | RB p.14 | known-bug |
+| ACT-FED-17 | A federation that would still be valid with one planet and one satellite fewer is refused | RB p.14 | known-bug |
+| ACT-FED-18 | The player chooses which planets to include, even farther ones, as long as the federation is otherwise valid | RB p.14 | tested |
+| ACT-FED-19 | A planet or satellite can belong to only one federation | RB p.14 | tested |
+| ACT-FED-20 | No planet or satellite of a new federation may be directly adjacent to a planet or satellite of another own federation | RB p.14 | known-bug |
+| ACT-FED-21 | A planet colonized next to an own federation joins it, with no reward | RB p.14 | tested |
+| ACT-FED-22 | Colonizing a planet that touches two own federations has no effect on them | RB p.14 | known-bug |
+| ACT-FED-23 | The satellites a player can build are those left after one is placed on each final scoring track | RB p.3; RB p.6 | known-bug |
+| ACT-FED-24 | A federation keeps its makeup when the power value of its structures later changes, even below 7 | RB p.20; RB p.24 | tested |
+| FEDTOKEN-01 | Forming a federation gains one federation token of the player's choice from the supply, green side up | RB p.14 | tested |
+| FEDTOKEN-02 | The rewards of a federation token are gained at once | RB p.14 | tested |
+| FEDTOKEN-03 | A token type no longer in the supply cannot be chosen | RB p.2; RB p.4 | tested |
+| FEDTOKEN-04 | Federation token: 12 VP | RB p.2; RB p.14 | tested |
+| FEDTOKEN-05 | Federation token: 8 VP and 1 Q.I.C. | RB p.2 | tested |
+| FEDTOKEN-06 | Federation token: 8 VP and 2 power tokens | RB p.2 | tested |
+| FEDTOKEN-07 | Federation token: 7 VP and 2 ore | RB p.2 | tested |
+| FEDTOKEN-08 | Federation token: 7 VP and 6 credits | RB p.2 | tested |
+| FEDTOKEN-09 | Federation token: 6 VP and 2 knowledge | RB p.2; RB p.8; RB p.14 | tested |
+| FEDTOKEN-10 | The Gleens' federation token: 1 ore, 1 knowledge and 2 credits | RB p.2; RB p.4; RB p.20 | tested |
+| FEDTOKEN-11 | The 12 VP token has no green side: it can never pay for an advanced tile or a level 5 | RB p.4; RB p.14 | tested |
+| FEDTOKEN-12 | A green token is flipped to gray once, to pay for an advanced tech tile or a level 5 | RB p.13; RB p.14; RB p.15 | tested |
+| FEDTOKEN-13 | A gray token cannot pay for an advanced tech tile or a level 5 | RB p.13; RB p.14 | tested |
 
 ## Round boosters
 

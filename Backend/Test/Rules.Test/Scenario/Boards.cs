@@ -4,6 +4,7 @@ using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Board.Map;
 using GaiaProject.Engine.Model.Board;
+using FederationSupply = GaiaProject.Engine.Model.Board.Federations;
 
 namespace Rules.Test.Scenario
 {
@@ -147,18 +148,18 @@ namespace Rules.Test.Scenario
 		}
 
 		/// <summary>The first token goes on level 5 of the terraforming track, so its pile holds one less (RB p.4).</summary>
-		private static Federations Federations(ResearchBoard researchBoard)
+		private static FederationSupply Federations(ResearchBoard researchBoard)
 		{
 			var tokens = Enum.GetValues<FederationTokenType>().Where(t => t != FederationTokenType.Gleens).ToArray();
 			var terraforming = researchBoard.Tracks.Single(t => t.Id == ResearchTrackType.Terraformation);
 			terraforming.Federation = tokens[0];
 			terraforming.IsFederationTokenAvailable = true;
-			return new Federations
+			return new FederationSupply
 			{
 				Tokens = tokens.Select((token, i) =>
 				{
 					var quantity = NumberOfFederationTokensPerType - (i == 0 ? 1 : 0);
-					return new Federations.FederationTokenPile { Type = token, InitialQuantity = quantity, Remaining = quantity };
+					return new FederationSupply.FederationTokenPile { Type = token, InitialQuantity = quantity, Remaining = quantity };
 				}).ToList(),
 			};
 		}

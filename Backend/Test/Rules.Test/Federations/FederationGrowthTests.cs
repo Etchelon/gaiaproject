@@ -1,0 +1,99 @@
+using System.Linq;
+using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Model.Actions;
+using Rules.Test.Scenario;
+using Xunit;
+using static Rules.Test.Federations.FederationSteps;
+using static Rules.Test.Scenario.RuleSteps;
+
+namespace Rules.Test.Federations
+{
+	/// <summary>Federations after they are formed: planets colonized next to them, structures whose power value changes (RB p.14, p.20).</summary>
+	public class FederationGrowthTests
+	{
+		[Fact]
+		[Trait("Rule", "ACT-FED-21")]
+		public void APlanetColonizedNextToAFederationJoinsItWithNoReward()
+		{
+			// RB p.14: a planet colonized directly adjacent to one of the player's federations enlarges it, with no advantage.
+			// After the federation of 3-16, 3-18 and 3-12, the Terrans build a mine on the Titanium planet 3-10, next to 3-12: it
+			// joins the federation, and no federation token comes with it
+			var g = WithBaseStructures(Start()).Edit(Race.Terrans, state =>
+			{
+				state.Resources.Ores = 15;
+				state.Resources.Credits = 15;
+			});
+			g.Play(Race.Terrans, Base());
+			EndTurn(g);
+			var supply = g.Game.BoardState.Federations.Tokens.Sum(p => p.Remaining);
+
+			g.Play(Race.Terrans, new ColonizePlanetAction { TargetHexId = "3-10" });
+
+			var state = g.Player(Race.Terrans).State;
+			g.Expect("Terrans federation", "3-10,3-12,3-14,3-16,3-18", Members(state.Federations.Single()));
+			g.Expect("Terrans federation tokens", 1, state.FederationTokens.Count);
+			g.Expect("federation tokens in the supply", supply, g.Game.BoardState.Federations.Tokens.Sum(p => p.Remaining));
+		}
+
+		[Fact]
+		[Trait("Rule", "ACT-FED-22")]
+		[Trait("Status", "KnownBug")]
+		public void ColonizingAPlanetTouchingTwoOwnFederationsLeavesThemApart()
+		{
+			// RB p.14: connecting two federations by colonizing a planet between them has no effect. The Terrans federate 3-16,
+			// 3-18 and 4-0 (3 + 2 + 2, satellite on 3-13), then academies on 4-12 and 4-15 with a research lab on 4-11 (3 + 3 + 2,
+			// satellite on 4-9). The Oxide planet 4-4 touches 4-0 and the satellite on 4-9: a mine there leaves two federations,
+			// each as it was, and gives no token
+			var g = Start()
+				.PlaceBuilding(Race.Terrans, "3-16", BuildingType.PlanetaryInstitute)
+				.PlaceBuilding(Race.Terrans, "3-18", BuildingType.TradingStation)
+				.PlaceBuilding(Race.Terrans, "4-0", BuildingType.TradingStation)
+				.PlaceBuilding(Race.Terrans, "4-12", BuildingType.AcademyLeft)
+				.PlaceBuilding(Race.Terrans, "4-15", BuildingType.AcademyRight)
+				.PlaceBuilding(Race.Terrans, "4-11", BuildingType.ResearchLab)
+				.Edit(Race.Terrans, state =>
+				{
+					state.Resources.Ores = 15;
+					state.Resources.Credits = 15;
+				});
+			g.Play(Race.Terrans, Form(new[] { "3-16", "3-18", "4-0" }, new[] { "3-13" }));
+			EndTurn(g);
+			g.Play(Race.Terrans, Form(new[] { "4-12", "4-15", "4-11" }, new[] { "4-9" }, FederationTokenType.Ores));
+			g.Play(Race.Terrans, new PassTurnAction());
+
+			g.Play(Race.Terrans, new ColonizePlanetAction { TargetHexId = "4-4" });
+
+			var state = g.Player(Race.Terrans).State;
+			g.Expect("Terrans federations", 2, state.Federations.Count);
+			g.Expect("Terrans federation tokens", 2, state.FederationTokens.Count);
+			var first = state.Federations.Single(f => f.HexIds.Contains("3-16"));
+			var second = state.Federations.Single(f => f.HexIds.Contains("4-12"));
+			g.Expect("first federation without the second's planets", false, first.HexIds.Intersect(new[] { "4-12", "4-15", "4-11", "4-9" }).Any());
+			g.Expect("second federation without the first's planets", false, second.HexIds.Intersect(new[] { "3-16", "3-18", "4-0", "3-13" }).Any());
+		}
+
+		[Fact]
+		[Trait("Rule", "ACT-FED-24")]
+		public void AFederationKeepsItsMakeupWhenItsPowerValueDropsBelowSeven()
+		{
+			// RB p.20: the Ambas' swap of planetary institute and mine leaves federations as they are, even below 7 (RB p.24 says
+			// the same of the tile that sets big buildings to 4). The Ambas federate their planetary institute on 3-16 (3) and
+			// trading stations on 3-18 and 3-12 (2 + 2) by a satellite on 3-14, then swap the institute with their mine on 1-6:
+			// the federation, now 1 + 2 + 2 = 5, keeps its planets, its satellite and its token
+			var g = RuleGame.Start(Race.Ambas, Race.Geodens).SkipSetupWithDefaults()
+				.PlaceBuilding(Race.Ambas, "3-16", BuildingType.PlanetaryInstitute)
+				.PlaceBuilding(Race.Ambas, "3-18", BuildingType.TradingStation)
+				.PlaceBuilding(Race.Ambas, "3-12", BuildingType.TradingStation);
+			g.Play(Race.Ambas, Base());
+			g.Play(Race.Ambas, new PassTurnAction());
+			PassUntilTurnOf(g, Race.Ambas);
+
+			g.Play(Race.Ambas, new AmbasSwapPlanetaryInstituteAndMineAction { HexId = "1-6" });
+
+			var state = g.Player(Race.Ambas).State;
+			g.Expect("structure on 3-16", BuildingType.Mine, g.Hex("3-16").Buildings.Single().Type);
+			g.Expect("Ambas federation", "3-12,3-14,3-16,3-18", Members(state.Federations.Single()));
+			g.Expect("Ambas federation tokens", 1, state.FederationTokens.Count);
+		}
+	}
+}
