@@ -1,6 +1,6 @@
 {
   "storage": {
-    "built": "no games; the profiles of the players of opening-2p; {created game} is the id of the game the test creates",
+    "built": "no games; the profiles of the players of opening-2p; {created game} is the id of the game the test creates, {created slug} its slug",
     "wallClockWritten": true
   },
   "request": {
@@ -11,7 +11,7 @@
   },
   "response": {
     "status": 200,
-    "contentType": "text/plain; charset=utf-8",
-    "bodyNotStored": "the id of the new game, random"
+    "contentType": "application/json; charset=utf-8",
+    "bodyNotStored": "the id and slug of the new game, random"
   }
 }

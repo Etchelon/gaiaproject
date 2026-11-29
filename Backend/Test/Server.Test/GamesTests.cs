@@ -110,7 +110,7 @@ namespace Server.Test
 		{
 			var recording = Recording.Load("opening-2p");
 			var snapshots = new Snapshots("GamesTests/CreateGame",
-				Snapshots.Built("no games; the profiles of the players of opening-2p; {created game} is the id of the game the test creates", wallClockWritten: true));
+				Snapshots.Built("no games; the profiles of the players of opening-2p; {created game} is the id of the game the test creates, {created slug} its slug", wallClockWritten: true));
 			using var server = new SnapshotServer(new InMemoryGameData(), Users(recording)) { Snapshots = snapshots };
 			var (creator, other) = CreatorAndOther(recording);
 			var create = $"{Games}/CreateGame";
@@ -127,10 +127,13 @@ namespace Server.Test
 			using (var created = await server.Send(HttpMethod.Post, create, creator, CreateCommand(other)))
 			{
 				Assert.Equal(HttpStatusCode.OK, created.StatusCode);
-				var id = await created.Content.ReadAsStringAsync();
+				var answer = await created.Content.ReadAsStringAsync();
+				var json = JsonContract.Parse(answer);
+				var id = (string)json["id"]!;
+				var slug = (string)json["slug"]!;
 				Assert.Matches("^[0-9a-f]{24}$", id);
 				Assert.NotNull(await server.GameData.GetGame(id));
-				snapshots.Check(HttpMethod.Post, create, creator, CreateCommand(other), "created", created, id, bodyNotStored: "the id of the new game, random");
+				snapshots.Check(HttpMethod.Post, create, creator, CreateCommand(other), "created", created, answer, bodyNotStored: "the id and slug of the new game, random");
 
 				snapshots.Alias(id, "{created game}");
 				foreach (var (viewer, asUser) in SnapshotServer.Viewers(recording.Players, anonymous: true))
@@ -139,6 +142,12 @@ namespace Server.Test
 						context: $"created game, viewer {SnapshotServer.Label(viewer, recording.Players)}", bodyNotStored: NewGameView);
 					Assert.Equal(HttpStatusCode.OK, status);
 				}
+
+				snapshots.Alias(slug, "{created slug}");
+				Assert.Equal(HttpStatusCode.OK, await server.AssertSnapshot(HttpMethod.Get, $"{Games}/GameBySlug/{slug}", creator,
+					context: "created game by slug", bodyNotStored: NewGameView));
+				Assert.Equal(HttpStatusCode.NotFound, await server.AssertSnapshot(HttpMethod.Get, $"{Games}/GameBySlug/no-such-game-000000", creator,
+					context: "unknown slug"));
 			}
 		}
 
@@ -154,8 +163,7 @@ namespace Server.Test
 				"no games, then a game created by the creator of opening-2p with its other player: {created game} is its id, {first} and {second} its players in the random turn order", wallClockWritten: true));
 			using var server = new SnapshotServer(new InMemoryGameData(), Users(recording)) { Snapshots = snapshots };
 			var (creator, other) = CreatorAndOther(recording);
-			using var created = await server.Send(HttpMethod.Post, $"{Games}/CreateGame", creator, CreateCommand(other));
-			var gameId = await created.Content.ReadAsStringAsync();
+			var (gameId, _) = await Create(server, creator, CreateCommand(other));
 			var action = $"{Games}/Action/{gameId}";
 			var players = new[] { creator, other };
 
@@ -178,6 +186,27 @@ namespace Server.Test
 			{
 				Assert.Contains((await users.GetUser(player)).Username, logs);
 			}
+		}
+
+		/// <summary>
+		/// A game's slug survives a move and a rollback (both rebuild the game object, which must copy it), and the game is
+		/// still found by it.
+		/// </summary>
+		[Fact]
+		public async Task SlugSurvivesMoveAndRollback()
+		{
+			var recording = Recording.Load("opening-2p");
+			using var server = new SnapshotServer(new InMemoryGameData(), Users(recording));
+			var (creator, other) = CreatorAndOther(recording);
+			var (gameId, slug) = await Create(server, creator, CreateCommand(other));
+			Assert.Matches("^[a-z0-9-]+-[0-9]{6}$", slug);
+			await AssertFoundBySlug(server, slug, gameId);
+
+			await AssertHandled(server, gameId, (await server.GameData.GetGame(gameId)).ActivePlayerId, $$"""{"Type":1,"Race":{{(int)Race.Terrans}}}""");
+			await AssertFoundBySlug(server, slug, gameId);
+
+			await AssertStatus(server, HttpMethod.Get, $"{Games}/RollbackGameAtAction/{gameId}?actionId=1", creator, 204);
+			await AssertFoundBySlug(server, slug, gameId);
 		}
 
 		/// <summary>{} is Type 0 (AdjustSectors) without its data; the Type key is read as written (PascalCase).</summary>
@@ -243,8 +272,7 @@ namespace Server.Test
 			using var server = new SnapshotServer(new InMemoryGameData(), Users(recording));
 			var (creator, other) = CreatorAndOther(recording);
 			var command = $$$"""{"playerIds":["{{{other}}}"],"options":{"factionSelectionMode":1,"turnOrderSelectionMode":0,"auction":true,"rotateSectorsInSetup":true,"mapShape":1,"startingVPs":10,"gameName":"rotation"}}""";
-			using var created = await server.Send(HttpMethod.Post, $"{Games}/CreateGame", creator, command);
-			var gameId = await created.Content.ReadAsStringAsync();
+			var (gameId, _) = await Create(server, creator, command);
 			var players = new[] { creator, other };
 
 			await AssertHandled(server, gameId, (await server.GameData.GetGame(gameId)).ActivePlayerId, """{"Type":0,"Adjustments":[]}""");
@@ -254,6 +282,31 @@ namespace Server.Test
 			await AssertHandled(server, gameId, (await server.GameData.GetGame(gameId)).ActivePlayerId, $$"""{"Type":1,"Race":{{(int)Race.Xenos}}}""");
 			await AssertShown(server, gameId, players);
 			Assert.Equal(SetupSubPhase.Auction, (await server.GameData.GetGame(gameId)).Setup.SubPhase);
+		}
+
+		/// <summary>Creates a game through CreateGame: its answer is the new game's id and slug.</summary>
+		private static async Task<(string id, string slug)> Create(SnapshotServer server, string creator, string command)
+		{
+			using var created = await server.Send(HttpMethod.Post, $"{Games}/CreateGame", creator, command);
+			var body = await created.Content.ReadAsStringAsync();
+			Assert.True(created.StatusCode == HttpStatusCode.OK, $"CreateGame: {(int)created.StatusCode} {body}");
+			var answer = JsonContract.Parse(body);
+			return ((string)answer["id"]!, (string)answer["slug"]!);
+		}
+
+		/// <summary>GameBySlug/{slug} answers 200 with the game of that id, still holding the slug.</summary>
+		private static async Task AssertFoundBySlug(SnapshotServer server, string slug, string gameId)
+		{
+			using var response = await server.Send(HttpMethod.Get, $"{Games}/GameBySlug/{slug}", null);
+			var body = await response.Content.ReadAsStringAsync();
+			Assert.True(response.StatusCode == HttpStatusCode.OK, $"GameBySlug/{slug}: {(int)response.StatusCode} {body}");
+			var view = JsonContract.Parse(body);
+			Assert.Equal(gameId, (string)view["id"]!);
+			Assert.Equal(slug, (string)view["slug"]!);
+
+			using var upper = await server.Send(HttpMethod.Get, $"{Games}/GameBySlug/{slug.ToUpperInvariant()}", null);
+			Assert.Equal(HttpStatusCode.OK, upper.StatusCode);
+			Assert.Equal(gameId, (string)JsonContract.Parse(await upper.Content.ReadAsStringAsync())["id"]!);
 		}
 
 		private static async Task AssertStatus(SnapshotServer server, HttpMethod method, string path, string asUser, int expected)

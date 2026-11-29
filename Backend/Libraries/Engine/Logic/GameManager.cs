@@ -65,6 +65,12 @@ namespace GaiaProject.Engine.Logic
 			return game;
 		}
 
+		public async Task<GaiaProjectGame> GetGameBySlug(string slug)
+		{
+			var game = await _gameDataProvider.GetGameBySlug(slug);
+			return game;
+		}
+
 		public async Task<GaiaProjectGame> GetGameAtAction(string id, int actionId, bool persist = false)
 		{
 			var currentState = await _gameDataProvider.GetGame(id);
@@ -81,6 +87,7 @@ namespace GaiaProject.Engine.Logic
 				{
 					Id = currentState.Id,
 					Name = currentState.Name,
+					Slug = currentState.Slug,
 					CreatedBy = currentState.CreatedBy,
 					Created = currentState.Created,
 					Ended = null,

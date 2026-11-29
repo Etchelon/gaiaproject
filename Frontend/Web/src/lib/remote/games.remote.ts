@@ -1,9 +1,10 @@
 import * as v from 'valibot';
 import { command, getRequestEvent, query } from '$app/server';
 import { MapShape, RaceSelectionMode, TurnOrderSelectionMode } from '#lib/dto/enums.js';
-import type { CreateGameCommand, GameInfoDto, Page } from '#lib/dto/interfaces.js';
+import type { CreateGameCommand, CreatedGameDto, GameInfoDto, Page } from '#lib/dto/interfaces.js';
 import { api, routes } from '#lib/server/api.js';
 import { requireUser } from '#lib/server/auth.js';
+import { randomGameName } from '#lib/server/game-names.js';
 
 /** The signed-in user's games of a kind ("waiting" = waiting for them), newest first. */
 export const getUserGames = query(v.picklist(['active', 'waiting', 'finished']), async (kind) => {
@@ -31,7 +32,13 @@ export const getAllGames = query(
 	async ({ kind, page, pageSize }) => api.get<Page<GameInfoDto>>(routes.allGames(kind, page, pageSize))
 );
 
-/** Starts a game with the signed-in user and the chosen players; answers the new game's id. */
+/** A random, readable name for a new game. Refresh it to draw another (calling it again answers the cached one). */
+export const getRandomGameName = query(async () => {
+	requireUser();
+	return randomGameName();
+});
+
+/** Starts a game with the signed-in user and the chosen players; answers the new game's id and slug. */
 export const createGame = command(
 	v.object({
 		gameName: v.pipe(v.string(), v.trim(), v.nonEmpty('Choose a game name.')),
@@ -54,10 +61,10 @@ export const createGame = command(
 				startingVPs
 			}
 		};
-		const id = await api.post<string>(routes.createGame, body);
+		const created = await api.post<CreatedGameDto>(routes.createGame, body);
 		void getUserGames('active').refresh();
 		void getUserGames('waiting').refresh();
 		void getWaitingCount().refresh();
-		return id;
+		return created;
 	}
 );

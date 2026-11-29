@@ -4,7 +4,7 @@ import type { GameStateDto } from '#lib/dto/interfaces.js';
 import type { GamePageStore } from './store/GamePage.store.svelte.js';
 
 /**
- * Fetches the game one request at a time by refreshing the page's game query (Game/{id} for the viewer): a fetch
+ * Fetches the game one request at a time by refreshing the page's game query (getGameBySlug, for the viewer): a fetch
  * asked for while one runs makes exactly one more run after it. Only a view that differs from the shown one is applied.
  */
 export class GameFetchQueue {

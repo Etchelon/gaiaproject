@@ -26,7 +26,7 @@
 
 <!-- A game in a list: name, dates and phase, its players, whose turn it is. Opens the game. -->
 <a
-	href="/game/{game.id}"
+	href="/game/{game.slug}"
 	class="hud flex flex-col gap-3.5 p-4 text-starlight no-underline transition-colors hover:border-rule-strong {yourTurn ? 'hud-gold' : ''} {row
 		? 'lg:flex-row lg:items-center lg:gap-6'
 		: ''}"

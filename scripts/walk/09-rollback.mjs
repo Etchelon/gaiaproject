@@ -1,11 +1,11 @@
 // The creator rolls the game back by one action from the game page's log ("Rollback to this action", then "Yes"):
 // the game's last action must then be the one before, and the page must drop the rolled-back move without a reload.
-import {chromium, open, W, APP, finish, api, gameId, accessToken, until} from './common.mjs';
+import {chromium, open, W, APP, finish, api, gameId, gameSlug, accessToken, until} from './common.mjs';
 const game = async () => (await api('api/GaiaProject/Game/' + gameId(), { token: accessToken('p1') })).json;
 const logs=[]; const browser = await chromium.launch();
 const {p} = await open(browser, 'p1', logs, W+'/p1-state.json');
 try {
-  await p.goto(APP+'/game/'+gameId()); await p.waitForLoadState('networkidle'); await p.locator('#statusBar').waitFor({timeout:10000});
+  await p.goto(APP+'/game/'+gameSlug()); await p.waitForLoadState('networkidle'); await p.locator('#statusBar').waitFor({timeout:10000});
   await p.evaluate(() => (window.__notReloaded = true));
   // the log lists the newest first; each player log with an action id has its rollback button
   const withAction = (await game()).gameLogs.toReversed().filter(l => !l.isSystem && l.actionId != null);

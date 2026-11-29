@@ -40,6 +40,7 @@ public static partial class GameViews
 		{
 			Id = game.Id,
 			Name = game.Name,
+			Slug = game.Slug,
 			CreatedBy = Profile(users, game.CreatedBy) is { } creator ? UserViews.ToView(creator) : null,
 			Created = game.Created,
 			Ended = game.Ended,

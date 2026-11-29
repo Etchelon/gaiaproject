@@ -7,10 +7,10 @@ namespace GaiaProject.Server.Games;
 /// <summary>What changes a game, through the Engine's GameManager.</summary>
 public sealed class GamesService(GameManager gameManager)
 {
-	public async Task<string> CreateGame(CreateGameCommand command, string creatorId)
+	public async Task<(string Id, string Slug)> CreateGame(CreateGameCommand command, string creatorId)
 	{
 		var game = await gameManager.CreateGame(command, creatorId);
-		return game.Id;
+		return (game.Id, game.Slug);
 	}
 
 	/// <summary>The action is stamped with the player's id and current username (stored in the game, shown in the log).</summary>

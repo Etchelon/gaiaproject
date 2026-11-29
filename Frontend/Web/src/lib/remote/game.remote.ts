@@ -5,13 +5,15 @@ import { api, routes } from '#lib/server/api.js';
 import { requireUser } from '#lib/server/auth.js';
 
 const gameId = v.pipe(v.string(), v.nonEmpty());
+const gameSlug = v.pipe(v.string(), v.nonEmpty());
 
 /**
- * The game as its viewer may see it (Game/{id}): a player's own hidden information only reaches that player. Open to
- * spectators and signed-out visitors, like the C# route it reads; when signed in, api.ts sends the user's token, which
- * picks the viewer. Refreshed by the game page's live updates and after the player's own action (GameFetchQueue).
+ * The game with that slug as its viewer may see it (GameBySlug/{slug}): a player's own hidden information only reaches
+ * that player. Open to spectators and signed-out visitors, like the C# route it reads; when signed in, api.ts sends the
+ * user's token, which picks the viewer. Refreshed by the game page's live updates and after the player's own action
+ * (GameFetchQueue). An unknown slug is a 404.
  */
-export const getGame = query(gameId, async (id) => api.get<GameStateDto>(routes.game(id)));
+export const getGameBySlug = query(gameSlug, async (slug) => api.get<GameStateDto>(routes.gameBySlug(slug)));
 
 /** What the C# server answers to a move: a refused move is a 200 too, with handled false and the reason. */
 export interface ActionAnswer {
