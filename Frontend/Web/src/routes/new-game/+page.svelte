@@ -171,7 +171,7 @@
 					</div>
 					{#if solo}
 						<div class="flex min-h-[60px] items-center gap-3 border border-rule bg-hull-raised px-3 py-2.5">
-							<span class="grid size-10 shrink-0 place-items-center rounded-full border border-atmosphere/45 text-atmosphere"><ShellIcon name="dice" class="size-5" /></span>
+							<span class="grid size-10 shrink-0 place-items-center rounded-full border border-atmosphere/45 text-atmosphere"><ShellIcon name="cog" class="size-5" /></span>
 							<div class="min-w-0">
 								<p class="text-sm font-medium">Automa</p>
 								<p class="text-xs text-nebula">Your opponent</p>
@@ -256,12 +256,12 @@
 			</section>
 
 			<section class="hud p-4 lg:p-5">
-				{@render panelHead(2, 'Factions', 'How each player gets a faction.')}
+				{@render panelHead(2, 'Factions', solo ? 'How you get a faction.' : 'How each player gets a faction.')}
 				<div role="radiogroup" aria-labelledby="panel-2" class="grid gap-2.5 sm:grid-cols-2">
 					<OptionCard
 						name="raceSelectionMode"
 						label="Free choice"
-						hint="Players pick in turn order"
+						hint={solo ? 'You pick your faction' : 'Players pick in turn order'}
 						checked={raceSelectionMode === 'turn-order'}
 						onselect={() => setRaceSelectionMode('turn-order')}
 					/>
@@ -277,7 +277,7 @@
 
 			<section class="hud p-4 lg:p-5">
 				{@render panelHead(3, 'Balancing', 'Optional: evens out the advantage of turn order.')}
-				<div role="radiogroup" aria-labelledby="panel-3" class="grid gap-2.5 sm:grid-cols-3">
+				<div role="radiogroup" aria-labelledby="panel-3" class="grid gap-2.5 {solo ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}">
 					<OptionCard name="balancingMethod" label="None" hint="Standard rules" checked={balancingMethod === ''} onselect={() => (balancingMethod = '')} />
 					{#if !solo}
 						<OptionCard
@@ -291,7 +291,7 @@
 					<OptionCard
 						name="balancingMethod"
 						label="Sector rotation"
-						hint="The last player rotates sectors (free choice only)"
+						hint={solo ? 'You rotate the sectors (free choice only)' : 'The last player rotates sectors (free choice only)'}
 						checked={balancingMethod === 'sector-rotation'}
 						disabled={raceSelectionMode === 'random'}
 						onselect={() => (balancingMethod = 'sector-rotation')}

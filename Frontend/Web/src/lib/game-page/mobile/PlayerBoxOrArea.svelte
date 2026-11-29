@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { PlayerInGameDto } from '#lib/dto/interfaces.js';
+	import { AUTOMA_PLAYER_ID, type PlayerInGameDto } from '#lib/dto/interfaces.js';
 	import PlayerArea from '../game-board/players/PlayerArea.svelte';
 	import PlayerBox from '../game-board/players/PlayerBox.svelte';
 
@@ -12,6 +12,8 @@
 
 	const toggle = (event: MouseEvent) => {
 		event.stopPropagation();
+		// the Automa has no faction board
+		if (player.id === AUTOMA_PLAYER_ID) return;
 		showArea = !showArea;
 	};
 </script>

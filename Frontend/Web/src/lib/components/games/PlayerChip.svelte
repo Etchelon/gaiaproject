@@ -1,5 +1,6 @@
 <script lang="ts">
-	import type { PlayerInfoDto } from '#lib/dto/interfaces.js';
+	import ShellIcon from '#lib/components/ShellIcon.svelte';
+	import { AUTOMA_PLAYER_ID, type PlayerInfoDto } from '#lib/dto/interfaces.js';
 	import { assetUrl, DEFAULT_AVATAR } from '#lib/utils/miscellanea.js';
 	import { getRaceColor, getRaceImage } from '#lib/utils/race-utils.js';
 
@@ -27,7 +28,11 @@
 <!-- A player in a game card: faction portrait (or avatar), name, faction and points. -->
 <span class="inline-flex max-w-full min-w-0 items-center gap-2 pr-2.5" title={player.username}>
 	<span class="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-hull-raised" style:box-shadow={ring}>
-		<img src={image} alt="" class="size-full object-cover" onerror={(e) => ((e.currentTarget as HTMLImageElement).src = DEFAULT_AVATAR)} />
+		{#if player.id === AUTOMA_PLAYER_ID}
+			<ShellIcon name="cog" class="size-5 text-nebula" />
+		{:else}
+			<img src={image} alt="" class="size-full object-cover" onerror={(e) => ((e.currentTarget as HTMLImageElement).src = DEFAULT_AVATAR)} />
+		{/if}
 	</span>
 	<span class="flex min-w-0 flex-col leading-tight">
 		<span class="ellipsify max-w-[12rem] text-[13px] font-medium {player.isActive && !ended ? 'text-atmosphere' : ''}">
