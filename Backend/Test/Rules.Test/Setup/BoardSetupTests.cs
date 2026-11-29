@@ -8,35 +8,14 @@ using Xunit;
 namespace Rules.Test.Setup
 {
 	/// <summary>
-	/// The game board (RB p.4, p.19). The first-game board is the engine's introductory map, which RuleGame.Start uses; a
-	/// created game gets the variable board, built at random by GameManager.CreateGame, so its tests check properties only.
+	/// The game board (RB p.4, p.19). A created game gets the variable board, built at random by GameManager.CreateGame, so
+	/// its tests check properties only. The app never builds the first-game board (SETUP-03, SETUP-04 not implemented);
+	/// RuleGame.Start's introductory map stands for the basic board's shape.
 	/// </summary>
 	public class BoardSetupTests
 	{
 		// Enough created games that a property left to chance shows up in at least one of them
 		private const int Games = 20;
-
-		// RB p.7: the planets where the first game places each faction's mines
-		private static readonly (Race Race, string[] Hexes)[] FirstGameMines2P =
-		{
-			(Race.HadschHallas, new[] { "1-18", "4-4" }),
-			(Race.Xenos, new[] { "1-8", "2-10", "3-18" }),
-		};
-
-		private static readonly (Race Race, string[] Hexes)[] FirstGameMines3P =
-		{
-			(Race.Terrans, new[] { "1-7", "3-16" }),
-			(Race.Taklons, new[] { "1-6", "6-6" }),
-			(Race.Geodens, new[] { "1-17", "2-1" }),
-		};
-
-		private static readonly (Race Race, string[] Hexes)[] FirstGameMines4P =
-		{
-			(Race.Terrans, new[] { "10-13", "3-16" }),
-			(Race.HadschHallas, new[] { "1-18", "2-16" }),
-			(Race.Xenos, new[] { "1-8", "3-18", "5-18" }),
-			(Race.Taklons, new[] { "2-11", "6-6" }),
-		};
 
 		[Fact]
 		[Trait("Rule", "SETUP-01")]
@@ -56,35 +35,6 @@ namespace Rules.Test.Setup
 			var g = RuleGame.Create(2, Options());
 
 			g.Expect("sectors of a 2-player board", "1,2,3,4,5outlined,6outlined,7outlined", BoardShape.Sectors(g.Game.BoardState.Map));
-		}
-
-		[Fact]
-		[Trait("Rule", "SETUP-03")]
-		public void FirstGameBoardForTwoPlayersHasTheRulebookLayout()
-		{
-			// RB p.4: 01 and 05 on top, 02, 03 and 06 in the middle, 04 and 07 below, every tile as printed
-			var g = RuleGame.Start(Race.HadschHallas, Race.Xenos);
-			var map = g.Game.BoardState.Map;
-
-			g.Expect("layout", "1 5outlined / 2 3 6outlined / 4 7outlined", BoardShape.Layout(map));
-			g.Expect("rotations", "1:0 2:0 3:0 4:0 5outlined:0 6outlined:0 7outlined:0", BoardShape.Rotations(map));
-			ExpectHomePlanets(g, FirstGameMines2P);
-		}
-
-		[Theory]
-		[Trait("Rule", "SETUP-04")]
-		[InlineData(3)]
-		[InlineData(4)]
-		public void FirstGameBoardForThreeOrFourPlayersHasTheRulebookLayout(int players)
-		{
-			// RB p.4: 10, 01 and 05 on top, 09, 02, 03 and 06 in the middle, 08, 04 and 07 below, every tile as printed
-			var mines = players == 3 ? FirstGameMines3P : FirstGameMines4P;
-			var g = RuleGame.Start(mines.Select(m => m.Race).ToArray());
-			var map = g.Game.BoardState.Map;
-
-			g.Expect("layout", "10 1 5 / 9 2 3 6 / 8 4 7", BoardShape.Layout(map));
-			g.Expect("rotations", "1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0", BoardShape.Rotations(map));
-			ExpectHomePlanets(g, mines);
 		}
 
 		[Theory]
@@ -138,17 +88,6 @@ namespace Rules.Test.Setup
 		private static GameOptions Options()
 		{
 			return new GameOptions { GameName = "Board", FactionSelectionMode = RaceSelectionMode.Random };
-		}
-
-		private static void ExpectHomePlanets(RuleGame g, (Race Race, string[] Hexes)[] mines)
-		{
-			foreach (var (race, hexes) in mines)
-			{
-				foreach (var hexId in hexes)
-				{
-					g.Expect<PlanetType?>($"planet type of {hexId}, where RB p.7 puts a {race} mine", FactionBoards.HomePlanet(race), g.Hex(hexId).PlanetType);
-				}
-			}
 		}
 	}
 }

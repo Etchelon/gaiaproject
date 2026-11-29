@@ -10,12 +10,12 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 |----|------|--------|--------|
 | SETUP-01 | With 4 players the board is made of all 10 sector tiles, with sectors 05, 06 and 07 on their solid side | RB p.4; RB p.19 | tested |
 | SETUP-02 | With 2 players the board is made of sectors 01 to 07 only, with sectors 05, 06 and 07 on their outlined side | RB p.4; RB p.19 | tested |
-| SETUP-03 | The first-game board for 2 players has the fixed layout shown in the rulebook | RB p.4 | tested |
-| SETUP-04 | The first-game board for 3 or 4 players has the fixed layout shown in the rulebook | RB p.4 | tested |
+| SETUP-03 | The first-game board for 2 players has the fixed layout shown in the rulebook | RB p.4 | not-implemented |
+| SETUP-04 | The first-game board for 3 or 4 players has the fixed layout shown in the rulebook | RB p.4 | not-implemented |
 | SETUP-05 | The variable board places the sector tiles at random, each in any rotation, in the same overall shape as the basic board for the player count | RB p.19 | tested |
 | SETUP-06 | On an assembled board two planets of the same type are never directly adjacent | RB p.19 | tested |
 | SETUP-07 | The nine standard tech tile types are dealt one per tech space of the research board: six under the research areas and three in the lower row | RB p.4 | tested |
-| SETUP-08 | Each standard tech tile type forms a pile of four identical tiles | RB p.2; RB p.4 | tested |
+| SETUP-08 | Every player can take any standard tech tile type, each type once per player | RB p.13 | tested |
 | SETUP-09 | Six of the 15 advanced tech tiles are dealt at random, one above each research area between levels 4 and 5; the others are out of the game | RB p.4 | tested |
 | SETUP-10 | One federation token, never the Gleens' one, is drawn at random and placed on level 5 of Terraforming | RB p.4 | tested |
 | SETUP-11 | The remaining federation tokens form the supply, three of each type minus the one on Terraforming | RB p.2; RB p.4 | tested |

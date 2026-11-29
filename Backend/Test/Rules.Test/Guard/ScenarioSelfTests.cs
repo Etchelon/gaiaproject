@@ -150,6 +150,31 @@ namespace Rules.Test.Guard
 			Assert.Equal(hexIds.OrderBy(id => id, StringComparer.Ordinal), placed);
 		}
 
+		// RB p.4: the first-game boards, every sector tile as printed. The app never creates one (SETUP-03 and SETUP-04 are
+		// not implemented), but the rule tests name hexes of these boards
+		[Theory]
+		[InlineData(2, "1 5outlined / 2 3 6outlined / 4 7outlined", "1:0 2:0 3:0 4:0 5outlined:0 6outlined:0 7outlined:0")]
+		[InlineData(3, "10 1 5 / 9 2 3 6 / 8 4 7", "1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0")]
+		[InlineData(4, "10 1 5 / 9 2 3 6 / 8 4 7", "1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0")]
+		public void IntroductoryBoardsHaveTheRulebookLayout(int players, string layout, string rotations)
+		{
+			var map = Boards.Introductory(players).Map;
+			Assert.Equal(layout, BoardShape.Layout(map));
+			Assert.Equal(rotations, BoardShape.Rotations(map));
+		}
+
+		// RB p.7: the planets of the first-game mines are of each faction's home type, which pins the sectors' orientation
+		[Theory]
+		[MemberData(nameof(FirstGamePlacements))]
+		public void FirstGameMinesStandOnHomePlanetsOfTheIntroductoryBoard(Race[] races, Race race, string[] hexIds)
+		{
+			var map = Boards.Introductory(races.Length).Map;
+			foreach (var hexId in hexIds)
+			{
+				Assert.Equal<PlanetType?>(FactionBoards.HomePlanet(race), map.Hexes.Single(h => h.Id == hexId).PlanetType);
+			}
+		}
+
 		[Fact]
 		public void SkipToRoundReachesTheActionPhaseOfThatRound()
 		{

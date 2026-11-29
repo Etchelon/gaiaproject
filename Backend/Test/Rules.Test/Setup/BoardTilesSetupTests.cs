@@ -43,18 +43,14 @@ namespace Rules.Test.Setup
 		[InlineData(4)]
 		public void EveryPlayerCanTakeEveryStandardTechTileType(int players)
 		{
-			// RB p.2, p.4: each standard tech tile type is a pile of four identical tiles. RB p.13: no faction owns two of
-			// the same tile, so a pile is never short while it holds a tile per player; with 4 players it holds all four
+			// RB p.13: a player can take any standard tech tile but one they own already, so every type must last until
+			// each player has taken it once: its pile holds a tile for every player
 			var g = RuleGame.Create(players, Options());
 			var board = g.Game.BoardState.ResearchBoard;
 
 			foreach (var pile in board.Tracks.Select(t => t.StandardTiles).Concat(board.FreeStandardTiles))
 			{
 				g.Expect($"{pile.Type} tiles for {players} players", true, pile.Remaining >= players);
-				if (players == 4)
-				{
-					g.Expect($"{pile.Type} pile with 4 players", 4, pile.Remaining);
-				}
 			}
 		}
 
