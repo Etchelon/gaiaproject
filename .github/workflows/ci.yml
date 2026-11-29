@@ -1,0 +1,68 @@
+# The checks every pull request to main and every push to main gets. They are the checks of the local-ci skill,
+# minus the ones that need a local Supabase (the LocalSupabase tests and rls-smoke): those stay local.
+# Deployment is by hand (see README.md); Vercel builds the website itself.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to the same pull request cancels the run it replaces.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Reads the version from packageManager in the root package.json
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: lts/*
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Type check (svelte-check)
+        working-directory: Frontend/Web
+        run: pnpm check
+      # Without VERCEL set this is the Node build, as on a developer's machine
+      - name: Build
+        working-directory: Frontend/Web
+        run: pnpm build
+
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 11.0.x
+      # No packages.lock.json, so setup-dotnet's own cache cannot be used: the project files are the key
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Backend/**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+      # The solution: the Server and both test projects in one build
+      - name: Build
+        run: dotnet build Backend/Backend.sln --configuration Release
+      - name: Engine tests (without LocalSupabase)
+        run: dotnet test Backend/Test/Engine.Test --configuration Release --no-build --filter "Category!=LocalSupabase"
+      # Replays the recorded games and compares the snapshots, in memory
+      - name: Server tests
+        run: dotnet test Backend/Test/Server.Test --configuration Release --no-build
