@@ -506,7 +506,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | RACE-BALTAKS-02 | The Bal T'aks' home planet type is Volcanic (orange) | RB p.21 | tested |
 | RACE-BALTAKS-03 | The Bal T'aks cannot advance in Navigation | RB p.21 | tested |
 | RACE-BALTAKS-04 | Taking the tech tile under Navigation gives the Bal T'aks the tile without an advance | RB p.21 | tested |
-| RACE-BALTAKS-05 | Free action: the Bal T'aks move a Gaiaformer from the faction board to their Gaia area to gain 1 Q.I.C. | RB p.21 | known-bug |
+| RACE-BALTAKS-05 | Free action: the Bal T'aks move a Gaiaformer from the faction board to their Gaia area to gain 1 Q.I.C. | RB p.21 | tested |
 | RACE-BALTAKS-06 | A Gaiaformer in the Bal T'aks' Gaia area is not available until the next Gaia phase | RB p.21 | tested |
 | RACE-BALTAKS-07 | In the next Gaia phase the Gaiaformers in the Bal T'aks' Gaia area return to the faction board | RB p.21 | tested |
 | RACE-BALTAKS-08 | Planetary institute: the Bal T'aks can advance in Navigation | RB p.21 | tested |

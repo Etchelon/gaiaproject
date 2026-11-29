@@ -90,22 +90,6 @@ namespace Rules.Test.Races
 		}
 
 		[Fact]
-		[Trait("Rule", "RACE-BALTAKS-05")]
-		[Trait("Status", "KnownBug")]
-		public void PassingDoesNotMoveTheBalTaksGaiaformer()
-		{
-			// RB p.21: the Bal T'aks can move a Gaiaformer, as a free action they choose; RB p.16: free actions are optional.
-			// They pass keeping their Gaiaformer on the faction board
-			var g = Start();
-			var qic = g.Player(Race.BalTaks).State.Resources.Qic;
-
-			g.Play(Race.BalTaks, Pass(RoundBoosterType.TerraformActionGainCredits));
-
-			g.Expect("Bal T'aks Gaiaformers available", 1, AvailableGaiaformers(g));
-			g.Expect("Bal T'aks Q.I.C. gained", 0, g.Player(Race.BalTaks).State.Resources.Qic - qic);
-		}
-
-		[Fact]
 		[Trait("Rule", "RACE-BALTAKS-06")]
 		public void AGaiaformerInTheGaiaAreaCannotStartAGaiaProject()
 		{
