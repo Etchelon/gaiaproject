@@ -1,6 +1,5 @@
 using System.Linq;
 using GaiaProject.Engine.Enums;
-using GaiaProject.Engine.Model.Actions;
 using Rules.Test.Scenario;
 using Xunit;
 using static Rules.Test.Federations.FederationSteps;
@@ -101,7 +100,7 @@ namespace Rules.Test.Races
 
 			with.Expect("Xenos Q.I.C. income of the institute", 1, income.Qic);
 			with.Expect("Xenos power income of the institute", 4, income.PowerCharged);
-			with.Expect("Xenos tokens with the institute, less without", 0, Tokens(with) - Tokens(without));
+			with.Expect("Xenos tokens with the institute, less without", 0, Tokens(with, Race.Xenos) - Tokens(without, Race.Xenos));
 		}
 
 		/// <summary>
@@ -115,13 +114,5 @@ namespace Rules.Test.Races
 				.PlaceBuilding(Race.Xenos, "3-18", BuildingType.TradingStation)
 				.PlaceBuilding(Race.Xenos, "3-12", BuildingType.Mine);
 		}
-
-		private static int Tokens(RuleGame g)
-		{
-			var power = g.Player(Race.Xenos).State.Resources.Power;
-			return power.Bowl1 + power.Bowl2 + power.Bowl3 + power.GaiaArea;
-		}
-
-		private static PlaceInitialStructureAction Mine(string hexId) => new() { TargetHexId = hexId };
 	}
 }

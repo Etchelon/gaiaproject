@@ -478,52 +478,53 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | RACE-IVITS-15 | A space station is not a structure: placing it gives no power offers | RB p.20 | tested |
 | RACE-IVITS-16 | A space station is not a colonized planet but is a starting point for range | RB p.20 | tested |
 | RACE-IVITS-17 | A space station can go on a space with satellites, and satellites can be built on a space with a space station | RB p.20; FAQ "Ivits space station and satellites" | tested |
-| RACE-HADSCHHALLAS-01 | The Hadsch Hallas start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | todo |
-| RACE-HADSCHHALLAS-02 | The Hadsch Hallas' home planet type is Oxide (red) | RB p.20 | todo |
-| RACE-HADSCHHALLAS-03 | Planetary institute: the Hadsch Hallas may pay credits instead of power for free actions that gain resources | RB p.20 | todo |
-| RACE-HADSCHHALLAS-04 | Planetary institute: 4 credits buy 1 Q.I.C. | RB p.16; RB p.20 | todo |
-| RACE-HADSCHHALLAS-05 | Planetary institute: 3 credits buy 1 ore | RB p.16; RB p.20 | todo |
-| RACE-HADSCHHALLAS-06 | Planetary institute: 4 credits buy 1 knowledge | RB p.16; RB p.20 | todo |
-| RACE-BESCODS-01 | The Bescods start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | todo |
-| RACE-BESCODS-02 | The Bescods' home planet type is Titanium (gray) | RB p.21 | todo |
-| RACE-BESCODS-03 | On the Bescods' faction board the planetary institute and the academies swap places, and so do the incomes of trading stations and research labs | RB p.21 | todo |
-| RACE-BESCODS-04 | Upgrading to a research lab or an academy still gives the Bescods a tech tile | RB p.21 | todo |
-| RACE-BESCODS-05 | Once per round, as an action, the Bescods advance their lowest research token one level without paying knowledge | RB p.21 | todo |
-| RACE-BESCODS-06 | When several Bescods tokens tie for lowest, they choose which one advances | RB p.21 | todo |
-| RACE-BESCODS-07 | Advancing to level 5 this way still needs a federation token flipped, and the level must be free | RB p.21 | todo |
-| RACE-BESCODS-08 | Planetary institute: the power value of the Bescods' structures on titanium planets rises by one, on top of any other increase | RB p.21 | todo |
-| RACE-FIRAKS-01 | The Firaks start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | todo |
-| RACE-FIRAKS-02 | The Firaks' home planet type is Titanium (gray) | RB p.21 | todo |
-| RACE-FIRAKS-03 | Planetary institute: special action, downgrade a research lab to a trading station and advance one level in a research area of choice | RB p.21 | todo |
-| RACE-FIRAKS-04 | The research advance of the downgrade follows the normal research rules | RB p.15; RB p.21 | todo |
-| RACE-FIRAKS-05 | The downgrade counts as an upgrade to a trading station (round scoring tile, tech tiles, power offers) | RB p.21 | todo |
-| RACE-FIRAKS-06 | The trading station can later be upgraded back to a research lab normally, with a new tech tile | RB p.21 | todo |
-| RACE-GEODENS-01 | The Geodens start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | todo |
-| RACE-GEODENS-02 | The Geodens' home planet type is Volcanic (orange) | RB p.21 | todo |
-| RACE-GEODENS-03 | Planetary institute: the first mine the Geodens build on each planet type gives them 3 knowledge | RB p.21 | todo |
-| RACE-GEODENS-04 | Planet types the Geodens colonized before their planetary institute give no knowledge | RB p.21 | todo |
-| RACE-BALTAKS-01 | The Bal T'aks start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | todo |
-| RACE-BALTAKS-02 | The Bal T'aks' home planet type is Volcanic (orange) | RB p.21 | todo |
-| RACE-BALTAKS-03 | The Bal T'aks cannot advance in Navigation | RB p.21 | todo |
-| RACE-BALTAKS-04 | Taking the tech tile under Navigation gives the Bal T'aks the tile without an advance | RB p.21 | todo |
-| RACE-BALTAKS-05 | Free action: the Bal T'aks move a Gaiaformer from the faction board to their Gaia area to gain 1 Q.I.C. | RB p.21 | todo |
-| RACE-BALTAKS-06 | A Gaiaformer in the Bal T'aks' Gaia area is not available until the next Gaia phase | RB p.21 | todo |
-| RACE-BALTAKS-07 | In the next Gaia phase the Gaiaformers in the Bal T'aks' Gaia area return to the faction board | RB p.21 | todo |
-| RACE-BALTAKS-08 | Planetary institute: the Bal T'aks can advance in Navigation | RB p.21 | todo |
-| RACE-NEVLAS-01 | The Nevlas start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | todo |
-| RACE-NEVLAS-02 | The Nevlas' home planet type is Ice (white) | RB p.21 | todo |
-| RACE-NEVLAS-03 | Free action: the Nevlas move one token from area III to their Gaia area to gain 1 knowledge | RB p.21 | todo |
-| RACE-NEVLAS-04 | That move is not spending power, and the token comes back in the Gaia phase by the normal rules | RB p.21 | todo |
-| RACE-NEVLAS-05 | Planetary institute: each token in area III counts as 2 power when the Nevlas spend power | RB p.21 | todo |
-| RACE-NEVLAS-06 | Planetary institute: tokens still count as one for Gaia projects, satellites and other token counts | RB p.21 | todo |
-| RACE-NEVLAS-07 | Planetary institute: paying an odd power cost of a power action loses the unused power | RB p.21; FAQ "Nevlas odd power costs" | todo |
-| RACE-NEVLAS-08 | Planetary institute: free actions with odd power costs can share one token, so no power is lost | FAQ "Nevlas odd power costs" | todo |
-| RACE-ITARS-01 | The Itars start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | todo |
-| RACE-ITARS-02 | The Itars' home planet type is Ice (white) | RB p.21 | todo |
-| RACE-ITARS-03 | When the Itars burn power, the discarded token goes to their Gaia area instead of the supply | RB p.21 | todo |
-| RACE-ITARS-04 | Planetary institute: in the Gaia phase the Itars may discard 4 tokens from their Gaia area to gain a standard or advanced tech tile, by the normal tech tile rules | RB p.21 | todo |
-| RACE-ITARS-05 | Planetary institute: the Itars may do so as many times as they can afford | RB p.21 | todo |
-| RACE-ITARS-06 | Planetary institute: the Itars take their tech tiles before the Gaia areas empty | FAQ "Terrans and Itars in the Gaia phase" | todo |
+| RACE-HADSCHHALLAS-01 | The Hadsch Hallas start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
+| RACE-HADSCHHALLAS-02 | The Hadsch Hallas' home planet type is Oxide (red) | RB p.20 | tested |
+| RACE-HADSCHHALLAS-03 | Planetary institute: the Hadsch Hallas may pay credits instead of power for free actions that gain resources | RB p.20 | known-bug |
+| RACE-HADSCHHALLAS-04 | Planetary institute: 4 credits buy 1 Q.I.C. | RB p.16; RB p.20 | known-bug |
+| RACE-HADSCHHALLAS-05 | Planetary institute: 3 credits buy 1 ore | RB p.16; RB p.20 | known-bug |
+| RACE-HADSCHHALLAS-06 | Planetary institute: 4 credits buy 1 knowledge | RB p.16; RB p.20 | known-bug |
+| RACE-BESCODS-01 | The Bescods start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
+| RACE-BESCODS-02 | The Bescods' home planet type is Titanium (gray) | RB p.21 | tested |
+| RACE-BESCODS-03 | On the Bescods' faction board the planetary institute and the academies swap places, and so do the incomes of trading stations and research labs | RB p.21 | tested |
+| RACE-BESCODS-04 | Upgrading to a research lab or an academy still gives the Bescods a tech tile | RB p.21 | tested |
+| RACE-BESCODS-05 | Once per round, as an action, the Bescods advance their lowest research token one level without paying knowledge | RB p.21 | known-bug |
+| RACE-BESCODS-06 | When several Bescods tokens tie for lowest, they choose which one advances | RB p.21 | tested |
+| RACE-BESCODS-07 | Advancing to level 5 this way still needs a federation token flipped, and the level must be free | RB p.21 | tested |
+| RACE-BESCODS-08 | Planetary institute: the power value of the Bescods' structures on titanium planets rises by one, on top of any other increase | RB p.21 | tested |
+| RACE-FIRAKS-01 | The Firaks start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
+| RACE-FIRAKS-02 | The Firaks' home planet type is Titanium (gray) | RB p.21 | tested |
+| RACE-FIRAKS-03 | Planetary institute: special action, downgrade a research lab to a trading station and advance one level in a research area of choice | RB p.21 | tested |
+| RACE-FIRAKS-04 | The research advance of the downgrade follows the normal research rules | RB p.15; RB p.21 | tested |
+| RACE-FIRAKS-05 | The downgrade counts as an upgrade to a trading station (round scoring tile, tech tiles, power offers) | RB p.21 | tested |
+| RACE-FIRAKS-06 | The trading station can later be upgraded back to a research lab normally, with a new tech tile | RB p.21 | tested |
+| RACE-GEODENS-01 | The Geodens start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
+| RACE-GEODENS-02 | The Geodens' home planet type is Volcanic (orange) | RB p.21 | tested |
+| RACE-GEODENS-03 | Planetary institute: the first mine the Geodens build on each planet type gives them 3 knowledge | RB p.21 | tested |
+| RACE-GEODENS-04 | Planet types the Geodens colonized before their planetary institute give no knowledge | RB p.21 | tested |
+| RACE-BALTAKS-01 | The Bal T'aks start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
+| RACE-BALTAKS-02 | The Bal T'aks' home planet type is Volcanic (orange) | RB p.21 | tested |
+| RACE-BALTAKS-03 | The Bal T'aks cannot advance in Navigation | RB p.21 | tested |
+| RACE-BALTAKS-04 | Taking the tech tile under Navigation gives the Bal T'aks the tile without an advance | RB p.21 | tested |
+| RACE-BALTAKS-05 | Free action: the Bal T'aks move a Gaiaformer from the faction board to their Gaia area to gain 1 Q.I.C. | RB p.21 | known-bug |
+| RACE-BALTAKS-06 | A Gaiaformer in the Bal T'aks' Gaia area is not available until the next Gaia phase | RB p.21 | tested |
+| RACE-BALTAKS-07 | In the next Gaia phase the Gaiaformers in the Bal T'aks' Gaia area return to the faction board | RB p.21 | tested |
+| RACE-BALTAKS-08 | Planetary institute: the Bal T'aks can advance in Navigation | RB p.21 | tested |
+| RACE-NEVLAS-01 | The Nevlas start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
+| RACE-NEVLAS-02 | The Nevlas' home planet type is Ice (white) | RB p.21 | tested |
+| RACE-NEVLAS-03 | Free action: the Nevlas move one token from area III to their Gaia area to gain 1 knowledge | RB p.21 | tested |
+| RACE-NEVLAS-04 | That move is not spending power, and the token comes back in the Gaia phase by the normal rules | RB p.21 | tested |
+| RACE-NEVLAS-05 | Planetary institute: each token in area III counts as 2 power when the Nevlas spend power | RB p.21 | known-bug |
+| RACE-NEVLAS-06 | Planetary institute: tokens still count as one for Gaia projects, satellites and other token counts | RB p.21 | tested |
+| RACE-NEVLAS-07 | Planetary institute: paying an odd power cost of a power action loses the unused power | RB p.21; FAQ "Nevlas odd power costs" | tested |
+| RACE-NEVLAS-08 | Planetary institute: free actions with odd power costs can share one token, so no power is lost | FAQ "Nevlas odd power costs" | tested |
+| RACE-ITARS-01 | The Itars start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
+| RACE-ITARS-02 | The Itars' home planet type is Ice (white) | RB p.21 | tested |
+| RACE-ITARS-03 | When the Itars burn power, the discarded token goes to their Gaia area instead of the supply | RB p.21 | tested |
+| RACE-ITARS-04 | Planetary institute: in the Gaia phase the Itars may discard 4 tokens from their Gaia area to gain a standard or advanced tech tile, by the normal tech tile rules | RB p.21 | tested |
+| RACE-ITARS-05 | Planetary institute: the Itars may do so as many times as they can afford | RB p.21 | tested |
+| RACE-ITARS-06 | Planetary institute: the Itars take their tech tiles before the Gaia areas empty | FAQ "Terrans and Itars in the Gaia phase" | known-bug |
+| RACE-ITARS-07 | Tokens the Itars keep in their Gaia area after using their planetary institute, or after declining it, move to area I in that Gaia phase | RB p.10; RB p.21 | tested |
 
 ## Variants
 

@@ -1,6 +1,4 @@
-using System.Linq;
 using GaiaProject.Engine.Enums;
-using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Actions;
 using GaiaProject.Engine.Model.Decisions;
 using Rules.Test.Scenario;
@@ -72,6 +70,7 @@ namespace Rules.Test.Races
 
 		[Fact]
 		[Trait("Rule", "RACE-TERRANS-07")]
+		[Trait("Rule", "RACE-ITARS-06")]
 		[Trait("Status", "KnownBug")]
 		public void TheItarsUseTheirPlanetaryInstituteBeforeTheTerransConvert()
 		{
@@ -94,23 +93,5 @@ namespace Rules.Test.Races
 			g.Expect("Terrans decision after the Itars", PendingDecisionType.TerransDecideIncome, g.Player(Race.Terrans).Actions.PendingDecision?.Type);
 		}
 
-		/// <summary>
-		/// Answers the income decisions of the next round, each income in the order listed, until the race has a decision of
-		/// the type; fails if another player's decision of the Gaia phase comes first.
-		/// </summary>
-		private static T PlayToGaiaPhaseDecision<T>(RuleGame g, Race race) where T : PendingDecision
-		{
-			for (var answered = 0; answered < 10 && g.Player(race).Actions.PendingDecision is not T; answered++)
-			{
-				var active = g.ActiveRace;
-				var pending = g.Player(active).Actions.PendingDecision;
-				g.Expect($"{active} decision before {race} has {typeof(T).Name}", PendingDecisionType.SortIncomes, pending?.Type);
-				var sort = (SortIncomesDecision)pending!;
-				g.Play(active, new SortIncomesAction { SortedIncomes = Enumerable.Range(0, sort.PowerIncomes.Count + sort.PowerTokenIncomes.Count).ToList() });
-			}
-			var decision = g.Player(race).Actions.PendingDecision;
-			g.Expect($"{race} decision", typeof(T).Name, decision?.GetType().Name);
-			return (T)decision!;
-		}
 	}
 }

@@ -276,7 +276,7 @@ namespace Rules.Test.Races
 				.PlaceBuilding(Race.Ivits, "1-17", BuildingType.TradingStation)
 				.PlaceBuilding(Race.Ivits, "2-10", BuildingType.Mine);
 			g.Play(Race.Ivits, Station("2-5"));
-			EndTurn(g);
+			EndTurn(g, Race.Ivits);
 			var qic = g.Player(Race.Ivits).State.Resources.Qic;
 
 			g.Play(Race.Ivits, Form(new[] { "1-18", "1-17", "2-5", "2-10" }, new string[0]));
@@ -311,7 +311,7 @@ namespace Rules.Test.Races
 			// on 2-5: with no Q.I.C. the Ivits build there
 			var g = Start();
 			g.Play(Race.Ivits, Station("2-5"));
-			EndTurn(g);
+			EndTurn(g, Race.Ivits);
 			g.Edit(Race.Ivits, state =>
 			{
 				state.Resources.Qic = 0;
@@ -332,7 +332,7 @@ namespace Rules.Test.Races
 			// Ivits can pay a trading station
 			var g = Start();
 			g.Play(Race.Ivits, Station("2-5"));
-			EndTurn(g);
+			EndTurn(g, Race.Ivits);
 			g.Edit(Race.Ivits, state =>
 			{
 				state.Resources.Ores = 15;
@@ -412,14 +412,5 @@ namespace Rules.Test.Races
 		private static FormFederationAction Expansion() => Form(new[] { "2-7", "2-0", "2-1" }, new[] { "2-2" }, FederationTokenType.Ores);
 
 		private static IvitsPlaceSpaceStationAction Station(string hexId) => new() { HexId = hexId };
-
-		private static PlaceInitialStructureAction Mine(string hexId) => new() { TargetHexId = hexId };
-
-		/// <summary>The Ivits end their turn and the Terrans pass for the round, so that the Ivits play on.</summary>
-		private static void EndTurn(RuleGame g)
-		{
-			g.Play(Race.Ivits, new PassTurnAction());
-			PassUntilTurnOf(g, Race.Ivits);
-		}
 	}
 }
