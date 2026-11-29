@@ -142,6 +142,7 @@ namespace GaiaProject.Engine.Logic.Automa
 				UpgradeStep upgrade => $"upgrades {upgrade.From.ToDescription()} to {upgrade.To.ToDescription()} in sector {HexAt(upgrade.HexId).SectorNumber + 1}",
 				PowerQicStep { Power: { } power } => $"takes the power action \"{power.ToDescription()}\"",
 				PowerQicStep { Qic: { } qic } => $"takes the Q.I.C. action \"{qic.ToDescription()}\"",
+				ResearchStep { TakesAdvancedTile: true } research => $"stays at level 4 in {research.Track.ToDescription()}",
 				ResearchStep research => $"advances in {research.Track.ToDescription()}",
 				_ => throw new ArgumentOutOfRangeException(nameof(step), step, "Unknown Automa step.")
 			};

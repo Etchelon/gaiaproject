@@ -163,6 +163,22 @@ namespace Engine.Test.Logic.Automa
 		}
 
 		[Fact]
+		public void ATileTakingResearchStepSaysTheAutomaStaysAtLevelFour()
+		{
+			var game = Geodens();
+			foreach (var advancement in Automa.State.ResearchAdvancements)
+			{
+				advancement.Steps = advancement.Track == ResearchTrackType.Navigation ? 4 : 5;
+			}
+
+			var plan = Plan(game, 7, 4);
+
+			Assert.Equal(new AutomaStep[] { new ResearchStep(ResearchTrackType.Navigation, true) }, plan.Steps);
+			Assert.Contains("stays at level 4 in", plan.Summary);
+			Assert.DoesNotContain("advances in", plan.Summary);
+		}
+
+		[Fact]
 		public void CardSevenGivesNoVp()
 		{
 			var plan = Plan(GeodensAlptrauma(), 7, 1);
