@@ -6,6 +6,8 @@ namespace GaiaProject.Engine.Model
 {
 	public class PlayerInGame
 	{
+		public const string AutomaId = "Automa";
+
 		public string Id { get; set; }
 		public string Username { get; set; }
 		public int InitialOrder { get; set; }
@@ -22,6 +24,11 @@ namespace GaiaProject.Engine.Model
 
 		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public PlayerState State { get; set; }
+
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public AutomaState Automa { get; set; }
+
+		public bool IsAutoma => Id == AutomaId;
 
 		public bool HasPassed => Actions?.HasPassed ?? true;
 
@@ -47,7 +54,8 @@ namespace GaiaProject.Engine.Model
 				RaceId = RaceId,
 				IsWinner = IsWinner,
 				Actions = Actions?.Clone(),
-				State = State?.Clone()
+				State = State?.Clone(),
+				Automa = Automa?.Clone()
 			};
 		}
 	}

@@ -1,6 +1,7 @@
 import type {
 	ActionType,
 	AdvancedTechnologyTileType,
+	AutomaDifficulty,
 	BrainstoneLocation,
 	BuildingType,
 	FederationTokenType,
@@ -395,6 +396,12 @@ export interface GameOptions {
 	maxPlayers?: number;
 	startingVPs?: number;
 	minutesPerMove?: number;
+	automa?: AutomaOptionsDto;
+}
+
+export interface AutomaOptionsDto {
+	faction: Race | null;
+	difficulty: AutomaDifficulty;
 }
 
 //#region Map DTOs

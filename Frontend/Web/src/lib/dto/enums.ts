@@ -19,6 +19,14 @@ export enum RaceSelectionMode {
 	TurnOrder,
 }
 
+export enum AutomaDifficulty {
+	Automalein,
+	Automa,
+	Automaechtig,
+	Ultoma,
+	Alptrauma,
+}
+
 export enum RoundBoosterType {
 	GainOreGainKnowledge,
 	GainPowerTokensGainOre,
