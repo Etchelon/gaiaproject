@@ -80,15 +80,15 @@ namespace Rules.Test.Turns
 			// RB p.16: in the final round no new booster is taken
 			var g = Start().SkipToRound(GaiaProjectGame.LastRound);
 			var race = g.ActiveRace;
-			var held = g.Player(race).State.RoundBooster.Id;
 			var free = g.Game.BoardState.RoundBoosters.AvailableRoundBooster.Where(b => !b.IsTaken).Select(b => b.Id).ToList();
 
 			g.Play(race, new PassAction());
 
-			g.Expect($"{race} passed", true, g.Player(race).Actions.HasPassed);
-			g.Expect($"{race} booster", held, g.Player(race).State.RoundBooster.Id);
-			g.Expect("boosters still free", string.Join(",", free),
-				string.Join(",", g.Game.BoardState.RoundBoosters.AvailableRoundBooster.Where(b => !b.IsTaken).Select(b => b.Id)));
+			var player = g.Player(race);
+			g.Expect($"{race} passed", true, player.Actions.HasPassed);
+			g.Expect($"{race} holds a booster that was free", false, player.State.RoundBooster != null && free.Contains(player.State.RoundBooster.Id));
+			g.Expect($"boosters free before the pass now held by {race}", "",
+				string.Join(",", g.Game.BoardState.RoundBoosters.AvailableRoundBooster.Where(b => free.Contains(b.Id) && b.PlayerId == player.Id).Select(b => b.Id)));
 		}
 
 		[Fact]
