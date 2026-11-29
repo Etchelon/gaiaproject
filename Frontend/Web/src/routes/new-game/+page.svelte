@@ -42,6 +42,13 @@
 		typed = filter = '';
 	}
 
+	// Safari (every browser on iOS) does not focus a tapped or clicked button, so the focus leaving the search often
+	// names no element: the list closes on a press outside it, or on the focus landing outside it (the Tab key)
+	let searchBox = $state<HTMLDivElement | null>(null);
+	function closeSearchUnlessInside(target: EventTarget | null) {
+		if (searchBox && !(target instanceof Node && searchBox.contains(target))) clearSearch();
+	}
+
 	function selectUser(user: UserInfoDto) {
 		selectedUsers.push(user);
 		clearSearch();
@@ -74,6 +81,8 @@
 		}
 	}
 </script>
+
+<svelte:document onpointerdown={(e) => closeSearchUnlessInside(e.target)} />
 
 {#snippet panelHead(step: number, title: string, hint?: string)}
 	<div class="mb-3.5 flex items-start gap-3.5">
@@ -116,8 +125,7 @@
 						</div>
 					{/each}
 					{#if selectedUsers.length < MAX_OTHER_PLAYERS}
-						<!-- focus leaving the search (a click elsewhere) closes it -->
-						<div class="relative" onfocusout={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && clearSearch()}>
+						<div class="relative" bind:this={searchBox} onfocusout={(e) => e.relatedTarget && closeSearchUnlessInside(e.relatedTarget)}>
 							<label class="flex min-h-[60px] items-center gap-3 border bg-hull-raised px-3 text-nebula {typed ? 'border-atmosphere' : 'border-rule focus-within:border-atmosphere'}">
 								<ShellIcon name="search" class="size-5" />
 								<input
