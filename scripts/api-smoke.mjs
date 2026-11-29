@@ -76,7 +76,7 @@ const command = {
   },
 };
 res = await api("api/GaiaProject/CreateGame", { token: A.accessToken, method: "POST", body: command });
-gameId = typeof res.json === "string" && /^[0-9a-f]{24}$/.test(res.json) ? res.json : null;
+gameId = typeof res.json?.id === "string" && /^[0-9a-f]{24}$/.test(res.json.id) ? res.json.id : null;
 check(5, res.status === 200 && gameId !== null, res);
 // 6
 const game = await api(`api/GaiaProject/Game/${gameId}`, { token: B.accessToken });
@@ -146,7 +146,7 @@ check(17, delB.status === 401 && delA.status === 204 && gone.status === 404, { d
 
 // 18: every read of a game reads the database (a row deleted behind the server's back is gone at once)
 res = await api("api/GaiaProject/CreateGame", { token: A.accessToken, method: "POST", body: command });
-const cacheGameId = typeof res.json === "string" && /^[0-9a-f]{24}$/.test(res.json) ? res.json : null;
+const cacheGameId = typeof res.json?.id === "string" && /^[0-9a-f]{24}$/.test(res.json.id) ? res.json.id : null;
 const before = await api(`api/GaiaProject/Game/${cacheGameId}`, { token: A.accessToken });
 const rowDeleted = await rest(`/games?id=eq.${cacheGameId}`, { key: secret, method: "DELETE" });
 const after = await api(`api/GaiaProject/Game/${cacheGameId}`, { token: A.accessToken });

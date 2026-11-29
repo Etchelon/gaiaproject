@@ -58,7 +58,7 @@ async function api(path, token, body) {
   let json = text || null;
   try {
     json = text ? JSON.parse(text) : null;
-  } catch {} // a plain-text answer (CreateGame answers the id as text)
+  } catch {} // a plain-text answer (an error body)
   return { status: res.status, json };
 }
 
@@ -150,8 +150,9 @@ try {
     // the players pick their factions in turn order; no auction, no sector rotation
     options: { factionSelectionMode: 1, turnOrderSelectionMode: 0, auction: false, rotateSectorsInSetup: false, mapShape: 1, startingVPs: 10, gameName: "Play smoke " + Date.now().toString(36) },
   });
-  const gameId = made.json;
-  if (made.status !== 200 || typeof gameId !== "string") throw new Error("CreateGame failed: " + JSON.stringify(made));
+  const gameId = made.json?.id;
+  const gameSlug = made.json?.slug;
+  if (made.status !== 200 || typeof gameId !== "string" || typeof gameSlug !== "string") throw new Error("CreateGame failed: " + JSON.stringify(made));
   log("game " + gameId);
   const game = async () => (await api("api/GaiaProject/Game/" + gameId, creator.access_token)).json;
   const snap = async () => JSON.stringify(await game(), (k, v) => (k === "timestamp" ? undefined : v));
@@ -163,7 +164,7 @@ try {
     current = p;
     W.set(p, await watch(p));
     p.on("pageerror", (e) => errors.push(name.get(p) + ": " + e.message));
-    await p.goto(WEB + "/game/" + gameId);
+    await p.goto(WEB + "/game/" + gameSlug);
     await p.waitForLoadState("networkidle");
     await p.locator("#statusBar").waitFor({ timeout: 10000 });
     await p.evaluate(() => (window.__notReloaded = true));
@@ -173,7 +174,7 @@ try {
   // the server renders the move the view starts: the active player's race choice, with its button
   const firstId = (await game()).activePlayer.id;
   const firstContext = firstId === creator.user.id ? A.context : B.context;
-  const html = await (await fetch(WEB + "/game/" + gameId, { headers: { Cookie: cookieHeader(await firstContext.cookies(WEB)) } })).text();
+  const html = await (await fetch(WEB + "/game/" + gameSlug, { headers: { Cookie: cookieHeader(await firstContext.cookies(WEB)) } })).text();
   check("the server renders the first player's move (its status and its Select button)", /Select your race to play in 1st position/.test(html) && />Select<\/button>/.test(html.replace(/<!--[^>]*-->/g, "")));
   const otherPage = (p) => (p === A.page ? B.page : A.page);
 
@@ -366,26 +367,26 @@ try {
       a.remove();
     }, href);
   };
-  let gameB = null;
+  let gameB = null, slugB = null;
   for (let i = 0; i < 12 && gameB === null; i++) {
     const made2 = await api("api/GaiaProject/CreateGame", creator.access_token, {
       playerIds: [other.user.id],
       options: { factionSelectionMode: 1, turnOrderSelectionMode: 0, auction: false, rotateSectorsInSetup: false, mapShape: 1, startingVPs: 10, gameName: "Second game " + Date.now().toString(36) + i },
     });
-    const id2 = made2.json;
+    const id2 = made2.json?.id;
     // the other player must be the one to move there
-    if ((await api("api/GaiaProject/Game/" + id2, creator.access_token)).json.activePlayer.id === other.user.id) gameB = id2;
+    if ((await api("api/GaiaProject/Game/" + id2, creator.access_token)).json.activePlayer.id === other.user.id) { gameB = id2; slugB = made2.json.slug; }
   }
   if (gameB === null) throw new Error("no second game where the other player moves first");
   const topicA = "realtime:game:" + gameId;
   const topicB = "realtime:game:" + gameB;
   const wA = W.get(A.page);
   const joinsA = wA.joins[topicA] ?? 0;
-  await link(A.page, "/game/" + gameB);
-  await A.page.waitForURL(WEB + "/game/" + gameB, { timeout: 10000 });
+  await link(A.page, "/game/" + slugB);
+  await A.page.waitForURL(WEB + "/game/" + slugB, { timeout: 10000 });
   await A.page.locator("#statusBar").waitFor({ timeout: 10000 });
   const reference = await A.context.newPage();
-  await reference.goto(WEB + "/game/" + gameB);
+  await reference.goto(WEB + "/game/" + slugB);
   await reference.waitForLoadState("networkidle");
   await reference.locator("#statusBar").waitFor({ timeout: 10000 });
   const shownB = await until(async () => (await status(A.page)) === (await status(reference)) && (await board(A.page)) === (await board(reference)), 10000);
@@ -399,7 +400,7 @@ try {
     JSON.stringify({ leavesA: wA.leaves[topicA], joinsA: wA.joins[topicA], joinsBefore: joinsA, joinsB: wA.joins[topicB] }));
 
   // the other player moves in the second game; the first player's page shows it without a reload
-  await B.page.goto(WEB + "/game/" + gameB);
+  await B.page.goto(WEB + "/game/" + slugB);
   await B.page.waitForLoadState("networkidle");
   await B.page.locator("#statusBar").waitFor({ timeout: 10000 });
   const beforeB = { status: await status(A.page), board: await board(A.page) };
@@ -425,8 +426,8 @@ try {
     options: { factionSelectionMode: 1, turnOrderSelectionMode: 0, auction: false, rotateSectorsInSetup: false, mapShape: 1, startingVPs: 10, gameName: lateName },
   });
   if (late.status !== 200) throw new Error("CreateGame failed: " + JSON.stringify(late));
-  await link(A.page, "/game/" + gameB);
-  await A.page.waitForURL(WEB + "/game/" + gameB, { timeout: 10000 });
+  await link(A.page, "/game/" + slugB);
+  await A.page.waitForURL(WEB + "/game/" + slugB, { timeout: 10000 });
   await link(A.page, "/games");
   await A.page.waitForURL(WEB + "/games", { timeout: 10000 });
   check("the games list is fresh when entered again", await until(async () => (await A.page.getByText(lateName).count()) > 0, 10000), lateName);

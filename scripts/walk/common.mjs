@@ -145,4 +145,5 @@ export async function until(test, ms) {
   return !!(await test());
 }
 export const gameId = () => fs.readFileSync(W + "/game-id.txt", "utf8").trim();
+export const gameSlug = () => fs.readFileSync(W + "/game-slug.txt", "utf8").trim();
 export { chromium, latestLink };

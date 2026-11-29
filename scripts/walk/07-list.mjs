@@ -10,7 +10,7 @@ try {
   const items = p.getByRole('link').filter({has: p.getByRole('heading', {name: gameName, exact: true})});
   if (!await items.count()) throw new Error('game "'+gameName+'" not in the games list');
   logs.push('games listed: '+await items.count()+' '+JSON.stringify((await items.allInnerTexts()).map(s=>s.replace(/\s+/g,' '))));
-  await items.first().click(); await p.waitForURL(/\/game\/[0-9a-f]+$/, {timeout:10000});
+  await items.first().click(); await p.waitForURL(/\/game\/[a-z0-9-]+-[0-9]{6}$/, {timeout:10000});
   await p.locator('#statusBar').waitFor({timeout:10000});
   logs.push('URL after click: '+p.url()+' status: '+(await p.locator('#statusBar').innerText().catch(()=>'?')).replace(/\s+/g,' '));
   await p.screenshot({path:W+'/'+tag+'-13-opened-from-list.png'});
