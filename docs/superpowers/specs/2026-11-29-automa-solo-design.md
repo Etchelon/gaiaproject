@@ -342,8 +342,10 @@ Follow the `api-contract` skill: both sides in the same commit.
 - **No game-level key.** No view carries the game's options today and none is added. The website learns that a game
   is solo from its Automa seat.
 - **The Automa's seat in a game view.** A player's view gains `automa`, written for the Automa's seat only:
-  `{ difficulty, cardsLeft, discard: number[], actionCard: number | null, supportCard: number | null }`. Never the
-  decks or the setup cards. The faction is the seat's `raceId`. The rest of the Automa's player view is the normal
+  `{ difficulty, cardsLeft, discard: number[], actionCard, supportCard }`, where each of the two cards is null or
+  `{ number, text }`: the text is composed by the server from the card table (action card: "Build a mine · 3 VP";
+  support card: "range 2 · dir left · 4 left"), so the website holds no copy of the table. Never the decks or the
+  setup cards. The faction is the seat's `raceId`. The rest of the Automa's player view is the normal
   shape filled with zeros and empty lists.
 - **Absent, not null.** `ServerJson` writes nulls, so the new member carries
   `[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]` and the TypeScript side declares it `automa?:`. The
