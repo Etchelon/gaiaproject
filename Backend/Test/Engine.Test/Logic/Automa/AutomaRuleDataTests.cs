@@ -32,6 +32,50 @@ namespace Engine.Test.Logic.Automa
 			Assert.Equal(new DecisionCard(17, false, AutomaAction.ResearchRandom, 2, false, 1, 2, AutomaFinalTile.Bottom, 2, AutomaDirection.Right, 5, AutomaDirection.Right), AutomaCards.Get(17));
 		}
 
+		// The table of spec section 1, row by row: number, start, action, VP, pass X, pass booster, setup booster, final tile,
+		// range, direction, count and its direction.
+		[Theory]
+		[InlineData(1, true, AutomaAction.Upgrade, 1, true, 1, 1, AutomaFinalTile.Top, 4, AutomaDirection.Right, 1, AutomaDirection.Right)]
+		[InlineData(2, true, AutomaAction.Upgrade, 1, true, 2, 2, AutomaFinalTile.Bottom, 2, AutomaDirection.Right, 2, AutomaDirection.Right)]
+		[InlineData(3, false, AutomaAction.ResearchHighest, 1, true, 3, 3, AutomaFinalTile.Top, 2, AutomaDirection.Right, 3, AutomaDirection.Right)]
+		[InlineData(4, true, AutomaAction.BuildMine, 1, false, 1, 4, AutomaFinalTile.None, 2, AutomaDirection.Left, 4, AutomaDirection.Left)]
+		[InlineData(5, true, AutomaAction.PowerQic, 1, true, 2, 5, AutomaFinalTile.Bottom, 2, AutomaDirection.Left, 5, AutomaDirection.Left)]
+		[InlineData(6, false, AutomaAction.BuildMine, 3, false, 3, 1, AutomaFinalTile.Top, 2, AutomaDirection.Right, 1, AutomaDirection.Left)]
+		[InlineData(7, true, AutomaAction.ResearchRandom, 0, false, 3, 2, AutomaFinalTile.Top, 2, AutomaDirection.Right, 4, AutomaDirection.Right)]
+		[InlineData(8, false, AutomaAction.BuildMine, 3, true, 2, 3, AutomaFinalTile.Bottom, 4, AutomaDirection.Left, 1, AutomaDirection.Left)]
+		[InlineData(9, false, AutomaAction.FactionAction, 0, false, 3, 4, AutomaFinalTile.Bottom, 2, AutomaDirection.Left, 2, AutomaDirection.Left)]
+		[InlineData(10, false, AutomaAction.Upgrade, 3, true, 1, 5, AutomaFinalTile.Top, 2, AutomaDirection.Left, 3, AutomaDirection.Left)]
+		[InlineData(11, false, AutomaAction.Upgrade, 2, false, 2, 1, AutomaFinalTile.Bottom, 4, AutomaDirection.Right, 1, AutomaDirection.Right)]
+		[InlineData(12, false, AutomaAction.PowerQic, 3, true, 3, 2, AutomaFinalTile.Top, 2, AutomaDirection.Left, 1, AutomaDirection.Left)]
+		[InlineData(13, true, AutomaAction.FactionAction, 0, false, 3, 3, AutomaFinalTile.None, 2, AutomaDirection.Left, 2, AutomaDirection.Left)]
+		[InlineData(14, false, AutomaAction.PowerQic, 3, false, 2, 4, AutomaFinalTile.Bottom, 2, AutomaDirection.Left, 3, AutomaDirection.Left)]
+		[InlineData(15, false, AutomaAction.ResearchHighest, 1, false, 1, 5, AutomaFinalTile.Top, 2, AutomaDirection.Left, 2, AutomaDirection.Right)]
+		[InlineData(16, false, AutomaAction.PowerQic, 3, true, 1, 1, AutomaFinalTile.Top, 2, AutomaDirection.Right, 3, AutomaDirection.Right)]
+		[InlineData(17, false, AutomaAction.ResearchRandom, 2, false, 1, 2, AutomaFinalTile.Bottom, 2, AutomaDirection.Right, 5, AutomaDirection.Right)]
+		public void EachCardRowAsTheSpecGivesIt(int number, bool start, AutomaAction action, int vp, bool passX, int passBooster, int setupBooster, AutomaFinalTile finalTile, int range, AutomaDirection direction, int count, AutomaDirection countDirection)
+		{
+			var card = AutomaCards.Get(number);
+
+			Assert.Equal(
+				(number, start, action, vp, passX, passBooster, setupBooster, finalTile, range, direction, count, countDirection),
+				(card.Number, card.Starting, card.Action, card.Vp, card.PassX, card.PassBooster, card.SetupBooster, card.FinalTile, card.Range, card.Direction, card.Count, card.CountDirection));
+		}
+
+		private static string Row(FactionCard f) =>
+			$"{f.Race}; setup {f.SetupTrack?.ToString() ?? "none"}; mines {f.StartingMines}; steps [{string.Join(", ", f.Steps.Select(s => $"{s.Kind}/{s.Range?.ToString() ?? "-"}/{s.TieBreak}"))}]; vp {f.Vp}; ongoing {f.Ongoing} {f.OngoingVp}";
+
+		[Fact]
+		public void FactionRowsAsTheSpecGivesThem()
+		{
+			Assert.Equal("Terrans; setup Gaiaformation; mines 2; steps [ResearchGaiaProject/-/None, BuildMine/4/TransdimPlanet]; vp 2; ongoing None 0", Row(AutomaFactions.Get(Race.Terrans)));
+			Assert.Equal("Geodens; setup Terraformation; mines 2; steps [ResearchRandom/-/None, PowerQic/-/None]; vp 1; ongoing GeodensFirstPlanetType 2", Row(AutomaFactions.Get(Race.Geodens)));
+			Assert.Equal("HadschHallas; setup Economy; mines 2; steps [UpgradeElseBuildMine/3/None]; vp 1; ongoing HadschHallasTradingStation 3", Row(AutomaFactions.Get(Race.HadschHallas)));
+			Assert.Equal("Xenos; setup ArtificialIntelligence; mines 3; steps [BuildMine/2/None, PowerQic/-/None]; vp 2; ongoing XenosDoublePowerQic 0", Row(AutomaFactions.Get(Race.Xenos)));
+			Assert.Equal("Itars; setup none; mines 2; steps [PowerQic/-/None, PowerQic/-/None]; vp 4; ongoing None 0", Row(AutomaFactions.Get(Race.Itars)));
+			Assert.Equal("Taklons; setup none; mines 2; steps [BuildMine/3/NearestToPerson, PowerQic/-/None]; vp 2; ongoing None 0", Row(AutomaFactions.Get(Race.Taklons)));
+			Assert.Equal("Firaks; setup none; mines 2; steps [FiraksUpgrade/-/None]; vp 2; ongoing FiraksResearchAfterResearchLab 0", Row(AutomaFactions.Get(Race.Firaks)));
+		}
+
 		[Fact]
 		public void SevenFactionsOnePerColour()
 		{

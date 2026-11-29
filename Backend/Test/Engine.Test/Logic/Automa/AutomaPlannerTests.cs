@@ -181,6 +181,19 @@ namespace Engine.Test.Logic.Automa
 		}
 
 		[Fact]
+		public void GeodensGainNothingExtraForAPlanetTypeTheyAlreadyHave()
+		{
+			var game = Geodens();
+			// The home planet is volcanic: a second volcanic planet in range is not a new planet type
+			SoloGames.Planet(game, 10, 7, PlanetType.Volcanic);
+
+			var plan = Plan(game, 6, 4);
+
+			Assert.Equal(new AutomaStep[] { new BuildMineStep(Hex(10, 7)) }, plan.Steps);
+			Assert.Equal(new[] { new AutomaVp(3, "card 6") }, plan.Vp);
+		}
+
+		[Fact]
 		public void TerransResearchGaiaProjectThenMine()
 		{
 			var plan = Plan(TerransWithIceAndTransdim(), 9, 4);

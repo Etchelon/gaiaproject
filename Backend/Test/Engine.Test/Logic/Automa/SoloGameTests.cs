@@ -161,6 +161,49 @@ namespace Engine.Test.Logic.Automa
 			Assert.Equal(SoloStore.PersonId, game.ActivePlayerId);
 		}
 
+		[Fact]
+		public async Task TheAutomaOpensARoundAndTheGamePlaysOn()
+		{
+			var id = await RoundOne(Race.Geodens, Race.Terrans);
+			Hex planet = null;
+			_store.Mutate(id, game =>
+			{
+				planet = PlanetToColonize(game, PlanetType.Terra);
+				// Every card of round 1 is drawn: the Automa's next turn passes
+				var automa = Automa(game).Automa;
+				automa.Drawn = automa.Decks[0].Cards.Count;
+			});
+
+			// The person ends the turn without passing the round: the Automa passes before the person does
+			var colonize = new ColonizePlanetAction { PlayerId = SoloStore.PersonId, PlayerUsername = "Solo", TargetHexId = planet.Id, AndPass = true };
+			var game = await Act(id, colonize);
+
+			Assert.Single(ActionsAfter(game, colonize), a => a.Type == ActionType.AutomaTurn);
+			Assert.True(Automa(game).HasPassed);
+			Assert.False(Person(game).HasPassed);
+			Assert.Equal(1, game.Rounds.CurrentRound);
+			Assert.Equal(SoloStore.PersonId, game.ActivePlayerId);
+
+			var pass = new PassAction { PlayerId = SoloStore.PersonId, PlayerUsername = "Solo", SelectedRoundBooster = UntakenBooster(game) };
+			game = await Act(id, pass);
+
+			// Round 2 opens with the Automa, who passed first: the loop plays its card turn, the person is active again
+			Assert.Equal(2, game.Rounds.CurrentRound);
+			var automaTurns = ActionsAfter(game, pass);
+			Assert.Single(automaTurns);
+			Assert.Equal((ActionType.AutomaTurn, PlayerInGame.AutomaId), (automaTurns[0].Type, automaTurns[0].PlayerId));
+			Assert.Contains(game.GameLogs, l => l.Message.Contains("plays card"));
+			Assert.Equal(2, Automa(game).Automa.Drawn);
+			Assert.Equal(SoloStore.PersonId, game.ActivePlayerId);
+			Assert.Null(game.Ended);
+
+			game = await new ScriptedPerson(_store, id, Race.Terrans).PlayToTheEnd();
+
+			Assert.NotNull(game.Ended);
+			Assert.Equal(6, game.Rounds.CurrentRound);
+			Assert.All(game.Players, p => Assert.NotNull(p.Placement));
+		}
+
 		[Theory]
 		// Itars: support card 5, then card 9, the faction action: two Power/Q.I.C. actions
 		[InlineData(Race.Itars, 5, 9)]

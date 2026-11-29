@@ -74,7 +74,8 @@ namespace Engine.Test.Logic.Automa
 			if (target != null)
 			{
 				var build = new ColonizePlanetAction { TargetHexId = target, AndPass = true };
-				var (handled, after) = await TrySend(build);				if (handled)
+				var (handled, after) = await TrySend(build);
+				if (handled)
 				{
 					return after;
 				}
@@ -153,7 +154,8 @@ namespace Engine.Test.Logic.Automa
 			action.PlayerId = SoloStore.PersonId;
 			action.PlayerUsername = Username;
 			++_sent;
-			var result = await _store.Manager.HandleAction(_gameId, action);			var after = await _store.Stored(_gameId);
+			var result = await _store.Manager.HandleAction(_gameId, action);
+			var after = await _store.Stored(_gameId);
 			CheckInvariants(after);
 			if (result.Handled)
 			{
