@@ -5,7 +5,7 @@
 	import LoadError from '#lib/components/LoadError.svelte';
 	import OptionCard from '#lib/components/OptionCard.svelte';
 	import ShellIcon from '#lib/components/ShellIcon.svelte';
-	import { RaceSelectionMode } from '#lib/dto/enums.js';
+	import { AutomaDifficulty, Race, RaceSelectionMode } from '#lib/dto/enums.js';
 	import type { UserInfoDto } from '#lib/dto/interfaces.js';
 	import { createGame, getRandomGameName } from '#lib/remote/games.remote.js';
 	import { getProfile } from '#lib/remote/profile.remote.js';
@@ -51,6 +51,35 @@
 	let startingVPs = $state(MIN_VPS);
 	let isCreating = $state(false);
 
+	// solo: the Automa takes the other seat, so nobody is invited
+	let solo = $state(false);
+	let automaFaction = $state<Race | null>(null);
+	let automaDifficulty = $state(AutomaDifficulty.Automa);
+	const automaFactions: { race: Race | null; label: string }[] = [
+		{ race: null, label: 'Random' },
+		{ race: Race.Terrans, label: 'Terrans' },
+		{ race: Race.Geodens, label: 'Geodens' },
+		{ race: Race.HadschHallas, label: 'Hadsch Hallas' },
+		{ race: Race.Xenos, label: 'Xenos' },
+		{ race: Race.Itars, label: 'Itars' },
+		{ race: Race.Taklons, label: 'Taklons' },
+		{ race: Race.Firaks, label: 'Firaks' }
+	];
+	const automaDifficulties: { level: AutomaDifficulty; label: string; hint: string }[] = [
+		{ level: AutomaDifficulty.Automalein, label: 'Automalein', hint: 'Easier: one card fewer, starts at 0 VP' },
+		{ level: AutomaDifficulty.Automa, label: 'Automa', hint: 'Standard' },
+		{ level: AutomaDifficulty.Automaechtig, label: 'Automaechtig', hint: 'One more card' },
+		{ level: AutomaDifficulty.Ultoma, label: 'Ultoma', hint: 'Two more cards' },
+		{ level: AutomaDifficulty.Alptrauma, label: 'Alptrauma', hint: 'Two more cards and +1 VP on every gain' }
+	];
+	const automaFactionLabel = $derived(automaFactions.find((f) => f.race === automaFaction)?.label ?? 'Random');
+	const automaDifficultyLabel = $derived(automaDifficulties.find((x) => x.level === automaDifficulty)?.label ?? '');
+	function setSolo(on: boolean) {
+		solo = on;
+		// the auction is not offered against the Automa
+		if (on && balancingMethod === 'auction') balancingMethod = '';
+	}
+
 	// the player search: the filter is applied half a second after the last key
 	let typed = $state('');
 	let filter = $state('');
@@ -86,14 +115,15 @@
 
 	const factionLabels = { 'turn-order': 'Free choice', random: 'Random' };
 	const balancingLabels = { '': 'None', auction: 'Auction', 'sector-rotation': 'Sector rotation' };
-	const canStart = $derived(!isCreating && selectedUsers.length >= 1 && startingVPs >= MIN_VPS);
+	const canStart = $derived(!isCreating && (solo || selectedUsers.length >= 1) && startingVPs >= MIN_VPS);
 
 	async function start() {
 		isCreating = true;
 		try {
 			const { slug } = await createGame({
 				gameName: gameName.trim() || lastRandom || 'Untitled game',
-				playerIds: selectedUsers.map((u) => u.id),
+				playerIds: solo ? [] : selectedUsers.map((u) => u.id),
+				automa: solo ? { faction: automaFaction, difficulty: automaDifficulty } : null,
 				raceSelectionMode: raceSelectionMode === 'random' ? RaceSelectionMode.Random : RaceSelectionMode.TurnOrder,
 				balancingMethod: balancingMethod || null,
 				startingVPs
@@ -130,12 +160,25 @@
 	<div class="grid items-start gap-6 lg:grid-cols-[1fr_320px]">
 		<div class="flex flex-col gap-3.5">
 			<section class="hud z-10 p-4 lg:p-5">
-				{@render panelHead(1, 'Players', 'Invite 1 to 3 other players. Turn order is decided at random.')}
+				{@render panelHead(1, 'Players', solo ? 'You play alone against the Automa.' : 'Invite 1 to 3 other players. Turn order is decided at random.')}
+				<label class="mb-3.5 flex cursor-pointer items-center gap-3 text-sm">
+					<input type="checkbox" class="size-4 cursor-pointer accent-atmosphere" checked={solo} onchange={(e) => setSolo(e.currentTarget.checked)} />
+					Play solo against the Automa
+				</label>
 				<div class="grid gap-2.5 sm:grid-cols-2">
 					<div class="flex min-h-[60px] items-center gap-3 border border-rule bg-hull-raised px-3 py-2.5">
 						{@render seatPerson(profile.avatar, profile.username, 'You · host')}
 					</div>
-					{#each selectedUsers as user (user.id)}
+					{#if solo}
+						<div class="flex min-h-[60px] items-center gap-3 border border-rule bg-hull-raised px-3 py-2.5">
+							<span class="grid size-10 shrink-0 place-items-center rounded-full border border-atmosphere/45 text-atmosphere"><ShellIcon name="dice" class="size-5" /></span>
+							<div class="min-w-0">
+								<p class="text-sm font-medium">Automa</p>
+								<p class="text-xs text-nebula">Your opponent</p>
+							</div>
+						</div>
+					{/if}
+					{#each solo ? [] : selectedUsers as user (user.id)}
 						<div class="flex min-h-[60px] items-center gap-3 border border-rule bg-hull-raised px-3 py-2.5">
 							{@render seatPerson(user.avatar, user.username, 'Invited')}
 							<button
@@ -148,7 +191,7 @@
 							</button>
 						</div>
 					{/each}
-					{#if selectedUsers.length < MAX_OTHER_PLAYERS}
+					{#if !solo && selectedUsers.length < MAX_OTHER_PLAYERS}
 						<div class="relative" bind:this={searchBox} onfocusout={(e) => e.relatedTarget && closeSearchUnlessInside(e.relatedTarget)}>
 							<label class="flex min-h-[60px] items-center gap-3 border bg-hull-raised px-3 text-nebula {typed ? 'border-atmosphere' : 'border-rule focus-within:border-atmosphere'}">
 								<ShellIcon name="search" class="size-5" />
@@ -192,10 +235,24 @@
 							{/if}
 						</div>
 					{/if}
-					{#each { length: emptySeats }, i (i)}
+					{#each { length: solo ? 0 : emptySeats }, i (i)}
 						<div class="hidden min-h-[60px] items-center justify-center border border-dashed border-rule text-[13px] text-nebula sm:flex">Empty seat</div>
 					{/each}
 				</div>
+				{#if solo}
+					<h3 id="automa-faction" class="mt-4 mb-2 text-xs tracking-wide text-nebula">Automa faction</h3>
+					<div role="radiogroup" aria-labelledby="automa-faction" class="grid gap-2.5 sm:grid-cols-2">
+						{#each automaFactions as f (f.label)}
+							<OptionCard name="automaFaction" label={f.label} hint={f.race === null ? 'Drawn at random' : ''} checked={automaFaction === f.race} onselect={() => (automaFaction = f.race)} />
+						{/each}
+					</div>
+					<h3 id="automa-difficulty" class="mt-4 mb-2 text-xs tracking-wide text-nebula">Difficulty</h3>
+					<div role="radiogroup" aria-labelledby="automa-difficulty" class="grid gap-2.5 sm:grid-cols-2">
+						{#each automaDifficulties as dd (dd.level)}
+							<OptionCard name="automaDifficulty" label={dd.label} hint={dd.hint} checked={automaDifficulty === dd.level} onselect={() => (automaDifficulty = dd.level)} />
+						{/each}
+					</div>
+				{/if}
 			</section>
 
 			<section class="hud p-4 lg:p-5">
@@ -222,13 +279,15 @@
 				{@render panelHead(3, 'Balancing', 'Optional: evens out the advantage of turn order.')}
 				<div role="radiogroup" aria-labelledby="panel-3" class="grid gap-2.5 sm:grid-cols-3">
 					<OptionCard name="balancingMethod" label="None" hint="Standard rules" checked={balancingMethod === ''} onselect={() => (balancingMethod = '')} />
-					<OptionCard
-						name="balancingMethod"
-						label="Auction"
-						hint="Bid victory points for factions"
-						checked={balancingMethod === 'auction'}
-						onselect={() => (balancingMethod = 'auction')}
-					/>
+					{#if !solo}
+						<OptionCard
+							name="balancingMethod"
+							label="Auction"
+							hint="Bid victory points for factions"
+							checked={balancingMethod === 'auction'}
+							onselect={() => (balancingMethod = 'auction')}
+						/>
+					{/if}
 					<OptionCard
 						name="balancingMethod"
 						label="Sector rotation"
@@ -309,9 +368,19 @@
 			<dl class="mb-5 grid grid-cols-[auto_1fr] gap-x-3.5 gap-y-2.5 text-[13px]">
 				<dt class="text-nebula">Players</dt>
 				<dd class="text-right">
-					{selectedUsers.length + 1} of 4
-					{#if selectedUsers.length === 0}<small class="block text-[11px] text-alert">Add at least 1 player</small>{/if}
+					{#if solo}
+						you and the Automa
+					{:else}
+						{selectedUsers.length + 1} of 4
+					{/if}
+					{#if !solo && selectedUsers.length === 0}<small class="block text-[11px] text-alert">Add at least 1 player</small>{/if}
 				</dd>
+				{#if solo}
+					<dt class="text-nebula">Automa faction</dt>
+					<dd class="text-right">{automaFactionLabel}</dd>
+					<dt class="text-nebula">Difficulty</dt>
+					<dd class="text-right">{automaDifficultyLabel}</dd>
+				{/if}
 				<dt class="text-nebula">Factions</dt>
 				<dd class="text-right">{factionLabels[raceSelectionMode]}</dd>
 				<dt class="text-nebula">Balancing</dt>
