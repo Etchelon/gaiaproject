@@ -4,6 +4,7 @@ import { MapShape, RaceSelectionMode, TurnOrderSelectionMode } from '#lib/dto/en
 import type { CreateGameCommand, CreatedGameDto, GameInfoDto, Page } from '#lib/dto/interfaces.js';
 import { api, routes } from '#lib/server/api.js';
 import { requireUser } from '#lib/server/auth.js';
+import { randomGameName } from '#lib/server/game-names.js';
 
 /** The signed-in user's games of a kind ("waiting" = waiting for them), newest first. */
 export const getUserGames = query(v.picklist(['active', 'waiting', 'finished']), async (kind) => {
@@ -30,6 +31,12 @@ export const getAllGames = query(
 	}),
 	async ({ kind, page, pageSize }) => api.get<Page<GameInfoDto>>(routes.allGames(kind, page, pageSize))
 );
+
+/** A random, readable name for a new game. Refresh it to draw another (calling it again answers the cached one). */
+export const getRandomGameName = query(async () => {
+	requireUser();
+	return randomGameName();
+});
 
 /** Starts a game with the signed-in user and the chosen players; answers the new game's id and slug. */
 export const createGame = command(

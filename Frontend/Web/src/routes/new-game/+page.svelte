@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import AppPage from '#lib/components/AppPage.svelte';
 	import LoadError from '#lib/components/LoadError.svelte';
@@ -6,7 +7,7 @@
 	import ShellIcon from '#lib/components/ShellIcon.svelte';
 	import { RaceSelectionMode } from '#lib/dto/enums.js';
 	import type { UserInfoDto } from '#lib/dto/interfaces.js';
-	import { createGame } from '#lib/remote/games.remote.js';
+	import { createGame, getRandomGameName } from '#lib/remote/games.remote.js';
 	import { getProfile } from '#lib/remote/profile.remote.js';
 	import { searchUsers } from '#lib/remote/users.remote.js';
 	import Spinner from '#lib/ui/Spinner.svelte';
@@ -21,7 +22,30 @@
 	const MIN_VPS = 10;
 
 	let selectedUsers = $state<UserInfoDto[]>([]);
+	// the name field: opens with a random name (random mode); typing switches to the player's own name (own mode)
+	let mode = $state<'random' | 'own'>('random');
+	let lastRandom = $state<string | null>(null);
 	let gameName = $state('');
+	let nameInput = $state<HTMLInputElement | null>(null);
+	// not awaited: it would hold back the whole page, and a failed draw leaves the field usable and empty
+	const randomName = getRandomGameName();
+	$effect(() => {
+		const name = randomName.current;
+		if (name == null) return;
+		lastRandom = name;
+		if (untrack(() => mode) === 'random') gameName = name;
+	});
+
+	function useOwnName() {
+		gameName = '';
+		mode = 'own';
+		nameInput?.focus();
+	}
+
+	function useRandomName() {
+		gameName = lastRandom ?? '';
+		mode = 'random';
+	}
 	let raceSelectionMode = $state<'turn-order' | 'random'>('turn-order');
 	let balancingMethod = $state<'auction' | 'sector-rotation' | ''>('');
 	let startingVPs = $state(MIN_VPS);
@@ -62,13 +86,13 @@
 
 	const factionLabels = { 'turn-order': 'Free choice', random: 'Random' };
 	const balancingLabels = { '': 'None', auction: 'Auction', 'sector-rotation': 'Sector rotation' };
-	const canStart = $derived(!isCreating && selectedUsers.length >= 1 && gameName.trim() !== '' && startingVPs >= MIN_VPS);
+	const canStart = $derived(!isCreating && selectedUsers.length >= 1 && startingVPs >= MIN_VPS);
 
 	async function start() {
 		isCreating = true;
 		try {
 			const { slug } = await createGame({
-				gameName,
+				gameName: gameName.trim() || lastRandom || 'Untitled game',
 				playerIds: selectedUsers.map((u) => u.id),
 				raceSelectionMode: raceSelectionMode === 'random' ? RaceSelectionMode.Random : RaceSelectionMode.TurnOrder,
 				balancingMethod: balancingMethod || null,
@@ -219,10 +243,38 @@
 			<section class="hud p-4 lg:p-5">
 				{@render panelHead(4, 'Details')}
 				<div class="flex flex-col gap-3.5 sm:flex-row">
-					<label class="flex flex-1 flex-col gap-1.5">
-						<span class="text-xs tracking-wide text-nebula">Game name</span>
-						<input bind:value={gameName} type="text" required autocomplete="off" placeholder="Required" class="field-input" />
-					</label>
+					<div class="flex flex-1 flex-col gap-1.5">
+						<label for="game-name" class="text-xs tracking-wide text-nebula">Game name</label>
+						<div class="flex gap-2">
+							<input
+								id="game-name"
+								bind:this={nameInput}
+								bind:value={gameName}
+								oninput={() => (mode = 'own')}
+								type="text"
+								autocomplete="off"
+								placeholder={randomName.current == null ? 'Drawing a name…' : ''}
+								class="field-input min-w-0 flex-1"
+							/>
+							{#if mode === 'random'}
+								<button
+									type="button"
+									class="grid h-[42px] w-10 shrink-0 cursor-pointer place-items-center border border-rule bg-hull-raised text-atmosphere"
+									aria-label="Draw another name"
+									onclick={() => void getRandomGameName().refresh()}
+								>
+									<ShellIcon name="dice" class="size-5" />
+								</button>
+							{/if}
+						</div>
+						<button
+							type="button"
+							class="cursor-pointer self-start text-xs text-nebula underline"
+							onclick={() => (mode === 'random' ? useOwnName() : useRandomName())}
+						>
+							{mode === 'random' ? 'You can give it a name instead' : 'Use a random name instead'}
+						</button>
+					</div>
 					<div class="flex flex-col gap-1.5 sm:w-[180px]">
 						<label for="starting-vps" class="text-xs tracking-wide text-nebula">Starting VPs</label>
 						<div class="flex items-center border border-rule bg-hull-raised focus-within:border-atmosphere">
