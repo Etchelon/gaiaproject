@@ -1,0 +1,186 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using GaiaProject.Engine.Commands;
+using GaiaProject.Engine.DataAccess;
+using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Model;
+using GaiaProject.Engine.Model.Actions;
+using Rules.Test.Scenario;
+using Xunit;
+
+namespace Rules.Test.Guard
+{
+	/// <summary>
+	/// Tests of the scenario helper itself: a rule test is only as good as the helper that sets it up and reads its
+	/// result. Hex ids are of the 2-player introductory map, where the Terrans' default mines stand on 1-7 and 3-16.
+	/// </summary>
+	[Trait("Kind", "Helper")]
+	public class ScenarioSelfTests
+	{
+		// A Swamp planet next to the Terra planet 4-15: a Terrans mine there puts 4-15 in range 1
+		private const string SwampNextToTerra = "4-12";
+		private const string Terra = "4-15";
+		// A Terra planet at least 7 spaces from both default Terrans mines
+		private const string FarTerra = "6outlined-7";
+
+		[Fact]
+		public void StartPutsTheGameInInitialPlacement()
+		{
+			var g = RuleGame.Start(Race.Terrans, Race.Taklons);
+			Assert.Equal(GamePhase.Setup, g.Game.CurrentPhaseId);
+			Assert.Equal(SetupSubPhase.InitialPlacement, g.Game.Setup.SubPhase);
+		}
+
+		[Fact]
+		public void SkipSetupReachesRoundOneActions()
+		{
+			var g = RuleGame.Start(Race.Terrans, Race.Taklons).SkipSetupWithDefaults();
+			Assert.Equal(GamePhase.Rounds, g.Game.CurrentPhaseId);
+			Assert.Equal(1, g.Game.Rounds.CurrentRound);
+			Assert.Equal(RoundSubPhase.Actions, g.Game.Rounds.SubPhase);
+		}
+
+		[Fact]
+		public void RefusesFailsWhenTheEngineAcceptsTheMove()
+		{
+			var g = RuleGame.Start(Race.Terrans, Race.Taklons)
+				.SkipSetupWithDefaults()
+				.PlaceBuilding(Race.Terrans, SwampNextToTerra, BuildingType.Mine);
+
+			var failure = Assert.Throws<RuleCheckException>(() => g.Refuses(Race.Terrans, new ColonizePlanetAction { TargetHexId = Terra }));
+			Assert.Contains("the engine accepted the move", failure.Message);
+		}
+
+		[Fact]
+		public void RefusesNamesTheActivePlayerWhenAskedForTheWrongOne()
+		{
+			var g = RuleGame.Start(Race.Terrans, Race.Taklons).SkipSetupWithDefaults();
+
+			var failure = Assert.Throws<RuleCheckException>(() => g.Refuses(Race.Taklons, new ColonizePlanetAction { TargetHexId = FarTerra }));
+			Assert.Contains("Taklons is not the active player (Terrans is)", failure.Message);
+		}
+
+		[Fact]
+		public void PlayReportsAFailureWithTheEngineMessage()
+		{
+			var g = RuleGame.Start(Race.Terrans, Race.Taklons).SkipSetupWithDefaults();
+
+			var failure = Assert.Throws<RuleCheckException>(() => g.Play(Race.Terrans, new ColonizePlanetAction { TargetHexId = FarTerra }));
+			Assert.Contains("out of range", failure.Message);
+		}
+
+		[Fact]
+		public void SnapshotRoundTripsAndLoadsReorderedTypeKeys()
+		{
+			var g = RuleGame.Start(Race.Terrans, Race.Taklons).SkipSetupWithDefaults();
+			var path = Path.Combine(Path.GetTempPath(), $"rules-test-{Guid.NewGuid():N}.json");
+			try
+			{
+				g.SaveSnapshot(path);
+				var loaded = GameDocumentSerializer.FromJson<GaiaProjectGame>(File.ReadAllText(path));
+				Assert.Equal(GameDocumentSerializer.ToJson(g.Game), GameDocumentSerializer.ToJson(loaded));
+			}
+			finally
+			{
+				File.Delete(path);
+			}
+
+			// As Postgres jsonb stores it: the discriminator is not the first key of its object
+			var raw = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Snapshots", "self-test-reordered.json"));
+			Assert.Contains("\"$type\"", raw);
+			Assert.DoesNotMatch(new Regex("\\{\\s*\"\\$type\""), raw);
+			var reordered = RuleGame.FromSnapshot("self-test-reordered");
+			Assert.Equal(GamePhase.Rounds, reordered.Game.CurrentPhaseId);
+			Assert.IsType<PlaceInitialStructureAction>(reordered.Game.Actions.First());
+		}
+
+		public static TheoryData<Race[]> SameColourPairsAnd3And4PlayerGames => new()
+		{
+			new[] { Race.Terrans, Race.Lantids },
+			new[] { Race.Taklons, Race.Ambas },
+			// Three players: with the Xenos' third mine they need five Desert planets, the 2-player map has four
+			new[] { Race.Gleens, Race.Xenos, Race.Terrans },
+			// The Ivits first: the engine skips them in the first round of placements
+			new[] { Race.Ivits, Race.HadschHallas },
+			new[] { Race.Bescods, Race.Firaks },
+			new[] { Race.Geodens, Race.BalTaks },
+			new[] { Race.Nevlas, Race.Itars },
+			new[] { Race.Terrans, Race.Taklons, Race.Geodens },
+			new[] { Race.Terrans, Race.HadschHallas, Race.Xenos, Race.Taklons },
+		};
+
+		[Theory]
+		[MemberData(nameof(SameColourPairsAnd3And4PlayerGames))]
+		public void SkipSetupWithDefaultsWorksForAnySeating(Race[] races)
+		{
+			var g = RuleGame.Start(races).SkipSetupWithDefaults();
+			Assert.Equal(GamePhase.Rounds, g.Game.CurrentPhaseId);
+			Assert.Equal(1, g.Game.Rounds.CurrentRound);
+			Assert.Equal(RoundSubPhase.Actions, g.Game.Rounds.SubPhase);
+		}
+
+		[Fact]
+		public void SkipToRoundReachesTheActionPhaseOfThatRound()
+		{
+			var g = RuleGame.Start(Race.Terrans, Race.Taklons).SkipSetupWithDefaults().SkipToRound(3);
+			Assert.Equal(3, g.Game.Rounds.CurrentRound);
+			Assert.Equal(RoundSubPhase.Actions, g.Game.Rounds.SubPhase);
+		}
+
+		[Fact]
+		public void RefusesOutOfTurnRequiresAnInactivePlayer()
+		{
+			var g = RuleGame.Start(Race.Terrans, Race.Taklons).SkipSetupWithDefaults();
+			var freeBooster = g.Game.BoardState.RoundBoosters.AvailableRoundBooster.First(b => !b.IsTaken).Id;
+
+			Assert.Throws<RuleCheckException>(() => g.RefusesOutOfTurn(Race.Terrans, new PassAction { SelectedRoundBooster = freeBooster }));
+			var refusal = g.RefusesOutOfTurn(Race.Taklons, new PassAction { SelectedRoundBooster = freeBooster });
+			Assert.True(refusal.Clean);
+		}
+
+		[Fact]
+		public void StartWithoutRacesHonoursTheOptions()
+		{
+			var byTurnOrder = RuleGame.StartWithoutRaces(2, new GameOptions { FactionSelectionMode = RaceSelectionMode.TurnOrder });
+			Assert.Equal(SetupSubPhase.SelectRaces, byTurnOrder.Game.Setup.SubPhase);
+			Assert.All(byTurnOrder.Game.Players, p => Assert.Null(p.RaceId));
+
+			var auction = RuleGame.StartWithoutRaces(2, new GameOptions { FactionSelectionMode = RaceSelectionMode.Random, Auction = true });
+			Assert.Equal(SetupSubPhase.Auction, auction.Game.Setup.SubPhase);
+			Assert.All(auction.Game.Players, p => Assert.Null(p.State));
+		}
+
+		[Fact]
+		public void CreateGoesThroughTheEngine()
+		{
+			var command = new CreateGameCommand
+			{
+				PlayerIds = new[] { "P2" },
+				Options = new GameOptions
+				{
+					GameName = "Created",
+					TurnOrderSelectionMode = TurnOrderSelectionMode.Random,
+					FactionSelectionMode = RaceSelectionMode.Random,
+				},
+			};
+
+			var players = RuleGame.Create(command, "P1").Game.Players;
+			Assert.Equal(2, players.Count);
+			Assert.All(players, p => Assert.NotNull(p.RaceId));
+			Assert.Equal(2, players.Select(p => p.RaceId).Distinct().Count());
+			Assert.Equal(new[] { 1, 2 }, players.Select(p => p.TurnOrder).OrderBy(o => o));
+		}
+
+		[Theory]
+		[InlineData(new[] { Race.Terrans, Race.Taklons })]
+		[InlineData(new[] { Race.Terrans, Race.HadschHallas, Race.Xenos, Race.Taklons })]
+		public void TheBoardIsTheSameEveryTime(Race[] races)
+		{
+			var first = RuleGame.Start(races).Game.BoardState;
+			var second = RuleGame.Start(races).Game.BoardState;
+			Assert.Equal(GameDocumentSerializer.ToJson(first), GameDocumentSerializer.ToJson(second));
+		}
+	}
+}

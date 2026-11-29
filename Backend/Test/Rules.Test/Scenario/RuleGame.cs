@@ -1,0 +1,550 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using GaiaProject.Core.Logic;
+using GaiaProject.Engine.Commands;
+using GaiaProject.Engine.DataAccess;
+using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic;
+using GaiaProject.Engine.Logic.Entities.Effects;
+using GaiaProject.Engine.Logic.Utils;
+using GaiaProject.Engine.Model;
+using GaiaProject.Engine.Model.Actions;
+using GaiaProject.Engine.Model.Board;
+using GaiaProject.Engine.Model.Decisions;
+using GaiaProject.Engine.Model.Players;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace Rules.Test.Scenario
+{
+	/// <summary>
+	/// A game for a rule test: started on a fixed board, stored in memory, played through the server's own path
+	/// (GameManager.HandleAction). Moves are played by the engine's rules; the shortcuts (Edit, EditGame, PlaceBuilding,
+	/// GiveTechnologyTile) only arrange a position and run no rule.
+	/// </summary>
+	public class RuleGame
+	{
+		private const int MaxSkippedMoves = 500;
+
+		private readonly InMemoryGameData _store;
+		private readonly GameManager _manager;
+		private readonly string _gameId;
+		private readonly List<string> _moves = new();
+
+		private RuleGame(InMemoryGameData store, GameManager manager, string gameId)
+		{
+			_store = store;
+			_manager = manager;
+			_gameId = gameId;
+		}
+
+		/// <summary>The id of the player in a seat, 1-based: "P1".."P4".</summary>
+		public static string SeatId(int seat) => $"P{seat}";
+
+		#region Starting a game
+
+		/// <summary>
+		/// A game on the introductory board with these races in this turn order, in the initial placement of the setup.
+		/// Races and player states are made as GameManager.CreateGame makes them once it has drawn the races.
+		/// </summary>
+		public static RuleGame Start(params Race[] racesInTurnOrder)
+		{
+			var nPlayers = racesInTurnOrder.Length;
+			if (nPlayers is < 2 or > 4)
+			{
+				throw new ArgumentException("A rule test plays with 2 to 4 races", nameof(racesInTurnOrder));
+			}
+			if (racesInTurnOrder.Distinct().Count() != nPlayers)
+			{
+				throw new ArgumentException("Every race plays once", nameof(racesInTurnOrder));
+			}
+			var options = new GameOptions
+			{
+				GameName = "Rule test",
+				MapShape = Boards.IntroductoryShape(nPlayers),
+				FactionSelectionMode = RaceSelectionMode.Random,
+				Auction = false,
+				RotateSectorsInSetup = false,
+				StartingVPs = 10,
+			};
+			var players = NewPlayers(nPlayers);
+			for (var i = 0; i < nPlayers; i++)
+			{
+				players[i].RaceId = racesInTurnOrder[i];
+			}
+			var game = NewGame(players, options);
+			var turnOrder = 0;
+			foreach (var player in game.Players)
+			{
+				player.State = Factory.InitialPlayerState(player.RaceId!.Value, ++turnOrder);
+			}
+			return Store(game);
+		}
+
+		/// <summary>
+		/// A game on the introductory board whose players have no race and no player state yet: the options decide the
+		/// first setup step (race selection, auction or map assembly), whose own effects make the player states.
+		/// </summary>
+		public static RuleGame StartWithoutRaces(int players, GameOptions options)
+		{
+			if (players is < 2 or > 4)
+			{
+				throw new ArgumentException("A rule test plays with 2 to 4 players", nameof(players));
+			}
+			return Store(NewGame(NewPlayers(players), options));
+		}
+
+		/// <summary>
+		/// A game made by GameManager.CreateGame itself, with its random turn order, races and board: a test using it checks
+		/// properties only, never hexes or tiles.
+		/// </summary>
+		public static RuleGame Create(CreateGameCommand command, string createdBy)
+		{
+			var store = new InMemoryGameData();
+			var manager = NewManager(store);
+			var game = manager.CreateGame(command, createdBy).GetAwaiter().GetResult();
+			return new RuleGame(store, manager, game.Id);
+		}
+
+		/// <summary>The game of Snapshots/&lt;name&gt;.json, in GameDocumentSerializer's format.</summary>
+		public static RuleGame FromSnapshot(string name)
+		{
+			var path = Path.Combine(AppContext.BaseDirectory, "Snapshots", $"{name}.json");
+			var game = GameDocumentSerializer.FromJson<GaiaProjectGame>(File.ReadAllText(path));
+			var store = new InMemoryGameData();
+			store.Put(game);
+			return new RuleGame(store, NewManager(store), game.Id);
+		}
+
+		private static List<PlayerInGame> NewPlayers(int count)
+		{
+			return Enumerable.Range(1, count)
+				.Select(seat => new PlayerInGame
+				{
+					Id = SeatId(seat),
+					Username = SeatId(seat),
+					InitialOrder = seat,
+					IsWinner = false,
+					Actions = new ActionState(),
+				})
+				.ToList();
+		}
+
+		private static GaiaProjectGame NewGame(List<PlayerInGame> players, GameOptions options)
+		{
+			var game = new GaiaProjectGame
+			{
+				Name = options.GameName,
+				CreatedBy = players[0].Id,
+				Created = DateTime.UtcNow,
+				CurrentPhaseId = GamePhase.Setup,
+				BoardState = Boards.Introductory(players.Count),
+				Players = players,
+				Setup = Factory.InitialSetupPhase(players[0].Id, players, options),
+				Options = options,
+				GameLogs = new List<GameLog>(),
+			};
+			game.LogSystemMessage(game.Setup.SubPhase.ToDescription(), true);
+			return game;
+		}
+
+		private static RuleGame Store(GaiaProjectGame game)
+		{
+			var store = new InMemoryGameData();
+			var id = store.CreateGame(game).GetAwaiter().GetResult();
+			return new RuleGame(store, NewManager(store), id);
+		}
+
+		private static GameManager NewManager(InMemoryGameData store)
+		{
+			return new GameManager(NullLogger<GameManager>.Instance, store, new UserManager(new NoUsers()));
+		}
+
+		#endregion
+
+		#region Skipping ahead, by playing
+
+		/// <summary>
+		/// Plays the setup's placements and booster picks in the order the engine asks for them, each race placing on its
+		/// hexes in the order given and taking its booster, then answers round 1's income decisions as SkipToRound does.
+		/// </summary>
+		public RuleGame SkipSetup(IReadOnlyDictionary<Race, string[]> startingHexIds, IReadOnlyDictionary<Race, RoundBoosterType> boosters)
+		{
+			var placed = new Dictionary<Race, int>();
+			return PlaySetup(
+				race =>
+				{
+					var hexes = startingHexIds.TryGetValue(race, out var ids) ? ids : throw Failure($"SkipSetup has no starting hexes for {race}");
+					var k = placed.GetValueOrDefault(race);
+					if (k >= hexes.Length)
+					{
+						throw Failure($"{race} places structure {k + 1} but SkipSetup lists {hexes.Length} hexes for it");
+					}
+					placed[race] = k + 1;
+					return hexes[k];
+				},
+				race => boosters.TryGetValue(race, out var booster) ? booster : throw Failure($"SkipSetup has no round booster for {race}"));
+		}
+
+		/// <summary>
+		/// SkipSetup with the defaults of Boards, chosen by seat: each placement takes the next default hex of the race's
+		/// home planet type still free, each booster pick the first booster still free.
+		/// </summary>
+		public RuleGame SkipSetupWithDefaults()
+		{
+			var nPlayers = Game.Players.Count;
+			var taken = new Dictionary<PlanetType, int>();
+			return PlaySetup(
+				race =>
+				{
+					var home = TerraformationUtils.GetRaceNativePlanetType(race);
+					var hexes = Boards.DefaultStartingHexes(nPlayers, home);
+					var k = taken.GetValueOrDefault(home);
+					if (k >= hexes.Count)
+					{
+						throw Failure($"{race} needs default {home} hex {k + 1}, the {nPlayers}-player board lists {hexes.Count}");
+					}
+					taken[home] = k + 1;
+					return hexes[k];
+				},
+				_ => FirstFreeBooster(Game));
+		}
+
+		/// <summary>
+		/// Plays to the action phase of a round: each player passes with the first free booster, a decision is answered
+		/// with DefaultAnswer. Income and Gaia phases run by the engine's own rules on the way.
+		/// </summary>
+		public RuleGame SkipToRound(int round)
+		{
+			if (round is < 1 or > GaiaProjectGame.LastRound)
+			{
+				throw new ArgumentOutOfRangeException(nameof(round), round, "A game has rounds 1 to 6");
+			}
+			for (var played = 0; ; played++)
+			{
+				var game = Game;
+				if (game.CurrentPhaseId != GamePhase.Rounds || game.Ended.HasValue)
+				{
+					throw Failure($"SkipToRound({round}) needs a game in its rounds: skip the setup first");
+				}
+				if (game.Rounds.CurrentRound > round)
+				{
+					throw Failure($"SkipToRound({round}): the game is already in round {game.Rounds.CurrentRound}");
+				}
+				if (game.Rounds.CurrentRound == round && game.Rounds.SubPhase == RoundSubPhase.Actions)
+				{
+					return this;
+				}
+				if (played == MaxSkippedMoves)
+				{
+					throw Failure($"SkipToRound({round}) played {played} moves without reaching it");
+				}
+				var player = game.ActivePlayer ?? throw Failure($"SkipToRound({round}): nobody is the active player");
+				var race = RaceOf(player);
+				var decision = player.Actions.PendingDecision;
+				Play(race, decision != null ? DefaultAnswer(race, decision) : new PassAction { SelectedRoundBooster = FirstFreeBooster(game) });
+			}
+		}
+
+		private RuleGame PlaySetup(Func<Race, string> nextHex, Func<Race, RoundBoosterType> booster)
+		{
+			for (var played = 0; ; played++)
+			{
+				var game = Game;
+				if (game.CurrentPhaseId != GamePhase.Setup)
+				{
+					// The income of round 1 may ask for decisions before its action phase
+					return SkipToRound(1);
+				}
+				if (played == MaxSkippedMoves)
+				{
+					throw Failure($"The setup did not end after {played} moves");
+				}
+				var player = game.ActivePlayer ?? throw Failure("Nobody is the active player of the setup");
+				var race = RaceOf(player);
+				var possible = player.Actions.PossibleActions;
+				if (possible.Contains(ActionType.PlaceInitialStructure))
+				{
+					Play(race, new PlaceInitialStructureAction { TargetHexId = nextHex(race) });
+				}
+				else if (possible.Contains(ActionType.SelectStartingRoundBooster))
+				{
+					Play(race, new SelectStartingRoundBoosterAction { Booster = booster(race) });
+				}
+				else
+				{
+					throw Failure($"The setup asks {race} for {string.Join(", ", possible)}, which SkipSetup does not play");
+				}
+			}
+		}
+
+		/// <summary>
+		/// The first option of a decision: the incomes in the order listed, no to every yes-or-no question, no resources for
+		/// the Terrans' returning power, ending the turn after a main action.
+		/// </summary>
+		private PlayerAction DefaultAnswer(Race race, PendingDecision decision)
+		{
+			return decision switch
+			{
+				SortIncomesDecision sort => new SortIncomesAction
+				{
+					SortedIncomes = Enumerable.Range(0, sort.PowerIncomes.Count + sort.PowerTokenIncomes.Count).ToList(),
+				},
+				ChargePowerDecision => new ChargePowerAction { Accepted = false },
+				TaklonsLeechDecision => new TaklonsLeechAction { Accepted = false },
+				TerransDecideIncomeDecision => new TerransDecideIncomeAction(),
+				ItarsBurnPowerForTechnologyTileDecision => new ItarsBurnPowerForTechnologyTileAction { Accepted = false },
+				AcceptOrDeclineLastStepDecision lastStep => new AcceptOrDeclineLastStepAction { Accepted = false, Track = lastStep.Track },
+				PerformConversionOrPassTurnDecision => new PassTurnAction(),
+				_ => throw Failure($"SkipToRound has no answer to {race}'s {decision.Type} decision"),
+			};
+		}
+
+		private static RoundBoosterType FirstFreeBooster(GaiaProjectGame game)
+		{
+			return game.BoardState.RoundBoosters.AvailableRoundBooster.First(b => !b.IsTaken).Id;
+		}
+
+		#endregion
+
+		#region Shortcuts: no rule runs
+
+		/// <summary>Changes a player's state as it is stored. No rule runs.</summary>
+		public RuleGame Edit(Race race, Action<PlayerState> change)
+		{
+			return EditGame(game => change(PlayerIn(game, race).State));
+		}
+
+		/// <summary>Changes the stored game. No rule runs.</summary>
+		public RuleGame EditGame(Action<GaiaProjectGame> change)
+		{
+			var game = Game;
+			change(game);
+			_store.Put(game);
+			return this;
+		}
+
+		/// <summary>
+		/// Puts a structure on a planet, replacing the player's own structure there, and keeps what the engine derives from
+		/// it consistent: the counts of deployed buildings, the known planet types, the colonized sectors and the incomes.
+		/// </summary>
+		public RuleGame PlaceBuilding(Race race, string hexId, BuildingType type)
+		{
+			return EditGame(game =>
+			{
+				var player = PlayerIn(game, race);
+				var hex = HexIn(game, hexId);
+				if (!hex.PlanetType.HasValue)
+				{
+					throw new ArgumentException($"Hex {hexId} is empty space", nameof(hexId));
+				}
+				if (hex.Buildings.Any(b => b.PlayerId != player.Id))
+				{
+					throw new ArgumentException($"Hex {hexId} holds another player's structure", nameof(hexId));
+				}
+				var previous = hex.Buildings.SingleOrDefault();
+				if (previous != null)
+				{
+					CountBuilding(player.State.Buildings, previous.Type, -1);
+					hex.Buildings.Remove(previous);
+				}
+				else
+				{
+					new HexColonizedEffect(hex.ActualPlanetType, hex.SectorId) { PlayerId = player.Id }.ApplyTo(game);
+				}
+				// Fully qualified: inside Rules.Test, Building is the namespace of the Building chapter
+				hex.Buildings.Add(GaiaProject.Engine.Model.Board.Building.Factory.Create(type, player, hex.Id, hex.PlanetType));
+				CountBuilding(player.State.Buildings, type, +1);
+				new IncomeVariationEffect(IncomeSource.Buildings) { PlayerId = player.Id }.ApplyTo(game);
+			});
+		}
+
+		/// <summary>Gives a player a technology tile, through the engine's own effect, and updates the incomes it brings.</summary>
+		public RuleGame GiveTechnologyTile(Race race, int tileId, bool advanced, StandardTechnologyTileType? covered = null)
+		{
+			return EditGame(game =>
+			{
+				var playerId = PlayerIn(game, race).Id;
+				new AcquireTechnologyTileEffect(tileId, advanced, covered) { PlayerId = playerId }.ApplyTo(game);
+				new IncomeVariationEffect(IncomeSource.StandardTechnologyTile) { PlayerId = playerId }.ApplyTo(game);
+			});
+		}
+
+		private static void CountBuilding(DeployedBuildings buildings, BuildingType type, int delta)
+		{
+			switch (type)
+			{
+				case BuildingType.Mine:
+					buildings.Mines += delta;
+					break;
+				case BuildingType.TradingStation:
+					buildings.TradingStations += delta;
+					break;
+				case BuildingType.ResearchLab:
+					buildings.ResearchLabs += delta;
+					break;
+				case BuildingType.PlanetaryInstitute:
+					buildings.PlanetaryInstitute = delta > 0;
+					break;
+				case BuildingType.AcademyLeft:
+					buildings.AcademyLeft = delta > 0;
+					break;
+				case BuildingType.AcademyRight:
+					buildings.AcademyRight = delta > 0;
+					break;
+				default:
+					throw new NotSupportedException($"PlaceBuilding places structures, not a {type}");
+			}
+		}
+
+		#endregion
+
+		#region Playing and checking
+
+		/// <summary>Plays a move as the race through GameManager.HandleAction; a refusal or an exception fails the test.</summary>
+		public HandleActionResult Play(Race race, PlayerAction action)
+		{
+			var active = ActiveRace;
+			if (active != race)
+			{
+				throw Failure($"{race} is not the active player ({active} is): it cannot play {Describe(action)}");
+			}
+			var player = Player(race);
+			action.PlayerId = player.Id;
+			HandleActionResult result;
+			try
+			{
+				result = _manager.HandleAction(_gameId, action).GetAwaiter().GetResult();
+			}
+			catch (Exception ex)
+			{
+				throw Failure($"{race} plays {Describe(action)}: the engine threw {ex.GetType().Name}: {ex.Message}");
+			}
+			if (!result.Handled)
+			{
+				throw Failure($"{race} plays {Describe(action)}: the engine refused it: {result.ErrorMessage}");
+			}
+			_moves.Add($"{race} {Describe(action)}");
+			return result;
+		}
+
+		/// <summary>
+		/// Passes when the engine refuses the active race's move, with a failure or an exception, and the stored game is
+		/// unchanged; the refusal's message must contain messageContains when given.
+		/// </summary>
+		public Refusal Refuses(Race race, PlayerAction action, string? messageContains = null)
+		{
+			var active = ActiveRace;
+			if (active != race)
+			{
+				throw Failure($"{race} is not the active player ({active} is): a refusal of its move would prove nothing");
+			}
+			return Attempt(race, action, messageContains);
+		}
+
+		/// <summary>Passes when the engine refuses a move of a race whose turn it is not, leaving the stored game unchanged.</summary>
+		public Refusal RefusesOutOfTurn(Race race, PlayerAction action)
+		{
+			if (ActiveRace == race)
+			{
+				throw Failure($"{race} is the active player: RefusesOutOfTurn needs a race whose turn it is not");
+			}
+			return Attempt(race, action, null);
+		}
+
+		private Refusal Attempt(Race race, PlayerAction action, string? messageContains)
+		{
+			action.PlayerId = Player(race).Id;
+			var before = GameDocumentSerializer.ToJson(Game);
+			Refusal? refusal;
+			try
+			{
+				var result = _manager.HandleAction(_gameId, action).GetAwaiter().GetResult();
+				refusal = result.Handled ? null : new Refusal(true, result.ErrorMessage, null);
+			}
+			catch (Exception ex)
+			{
+				refusal = new Refusal(false, ex.Message, ex.GetType());
+			}
+			if (refusal == null)
+			{
+				_moves.Add($"{race} {Describe(action)}");
+				throw Failure($"{race} {Describe(action)}: the engine accepted the move");
+			}
+			if (GameDocumentSerializer.ToJson(Game) != before)
+			{
+				throw Failure($"{race} {Describe(action)}: the engine refused the move (\"{refusal.Message}\") but changed the stored game");
+			}
+			if (messageContains != null && !refusal.Message.Contains(messageContains, StringComparison.OrdinalIgnoreCase))
+			{
+				throw Failure($"{race} {Describe(action)}: the engine refused the move with \"{refusal.Message}\", which does not say \"{messageContains}\"");
+			}
+			return refusal;
+		}
+
+		/// <summary>Fails the test unless the actual value is the expected one.</summary>
+		public void Expect<T>(string what, T expected, T actual)
+		{
+			if (!EqualityComparer<T>.Default.Equals(expected, actual))
+			{
+				throw RuleCheckException.Mismatch(what, expected, actual, _moves);
+			}
+		}
+
+		#endregion
+
+		#region Reading
+
+		/// <summary>The game as it is stored now, loaded afresh.</summary>
+		public GaiaProjectGame Game => _store.GetGame(_gameId).GetAwaiter().GetResult();
+
+		public PlayerInGame Player(Race race) => PlayerIn(Game, race);
+
+		public Hex Hex(string hexId) => HexIn(Game, hexId);
+
+		public Race ActiveRace
+		{
+			get
+			{
+				var player = Game.ActivePlayer ?? throw Failure("Nobody is the active player");
+				return RaceOf(player);
+			}
+		}
+
+		/// <summary>Writes the game in GameDocumentSerializer's format, the format FromSnapshot reads.</summary>
+		public void SaveSnapshot(string path)
+		{
+			File.WriteAllText(path, GameDocumentSerializer.ToJson(Game));
+		}
+
+		private static PlayerInGame PlayerIn(GaiaProjectGame game, Race race)
+		{
+			return game.Players.SingleOrDefault(p => p.RaceId == race)
+				?? throw new ArgumentException($"No player plays {race}", nameof(race));
+		}
+
+		private static Hex HexIn(GaiaProjectGame game, string hexId)
+		{
+			return game.BoardState.Map.Hexes.SingleOrDefault(h => h.Id == hexId)
+				?? throw new ArgumentException($"The map has no hex {hexId}", nameof(hexId));
+		}
+
+		private Race RaceOf(PlayerInGame player)
+		{
+			return player.RaceId ?? throw Failure($"Player {player.Id} has no race yet");
+		}
+
+		private static string Describe(PlayerAction action) => $"{action.GetType().Name} ({action})";
+
+		private RuleCheckException Failure(string message) => new(message, _moves);
+
+		#endregion
+	}
+
+	/// <summary>
+	/// How the engine refused a move: Clean when it answered with a failure (an InvalidActionException), otherwise the
+	/// type of the exception that escaped.
+	/// </summary>
+	public record Refusal(bool Clean, string Message, Type? ExceptionType);
+}
