@@ -253,7 +253,7 @@
 								oninput={() => (mode = 'own')}
 								type="text"
 								autocomplete="off"
-								placeholder={randomName.current == null ? 'Drawing a name…' : ''}
+								placeholder={randomName.loading ? 'Drawing a name…' : ''}
 								class="field-input min-w-0 flex-1"
 							/>
 							{#if mode === 'random'}
@@ -261,7 +261,7 @@
 									type="button"
 									class="grid h-[42px] w-10 shrink-0 cursor-pointer place-items-center border border-rule bg-hull-raised text-atmosphere"
 									aria-label="Draw another name"
-									onclick={() => void getRandomGameName().refresh()}
+									onclick={() => getRandomGameName().refresh().catch(() => toast.error('Could not draw another name.'))}
 								>
 									<ShellIcon name="dice" class="size-5" />
 								</button>

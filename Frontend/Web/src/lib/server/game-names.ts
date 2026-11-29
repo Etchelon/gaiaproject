@@ -11,9 +11,9 @@ const adjectives = [
 
 const nouns = [
 	'Horizon', 'Voyage', 'Harvest', 'Frontier', 'Beacon', 'Garden', 'Orbit', 'Comet', 'Nebula', 'Meteor',
-	'Compass', 'Lantern', 'Harbor', 'Citadel', 'Pilgrim', 'Colony', 'Outpost', 'Tide', 'Echo', 'Whisper',
-	'Dawn', 'Dusk', 'Eclipse', 'Aurora', 'Galaxy', 'Cluster', 'Signal', 'Odyssey', 'Embassy', 'Monolith',
-	'Reverie', 'Expanse', 'Drifter', 'Gambit', 'Covenant', 'Archive', 'Sanctuary', 'Crossing', 'Legacy', 'Relic'
+	'Compass', 'Lantern', 'Harbor', 'Lagoon', 'Pilgrim', 'Colony', 'Outpost', 'Tide', 'Echo', 'Whisper',
+	'Dawn', 'Dusk', 'Eclipse', 'Aurora', 'Galaxy', 'Cluster', 'Signal', 'Odyssey', 'Embassy', 'Meadow',
+	'Reverie', 'Expanse', 'Drifter', 'Gambit', 'Promise', 'Archive', 'Sanctuary', 'Crossing', 'Legacy', 'Relic'
 ];
 
 // single words with no digits: "Alpha Centauri" or "Gliese 581" would break the shape of the patterns
