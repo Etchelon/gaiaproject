@@ -32,10 +32,11 @@ area, Bescods' and Bal T'aks' abilities, among others.
    per rule, with its rulebook reference.
 2. **A rule test project** whose tests check those rules, with expected
    values taken from the rulebook, never from what the code does today.
-3. **"Total" is checkable by a machine:** every checklist line has a test,
-   every rule test names a checklist line, and the rule tests alone run
-   every line and branch of the rules code, or the line is listed with a
-   reason (see "Done means").
+3. **"Total" is checkable by a machine:** every checklist line has a test
+   and every rule test names a checklist line; that is the definition of
+   done. Coverage is the flashlight that finds rules the checklist missed:
+   the rule tests alone run every line and branch of the rules code, or the
+   uncovered code is listed with a reason (see "Done means").
 4. **A scenario helper** (owner chose this approach) that drives the real
    engine from a fixed starting point through a readable script of moves
    and checks, and that can also start from a **snapshot**: a saved game
@@ -178,15 +179,27 @@ in words; the C# shape is the builder's:
   from there with the same moves and checks as a fresh start.
 - **Skip ahead:** finish setup with given starting structures and boosters;
   jump to a round and sub-phase; set a player's resources, power bowls,
-  research levels, buildings or tiles directly. Shortcuts change state, they
-  never run rules, so the rule under test is the only one that runs.
+  research levels, buildings or tiles directly. The game stores derived
+  data (income, known planet types, colonized sectors, Gaia planets, final
+  scoring counts), so a shortcut that places a building or a tile may call
+  the engine's own calculators to keep that data consistent. Those
+  calculators are rules with checklist rows and tests of their own; a
+  shortcut never stands in for the rule a test checks.
 - **Play moves** as a named player through `GameManager.HandleAction` (the
   server's own path, with an in-memory `IProvideGameData`), including the
   answers to pending decisions such as a power offer.
 - **Check** any part of the state: resources, power bowls, points,
   buildings on a hex, research levels, tiles, federations, pending
-  decisions, whose turn, the phase; and that a move is **refused**, with
-  the reason.
+  decisions, whose turn, the phase; and that a move is **refused**.
+  Refused means: the move is rejected and the stored game is unchanged,
+  whatever the exception type, and its message is checked when the test
+  names one. Today only some illegal moves throw `InvalidActionException`
+  (which the server turns into a clean failure); others throw plain
+  exceptions or `InvalidPhaseException`. That difference is how the
+  refusal is reported, not a rule, so it is not a known bug: the builder
+  lists the moves refused by a plain exception in
+  `Rules.Test/LATER.md`, the list of non-rule findings for the "smoothing"
+  round.
 - **Report clearly:** a failed check names the player, the field, the
   expected and the actual value, plus the moves played so far.
 - **Grow:** adding a race, a tile or a board later (Lost Fleet) means
@@ -208,16 +221,26 @@ state is a bug in the snapshot, not in the engine.
    the traits, so the checklist cannot drift.
 2. Coverage of `GaiaProject.Engine`, measured by running `Rules.Test`
    alone, excluding `DataAccess/` and `Commands/` (storage and requests,
-   not rules), is 100% of lines and branches, **or** every uncovered line
-   is listed in `Rules.Test/COVERAGE-EXCEPTIONS.md` with one reason:
-   *dead* (no rule can reach it), *not a rule* (logging, defensive checks
-   a valid game cannot trigger) or *known bug*. Dead code is listed, not
-   deleted, in this project.
-3. One command produces the coverage report (the .NET test SDK's own
-   collector already works here: `dotnet test --collect "Code
-   Coverage;Format=cobertura"`), and a short summary of the uncovered lines
-   per file. CI runs the rule tests; it does not gate on the coverage
-   percentage.
+   not rules), is 100% of lines and branches, **or** the uncovered code is
+   listed in `Rules.Test/COVERAGE-EXCEPTIONS.md` with one reason:
+   *dead* (no rule can reach it), *not a rule* or *known bug*. Dead code is
+   listed, not deleted, in this project.
+   - Entries are keyed by file and member (method, property or
+     constructor), not by line number, so they survive edits; one entry
+     covers a whole member or names the branch in words.
+   - *Not a rule* covers game management the app adds around the rules:
+     rollback (`GetGameAtAction` and its "also apply the pass that
+     followed" step), game lists, notes, deletion, create-game request
+     validation, logging and defensive checks a valid game cannot trigger.
+     These are pinned by `Server.Test`, not by rule tests. The turn
+     structure (free actions before ending a turn, auto-pass) is a rule and
+     is not an exception.
+3. One command, run by hand, produces the coverage report (the .NET test
+   SDK's own collector already works here: `dotnet test --collect "Code
+   Coverage;Format=cobertura"`) and compares it with the exceptions file:
+   it lists uncovered members not in the file, and listed members that are
+   now covered. CI runs the rule tests; it does not run this comparison or
+   gate on the percentage.
 4. `Server.Test` passes unchanged.
 
 ### 5. Known bugs
@@ -230,7 +253,8 @@ When a rule test shows the engine breaking the rulebook:
   `--filter "Status!=KnownBug"`, so the suite stays green without hiding
   anything: a separate run of `--filter "Status=KnownBug"` lists them all,
   and each must fail (one that passes means the bug was fixed and the trait
-  should go).
+  should go). The coverage command of section 4 also runs this and reports
+  any known-bug test that passes; CI does not.
 - `Rules.Test/KNOWN-BUGS.md` lists each one: the checklist id, what the
   rulebook says, what the engine does, the test name.
 
@@ -270,5 +294,12 @@ When a rule test shows the engine breaking the rulebook:
 - Coverage scope (Engine minus `DataAccess/` and `Commands/`), the
   exceptions file, and no CI gate on the percentage.
 - The existing 25 tests stay.
+- Coverage is the flashlight, the checklist the definition of done;
+  shortcuts may call the engine's calculators for derived data.
+- "Refused" means rejected with the game unchanged, whatever the exception;
+  how cleanly the server reports it goes to `LATER.md`, not to known bugs.
+- Exceptions keyed by file and member; game management (rollback, lists,
+  notes, deletion, create validation) is *not a rule*; the comparison runs
+  by hand, not in CI.
 - The snapshot command reads from a Supabase the developer chooses, the
   local one by default.
