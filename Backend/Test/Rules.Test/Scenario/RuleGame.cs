@@ -353,8 +353,7 @@ namespace Rules.Test.Scenario
 				{
 					new HexColonizedEffect(hex.ActualPlanetType, hex.SectorId) { PlayerId = player.Id }.ApplyTo(game);
 				}
-				// Fully qualified: inside Rules.Test, Building is the namespace of the Building chapter
-				hex.Buildings.Add(GaiaProject.Engine.Model.Board.Building.Factory.Create(type, player, hex.Id, hex.PlanetType));
+				hex.Buildings.Add(Building.Factory.Create(type, player, hex.Id, hex.PlanetType));
 				CountBuilding(player.State.Buildings, type, +1);
 				new IncomeVariationEffect(IncomeSource.Buildings) { PlayerId = player.Id }.ApplyTo(game);
 			});

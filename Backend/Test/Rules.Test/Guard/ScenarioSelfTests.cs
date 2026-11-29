@@ -109,6 +109,9 @@ namespace Rules.Test.Guard
 			new[] { Race.Nevlas, Race.Itars },
 			new[] { Race.Terrans, Race.Taklons, Race.Geodens },
 			new[] { Race.Terrans, Race.HadschHallas, Race.Xenos, Race.Taklons },
+			// With the two games above, every home planet type on the 3- and on the 4-player defaults
+			new[] { Race.Bescods, Race.Itars, Race.HadschHallas },
+			new[] { Race.Firaks, Race.Nevlas, Race.BalTaks, Race.Lantids },
 		};
 
 		[Theory]
@@ -119,6 +122,32 @@ namespace Rules.Test.Guard
 			Assert.Equal(GamePhase.Rounds, g.Game.CurrentPhaseId);
 			Assert.Equal(1, g.Game.Rounds.CurrentRound);
 			Assert.Equal(RoundSubPhase.Actions, g.Game.Rounds.SubPhase);
+		}
+
+		// RB p.7: where the first game places each faction's mines, by player count
+		public static TheoryData<Race[], Race, string[]> FirstGamePlacements => new()
+		{
+			{ new[] { Race.HadschHallas, Race.Xenos }, Race.HadschHallas, new[] { "1-18", "4-4" } },
+			{ new[] { Race.HadschHallas, Race.Xenos }, Race.Xenos, new[] { "1-8", "2-10", "3-18" } },
+			{ new[] { Race.Terrans, Race.Taklons, Race.Geodens }, Race.Terrans, new[] { "1-7", "3-16" } },
+			{ new[] { Race.Terrans, Race.Taklons, Race.Geodens }, Race.Taklons, new[] { "1-6", "6-6" } },
+			{ new[] { Race.Terrans, Race.Taklons, Race.Geodens }, Race.Geodens, new[] { "1-17", "2-1" } },
+			{ new[] { Race.Terrans, Race.HadschHallas, Race.Xenos, Race.Taklons }, Race.Terrans, new[] { "10-13", "3-16" } },
+			{ new[] { Race.Terrans, Race.HadschHallas, Race.Xenos, Race.Taklons }, Race.HadschHallas, new[] { "1-18", "2-16" } },
+			{ new[] { Race.Terrans, Race.HadschHallas, Race.Xenos, Race.Taklons }, Race.Xenos, new[] { "1-8", "3-18", "5-18" } },
+			{ new[] { Race.Terrans, Race.HadschHallas, Race.Xenos, Race.Taklons }, Race.Taklons, new[] { "2-11", "6-6" } },
+		};
+
+		[Theory]
+		[MemberData(nameof(FirstGamePlacements))]
+		public void SkipSetupWithDefaultsPlacesTheFirstGameFactionsWhereTheRulebookDoes(Race[] races, Race race, string[] hexIds)
+		{
+			var g = RuleGame.Start(races).SkipSetupWithDefaults();
+			var placed = g.Game.BoardState.Map.Hexes
+				.Where(h => h.Buildings.Any(b => b.RaceId == race))
+				.Select(h => h.Id)
+				.OrderBy(id => id, StringComparer.Ordinal);
+			Assert.Equal(hexIds.OrderBy(id => id, StringComparer.Ordinal), placed);
 		}
 
 		[Fact]

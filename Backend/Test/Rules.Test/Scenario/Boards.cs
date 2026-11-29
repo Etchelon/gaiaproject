@@ -18,28 +18,41 @@ namespace Rules.Test.Scenario
 		private const int NumberOfFreeStandardTechnologyTiles = 3;
 		private const int NumberOfFederationTokensPerType = 3;
 
-		/// <summary>
-		/// The home-planet hexes of each planet type on the 2-player introductory map: one per sector, in the map's sector
-		/// order, so that two starting mines never stand next to each other.
-		/// </summary>
+		// The home-planet hexes of each planet type, in the order the default setup takes them: first the hexes where the
+		// rulebook's first game places its factions for that player count (RB p.7), then one hex per sector in the map's
+		// sector order, so that the other starting mines never stand next to each other.
+
+		/// <summary>2-player introductory map; RB p.7 places the Hadsch Hallas (Oxide) and the Xenos (Desert).</summary>
 		private static readonly Dictionary<PlanetType, string[]> StartingHexes2P = new()
 		{
 			[PlanetType.Terra] = new[] { "1-7", "3-16", "6outlined-7", "4-15" },
 			[PlanetType.Swamp] = new[] { "1-6", "2-11", "4-12", "7outlined-12" },
 			[PlanetType.Desert] = new[] { "1-8", "2-10", "3-18", "6outlined-15" },
-			[PlanetType.Oxide] = new[] { "1-18", "5outlined-10", "2-16", "4-4" },
+			[PlanetType.Oxide] = new[] { "1-18", "4-4", "5outlined-10", "2-16" },
 			[PlanetType.Titanium] = new[] { "2-0", "3-10", "4-0", "7outlined-18" },
 			[PlanetType.Volcanic] = new[] { "1-17", "5outlined-16", "2-1", "4-11" },
 			[PlanetType.Ice] = new[] { "5outlined-0", "2-7", "3-12", "4-8" },
 		};
 
-		/// <summary>The same for the 3- and 4-player introductory map.</summary>
-		private static readonly Dictionary<PlanetType, string[]> StartingHexes34P = new()
+		/// <summary>3-4 player introductory map, 3 players; RB p.7 places the Terrans, the Taklons (Swamp) and the Geodens (Volcanic).</summary>
+		private static readonly Dictionary<PlanetType, string[]> StartingHexes3P = new()
 		{
-			[PlanetType.Terra] = new[] { "10-13", "1-7", "3-16", "6-7", "8-0", "4-15" },
-			[PlanetType.Swamp] = new[] { "1-6", "9-13", "2-11", "6-6", "4-12", "7-2" },
+			[PlanetType.Terra] = new[] { "1-7", "3-16", "10-13", "6-7", "8-0", "4-15" },
+			[PlanetType.Swamp] = new[] { "1-6", "6-6", "9-13", "2-11", "4-12", "7-2" },
 			[PlanetType.Desert] = new[] { "10-6", "1-8", "5-18", "2-10", "3-18", "6-15" },
 			[PlanetType.Oxide] = new[] { "10-16", "1-18", "5-10", "2-16", "4-4", "7-4" },
+			[PlanetType.Titanium] = new[] { "9-11", "2-0", "3-10", "8-12", "4-0", "7-18" },
+			[PlanetType.Volcanic] = new[] { "1-17", "2-1", "5-16", "9-1", "8-11", "4-11" },
+			[PlanetType.Ice] = new[] { "5-0", "9-5", "2-7", "3-12", "8-4", "4-8" },
+		};
+
+		/// <summary>3-4 player introductory map, 4 players; RB p.7 places the Terrans, the Hadsch Hallas, the Xenos and the Taklons.</summary>
+		private static readonly Dictionary<PlanetType, string[]> StartingHexes4P = new()
+		{
+			[PlanetType.Terra] = new[] { "10-13", "3-16", "1-7", "6-7", "8-0", "4-15" },
+			[PlanetType.Swamp] = new[] { "2-11", "6-6", "1-6", "9-13", "4-12", "7-2" },
+			[PlanetType.Desert] = new[] { "1-8", "5-18", "3-18", "10-6", "2-10", "6-15" },
+			[PlanetType.Oxide] = new[] { "1-18", "2-16", "10-16", "5-10", "4-4", "7-4" },
 			[PlanetType.Titanium] = new[] { "9-11", "2-0", "3-10", "8-12", "4-0", "7-18" },
 			[PlanetType.Volcanic] = new[] { "1-17", "5-16", "9-1", "2-1", "8-11", "4-11" },
 			[PlanetType.Ice] = new[] { "5-0", "9-5", "2-7", "3-12", "8-4", "4-8" },
@@ -78,7 +91,12 @@ namespace Rules.Test.Scenario
 		/// <summary>The home-planet hexes of a type, in the order the default setup takes them.</summary>
 		public static IReadOnlyList<string> DefaultStartingHexes(int players, PlanetType home)
 		{
-			var hexes = players <= 2 ? StartingHexes2P : StartingHexes34P;
+			var hexes = players switch
+			{
+				<= 2 => StartingHexes2P,
+				3 => StartingHexes3P,
+				_ => StartingHexes4P,
+			};
 			return hexes.TryGetValue(home, out var ids)
 				? ids
 				: throw new ArgumentException($"{home} is no faction's home planet type", nameof(home));

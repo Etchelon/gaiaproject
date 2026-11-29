@@ -4,7 +4,7 @@ using GaiaProject.Engine.Model.Actions;
 using Rules.Test.Scenario;
 using Xunit;
 
-namespace Rules.Test.Building
+namespace Rules.Test.Construction
 {
 	/// <summary>
 	/// Build a Mine (RB p.11-12). Hex ids are of the 2-player introductory map, where the Terrans' default mines stand on
