@@ -24,8 +24,14 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 			var player = game.GetPlayer(PlayerId);
 			if (PreviousBooster.HasValue)
 			{
-				var previous = game.BoardState.RoundBoosters.AvailableRoundBooster.Single(b => b.Id == PreviousBooster);
+				var boosters = game.BoardState.RoundBoosters;
+				var previous = boosters.AvailableRoundBooster.Single(b => b.Id == PreviousBooster);
 				previous.PlayerId = null;
+				// In a solo game a returned booster goes to the end of the row: the Automa picks a booster by its position
+				if (game.Options?.Automa != null)
+				{
+					boosters.AvailableRoundBooster = boosters.AvailableRoundBooster.Where(b => b != previous).Append(previous).ToArray();
+				}
 			}
 			var booster = game.BoardState.RoundBoosters.AvailableRoundBooster.Single(b => b.Id == Booster);
 			booster.PlayerId = player.Id;
