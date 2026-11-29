@@ -1,4 +1,5 @@
 using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic.Automa;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Players;
 using GaiaProject.ViewModels.Players;
@@ -18,8 +19,57 @@ public static partial class GameViews
 			Placement = player.Placement,
 			// A player who has not picked a faction yet has no state
 			State = player.State != null ? PlayerState(player) : null,
+			Automa = player.IsAutoma ? Automa(player, game) : null,
 		};
 	}
+
+	/// <summary>
+	/// The Automa's panel. After its pass it shows the next round's deck (from round 6 there is none, so round 6's).
+	/// </summary>
+	private static AutomaViewModel Automa(PlayerInGame automa, GaiaProjectGame game)
+	{
+		var round = game.Rounds?.CurrentRound ?? 1;
+		if (automa.HasPassed && round < GaiaProjectGame.LastRound)
+		{
+			round++;
+		}
+		var (action, support, discard, cardsLeft) = AutomaDeck.Shown(automa.Automa, round);
+		return new AutomaViewModel
+		{
+			Difficulty = game.Options.Automa.Difficulty,
+			CardsLeft = cardsLeft,
+			Discard = discard.ToList(),
+			ActionCard = action is { } actionCard ? new AutomaCardViewModel { Number = actionCard, Text = ActionCardText(actionCard, automa) } : null,
+			SupportCard = support is { } supportCard ? new AutomaCardViewModel { Number = supportCard, Text = SupportCardText(supportCard) } : null,
+		};
+	}
+
+	/// <summary>"Build a mine · 3 VP"; a faction-action card names the VP of the Automa's faction.</summary>
+	private static string ActionCardText(int number, PlayerInGame automa)
+	{
+		var card = AutomaCards.Get(number);
+		var words = card.Action switch
+		{
+			AutomaAction.Upgrade => "Upgrade",
+			AutomaAction.BuildMine => "Build a mine",
+			AutomaAction.PowerQic => "Power/Q.I.C.",
+			AutomaAction.ResearchHighest => "Research highest",
+			AutomaAction.ResearchRandom => "Research random",
+			AutomaAction.FactionAction => "Faction action",
+			_ => throw new ArgumentOutOfRangeException(nameof(number), card.Action, "Unknown Automa action"),
+		};
+		var vp = card.Action == AutomaAction.FactionAction ? AutomaFactions.Get(automa.RaceId!.Value).Vp : card.Vp;
+		return $"{words} · {vp} VP";
+	}
+
+	/// <summary>"range 2 · dir left · 4 left".</summary>
+	private static string SupportCardText(int number)
+	{
+		var card = AutomaCards.Get(number);
+		return $"range {card.Range} · dir {Side(card.Direction)} · {card.Count} {Side(card.CountDirection)}";
+	}
+
+	private static string Side(AutomaDirection direction) => direction == AutomaDirection.Left ? "left" : "right";
 
 	private static PlayerStateViewModel PlayerState(PlayerInGame player)
 	{
@@ -154,7 +204,7 @@ public static partial class GameViews
 
 	private static SpecialActionSpaceViewModel? PlanetaryInstituteActionSpace(PlayerInGame player)
 	{
-		if (!player.State.Buildings.PlanetaryInstitute)
+		if (player.IsAutoma || !player.State.Buildings.PlanetaryInstitute)
 		{
 			return null;
 		}
@@ -172,7 +222,7 @@ public static partial class GameViews
 
 	private static SpecialActionSpaceViewModel? RightAcademyActionSpace(PlayerInGame player)
 	{
-		if (!player.State.Buildings.AcademyRight)
+		if (player.IsAutoma || !player.State.Buildings.AcademyRight)
 		{
 			return null;
 		}
@@ -186,7 +236,7 @@ public static partial class GameViews
 
 	private static SpecialActionSpaceViewModel? RaceActionSpace(PlayerInGame player)
 	{
-		if (player.RaceId != Race.Bescods)
+		if (player.IsAutoma || player.RaceId != Race.Bescods)
 		{
 			return null;
 		}

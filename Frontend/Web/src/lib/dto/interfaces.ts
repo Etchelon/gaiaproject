@@ -42,10 +42,14 @@ export interface GameBaseDto {
 	currentPhase: GamePhase;
 }
 
+/** The Automa's player id in a solo game, mirroring the Engine's PlayerInGame.AutomaId: how its seat is recognised. */
+export const AUTOMA_PLAYER_ID = "Automa";
+
 export interface PlayerInfoDto {
 	id: string;
 	username: string;
-	avatarUrl: string;
+	/** Null for the Automa, which has no profile. */
+	avatarUrl: string | null;
 	raceId: Race | null;
 	raceName: string | null;
 	color: string | null;
@@ -338,6 +342,23 @@ export interface PlayerInGameDto {
 	isActive: boolean;
 	placement: number | null;
 	state: PlayerStateDto;
+	/** The Automa's seat only. */
+	automa?: AutomaDto;
+}
+
+/** A card of the Automa's panel; the text is composed by the server. */
+export interface AutomaCardDto {
+	number: number;
+	text: string;
+}
+
+/** The Automa's panel: what its round deck shows. */
+export interface AutomaDto {
+	difficulty: AutomaDifficulty;
+	cardsLeft: number;
+	discard: number[];
+	actionCard: AutomaCardDto | null;
+	supportCard: AutomaCardDto | null;
 }
 
 export interface AuctionDto {

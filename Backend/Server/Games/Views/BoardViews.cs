@@ -150,13 +150,16 @@ public static partial class GameViews
 			.ToList();
 	}
 
-	/// <summary>The username comes from the profile (null without one), not from the name stored in the game.</summary>
+	/// <summary>
+	/// The username comes from the profile (null without one), not from the name stored in the game; the Automa, which has
+	/// no profile, is "Automa".
+	/// </summary>
 	private static BuildingViewModel Building(Building building, Hex hex, GaiaProjectGame game, IReadOnlyDictionary<string, User?> users)
 	{
 		var player = game.GetPlayer(building.PlayerId);
 		return new BuildingViewModel
 		{
-			Username = Profile(users, building.PlayerId)?.Username,
+			Username = player.IsAutoma ? GaiaProject.Engine.Model.PlayerInGame.AutomaId : Profile(users, building.PlayerId)?.Username,
 			RaceId = building.RaceId,
 			Type = building.Type,
 			PowerValue = building.PowerValue,

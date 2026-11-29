@@ -41,7 +41,10 @@ public static class GameCommandsEndpoints
 		return TypedResults.Ok(new CreatedGameViewModel { Id = id, Slug = slug });
 	}
 
-	/// <summary>A refused move is a 200 too, with handled false and the reason.</summary>
+	/// <summary>
+	/// A refused move is a 200 too, with handled false and the reason. The Automa's actions are refused with a text 400
+	/// before anything else is read.
+	/// </summary>
 	private static async Task<Results<Ok<ActionAnswer>, ContentHttpResult>> Action(
 		string gameId, [FromBody] JsonElement? action, HttpRequest request, GamesService games, CurrentUser currentUser)
 	{
@@ -50,7 +53,11 @@ public static class GameCommandsEndpoints
 		{
 			return MissingBody(request);
 		}
-		var playerAction = ActionReader.Read(action!.Value);
+		if (ActionReader.IsPlayedByTheServer(action!.Value))
+		{
+			return TypedResults.Text("The Automa's moves are played by the server.", statusCode: StatusCodes.Status400BadRequest);
+		}
+		var playerAction = ActionReader.Read(action.Value);
 		var result = await games.HandleAction(gameId, currentUser.Id!, currentUser.Username, playerAction);
 		return TypedResults.Ok(new ActionAnswer(result.Handled, result.ErrorMessage));
 	}

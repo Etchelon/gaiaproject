@@ -16,12 +16,12 @@ public static partial class GameViews
 
 	/// <summary>
 	/// The profiles of every user the games mention (creators and players), one GetUser per distinct id: the views are
-	/// built from this dictionary. An id with no profile maps to null.
+	/// built from this dictionary. An id with no profile maps to null. The Automa has no profile and is never looked up.
 	/// </summary>
 	public static async Task<IReadOnlyDictionary<string, User?>> LoadUsers(UserManager userManager, IEnumerable<GaiaProjectGame> games)
 	{
 		var ids = games
-			.SelectMany(g => (g.Players ?? []).Select(p => p.Id).Prepend(g.CreatedBy))
+			.SelectMany(g => (g.Players ?? []).Where(p => !p.IsAutoma).Select(p => p.Id).Prepend(g.CreatedBy))
 			.Where(id => id != null)
 			.Distinct();
 		var users = new Dictionary<string, User?>();
@@ -51,16 +51,16 @@ public static partial class GameViews
 
 	/// <summary>
 	/// The username is the one stored in the game. A player without a profile cannot be shown: the old server failed with a
-	/// null reference there, and this fails too.
+	/// null reference there, and this fails too. The Automa has no profile and no avatar.
 	/// </summary>
 	private static PlayerInfoViewModel PlayerInfo(PlayerInGame player, string? activePlayerId, IReadOnlyDictionary<string, User?> users)
 	{
-		var profile = Profile(users, player.Id) ?? throw new InvalidOperationException($"Player {player.Id} has no profile");
+		var avatarUrl = player.IsAutoma ? null : Avatar(Profile(users, player.Id) ?? throw new InvalidOperationException($"Player {player.Id} has no profile"));
 		return new PlayerInfoViewModel
 		{
 			Id = player.Id,
 			Username = player.Username,
-			AvatarUrl = string.IsNullOrEmpty(profile.Avatar) ? NoAvatar : profile.Avatar,
+			AvatarUrl = avatarUrl,
 			RaceId = player.RaceId,
 			RaceName = RaceUtils.GetName(player.RaceId ?? Race.None),
 			Color = RaceUtils.GetColor(player.RaceId ?? Race.None),
@@ -70,6 +70,8 @@ public static partial class GameViews
 			Placement = player.Placement,
 		};
 	}
+
+	private static string Avatar(User profile) => string.IsNullOrEmpty(profile.Avatar) ? NoAvatar : profile.Avatar;
 
 	private static User? Profile(IReadOnlyDictionary<string, User?> users, string? id)
 	{

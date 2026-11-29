@@ -64,6 +64,19 @@ namespace GaiaProject.Server.Games.Views
 				return null;
 			}
 
+			// The server plays the Automa's turns: nobody can act for it
+			if (currentPlayer.IsAutoma)
+			{
+				return new ActivePlayerInfoViewModel
+				{
+					Id = currentPlayer.Id,
+					Username = currentPlayer.Username,
+					RaceId = currentPlayer.RaceId,
+					Reason = "Automa is playing",
+					AvailableActions = new List<AvailableActionViewModel>()
+				};
+			}
+
 			var availableActions = GetAvailableActions(currentPlayer, game);
 			return new ActivePlayerInfoViewModel
 			{
