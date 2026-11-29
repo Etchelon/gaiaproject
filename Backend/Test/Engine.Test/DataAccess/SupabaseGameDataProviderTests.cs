@@ -86,6 +86,35 @@ namespace Engine.Test.DataAccess
 		}
 
 		[Fact]
+		public async Task RetriesOnASlugCollision()
+		{
+			var (p1, p2) = await TwoPlayers();
+			var first = await NewGame(p1, p2);
+			var second = await NewGame(p1, p2);
+			second.Name = first.Name;
+
+			await new SupabaseGameDataProvider(_fixture.Client, () => 1).CreateGame(first);
+			var digits = new Queue<int>(new[] { 1, 2 });
+			await new SupabaseGameDataProvider(_fixture.Client, () => digits.Dequeue()).CreateGame(second);
+
+			Assert.EndsWith("-000001", first.Slug);
+			Assert.EndsWith("-000002", second.Slug);
+			Assert.Equal(first.Id, (await _provider.GetGameBySlug(first.Slug)).Id);
+			Assert.Equal(second.Id, (await _provider.GetGameBySlug(second.Slug)).Id);
+		}
+
+		[Fact]
+		public async Task GetGameBySlugFindsTheGame()
+		{
+			var (p1, p2) = await TwoPlayers();
+			var game = await NewGame(p1, p2);
+			await _provider.CreateGame(game);
+
+			Assert.Equal(game.Id, (await _provider.GetGameBySlug(game.Slug)).Id);
+			Assert.Null(await _provider.GetGameBySlug("no-such-game-000000"));
+		}
+
+		[Fact]
 		public async Task GetGame_UnknownId_ReturnsNull()
 		{
 			Assert.Null(await _provider.GetGame(GameIds.New()));

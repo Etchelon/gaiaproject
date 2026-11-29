@@ -21,6 +21,8 @@ namespace GaiaProject.Engine.Model
 		public const int LastRound = 6;
 
 		public string Name { get; set; }
+		// The readable, unique web address of this game
+		public string Slug { get; set; }
 		// Id of the User that created this game
 		public string CreatedBy { get; set; }
 		public DateTime Created { get; set; }
@@ -155,6 +157,7 @@ namespace GaiaProject.Engine.Model
 			{
 				Id = Id,
 				Name = Name,
+				Slug = Slug,
 				CreatedBy = CreatedBy,
 				Created = Created,
 				Ended = Ended,

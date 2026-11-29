@@ -47,6 +47,45 @@ namespace Server.Test.Fakes
 		}
 
 		[Fact]
+		public async Task RetriesOnASlugCollision()
+		{
+			var first = NewGame();
+			var second = NewGame();
+			second.Name = first.Name;
+			var digits = new Queue<int>(new[] { 1, 1, 2 });
+			var provider = new InMemoryGameData(() => digits.Dequeue());
+
+			await provider.CreateGame(first);
+			await provider.CreateGame(second);
+
+			Assert.EndsWith("-000001", first.Slug);
+			Assert.EndsWith("-000002", second.Slug);
+			Assert.Equal(first.Id, (await provider.GetGameBySlug(first.Slug)).Id);
+			Assert.Equal(second.Id, (await provider.GetGameBySlug(second.Slug)).Id);
+		}
+
+		[Fact]
+		public async Task GivesUpAfterFiveCollisions()
+		{
+			var provider = new InMemoryGameData(() => 1);
+			await provider.CreateGame(NewGame());
+			var other = NewGame();
+			other.Name = (await provider.GetUserGames("11111111-1111-1111-1111-111111111111")).Single().Name;
+
+			await Assert.ThrowsAsync<InvalidOperationException>(() => provider.CreateGame(other));
+		}
+
+		[Fact]
+		public async Task GetGameBySlugFindsTheGame()
+		{
+			var game = NewGame();
+			await _provider.CreateGame(game);
+
+			Assert.Equal(game.Id, (await _provider.GetGameBySlug(game.Slug)).Id);
+			Assert.Null(await _provider.GetGameBySlug("no-such-game-000000"));
+		}
+
+		[Fact]
 		public async Task GetGame_UnknownId_ReturnsNull()
 		{
 			Assert.Null(await _provider.GetGame(GameIds.New()));

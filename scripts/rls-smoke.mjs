@@ -50,7 +50,7 @@ for (const t of ["games", "initial_game_states", "game_notes"]) {
   ok &&= (g.status === 200 && Array.isArray(g.json) && g.json.length === 0) || g.status === 401 || g.status === 403;
 }
 const gameId = randomBytes(12).toString("hex");
-const game = { id: gameId, name: "rls-smoke", created: new Date().toISOString(), created_by: A.id, player_ids: [A.id, B.id], state: {} };
+const game = { id: gameId, name: "rls-smoke", slug: "rls-smoke-000000", created: new Date().toISOString(), created_by: A.id, player_ids: [A.id, B.id], state: {} };
 const denied = await asA("/games", { method: "POST", body: game });
 check(7, ok && (denied.status === 401 || denied.status === 403), { seen, denied });
 // 8

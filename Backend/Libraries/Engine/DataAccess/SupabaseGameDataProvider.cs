@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -5,6 +6,7 @@ using GaiaProject.Engine.DataAccess.Abstractions;
 using GaiaProject.Engine.DataAccess.Rows;
 using GaiaProject.Engine.Model;
 using Supabase.Postgrest;
+using Supabase.Postgrest.Exceptions;
 using static Supabase.Postgrest.Constants;
 
 namespace GaiaProject.Engine.DataAccess
@@ -13,17 +15,33 @@ namespace GaiaProject.Engine.DataAccess
 	{
 		private static readonly QueryOptions NoReturn = new QueryOptions { Returning = QueryOptions.ReturnType.Minimal };
 
-		private readonly Supabase.Client _client;
+		private const int MaxSlugAttempts = 5;
 
-		public SupabaseGameDataProvider(Supabase.Client client)
+		private readonly Supabase.Client _client;
+		private readonly Func<int> _slugDigits;
+
+		public SupabaseGameDataProvider(Supabase.Client client, Func<int> slugDigits = null)
 		{
 			_client = client;
+			_slugDigits = slugDigits;
 		}
 
 		public async Task<string> CreateGame(GaiaProjectGame game)
 		{
 			game.Id = GameIds.New();
-			await _client.From<GameRow>().Insert(ToRow(game), NoReturn);
+			for (var attempt = 1; ; attempt++)
+			{
+				game.Slug = GameSlugs.New(game.Name, _slugDigits);
+				try
+				{
+					await _client.From<GameRow>().Insert(ToRow(game), NoReturn);
+					break;
+				}
+				catch (PostgrestException ex) when (attempt < MaxSlugAttempts && ex.Message.Contains("23505") && ex.Message.Contains("games_slug_key"))
+				{
+					// Another game has this slug: draw again
+				}
+			}
 
 			// Save initial state to be able to time travel
 			var initialState = new InitialGaiaProjectGameState
@@ -42,6 +60,12 @@ namespace GaiaProject.Engine.DataAccess
 		public async Task<GaiaProjectGame> GetGame(string id)
 		{
 			var row = await _client.From<GameRow>().Where(r => r.Id == id).Single();
+			return row == null ? null : FromState<GaiaProjectGame>(row.State);
+		}
+
+		public async Task<GaiaProjectGame> GetGameBySlug(string slug)
+		{
+			var row = await _client.From<GameRow>().Where(r => r.Slug == slug).Single();
 			return row == null ? null : FromState<GaiaProjectGame>(row.State);
 		}
 
@@ -117,6 +141,7 @@ namespace GaiaProject.Engine.DataAccess
 			{
 				Id = game.Id,
 				Name = game.Name,
+				Slug = game.Slug,
 				CreatedBy = game.CreatedBy,
 				Created = game.Created,
 				Ended = game.Ended,
