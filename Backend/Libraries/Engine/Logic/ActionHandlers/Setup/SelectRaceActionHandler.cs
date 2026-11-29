@@ -3,6 +3,7 @@ using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Abstractions;
 using GaiaProject.Engine.Logic.Entities.Effects;
+using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Actions;
 
@@ -64,6 +65,10 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Setup
 			{
 				return (false, "Another player has already picked this race.");
 			}
+			if (HasTheAutomasColour(game, action))
+			{
+				return (false, "This faction has the colour of the Automa.");
+			}
 			return (true, null);
 		}
 
@@ -78,6 +83,16 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Setup
 		{
 			var pickedRaces = game.Players.Select(p => p.RaceId).Where(race => race.HasValue);
 			return pickedRaces.Any(race => race == action.Race);
+		}
+
+		private static bool HasTheAutomasColour(GaiaProjectGame game, SelectRaceAction action)
+		{
+			if (game.Options.Automa == null)
+			{
+				return false;
+			}
+			var automa = game.Players.Single(p => p.IsAutoma);
+			return RaceUtils.GetColor(action.Race) == RaceUtils.GetColor(automa.RaceId!.Value);
 		}
 
 		#endregion

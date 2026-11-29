@@ -31,7 +31,8 @@ namespace GaiaProject.Engine.Logic.Utils
 				{
 					auctionState = AuctionState.InitBeforeRaceSelection();
 				}
-				var lastPlayer = players.OrderBy(p => p.TurnOrder).Last();
+				// In a solo game the person rotates the sectors, even though the Automa comes last in turn order
+				var lastPlayer = players.Where(p => !p.IsAutoma).OrderBy(p => p.TurnOrder).Last();
 				lastPlayer.Actions = ActionState.FromAction(ActionType.AdjustSectors);
 			}
 			else if (options.Auction)

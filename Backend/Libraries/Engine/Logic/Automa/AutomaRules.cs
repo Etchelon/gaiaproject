@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Model.Players;
 
 namespace GaiaProject.Engine.Logic.Automa
 {
@@ -42,5 +43,13 @@ namespace GaiaProject.Engine.Logic.Automa
 
 		public static int WithDifficulty(int vp, AutomaDifficulty d) =>
 			d == AutomaDifficulty.Alptrauma && vp > 0 ? vp + 1 : vp;
+
+		public static int StructuresOnPlanets(PlayerState state) =>
+			state.Buildings.Mines +
+			state.Buildings.TradingStations +
+			state.Buildings.ResearchLabs +
+			(state.Buildings.PlanetaryInstitute ? 1 : 0) +
+			(state.Buildings.AcademyLeft ? 1 : 0) +
+			(state.Buildings.AcademyRight ? 1 : 0);
 	}
 }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic.Automa;
 using GaiaProject.Engine.Logic.Entities.Effects.Gains;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Board;
@@ -202,8 +203,9 @@ namespace GaiaProject.Engine.Logic.Utils
 		{
 			return type switch
 			{
-				FinalScoringTileType.BuildingsInAFederation =>
-					player.State.Federations.Select(fed => fed.NumBuildings).Sum(),
+				FinalScoringTileType.BuildingsInAFederation => player.IsAutoma
+					? Math.Max(0, AutomaRules.StructuresOnPlanets(player.State) - 1)
+					: player.State.Federations.Select(fed => fed.NumBuildings).Sum(),
 				FinalScoringTileType.BuildingsOnTheMap =>
 					player.State.Buildings.Mines +
 					player.State.Buildings.TradingStations +

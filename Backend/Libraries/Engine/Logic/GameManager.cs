@@ -428,6 +428,11 @@ namespace GaiaProject.Engine.Logic
 						game.Players.OrderBy(p => p.TurnOrder).ToList().ForEach(p =>
 						{
 							p.Actions.ResetForNewRound();
+							// The Automa has no wallet: it takes no income
+							if (p.IsAutoma)
+							{
+								return;
+							}
 
 							var resourceIncomes = p.State.Incomes.OfType<ResourceIncome>();
 							var resources = resourceIncomes.Aggregate(new Resources(), (acc, income) =>
@@ -521,6 +526,12 @@ namespace GaiaProject.Engine.Logic
 						var nDecisions = 0;
 						game.Players.OrderBy(p => p.TurnOrder).ToList().ForEach(p =>
 						{
+							// The Automa has no Gaia area and no gaiaformers
+							if (p.IsAutoma)
+							{
+								return;
+							}
+
 							if (p.RaceId == Race.BalTaks)
 							{
 								var gaiaformersInGaiaArea = p.State.Gaiaformers
@@ -648,8 +659,9 @@ namespace GaiaProject.Engine.Logic
 		{
 			int CountElements(FinalScoringTileType type, PlayerInGame player) => type switch
 			{
-				FinalScoringTileType.BuildingsInAFederation =>
-					player.State.Federations.Select(fed => fed.NumBuildings).Sum(),
+				FinalScoringTileType.BuildingsInAFederation => player.IsAutoma
+					? Math.Max(0, AutomaRules.StructuresOnPlanets(player.State) - 1)
+					: player.State.Federations.Select(fed => fed.NumBuildings).Sum(),
 				FinalScoringTileType.BuildingsOnTheMap =>
 					player.State.Buildings.Mines +
 					player.State.Buildings.TradingStations +
@@ -746,7 +758,8 @@ namespace GaiaProject.Engine.Logic
 			});
 
 			game.LogSystemMessage("Remaining resources");
-			game.Players.OrderBy(p => p.TurnOrder).ToList().ForEach(p =>
+			// The Automa has no resources to score
+			game.Players.Where(p => !p.IsAutoma).OrderBy(p => p.TurnOrder).ToList().ForEach(p =>
 			{
 				var resources = p.State.Resources;
 				var powerPools = resources.Power;
@@ -771,7 +784,7 @@ namespace GaiaProject.Engine.Logic
 			game.LogSystemMessage("Auction costs");
 			if (game.Options.Auction)
 			{
-				game.Players.OrderBy(p => p.TurnOrder).ToList().ForEach(p =>
+				game.Players.Where(p => !p.IsAutoma).OrderBy(p => p.TurnOrder).ToList().ForEach(p =>
 				{
 					var auctionPoints = p.State.AuctionPoints.Value;
 					if (auctionPoints == 0)
