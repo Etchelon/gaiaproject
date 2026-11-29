@@ -7,6 +7,7 @@ using GaiaProject.Engine.DataAccess;
 using GaiaProject.Engine.DataAccess.Abstractions;
 using GaiaProject.Engine.Logic;
 using GaiaProject.Server.Games.Views;
+using GaiaProject.ViewModels;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.Extensions.Options;
@@ -41,7 +42,7 @@ public static class RecordingFilter
 			case "CreateGame":
 				{
 					var result = await next(context);
-					if (result is ContentHttpResult { StatusCode: null or 200, ResponseContent: { } gameId })
+					if (Unwrap(result) is Ok<CreatedGameViewModel> { Value.Id: { } gameId })
 					{
 						await Locked(recorder, gameId, () => Write(recorder, services, gameId, () => Created(services, gameId, playerId)));
 					}

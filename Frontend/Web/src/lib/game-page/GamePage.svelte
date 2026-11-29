@@ -27,7 +27,7 @@
 
 	interface Props {
 		id: string;
-		/** the page's game query (getGame(id)): the live updates refresh it */
+		/** the page's game query (getGameBySlug(slug)): the live updates refresh it */
 		query: RemoteQuery<GameStateDto>;
 		/** the view the server rendered */
 		game: GameStateDto;
@@ -35,7 +35,7 @@
 		userId: string | null;
 	}
 
-	// The route keys this component by the game's id: these props never change while it lives
+	// The route keys this component by the game's slug: these props never change while it lives
 	const props: Props = $props();
 	const { id, query, userId } = untrack(() => props);
 

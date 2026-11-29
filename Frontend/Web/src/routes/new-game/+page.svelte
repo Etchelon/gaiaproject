@@ -67,14 +67,14 @@
 	async function start() {
 		isCreating = true;
 		try {
-			const id = await createGame({
+			const { slug } = await createGame({
 				gameName,
 				playerIds: selectedUsers.map((u) => u.id),
 				raceSelectionMode: raceSelectionMode === 'random' ? RaceSelectionMode.Random : RaceSelectionMode.TurnOrder,
 				balancingMethod: balancingMethod || null,
 				startingVPs
 			});
-			await goto(`/game/${id}`);
+			await goto(`/game/${slug}`);
 		} catch (e) {
 			toast.error((e as { body?: { message?: string }; message?: string })?.body?.message ?? 'The game could not be created.');
 			isCreating = false;

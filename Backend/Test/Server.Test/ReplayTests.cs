@@ -98,6 +98,8 @@ namespace Server.Test
 				{
 					Assert.Fail($"{where}: status: expected 200, actual {status}");
 				}
+				// The recorded views predate slugs: their games have none, and the views no slug member
+				((JObject)body).Remove("slug");
 				AssertSame(where, view.Value, body);
 			}
 		}

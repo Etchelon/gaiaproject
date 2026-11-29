@@ -3,6 +3,7 @@ using GaiaProject.Engine.Commands;
 using GaiaProject.Engine.Logic;
 using GaiaProject.Server.Auth;
 using GaiaProject.Server.Recording;
+using GaiaProject.ViewModels;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
@@ -22,10 +23,10 @@ public static class GameCommandsEndpoints
 	}
 
 	/// <summary>
-	/// The new game's id as text. A creator without a username is refused with a text 400; an invalid command throws
+	/// The new game's id and slug. A creator without a username is refused with a text 400; an invalid command throws
 	/// in the Engine (500), as on the old server. A missing body is checked first, as MVC's binding did.
 	/// </summary>
-	private static async Task<ContentHttpResult> CreateGame(
+	private static async Task<Results<Ok<CreatedGameViewModel>, ContentHttpResult>> CreateGame(
 		[FromBody] CreateGameCommand? command, HttpRequest request, GamesService games, CurrentUser currentUser)
 	{
 		if (command == null)
@@ -36,7 +37,8 @@ public static class GameCommandsEndpoints
 		{
 			return TypedResults.Text("Choose a username first.", statusCode: StatusCodes.Status400BadRequest);
 		}
-		return TypedResults.Text(await games.CreateGame(command, currentUser.Id!));
+		var (id, slug) = await games.CreateGame(command, currentUser.Id!);
+		return TypedResults.Ok(new CreatedGameViewModel { Id = id, Slug = slug });
 	}
 
 	/// <summary>A refused move is a 200 too, with handled false and the reason.</summary>

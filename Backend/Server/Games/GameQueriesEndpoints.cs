@@ -17,6 +17,7 @@ public static class GameQueriesEndpoints
 		games.MapGet("AllGames", AllGames);
 		// Anonymous allowed: a token, when sent, picks the viewer
 		games.MapGet("Game/{id}", Game);
+		games.MapGet("GameBySlug/{slug}", GameBySlug);
 	}
 
 	/// <summary>
@@ -69,6 +70,19 @@ public static class GameQueriesEndpoints
 		string id, GameManager gameManager, UserManager userManager, CurrentUser currentUser)
 	{
 		var game = await gameManager.GetGame(id);
+		if (game == null)
+		{
+			return TypedResults.NotFound();
+		}
+		var users = await GameViews.LoadUsers(userManager, [game]);
+		return TypedResults.Ok(GameViews.State(game, currentUser.Id, users));
+	}
+
+	/// <summary>The game page's read: what Game/{id} answers, for the game with that slug.</summary>
+	private static async Task<Results<Ok<GameStateViewModel>, NotFound>> GameBySlug(
+		string slug, GameManager gameManager, UserManager userManager, CurrentUser currentUser)
+	{
+		var game = await gameManager.GetGameBySlug(slug);
 		if (game == null)
 		{
 			return TypedResults.NotFound();
