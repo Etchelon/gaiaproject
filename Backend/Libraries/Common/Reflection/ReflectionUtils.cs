@@ -122,6 +122,10 @@ namespace GaiaProject.Common.Reflection
 		{
 			U CloneSingleValue<U>(U o) where U : class
 			{
+				if (o == null)
+				{
+					return null;
+				}
 				var objType = o.GetType();
 				if (objType.IsValueType)
 				{
@@ -198,7 +202,7 @@ namespace GaiaProject.Common.Reflection
 
 		private static bool IsArray(Type type)
 		{
-			return type.IsGenericType && type.IsArray;
+			return type.IsArray;
 		}
 
 		private static bool IsList(Type type)
