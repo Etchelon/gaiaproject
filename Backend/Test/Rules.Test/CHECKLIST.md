@@ -8,40 +8,41 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 
 | Id | Rule | Source | Status |
 |----|------|--------|--------|
-| SETUP-01 | With 4 players the board is made of all 10 sector tiles, with sectors 05, 06 and 07 on their solid side | RB p.4; RB p.19 | todo |
-| SETUP-02 | With 2 players the board is made of sectors 01 to 07 only, with sectors 05, 06 and 07 on their outlined side | RB p.4; RB p.19 | todo |
-| SETUP-03 | The first-game board for 2 players has the fixed layout shown in the rulebook | RB p.4 | todo |
-| SETUP-04 | The first-game board for 3 or 4 players has the fixed layout shown in the rulebook | RB p.4 | todo |
-| SETUP-05 | The variable board places the sector tiles at random, each in any rotation, in the same overall shape as the basic board for the player count | RB p.19 | todo |
-| SETUP-06 | On an assembled board two planets of the same type are never directly adjacent | RB p.19 | todo |
-| SETUP-07 | The nine standard tech tile types are dealt one per tech space of the research board: six under the research areas and three in the lower row | RB p.4 | todo |
-| SETUP-08 | Each standard tech tile type forms a pile of four identical tiles | RB p.2; RB p.4 | todo |
-| SETUP-09 | Six of the 15 advanced tech tiles are dealt at random, one above each research area between levels 4 and 5; the others are out of the game | RB p.4 | todo |
-| SETUP-10 | One federation token, never the Gleens' one, is drawn at random and placed on level 5 of Terraforming | RB p.4 | todo |
-| SETUP-11 | The remaining federation tokens form the supply, three of each type minus the one on Terraforming | RB p.2; RB p.4 | todo |
-| SETUP-12 | Six of the 10 round scoring tiles are drawn at random, one for each round | RB p.5 | todo |
-| SETUP-13 | Two of the 6 final scoring tiles are drawn at random | RB p.5 | todo |
-| SETUP-14 | As many round boosters as players plus three are drawn at random; the others are out of the game | RB p.5 | todo |
-| SETUP-15 | Factions are chosen one player at a time, starting with the first player and going on in turn order | RB p.6; RB p.19 | todo |
-| SETUP-16 | A faction cannot be chosen when it, or the other faction printed on the same faction board, is already in the game | RB p.2; RB p.6; RB p.19 | todo |
-| SETUP-17 | Every player starts with 10 VP | RB p.6 | todo |
-| SETUP-18 | Every player starts at level 0 of all six research areas | RB p.6 | todo |
-| SETUP-19 | A player whose faction board shows level 1 of a research area starts one level up in that area | RB p.6 | todo |
-| SETUP-20 | A starting level 1 that carries a one-time bonus (ore, Q.I.C., a Gaiaformer) gives that bonus at setup | RB p.6 | todo |
+| SETUP-01 | With 4 players the board is made of all 10 sector tiles, with sectors 05, 06 and 07 on their solid side | RB p.4; RB p.19 | tested |
+| SETUP-02 | With 2 players the board is made of sectors 01 to 07 only, with sectors 05, 06 and 07 on their outlined side | RB p.4; RB p.19 | tested |
+| SETUP-03 | The first-game board for 2 players has the fixed layout shown in the rulebook | RB p.4 | tested |
+| SETUP-04 | The first-game board for 3 or 4 players has the fixed layout shown in the rulebook | RB p.4 | tested |
+| SETUP-05 | The variable board places the sector tiles at random, each in any rotation, in the same overall shape as the basic board for the player count | RB p.19 | tested |
+| SETUP-06 | On an assembled board two planets of the same type are never directly adjacent | RB p.19 | tested |
+| SETUP-07 | The nine standard tech tile types are dealt one per tech space of the research board: six under the research areas and three in the lower row | RB p.4 | tested |
+| SETUP-08 | Each standard tech tile type forms a pile of four identical tiles | RB p.2; RB p.4 | tested |
+| SETUP-09 | Six of the 15 advanced tech tiles are dealt at random, one above each research area between levels 4 and 5; the others are out of the game | RB p.4 | tested |
+| SETUP-10 | One federation token, never the Gleens' one, is drawn at random and placed on level 5 of Terraforming | RB p.4 | tested |
+| SETUP-11 | The remaining federation tokens form the supply, three of each type minus the one on Terraforming | RB p.2; RB p.4 | tested |
+| SETUP-12 | Six of the 10 round scoring tiles are drawn at random, one for each round | RB p.5 | tested |
+| SETUP-13 | Two of the 6 final scoring tiles are drawn at random | RB p.5 | tested |
+| SETUP-14 | As many round boosters as players plus three are drawn at random; the others are out of the game | RB p.5 | tested |
+| SETUP-15 | Factions are chosen one player at a time, starting with the first player and going on in turn order | RB p.6; RB p.19 | tested |
+| SETUP-16 | A faction cannot be chosen when it, or the other faction printed on the same faction board, is already in the game | RB p.2; RB p.6; RB p.19 | known-bug |
+| SETUP-17 | Every player starts with 10 VP | RB p.6 | tested |
+| SETUP-18 | Every player starts at level 0 of all six research areas | RB p.6 | tested |
+| SETUP-19 | A player whose faction board shows level 1 of a research area starts one level up in that area | RB p.6 | tested |
+| SETUP-20 | A starting level 1 that carries a one-time bonus (ore, Q.I.C., a Gaiaformer) gives that bonus at setup | RB p.6 | tested |
 | SETUP-21 | A starting level 1 of Economy or Science gives no resources at setup: those levels are income only | RB p.6 | todo |
-| SETUP-22 | Every player starts with the ore, knowledge and credits printed on their faction board | RB p.6 | todo |
-| SETUP-23 | Every player starts with the Q.I.C. printed below their faction name, if any | RB p.6 | todo |
-| SETUP-24 | Every player starts with the number of power tokens printed in each power area of their faction board | RB p.6 | todo |
-| SETUP-25 | The three Gaiaformers start set aside: none is available until a research level grants it | RB p.6; RB p.12 | todo |
-| SETUP-26 | Starting from the first player in turn order, each player places one mine on a planet of their home type | RB p.19 | todo |
-| SETUP-27 | Then, starting from the last player in reverse turn order, each player places a second mine on a different planet of their home type | RB p.19 | todo |
-| SETUP-28 | Starting mines cost nothing and are taken from the left of the faction board, like built mines | RB p.19 | todo |
-| SETUP-29 | Mines placed during setup give the other players no power offer | RB p.19 | todo |
-| SETUP-30 | On the first-game board the starting mines go on the planets the rulebook shows for the player count | RB p.7 | todo |
-| SETUP-31 | Starting from the last player in reverse turn order, each player chooses one of the round boosters | RB p.7 | todo |
-| SETUP-32 | The round boosters nobody chose at setup stay available for the first round | RB p.7 | todo |
-| SETUP-33 | In a 2-player game a neutral player is placed on each final scoring track, on the space printed on that tile | RB p.7 | todo |
-| SETUP-34 | The first player of round 1 is the player who chose the first faction | RB p.4; RB p.6 | todo |
+| SETUP-22 | Every player starts with the ore, knowledge and credits printed on their faction board | RB p.6 | tested |
+| SETUP-23 | Every player starts with the Q.I.C. printed below their faction name, if any | RB p.6 | tested |
+| SETUP-24 | Every player starts with the number of power tokens printed in each power area of their faction board | RB p.6 | tested |
+| SETUP-25 | The three Gaiaformers start set aside: none is available until a research level grants it | RB p.6; RB p.12 | tested |
+| SETUP-26 | Starting from the first player in turn order, each player places one mine on a planet of their home type | RB p.19 | tested |
+| SETUP-27 | Then, starting from the last player in reverse turn order, each player places a second mine on a different planet of their home type | RB p.19 | tested |
+| SETUP-28 | Starting mines cost nothing and are taken from the left of the faction board, like built mines | RB p.19 | tested |
+| SETUP-29 | Mines placed during setup give the other players no power offer | RB p.19 | tested |
+| SETUP-30 | On the first-game board the starting mines go on the planets the rulebook shows for the player count | RB p.7 | not-implemented |
+| SETUP-31 | Starting from the last player in reverse turn order, each player chooses one of the round boosters | RB p.7 | tested |
+| SETUP-32 | The round boosters nobody chose at setup stay available for the first round | RB p.7 | tested |
+| SETUP-33 | In a 2-player game a neutral player is placed on each final scoring track, on the space printed on that tile | RB p.7 | tested |
+| SETUP-34 | The first player of round 1 is the player who chose the first faction | RB p.4; RB p.6 | tested |
+| SETUP-35 | With 3 or 4 players there is no neutral player | RB p.7 | known-bug |
 
 ## Rounds and turns
 
@@ -528,15 +529,15 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 
 | Id | Rule | Source | Status |
 |----|------|--------|--------|
-| VAR-01 | A game has 2 to 4 players | README | todo |
-| VAR-02 | With 3 players the board is always the X-shaped one with 8 sectors | README | todo |
-| VAR-03 | Turn order is decided at random when the game is created | game option | todo |
-| VAR-04 | Race selection by free choice: players choose their race in turn order | game option | todo |
-| VAR-05 | Race selection at random: each player is dealt a race at random | game option | todo |
-| VAR-06 | Auction: players bid VP for the races; each race goes to the player with the highest bid | game option; README | todo |
-| VAR-07 | Auction: the races put up for auction are either chosen by the players or drawn at random | README | todo |
-| VAR-08 | Auction: the winning bid is taken off the player's VP | game option | todo |
-| VAR-09 | Auction: each auctioned race keeps its place in the turn order, and the player who wins it plays in that place | game option | todo |
-| VAR-10 | Starting VPs: every player starts with the chosen number of VP, at least 10, instead of 10 | game option | todo |
-| VAR-11 | Sector rotation: the last player in turn order may rotate the sectors before the races are chosen | game option; FAQ "Errata, p.19" | todo |
-| VAR-12 | Sector rotation is available only with race selection by free choice | game option | todo |
+| VAR-01 | A game has 2 to 4 players | README | tested |
+| VAR-02 | With 3 players the board is always the X-shaped one with 8 sectors | README | tested |
+| VAR-03 | Turn order is decided at random when the game is created | game option | tested |
+| VAR-04 | Race selection by free choice: players choose their race in turn order | game option | tested |
+| VAR-05 | Race selection at random: each player is dealt a race at random | game option | tested |
+| VAR-06 | Auction: players bid VP for the races; each race goes to the player with the highest bid | game option; README | known-bug |
+| VAR-07 | Auction: the races put up for auction are either chosen by the players or drawn at random | README | tested |
+| VAR-08 | Auction: the winning bid is taken off the player's VP | game option | tested |
+| VAR-09 | Auction: each auctioned race keeps its place in the turn order, and the player who wins it plays in that place | game option | tested |
+| VAR-10 | Starting VPs: every player starts with the chosen number of VP, at least 10, instead of 10 | game option | known-bug |
+| VAR-11 | Sector rotation: the last player in turn order may rotate the sectors before the races are chosen | game option; FAQ "Errata, p.19" | tested |
+| VAR-12 | Sector rotation is available only with race selection by free choice | game option | tested |

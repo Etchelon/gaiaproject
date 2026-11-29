@@ -107,6 +107,13 @@ namespace Rules.Test.Scenario
 			return new RuleGame(store, manager, game.Id);
 		}
 
+		/// <summary>Create for players "P1".."Pn", "P1" creating the game and inviting the others.</summary>
+		public static RuleGame Create(int players, GameOptions options)
+		{
+			var invited = Enumerable.Range(2, players - 1).Select(SeatId).ToArray();
+			return Create(new CreateGameCommand { PlayerIds = invited, Options = options }, SeatId(1));
+		}
+
 		/// <summary>The game of Snapshots/&lt;name&gt;.json, in GameDocumentSerializer's format.</summary>
 		public static RuleGame FromSnapshot(string name)
 		{
@@ -244,6 +251,31 @@ namespace Rules.Test.Scenario
 				var race = RaceOf(player);
 				var decision = player.Actions.PendingDecision;
 				Play(race, decision != null ? DefaultAnswer(race, decision) : new PassAction { SelectedRoundBooster = FirstFreeBooster(game) });
+			}
+		}
+
+		/// <summary>
+		/// Plays to the end of the game: SkipToRound(6), then every player passes, a decision answered with DefaultAnswer.
+		/// The final scoring runs by the engine's own rules.
+		/// </summary>
+		public RuleGame SkipToGameEnd()
+		{
+			SkipToRound(GaiaProjectGame.LastRound);
+			for (var played = 0; ; played++)
+			{
+				var game = Game;
+				if (game.Ended.HasValue)
+				{
+					return this;
+				}
+				if (played == MaxSkippedMoves)
+				{
+					throw Failure($"SkipToGameEnd played {played} moves without ending the game");
+				}
+				var player = game.ActivePlayer ?? throw Failure("SkipToGameEnd: nobody is the active player");
+				var race = RaceOf(player);
+				var decision = player.Actions.PendingDecision;
+				Play(race, decision != null ? DefaultAnswer(race, decision) : new PassAction());
 			}
 		}
 
@@ -409,8 +441,26 @@ namespace Rules.Test.Scenario
 			{
 				throw Failure($"{race} is not the active player ({active} is): it cannot play {Describe(action)}");
 			}
-			var player = Player(race);
-			action.PlayerId = player.Id;
+			return Submit(race.ToString(), Player(race).Id, action);
+		}
+
+		/// <summary>
+		/// Play for a player named by id, who may have no race yet: the setup's race selection, auction and sector
+		/// rotation are played before the races are known.
+		/// </summary>
+		public HandleActionResult PlayAs(string playerId, PlayerAction action)
+		{
+			var active = Game.ActivePlayerId;
+			if (active != playerId)
+			{
+				throw Failure($"{playerId} is not the active player ({active} is): it cannot play {Describe(action)}");
+			}
+			return Submit(playerId, playerId, action);
+		}
+
+		private HandleActionResult Submit(string who, string playerId, PlayerAction action)
+		{
+			action.PlayerId = playerId;
 			HandleActionResult result;
 			try
 			{
@@ -418,13 +468,13 @@ namespace Rules.Test.Scenario
 			}
 			catch (Exception ex)
 			{
-				throw Failure($"{race} plays {Describe(action)}: the engine threw {ex.GetType().Name}: {ex.Message}");
+				throw Failure($"{who} plays {Describe(action)}: the engine threw {ex.GetType().Name}: {ex.Message}");
 			}
 			if (!result.Handled)
 			{
-				throw Failure($"{race} plays {Describe(action)}: the engine refused it: {result.ErrorMessage}");
+				throw Failure($"{who} plays {Describe(action)}: the engine refused it: {result.ErrorMessage}");
 			}
-			_moves.Add($"{race} {Describe(action)}");
+			_moves.Add($"{who} {Describe(action)}");
 			return result;
 		}
 
@@ -439,7 +489,18 @@ namespace Rules.Test.Scenario
 			{
 				throw Failure($"{race} is not the active player ({active} is): a refusal of its move would prove nothing");
 			}
-			return Attempt(race, action, messageContains);
+			return Attempt(race.ToString(), Player(race).Id, action, messageContains);
+		}
+
+		/// <summary>Refuses for a player named by id, who may have no race yet.</summary>
+		public Refusal RefusesAs(string playerId, PlayerAction action, string? messageContains = null)
+		{
+			var active = Game.ActivePlayerId;
+			if (active != playerId)
+			{
+				throw Failure($"{playerId} is not the active player ({active} is): a refusal of its move would prove nothing");
+			}
+			return Attempt(playerId, playerId, action, messageContains);
 		}
 
 		/// <summary>Passes when the engine refuses a move of a race whose turn it is not, leaving the stored game unchanged.</summary>
@@ -449,12 +510,22 @@ namespace Rules.Test.Scenario
 			{
 				throw Failure($"{race} is the active player: RefusesOutOfTurn needs a race whose turn it is not");
 			}
-			return Attempt(race, action, null);
+			return Attempt(race.ToString(), Player(race).Id, action, null);
 		}
 
-		private Refusal Attempt(Race race, PlayerAction action, string? messageContains)
+		/// <summary>RefusesOutOfTurn for a player named by id, who may have no race yet.</summary>
+		public Refusal RefusesOutOfTurnAs(string playerId, PlayerAction action)
 		{
-			action.PlayerId = Player(race).Id;
+			if (Game.ActivePlayerId == playerId)
+			{
+				throw Failure($"{playerId} is the active player: RefusesOutOfTurnAs needs a player whose turn it is not");
+			}
+			return Attempt(playerId, playerId, action, null);
+		}
+
+		private Refusal Attempt(string who, string playerId, PlayerAction action, string? messageContains)
+		{
+			action.PlayerId = playerId;
 			var before = GameDocumentSerializer.ToJson(Game);
 			Refusal? refusal;
 			try
@@ -468,16 +539,16 @@ namespace Rules.Test.Scenario
 			}
 			if (refusal == null)
 			{
-				_moves.Add($"{race} {Describe(action)}");
-				throw Failure($"{race} {Describe(action)}: the engine accepted the move");
+				_moves.Add($"{who} {Describe(action)}");
+				throw Failure($"{who} {Describe(action)}: the engine accepted the move");
 			}
 			if (GameDocumentSerializer.ToJson(Game) != before)
 			{
-				throw Failure($"{race} {Describe(action)}: the engine refused the move (\"{refusal.Message}\") but changed the stored game");
+				throw Failure($"{who} {Describe(action)}: the engine refused the move (\"{refusal.Message}\") but changed the stored game");
 			}
 			if (messageContains != null && !refusal.Message.Contains(messageContains, StringComparison.OrdinalIgnoreCase))
 			{
-				throw Failure($"{race} {Describe(action)}: the engine refused the move with \"{refusal.Message}\", which does not say \"{messageContains}\"");
+				throw Failure($"{who} {Describe(action)}: the engine refused the move with \"{refusal.Message}\", which does not say \"{messageContains}\"");
 			}
 			return refusal;
 		}
@@ -499,6 +570,13 @@ namespace Rules.Test.Scenario
 		public GaiaProjectGame Game => _store.GetGame(_gameId).GetAwaiter().GetResult();
 
 		public PlayerInGame Player(Race race) => PlayerIn(Game, race);
+
+		/// <summary>A player by id, for the setup moves made before the races are known.</summary>
+		public PlayerInGame PlayerById(string playerId)
+		{
+			return Game.Players.SingleOrDefault(p => p.Id == playerId)
+				?? throw new ArgumentException($"No player has the id {playerId}", nameof(playerId));
+		}
 
 		public Hex Hex(string hexId) => HexIn(Game, hexId);
 

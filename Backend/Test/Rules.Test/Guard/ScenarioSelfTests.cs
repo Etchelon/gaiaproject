@@ -159,6 +159,20 @@ namespace Rules.Test.Guard
 		}
 
 		[Fact]
+		public void SkipToGameEndEndsTheGame()
+		{
+			var g = RuleGame.Start(Race.Terrans, Race.Taklons).SkipSetupWithDefaults().SkipToGameEnd();
+			Assert.True(g.Game.Ended.HasValue);
+		}
+
+		[Fact]
+		public void CreateForPlayersInvitesTheOthers()
+		{
+			var players = RuleGame.Create(3, new GameOptions { GameName = "Created" }).Game.Players;
+			Assert.Equal(new[] { "P1", "P2", "P3" }, players.Select(p => p.Id).OrderBy(id => id, StringComparer.Ordinal));
+		}
+
+		[Fact]
 		public void RefusesOutOfTurnRequiresAnInactivePlayer()
 		{
 			var g = RuleGame.Start(Race.Terrans, Race.Taklons).SkipSetupWithDefaults();
@@ -200,6 +214,31 @@ namespace Rules.Test.Guard
 			Assert.All(players, p => Assert.NotNull(p.RaceId));
 			Assert.Equal(2, players.Select(p => p.RaceId).Distinct().Count());
 			Assert.Equal(new[] { 1, 2 }, players.Select(p => p.TurnOrder).OrderBy(o => o));
+		}
+
+		[Fact]
+		public void PlayAsPlaysTheMoveOfAPlayerWithoutARace()
+		{
+			var g = RuleGame.StartWithoutRaces(2, new GameOptions { FactionSelectionMode = RaceSelectionMode.TurnOrder });
+
+			g.PlayAs("P1", new SelectRaceAction { Race = Race.Terrans });
+
+			Assert.Equal(Race.Terrans, g.PlayerById("P1").RaceId);
+			var failure = Assert.Throws<RuleCheckException>(() => g.PlayAs("P1", new SelectRaceAction { Race = Race.Taklons }));
+			Assert.Contains("P1 is not the active player (P2 is)", failure.Message);
+		}
+
+		[Fact]
+		public void RefusesAsAndRefusesOutOfTurnAsCheckWhoseTurnItIs()
+		{
+			var g = RuleGame.StartWithoutRaces(2, new GameOptions { FactionSelectionMode = RaceSelectionMode.TurnOrder });
+			var move = new SelectRaceAction { Race = Race.Terrans };
+
+			Assert.Throws<RuleCheckException>(() => g.RefusesAs("P2", move));
+			Assert.Throws<RuleCheckException>(() => g.RefusesOutOfTurnAs("P1", move));
+			Assert.True(g.RefusesOutOfTurnAs("P2", move).Clean);
+			var accepted = Assert.Throws<RuleCheckException>(() => g.RefusesAs("P1", move));
+			Assert.Contains("the engine accepted the move", accepted.Message);
 		}
 
 		[Theory]
