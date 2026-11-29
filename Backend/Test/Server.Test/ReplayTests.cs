@@ -98,9 +98,12 @@ namespace Server.Test
 				{
 					Assert.Fail($"{where}: status: expected 200, actual {status}");
 				}
-				// The recorded views predate slugs: their games have none, and the views no slug member
+				// Recordings made before slugs have no slug member, and later ones carry one the replayed game does not
+				// share: ignore it on both sides
 				((JObject)body).Remove("slug");
-				AssertSame(where, view.Value, body);
+				var recorded = (JObject)view.Value.DeepClone();
+				recorded.Remove("slug");
+				AssertSame(where, recorded, body);
 			}
 		}
 

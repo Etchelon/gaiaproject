@@ -303,6 +303,10 @@ namespace Server.Test
 			var view = JsonContract.Parse(body);
 			Assert.Equal(gameId, (string)view["id"]!);
 			Assert.Equal(slug, (string)view["slug"]!);
+
+			using var upper = await server.Send(HttpMethod.Get, $"{Games}/GameBySlug/{slug.ToUpperInvariant()}", null);
+			Assert.Equal(HttpStatusCode.OK, upper.StatusCode);
+			Assert.Equal(gameId, (string)JsonContract.Parse(await upper.Content.ReadAsStringAsync())["id"]!);
 		}
 
 		private static async Task AssertStatus(SnapshotServer server, HttpMethod method, string path, string asUser, int expected)

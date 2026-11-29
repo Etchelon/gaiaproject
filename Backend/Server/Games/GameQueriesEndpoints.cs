@@ -1,6 +1,7 @@
 using System.Text.Json;
 using GaiaProject.Core.Logic;
 using GaiaProject.Engine.Logic;
+using GaiaProject.Engine.Model;
 using GaiaProject.Server.Auth;
 using GaiaProject.Server.Games.Views;
 using GaiaProject.ViewModels;
@@ -69,20 +70,19 @@ public static class GameQueriesEndpoints
 	private static async Task<Results<Ok<GameStateViewModel>, NotFound>> Game(
 		string id, GameManager gameManager, UserManager userManager, CurrentUser currentUser)
 	{
-		var game = await gameManager.GetGame(id);
-		if (game == null)
-		{
-			return TypedResults.NotFound();
-		}
-		var users = await GameViews.LoadUsers(userManager, [game]);
-		return TypedResults.Ok(GameViews.State(game, currentUser.Id, users));
+		return await StateOf(await gameManager.GetGame(id), userManager, currentUser);
 	}
 
 	/// <summary>The game page's read: what Game/{id} answers, for the game with that slug.</summary>
 	private static async Task<Results<Ok<GameStateViewModel>, NotFound>> GameBySlug(
 		string slug, GameManager gameManager, UserManager userManager, CurrentUser currentUser)
 	{
-		var game = await gameManager.GetGameBySlug(slug);
+		// Slugs are stored lower-case
+		return await StateOf(await gameManager.GetGameBySlug(slug.ToLowerInvariant()), userManager, currentUser);
+	}
+
+	private static async Task<Results<Ok<GameStateViewModel>, NotFound>> StateOf(GaiaProjectGame? game, UserManager userManager, CurrentUser currentUser)
+	{
 		if (game == null)
 		{
 			return TypedResults.NotFound();

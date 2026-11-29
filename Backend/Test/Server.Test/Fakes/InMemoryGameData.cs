@@ -19,9 +19,9 @@ namespace Server.Test.Fakes
 		private readonly ConcurrentDictionary<string, string> _games = new();
 		private readonly ConcurrentDictionary<string, string> _initialStates = new();
 		private readonly ConcurrentDictionary<(string PlayerId, string GameId), string> _notes = new();
-		private readonly Func<int> _slugDigits;
+		private readonly Func<int>? _slugDigits;
 
-		public InMemoryGameData(Func<int> slugDigits = null)
+		public InMemoryGameData(Func<int>? slugDigits = null)
 		{
 			_slugDigits = slugDigits;
 		}

@@ -190,20 +190,39 @@ try {
   const { context: friend, page: friendPage, name: friendName } = await signUp(browser, "friend");
 
   // the first user creates a game with the second through the new-game page
-  const gameName = "Smoke game " + Date.now().toString(36);
   current = second;
   await second.goto(WEB + "/games");
   await second.waitForLoadState("networkidle");
   await second.getByRole("link", { name: "New game" }).click();
   await second.waitForURL(WEB + "/new-game");
   await second.waitForLoadState("networkidle");
-  check("Launch game stays disabled until a player and a name are given", await second.getByRole("button", { name: "Launch game" }).isDisabled());
+  check("Launch game stays disabled until a player is added", await second.getByRole("button", { name: "Launch game" }).isDisabled());
   await second.getByLabel("Search players").fill(friendName);
   await second.getByRole("button", { name: friendName, exact: true }).click();
-  await second.getByLabel("Game name").fill(gameName);
+
+  // the name field opens with a random name; the dice button draws another; a launch with the field left empty keeps the last one
+  const nameField = second.getByLabel("Game name");
+  await nameField.waitFor();
+  await second.waitForFunction(() => document.querySelector("#game-name")?.value.length > 0, null, { timeout: 10000 });
+  let gameName = await nameField.inputValue();
+  check("the Game name field opens filled with a random name", gameName.trim().length > 0, gameName);
+  let changed = false;
+  for (let i = 0; i < 6 && !changed; i++) {
+    const before = await nameField.inputValue();
+    await second.getByRole("button", { name: "Draw another name" }).click();
+    try {
+      await second.waitForFunction((old) => document.querySelector("#game-name")?.value !== old, before, { timeout: 3000 });
+      changed = true;
+    } catch {}
+  }
+  check("Draw another name changes the name", changed);
+  gameName = await nameField.inputValue();
+  await second.getByRole("button", { name: "You can give it a name instead" }).click();
+  check("giving a name instead empties the field", (await nameField.inputValue()) === "");
   await second.getByRole("button", { name: "Launch game" }).click();
   await second.waitForURL(/\/game\/[a-z0-9-]+-[0-9]{6}$/, { timeout: 15000 });
   await second.getByRole("heading", { name: gameName }).waitFor({ timeout: 10000 });
+  check("an empty name launches a game named after the last random name", gameName.trim().length > 0);
   check("the new game is created and the browser goes to its page", true);
 
   // both see it in their lists; the server renders the name in /games
