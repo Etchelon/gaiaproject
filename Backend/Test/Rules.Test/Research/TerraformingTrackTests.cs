@@ -58,7 +58,7 @@ namespace Rules.Test.Research
 		public void TheLevelFiveTokenCountsAsFormingAFederation()
 		{
 			// RB p.22: gaining the level 5 token counts as forming a federation, so the round scoring tile of 5 VP for a
-			// federation token (RB p.24, "no matter how you gain") pays: 6 VP of the token and 5 of the tile. The tile is put on
+			// federation token (RB p.24: however the token is gained) pays: 6 VP of the token and 5 of the tile. The tile is put on
 			// round 1 for this test
 			var g = ResearchSteps.Start().EditGame(game =>
 				game.BoardState.ScoringBoard.ScoringTiles.Single(t => t.RoundNumber == 1).Id = RoundScoringTileType.PointsPerFederation5);

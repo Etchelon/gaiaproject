@@ -233,6 +233,66 @@ namespace Rules.Test.Research
 			g.Refuses(Race.Terrans, new QicAction { ActionId = QicActionType.GainPointsPerPlanetTypes }, "mine");
 		}
 
+		[Fact]
+		[Trait("Rule", "ACT-POWERQIC-21")]
+		public void APowerActionShortOfPowerInAreaIIIEndsAsBurningFirstWould()
+		{
+			// RB p.16: burning, a free action before the action, discards a token of area II to move another to area III; RB p.23:
+			// 2 ore cost 4 power. With 2 tokens in area III and 4 in area II, two burns make 4 in area III: the action leaves no
+			// token in areas II and III and 4 in area I (RB p.9), and gives 2 ore
+			var g = ResearchSteps.Start().Edit(Race.Terrans, state => SetPower(state, 0, 4, 2));
+			var ore = g.Player(Race.Terrans).State.Resources.Ores;
+
+			g.Play(Race.Terrans, new PowerAction { ActionId = PowerActionType.Gain2Ores });
+
+			g.Expect("Terrans ore gained", 2, g.Player(Race.Terrans).State.Resources.Ores - ore);
+			ExpectPower(g, Race.Terrans, 4, 0, 0);
+		}
+
+		[Fact]
+		[Trait("Rule", "ACT-POWERQIC-21")]
+		[Trait("Rule", "RACE-TAKLONS-04")]
+		public void TheTaklonsBurnTheBrainstoneToAreaIIIForAPowerAction()
+		{
+			// RB p.16 and RB p.20: the brainstone counts as one token of area II for burning, and spent from area III it is 3
+			// power. With the brainstone and 1 token in area II and 1 token in area III, one burn (the token discarded, the
+			// brainstone moved up) makes 4: the action of 2 ore (RB p.23) leaves the brainstone and 1 token in area I
+			var g = RuleGame.Start(Race.Taklons, Race.Geodens).SkipSetupWithDefaults().Edit(Race.Taklons, state =>
+			{
+				SetPower(state, 0, 1, 1);
+				state.Resources.Power.Brainstone = PowerPools.BrainstoneLocation.Bowl2;
+			});
+			var ore = g.Player(Race.Taklons).State.Resources.Ores;
+
+			g.Play(Race.Taklons, new PowerAction { ActionId = PowerActionType.Gain2Ores });
+
+			g.Expect("Taklons ore gained", 2, g.Player(Race.Taklons).State.Resources.Ores - ore);
+			g.Expect("Taklons brainstone", PowerPools.BrainstoneLocation.Bowl1, g.Player(Race.Taklons).State.Resources.Power.Brainstone);
+			ExpectPower(g, Race.Taklons, 1, 0, 0);
+		}
+
+		[Fact]
+		[Trait("Rule", "ACT-POWERQIC-21")]
+		[Trait("Rule", "RACE-TAKLONS-04")]
+		public void TheTaklonsBurnTwiceWithTheBrainstoneForAPowerAction()
+		{
+			// RB p.16, p.20: with the brainstone and 4 tokens in area II and nothing in area III, two burns (2 tokens discarded,
+			// the brainstone and 1 token moved up) make 3 + 1 = 4 in area III; the action of 2 ore (RB p.23) spends them to area I
+			// and leaves 1 token in area II
+			var g = RuleGame.Start(Race.Taklons, Race.Geodens).SkipSetupWithDefaults().Edit(Race.Taklons, state =>
+			{
+				SetPower(state, 0, 4, 0);
+				state.Resources.Power.Brainstone = PowerPools.BrainstoneLocation.Bowl2;
+			});
+			var ore = g.Player(Race.Taklons).State.Resources.Ores;
+
+			g.Play(Race.Taklons, new PowerAction { ActionId = PowerActionType.Gain2Ores });
+
+			g.Expect("Taklons ore gained", 2, g.Player(Race.Taklons).State.Resources.Ores - ore);
+			g.Expect("Taklons brainstone", PowerPools.BrainstoneLocation.Bowl1, g.Player(Race.Taklons).State.Resources.Power.Brainstone);
+			ExpectPower(g, Race.Taklons, 1, 1, 0);
+		}
+
 		/// <summary>Few resources, so that no gain meets a resource limit (RB p.10).</summary>
 		private static void LowResources(PlayerState state)
 		{

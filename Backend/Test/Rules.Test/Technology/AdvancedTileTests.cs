@@ -166,6 +166,27 @@ namespace Rules.Test.Technology
 		}
 
 		[Fact]
+		[Trait("Rule", "TILE-ADV-25")]
+		[Trait("Status", "KnownBug")]
+		public void AnAcademyBuiltAfterTheFourPowerTileIsCoveredIsWorthThree()
+		{
+			// RB p.24: with an advanced tile on the 4-power tile the institute and the academies are worth 3 again; RB p.14: an
+			// academy is worth 3. The Terrans' 4-power tile lies under the 3 ore advanced tile; they upgrade their research lab on
+			// 3-16 to an academy, worth 3
+			var g = TechSteps.GiveAdvancedTile(TechSteps.Start(), Race.Terrans, AdvancedTechnologyTileType.ActionGain3Ores, StandardTechnologyTileType.PassiveBigBuildingsWorth4Power)
+				.PlaceBuilding(Race.Terrans, "3-16", BuildingType.ResearchLab)
+				.Edit(Race.Terrans, state =>
+				{
+					state.Resources.Ores = 15;
+					state.Resources.Credits = 15;
+				});
+
+			g.Play(Race.Terrans, UpgradeTo("3-16", BuildingType.AcademyLeft));
+
+			g.Expect("power value of the academy on 3-16", 3, g.Hex("3-16").Buildings.Single().PowerValue);
+		}
+
+		[Fact]
 		[Trait("Rule", "TILE-ADV-06")]
 		public void AnAdvancedTileCannotCoverAnotherAdvancedTile()
 		{

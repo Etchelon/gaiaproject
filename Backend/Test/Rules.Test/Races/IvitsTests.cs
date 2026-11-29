@@ -188,6 +188,36 @@ namespace Rules.Test.Races
 
 		[Fact]
 		[Trait("Rule", "RACE-IVITS-07")]
+		[Trait("Rule", "TILE-ADV-09")]
+		public void WithTheFourPowerTileCoveredAnAcademyUpgradedInTheIvitsFederationAddsOne()
+		{
+			// RB p.24: once an advanced tile covers the 4-power tile, the institute and the academies are worth 3 again; RB p.14,
+			// p.20: the federation counts its structures' power values. The Ivits take the 4-power tile with a research lab on
+			// 1-17, then cover it with the advanced tile above Terraforming (its conditions arranged, RB p.13). Their federation
+			// of 1-18, 1-17 and 2-10 is worth 3 + 2 + 2 = 7; the lab on 2-10 becomes an academy worth 3 (8); trading stations on
+			// 2-0 and 2-1 (satellite on 2-2) and on 4-0 (satellite on 2-15), 6 in all, bring it to 14
+			var g = WithLabInFederationStructures();
+			g.Play(Race.Ivits, UpgradeTo("1-17", BuildingType.ResearchLab));
+			g.Play(Race.Ivits, new ChooseTechnologyTileAction { TileId = (int)StandardTechnologyTileType.PassiveBigBuildingsWorth4Power });
+			g.Play(Race.Ivits, new ResearchTechnologyAction { TrackId = ResearchTrackType.Science });
+			EndTurn(g, Race.Ivits);
+			Technology.TechSteps.ReadyForAdvancedTile(g, Race.Ivits, AdvancedTechnologyTileType.ActionGain1Qic5Credits);
+			g.Play(Race.Ivits, Technology.TechSteps.Advanced(AdvancedTechnologyTileType.ActionGain1Qic5Credits, StandardTechnologyTileType.PassiveBigBuildingsWorth4Power));
+			g.Play(Race.Ivits, new ResearchTechnologyAction { TrackId = ResearchTrackType.Science });
+			g.Play(Race.Ivits, new PassTurnAction());
+			g.Edit(Race.Ivits, state => state.Resources.Qic = 3);
+			g.Play(Race.Ivits, FirstFederation());
+			g.Play(Race.Ivits, new PassTurnAction());
+			UpgradeLabToAcademy(g);
+			g.PlaceBuilding(Race.Ivits, "4-0", BuildingType.TradingStation);
+
+			g.Play(Race.Ivits, Form(new[] { "2-0", "2-1", "4-0" }, new[] { "2-2", "2-15" }, FederationTokenType.Ores));
+
+			g.Expect("Ivits federation power value", 14, g.Player(Race.Ivits).State.Federations.Single().TotalPowerValue);
+		}
+
+		[Fact]
+		[Trait("Rule", "RACE-IVITS-07")]
 		public void AnAcademyUpgradedInTheIvitsFederationAddsOneForTheNextExpansion()
 		{
 			// RB p.13, p.20: a research lab (2) upgraded to an academy (3) raises the federation by 1. First federation: the

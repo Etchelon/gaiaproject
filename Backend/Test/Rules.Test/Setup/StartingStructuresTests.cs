@@ -141,7 +141,7 @@ namespace Rules.Test.Setup
 		public void TwoPlayerGameHasANeutralPlayerOnSpaceEightOfTheSatellitesTrack()
 		{
 			// RB p.7: with 2 players a neutral satellite sits on each final scoring track at the space printed on the tile,
-			// space 8 for "most satellites"; RB p.18: 18, 12 and 6 VP for the first three ranks, tied ranks share them.
+			// space 8 for the satellites tile; RB p.18: 18, 12 and 6 VP for the first three ranks, tied ranks share them.
 			// The Taklons build no satellite. Terrans with 7 satellites rank behind the neutral player (12 VP), with 8 tie
 			// with it for first and second (15 VP), with 9 rank first (18 VP): each satellite more is 3 VP more
 			var races = new[] { Race.Terrans, Race.Taklons };

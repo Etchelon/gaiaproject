@@ -271,6 +271,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | ACT-POWERQIC-18 | Scoring a federation token again is refused to a player with no federation token | RB p.23 | tested |
 | ACT-POWERQIC-19 | Spend 2 Q.I.C.: gain 3 VP plus 1 VP for each planet type colonized | RB p.23 | tested |
 | ACT-POWERQIC-20 | For planet types, Gaia planets and the Lost Planet each count as their own type; Gaiaformers on Gaia or Transdim planets count for nothing | RB p.23; RB p.24 | tested |
+| ACT-POWERQIC-21 | A player short of power in area III for a power action may burn power first to make up the cost | RB p.16; RB p.23 | tested |
 
 ## Special actions
 
@@ -325,6 +326,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | TILE-ADV-22 | Advanced tile: special action, gain 3 knowledge, once per round | RB p.2 | tested |
 | TILE-ADV-23 | Advanced tile: gain 3 VP each time a mine is built | RB p.2 | tested |
 | TILE-ADV-24 | Advanced tile: gain 3 VP each time a trading station is built | RB p.2 | tested |
+| TILE-ADV-25 | A planetary institute or academy built after the 4-power tile is covered is worth 3, like those already built | RB p.24 | known-bug |
 
 ## Federations
 
