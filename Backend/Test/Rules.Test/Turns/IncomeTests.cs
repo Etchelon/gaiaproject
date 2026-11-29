@@ -14,7 +14,9 @@ namespace Rules.Test.Turns
 	/// Phase I, income (RB p.10, p.13, p.22-24). A 2-player game, the Terrans first, the Geodens second, each income measured
 	/// as the change it makes. The Terrans' faction board as RB p.6 prints it shows a base income of 1 knowledge next to its
 	/// research labs; the values printed under the other structures are covered in that picture, so the Terrans' rules here
-	/// use knowledge only.
+	/// use knowledge only; INCOME-05 to 07 read the structure incomes on a photo of the printed Terrans board instead: 3, 4,
+	/// 4 and 5 credits under the trading stations, 1 knowledge under each research lab, 4 power and 1 power token under the
+	/// planetary institute.
 	/// </summary>
 	public class IncomeTests
 	{
@@ -80,6 +82,63 @@ namespace Rules.Test.Turns
 				new Dictionary<Race, RoundBoosterType> { [Race.HadschHallas] = RoundBoosterType.GainCreditsGainQic, [Race.Geodens] = RoundBoosterType.GainOreGainKnowledge });
 
 			g.Expect("Hadsch Hallas ore from round 1's income", 3, g.Player(Race.HadschHallas).State.Resources.Ores - before);
+		}
+
+		[Theory]
+		[Trait("Rule", "INCOME-05")]
+		[InlineData(1, 3)]
+		[InlineData(2, 7)]
+		public void EachTradingStationUncoversItsCreditIncome(int tradingStations, int credits)
+		{
+			// RB p.10, p.13: a trading station taken off the faction board uncovers the credits printed under it, from the left:
+			// 3 for the first, 4 for the second on the Terrans' board. Round 2's income with the trading stations on 3-18 and
+			// 3-12, less the same income without them
+			var g = Start(out _);
+			foreach (var hexId in new[] { "3-18", "3-12" }.Take(tradingStations))
+			{
+				g.PlaceBuilding(Race.Terrans, hexId, BuildingType.TradingStation);
+			}
+
+			var income = IncomeOfNextRound(g, Race.Terrans, RoundBoosterType.TerraformActionGainCredits)
+				.Minus(IncomeOfNextRound(Start(out _), Race.Terrans, RoundBoosterType.TerraformActionGainCredits));
+
+			g.Expect("Terrans credit income of the trading stations", credits, income.Credits);
+		}
+
+		[Theory]
+		[Trait("Rule", "INCOME-06")]
+		[InlineData(1, 1)]
+		[InlineData(2, 2)]
+		public void EachResearchLabUncoversItsKnowledgeIncome(int researchLabs, int knowledge)
+		{
+			// RB p.10, p.13: a research lab taken off the faction board uncovers the knowledge printed under it, 1 under each on
+			// the Terrans' board. Round 2's income with the research labs on 3-18 and 3-12, less the same income without them
+			var g = Start(out _);
+			foreach (var hexId in new[] { "3-18", "3-12" }.Take(researchLabs))
+			{
+				g.PlaceBuilding(Race.Terrans, hexId, BuildingType.ResearchLab);
+			}
+
+			var income = IncomeOfNextRound(g, Race.Terrans, RoundBoosterType.TerraformActionGainCredits)
+				.Minus(IncomeOfNextRound(Start(out _), Race.Terrans, RoundBoosterType.TerraformActionGainCredits));
+
+			g.Expect("Terrans knowledge income of the research labs", knowledge, income.Knowledge);
+		}
+
+		[Fact]
+		[Trait("Rule", "INCOME-07")]
+		public void ThePlanetaryInstituteUncoversPowerAndAPowerToken()
+		{
+			// RB p.10, p.20: the planetary institute taken off the faction board uncovers its income, 4 power and 1 power token on
+			// the Terrans' board. Round 2's income with the institute on 3-18, less the same income without it
+			var with = Start(out _).PlaceBuilding(Race.Terrans, "3-18", BuildingType.PlanetaryInstitute);
+			var without = Start(out _);
+
+			var income = IncomeOfNextRound(with, Race.Terrans, RoundBoosterType.TerraformActionGainCredits)
+				.Minus(IncomeOfNextRound(without, Race.Terrans, RoundBoosterType.TerraformActionGainCredits));
+
+			with.Expect("Terrans power income of the institute", 4, income.PowerCharged);
+			with.Expect("Terrans tokens gained with the institute, less without", 1, Tokens(with) - Tokens(without));
 		}
 
 		[Fact]
@@ -259,5 +318,11 @@ namespace Rules.Test.Turns
 		}
 
 		private static int Knowledge(RuleGame g) => g.Player(Race.Terrans).State.Resources.Knowledge;
+
+		private static int Tokens(RuleGame g)
+		{
+			var power = g.Player(Race.Terrans).State.Resources.Power;
+			return power.Bowl1 + power.Bowl2 + power.Bowl3 + power.GaiaArea;
+		}
 	}
 }

@@ -100,6 +100,7 @@ namespace Rules.Test.Setup
 
 		[Fact]
 		[Trait("Rule", "SETUP-19")]
+		[Trait("Rule", "RACE-TERRANS-03")]
 		public void AFactionBoardShowingLevelOneStartsOneLevelUp()
 		{
 			// RB p.6: the Terrans' board shows level 1 of Gaia Project, so they start there and at level 0 elsewhere
@@ -113,6 +114,7 @@ namespace Rules.Test.Setup
 
 		[Fact]
 		[Trait("Rule", "SETUP-20")]
+		[Trait("Rule", "RACE-TERRANS-03")]
 		public void AStartingLevelWithAOneTimeBonusGivesItAtSetup()
 		{
 			// RB p.6: level 1 of Gaia Project gives a Gaiaformer, so the Terrans start with one
@@ -122,7 +124,24 @@ namespace Rules.Test.Setup
 		}
 
 		[Fact]
+		[Trait("Rule", "SETUP-21")]
+		public void AStartingLevelOfEconomyGivesNoResourcesAtSetup()
+		{
+			// RB p.6: the level 1 bonuses of Economy and Science are income, not gained at setup. The Hadsch Hallas' board shows
+			// level 1 of Economy, whose income is 2 credits and 1 power charged (RB p.22), and 15 credits and 2 power tokens in
+			// area I and 4 in area II: they start with exactly those
+			var (g, state) = ChooseFirst(Race.HadschHallas);
+
+			g.Expect("Hadsch Hallas level in Economy", 1, state.ResearchAdvancements.Single(a => a.Track == ResearchTrackType.Economy).Steps);
+			g.Expect("Hadsch Hallas credits", 15, state.Resources.Credits);
+			g.Expect("Hadsch Hallas tokens in area I", 2, state.Resources.Power.Bowl1);
+			g.Expect("Hadsch Hallas tokens in area II", 4, state.Resources.Power.Bowl2);
+			g.Expect("Hadsch Hallas tokens in area III", 0, state.Resources.Power.Bowl3);
+		}
+
+		[Fact]
 		[Trait("Rule", "SETUP-22")]
+		[Trait("Rule", "RACE-TERRANS-01")]
 		public void APlayerStartsWithTheOreKnowledgeAndCreditsOfTheFactionBoard()
 		{
 			// RB p.6: the Terrans start with 4 ore, 3 knowledge and 15 credits
@@ -145,6 +164,7 @@ namespace Rules.Test.Setup
 
 		[Fact]
 		[Trait("Rule", "SETUP-24")]
+		[Trait("Rule", "RACE-TERRANS-02")]
 		public void APlayerStartsWithThePowerTokensShownInEachArea()
 		{
 			// RB p.6: the Terrans place 4 power tokens in area I and 4 in area II

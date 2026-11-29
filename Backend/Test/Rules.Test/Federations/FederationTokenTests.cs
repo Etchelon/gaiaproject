@@ -115,6 +115,7 @@ namespace Rules.Test.Federations
 
 		[Fact]
 		[Trait("Rule", "FEDTOKEN-10")]
+		[Trait("Rule", "RACE-GLEENS-07")]
 		public void TheGleensTokenGivesOneOreOneKnowledgeAndTwoCredits()
 		{
 			// RB p.20: the Gleens gain their token, with its rewards, on upgrading to their planetary institute; RB p.2, p.4: it

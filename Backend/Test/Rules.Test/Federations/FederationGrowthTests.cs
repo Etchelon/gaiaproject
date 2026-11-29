@@ -74,6 +74,7 @@ namespace Rules.Test.Federations
 
 		[Fact]
 		[Trait("Rule", "ACT-FED-24")]
+		[Trait("Rule", "RACE-AMBAS-04")]
 		public void AFederationKeepsItsMakeupWhenItsPowerValueDropsBelowSeven()
 		{
 			// RB p.20: the Ambas' swap of planetary institute and mine leaves federations as they are, even below 7 (RB p.24 says

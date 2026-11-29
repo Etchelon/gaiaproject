@@ -28,7 +28,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | SETUP-18 | Every player starts at level 0 of all six research areas | RB p.6 | tested |
 | SETUP-19 | A player whose faction board shows level 1 of a research area starts one level up in that area | RB p.6 | tested |
 | SETUP-20 | A starting level 1 that carries a one-time bonus (ore, Q.I.C., a Gaiaformer) gives that bonus at setup | RB p.6 | tested |
-| SETUP-21 | A starting level 1 of Economy or Science gives no resources at setup: those levels are income only | RB p.6 | todo |
+| SETUP-21 | A starting level 1 of Economy or Science gives no resources at setup: those levels are income only | RB p.6 | tested |
 | SETUP-22 | Every player starts with the ore, knowledge and credits printed on their faction board | RB p.6 | tested |
 | SETUP-23 | Every player starts with the Q.I.C. printed below their faction name, if any | RB p.6 | tested |
 | SETUP-24 | Every player starts with the number of power tokens printed in each power area of their faction board | RB p.6 | tested |
@@ -66,9 +66,9 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | INCOME-02 | Income comes from the faction board, the round booster held, the tech tiles owned and the research levels reached | RB p.10 | tested |
 | INCOME-03 | Every faction board gives its printed base income each round | RB p.10 | tested |
 | INCOME-04 | Each mine taken off the faction board uncovers the income printed under it, gained each round | RB p.7; RB p.10 | tested |
-| INCOME-05 | Each trading station taken off the faction board uncovers the credit income printed under it | RB p.10; RB p.13 | todo |
-| INCOME-06 | Each research lab taken off the faction board uncovers the knowledge income printed under it | RB p.10; RB p.13 | todo |
-| INCOME-07 | The planetary institute taken off the faction board uncovers its printed income of power and a power token | RB p.10; RB p.20 | todo |
+| INCOME-05 | Each trading station taken off the faction board uncovers the credit income printed under it | RB p.10; RB p.13 | tested |
+| INCOME-06 | Each research lab taken off the faction board uncovers the knowledge income printed under it | RB p.10; RB p.13 | tested |
+| INCOME-07 | The planetary institute taken off the faction board uncovers its printed income of power and a power token | RB p.10; RB p.20 | tested |
 | INCOME-08 | The academy chosen for income gives 2 knowledge every round | RB p.13 | tested |
 | INCOME-09 | A structure put back on the faction board by an upgrade covers its income space again | RB p.13 | tested |
 | INCOME-10 | Ore and knowledge never go above 15 and credits never above 30: any gain beyond is lost | RB p.10 | tested |
@@ -418,66 +418,66 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 
 | Id | Rule | Source | Status |
 |----|------|--------|--------|
-| RACE-TERRANS-01 | The Terrans start with 4 ore, 15 credits and 3 knowledge | RB p.6 | todo |
-| RACE-TERRANS-02 | The Terrans start with 4 power tokens in area I and 4 in area II | RB p.6 | todo |
-| RACE-TERRANS-03 | The Terrans start at Gaia Project level 1 and gain its Gaiaformer at setup | RB p.6 | todo |
-| RACE-TERRANS-04 | The Terrans' home planet type is Terra (blue) | RB p.20 | todo |
-| RACE-TERRANS-05 | In the Gaia phase the Terrans' Gaia area tokens move to area II instead of area I | RB p.10; RB p.20 | todo |
-| RACE-TERRANS-06 | Planetary institute: in the Gaia phase, the power moved from the Gaia area to area II can be used for resource free actions as if spending that much power | RB p.20 | todo |
-| RACE-TERRANS-07 | Planetary institute: the Terrans convert as tokens leave the Gaia areas, after the Itars have used their planetary institute | FAQ "Terrans and Itars in the Gaia phase" | todo |
-| RACE-LANTIDS-01 | The Lantids start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | todo |
-| RACE-LANTIDS-02 | The Lantids' home planet type is Terra (blue) | RB p.20 | todo |
-| RACE-LANTIDS-03 | With the mine action the Lantids may build a mine on a planet an opponent has colonized, the Lost Planet included | RB p.20 | todo |
-| RACE-LANTIDS-04 | A Lantids mine on an opponent's planet must still be in range | RB p.11; RB p.20 | todo |
-| RACE-LANTIDS-05 | A Lantids mine on an opponent's planet needs no terraforming but costs the mine's 1 ore and 2 credits | RB p.20 | todo |
-| RACE-LANTIDS-06 | A Lantids mine on an opponent's planet counts as a normal mine (income, power value, power offers, federations, structure counts) | RB p.20 | todo |
-| RACE-LANTIDS-07 | A Lantids mine on an opponent's planet cannot be upgraded | RB p.20 | todo |
-| RACE-LANTIDS-08 | A Lantids mine on an opponent's planet does not count for any effect about planet types colonized | RB p.20 | todo |
-| RACE-LANTIDS-09 | A Lantids mine on an opponent's planet does not count for any effect about Gaia planets (round tiles, boosters, tech tiles, final scoring) | RB p.20; FAQ "Lantids and Gaia planets" | todo |
-| RACE-LANTIDS-10 | Planetary institute: each mine built on an opponent's planet gives the Lantids 2 knowledge | RB p.20 | todo |
-| RACE-TAKLONS-01 | The Taklons start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | todo |
-| RACE-TAKLONS-02 | The Taklons' home planet type is Swamp (brown) | RB p.20 | todo |
-| RACE-TAKLONS-03 | The Taklons start with the brainstone in area I | RB p.6 | todo |
-| RACE-TAKLONS-04 | The brainstone counts as one power token for Gaia projects, satellites and every other count of tokens | RB p.20 | todo |
-| RACE-TAKLONS-05 | Spending the brainstone from area III counts as spending 3 power | RB p.20 | todo |
-| RACE-TAKLONS-06 | Planetary institute: each accepted power offer also gives the Taklons one power token, before or after charging, as they choose | RB p.20 | todo |
-| RACE-TAKLONS-07 | Planetary institute: a declined power offer gives no power token | FAQ "Taklons planetary institute" | todo |
-| RACE-AMBAS-01 | The Ambas start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | todo |
-| RACE-AMBAS-02 | The Ambas' home planet type is Swamp (brown) | RB p.20 | todo |
-| RACE-AMBAS-03 | Planetary institute: once per round, as an action, the Ambas swap their planetary institute with one of their mines on the board | RB p.20 | todo |
-| RACE-AMBAS-04 | The swap leaves existing federations as they are, even if their power value drops below 7 | RB p.20 | todo |
-| RACE-AMBAS-05 | The swap is neither a build nor an upgrade: it gives no VP and no power offers | RB p.20 | todo |
-| RACE-GLEENS-01 | The Gleens start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | todo |
-| RACE-GLEENS-02 | The Gleens' home planet type is Desert (yellow) | RB p.20 | todo |
-| RACE-GLEENS-03 | Whenever the Gleens would gain Q.I.C., they gain that much ore instead | RB p.20 | todo |
-| RACE-GLEENS-04 | Once the Gleens have built the academy with the Q.I.C. action, they gain Q.I.C. normally | RB p.20 | todo |
-| RACE-GLEENS-05 | Making a Gaia planet habitable costs the Gleens 1 ore instead of 1 Q.I.C. | RB p.20 | todo |
-| RACE-GLEENS-06 | Each mine the Gleens build on a Gaia planet gives them 2 VP | RB p.20 | todo |
-| RACE-GLEENS-07 | Planetary institute: the Gleens gain their own federation token at once, with its rewards | RB p.20 | todo |
-| RACE-GLEENS-08 | Gaining the Gleens' federation token counts as forming a federation | RB p.20 | todo |
-| RACE-GLEENS-09 | The Gleens' planetary institute can still be part of a federation on the board | RB p.20 | todo |
-| RACE-XENOS-01 | The Xenos start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | todo |
-| RACE-XENOS-02 | The Xenos' home planet type is Desert (yellow) | RB p.20 | todo |
-| RACE-XENOS-03 | The Xenos place a third starting mine after every other starting mine | RB p.19; RB p.20 | todo |
-| RACE-XENOS-04 | Planetary institute: the Xenos form federations with a total power value of 6 instead of 7 | RB p.20 | todo |
-| RACE-XENOS-05 | Planetary institute: the Xenos gain 1 Q.I.C. as income instead of the power token | RB p.20 | todo |
-| RACE-IVITS-01 | The Ivits start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | todo |
-| RACE-IVITS-02 | The Ivits' home planet type is Oxide (red) | RB p.20 | todo |
-| RACE-IVITS-03 | The Ivits place no starting mines | RB p.19; RB p.20 | todo |
-| RACE-IVITS-04 | The Ivits place their planetary institute on a red planet after every starting mine, the Xenos' third included | RB p.19; RB p.20 | todo |
-| RACE-IVITS-05 | The Ivits have a single federation for the whole game | RB p.20 | todo |
-| RACE-IVITS-06 | After their first federation, the Ivits' federation action adds planets to that federation instead of forming a new one | RB p.20 | todo |
-| RACE-IVITS-07 | Each Ivits expansion must bring the federation's total power value to at least 7 times (federation tokens owned plus one), the Terraforming level 5 token not counted | RB p.20 | todo |
-| RACE-IVITS-08 | Each Ivits expansion gains a federation token by the normal rules | RB p.20 | todo |
-| RACE-IVITS-09 | The other federation rules (connection, fewest satellites, no extra planets) apply to Ivits expansions | RB p.20 | todo |
-| RACE-IVITS-10 | In the Ivits' federation action each satellite costs 1 Q.I.C. instead of a power token | RB p.20 | todo |
-| RACE-IVITS-11 | Planetary institute: special action, place a space station on an accessible space with no planet and no space station | RB p.20 | todo |
-| RACE-IVITS-12 | A space station is placed within range by the same rules as a mine | RB p.20 | todo |
-| RACE-IVITS-13 | The Ivits have 6 space stations | RB p.6 | todo |
-| RACE-IVITS-14 | A space station can be connected by satellites and counts as power value 1 in the federation | RB p.20 | todo |
-| RACE-IVITS-15 | A space station is not a structure: placing it gives no power offers | RB p.20 | todo |
-| RACE-IVITS-16 | A space station is not a colonized planet but is a starting point for range | RB p.20 | todo |
-| RACE-IVITS-17 | A space station can go on a space with satellites, and satellites can be built on a space with a space station | RB p.20; FAQ "Ivits space station and satellites" | todo |
+| RACE-TERRANS-01 | The Terrans start with 4 ore, 15 credits and 3 knowledge | RB p.6 | tested |
+| RACE-TERRANS-02 | The Terrans start with 4 power tokens in area I and 4 in area II | RB p.6 | tested |
+| RACE-TERRANS-03 | The Terrans start at Gaia Project level 1 and gain its Gaiaformer at setup | RB p.6 | tested |
+| RACE-TERRANS-04 | The Terrans' home planet type is Terra (blue) | RB p.20 | tested |
+| RACE-TERRANS-05 | In the Gaia phase the Terrans' Gaia area tokens move to area II instead of area I | RB p.10; RB p.20 | tested |
+| RACE-TERRANS-06 | Planetary institute: in the Gaia phase, the power moved from the Gaia area to area II can be used for resource free actions as if spending that much power | RB p.20 | tested |
+| RACE-TERRANS-07 | Planetary institute: the Terrans convert as tokens leave the Gaia areas, after the Itars have used their planetary institute | FAQ "Terrans and Itars in the Gaia phase" | known-bug |
+| RACE-LANTIDS-01 | The Lantids start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
+| RACE-LANTIDS-02 | The Lantids' home planet type is Terra (blue) | RB p.20 | tested |
+| RACE-LANTIDS-03 | With the mine action the Lantids may build a mine on a planet an opponent has colonized, the Lost Planet included | RB p.20 | tested |
+| RACE-LANTIDS-04 | A Lantids mine on an opponent's planet must still be in range | RB p.11; RB p.20 | tested |
+| RACE-LANTIDS-05 | A Lantids mine on an opponent's planet needs no terraforming but costs the mine's 1 ore and 2 credits | RB p.20 | tested |
+| RACE-LANTIDS-06 | A Lantids mine on an opponent's planet counts as a normal mine (income, power value, power offers, federations, structure counts) | RB p.20 | tested |
+| RACE-LANTIDS-07 | A Lantids mine on an opponent's planet cannot be upgraded | RB p.20 | tested |
+| RACE-LANTIDS-08 | A Lantids mine on an opponent's planet does not count for any effect about planet types colonized | RB p.20 | tested |
+| RACE-LANTIDS-09 | A Lantids mine on an opponent's planet does not count for any effect about Gaia planets (round tiles, boosters, tech tiles, final scoring) | RB p.20; FAQ "Lantids and Gaia planets" | known-bug |
+| RACE-LANTIDS-10 | Planetary institute: each mine built on an opponent's planet gives the Lantids 2 knowledge | RB p.20 | tested |
+| RACE-TAKLONS-01 | The Taklons start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
+| RACE-TAKLONS-02 | The Taklons' home planet type is Swamp (brown) | RB p.20 | tested |
+| RACE-TAKLONS-03 | The Taklons start with the brainstone in area I | RB p.6 | tested |
+| RACE-TAKLONS-04 | The brainstone counts as one power token for Gaia projects, satellites and every other count of tokens | RB p.20 | tested |
+| RACE-TAKLONS-05 | Spending the brainstone from area III counts as spending 3 power | RB p.20 | tested |
+| RACE-TAKLONS-06 | Planetary institute: each accepted power offer also gives the Taklons one power token, before or after charging, as they choose | RB p.20 | tested |
+| RACE-TAKLONS-07 | Planetary institute: a declined power offer gives no power token | FAQ "Taklons planetary institute" | tested |
+| RACE-AMBAS-01 | The Ambas start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
+| RACE-AMBAS-02 | The Ambas' home planet type is Swamp (brown) | RB p.20 | tested |
+| RACE-AMBAS-03 | Planetary institute: once per round, as an action, the Ambas swap their planetary institute with one of their mines on the board | RB p.20 | tested |
+| RACE-AMBAS-04 | The swap leaves existing federations as they are, even if their power value drops below 7 | RB p.20 | tested |
+| RACE-AMBAS-05 | The swap is neither a build nor an upgrade: it gives no VP and no power offers | RB p.20 | tested |
+| RACE-GLEENS-01 | The Gleens start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
+| RACE-GLEENS-02 | The Gleens' home planet type is Desert (yellow) | RB p.20 | tested |
+| RACE-GLEENS-03 | Whenever the Gleens would gain Q.I.C., they gain that much ore instead | RB p.20 | tested |
+| RACE-GLEENS-04 | Once the Gleens have built the academy with the Q.I.C. action, they gain Q.I.C. normally | RB p.20 | tested |
+| RACE-GLEENS-05 | Making a Gaia planet habitable costs the Gleens 1 ore instead of 1 Q.I.C. | RB p.20 | tested |
+| RACE-GLEENS-06 | Each mine the Gleens build on a Gaia planet gives them 2 VP | RB p.20 | tested |
+| RACE-GLEENS-07 | Planetary institute: the Gleens gain their own federation token at once, with its rewards | RB p.20 | tested |
+| RACE-GLEENS-08 | Gaining the Gleens' federation token counts as forming a federation | RB p.20 | tested |
+| RACE-GLEENS-09 | The Gleens' planetary institute can still be part of a federation on the board | RB p.20 | tested |
+| RACE-XENOS-01 | The Xenos start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
+| RACE-XENOS-02 | The Xenos' home planet type is Desert (yellow) | RB p.20 | tested |
+| RACE-XENOS-03 | The Xenos place a third starting mine after every other starting mine | RB p.19; RB p.20 | tested |
+| RACE-XENOS-04 | Planetary institute: the Xenos form federations with a total power value of 6 instead of 7 | RB p.20 | tested |
+| RACE-XENOS-05 | Planetary institute: the Xenos gain 1 Q.I.C. as income instead of the power token | RB p.20 | tested |
+| RACE-IVITS-01 | The Ivits start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
+| RACE-IVITS-02 | The Ivits' home planet type is Oxide (red) | RB p.20 | tested |
+| RACE-IVITS-03 | The Ivits place no starting mines | RB p.19; RB p.20 | tested |
+| RACE-IVITS-04 | The Ivits place their planetary institute on a red planet after every starting mine, the Xenos' third included | RB p.19; RB p.20 | tested |
+| RACE-IVITS-05 | The Ivits have a single federation for the whole game | RB p.20 | tested |
+| RACE-IVITS-06 | After their first federation, the Ivits' federation action adds planets to that federation instead of forming a new one | RB p.20 | known-bug |
+| RACE-IVITS-07 | Each Ivits expansion must bring the federation's total power value to at least 7 times (federation tokens owned plus one), the Terraforming level 5 token not counted | RB p.20 | tested |
+| RACE-IVITS-08 | Each Ivits expansion gains a federation token by the normal rules | RB p.20 | tested |
+| RACE-IVITS-09 | The other federation rules (connection, fewest satellites, no extra planets) apply to Ivits expansions | RB p.20 | known-bug |
+| RACE-IVITS-10 | In the Ivits' federation action each satellite costs 1 Q.I.C. instead of a power token | RB p.20 | tested |
+| RACE-IVITS-11 | Planetary institute: special action, place a space station on an accessible space with no planet and no space station | RB p.20 | tested |
+| RACE-IVITS-12 | A space station is placed within range by the same rules as a mine | RB p.20 | tested |
+| RACE-IVITS-13 | The Ivits have 6 space stations | RB p.6 | known-bug |
+| RACE-IVITS-14 | A space station can be connected by satellites and counts as power value 1 in the federation | RB p.20 | tested |
+| RACE-IVITS-15 | A space station is not a structure: placing it gives no power offers | RB p.20 | tested |
+| RACE-IVITS-16 | A space station is not a colonized planet but is a starting point for range | RB p.20 | tested |
+| RACE-IVITS-17 | A space station can go on a space with satellites, and satellites can be built on a space with a space station | RB p.20; FAQ "Ivits space station and satellites" | tested |
 | RACE-HADSCHHALLAS-01 | The Hadsch Hallas start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | todo |
 | RACE-HADSCHHALLAS-02 | The Hadsch Hallas' home planet type is Oxide (red) | RB p.20 | todo |
 | RACE-HADSCHHALLAS-03 | Planetary institute: the Hadsch Hallas may pay credits instead of power for free actions that gain resources | RB p.20 | todo |
