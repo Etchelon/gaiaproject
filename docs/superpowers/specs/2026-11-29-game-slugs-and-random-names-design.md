@@ -1,6 +1,6 @@
 # Game slugs and random game names: design
 
-Date: 2026-11-29. Status: approved in conversation, pending the owner's review of this document.
+Date: 2026-11-29. Status: reviewed once by a fresh reviewer (findings folded in); waiting for the owner's review.
 
 ## Intent
 
@@ -58,65 +58,98 @@ query) once uniqueness moved to the slug: no C# route, no word lists in the brow
   most (then trailing dashes trimmed again). An empty result becomes `game`. Then `-` and six random digits,
   zero-padded (`000000` to `999999`). Examples: "Friday Night Clash!" → `friday-night-clash-482913`;
   "Galassia È Nostra" → `galassia-e-nostra-007142`; "🚀🚀" → `game-530981`.
-- **Where.** The slug is made when the game is created, next to where the id is made today
-  (`SupabaseGameDataProvider.CreateGame`, which calls `GameIds.New()`). It is stored in both the `slug` column
-  (`GameRow`) and the game document (a settable `Slug` property on `GaiaProjectGame`), so every place that loads
-  a game from its document has it, and rollback and replay keep it.
-- **Collision.** When the insert fails because the slug exists (unique violation), draw new digits and insert again,
-  up to 5 attempts; after that the error surfaces as today's unhandled failure (500). Any other insert error is not
-  retried.
-- **Lookup route.** New anonymous route `GET api/GaiaProject/GameBySlug/{slug}`, same authorization and answer as
-  `Game/{id}` (the `GameStateViewModel` for the viewer the token picks, 404 when no game has that slug). Needs a
-  data-provider method to find a game by slug. `Game/{id}` stays: the tests and the smoke scripts use it.
+- **Where the rule lives.** A pure static class `GameSlugs` next to `GameIds`
+  (`Backend/Libraries/Engine/DataAccess`): the slug rule, with the six digits from an injectable random source so the
+  collision test can force a repeat.
+- **Where it is used.** Every game store makes the slug when it creates the game, next to the id:
+  `SupabaseGameDataProvider.CreateGame` (which calls `GameIds.New()` today), the Server.Test store
+  `Fakes/InMemoryGameData.cs` (which also refuses a repeated slug, as the database does) and the Engine.Test store
+  `TestGameDataProvider`.
+- **Where it is stored.** In both the `slug` column (`GameRow`, written by `ToRow`) and the game document (a
+  settable `Slug` property on `GaiaProjectGame`), since every view is built from the document.
+- **It must survive every rebuilt game object.** Two places copy a game field by field and must copy `Slug`:
+  `GaiaProjectGame.Clone()` (every move goes through it) and the game `GameManager.GetGameAtAction` rebuilds for a
+  rollback. Otherwise the next save writes a null slug and fails on `not null`. A Server.Test check creates a game,
+  makes one move and one rollback, and asserts the slug is unchanged.
+- **Collision.** The unique index is named `games_slug_key`. When the insert fails with Postgres error 23505 naming
+  that index, draw new digits and insert again, up to 5 attempts; after that the error surfaces as today's unhandled
+  failure (500). Any other insert error, including a repeated id, is not retried.
+- **Lookup route.** New anonymous route `GET api/GaiaProject/GameBySlug/{slug}` in the same group as `Game/{id}`,
+  same authorization and answer (the `GameStateViewModel` for the viewer the token picks, 404 when no game has that
+  slug). `GetGameBySlug` is added to `IProvideGameData`, `GameManager`, `SupabaseGameDataProvider`,
+  `InMemoryGameData` and `TestGameDataProvider`. `Game/{id}` stays: the tests and the smoke scripts use it.
 - **Views.** `GameStateViewModel` and `GameInfoViewModel` (through their shared base) gain `Slug`, filled in
   `Backend/Server/Games/Views`.
-- **CreateGame answer.** Today plain text with the id. It becomes JSON `{ "id": "...", "slug": "..." }` (a new
-  ViewModel), so the website can go to the slug and the scripts keep the id for their API calls.
+- **CreateGame answer.** Today plain text with the id. It becomes JSON `{ "id": "...", "slug": "..." }`:
+  `CreatedGameViewModel { Id, Slug }` in `Backend/Libraries/ViewModels`, mirrored by `CreatedGameDto` in
+  `lib/dto/interfaces.ts`. The website goes to the slug; the scripts keep the id for their API calls.
+- **The development recorder.** `Backend/Server/Recording/RecordingFilter.cs` recognises a created game only from a
+  plain-text answer; its CreateGame case reads the id from the `CreatedGameViewModel` instead. Without this, new
+  recordings silently lose their "created" line and cannot be replayed.
 - **Game name.** Unchanged: free text, stored as sent. No uniqueness.
 
 ### Website (Frontend/Web)
 
-- **Contract.** `GameBaseDto` gains `slug: string`; the `createGame` remote command returns `{ id, slug }`; a new
-  `routes.gameBySlug` in `lib/server/api.ts`.
+- **Contract.** `GameBaseDto` gains `slug: string`; `createGame` in `games.remote.ts` becomes
+  `api.post<CreatedGameDto>` and returns `{ id, slug }`; a new `routes.gameBySlug` in `lib/server/api.ts`.
+  `routes.game` is removed: no remote function reads `Game/{id}` any more (the scripts call it directly).
 - **Random names.** A server-only module under `src/lib/server/` holds the word lists and builds a name; a remote
-  `query` returns one name per call. The browser never receives the lists.
+  query `getRandomGameName` in `games.remote.ts`, behind `requireUser()` (the page is signed-in only), returns one
+  name. The browser never receives the lists.
   - Lexicon: general space-opera words and real star names (Vega, Altair, Rigel...), nothing from a franchise or the
     board game's own vocabulary.
   - Shape: Title Case, two or three words, from a few patterns such as "<Adjective> <Noun>" ("Silent Quasar") and
     "<Noun> of <Star>" ("Drift of Vega"). No digits: uniqueness is the slug's job.
   - Enough words that the same name rarely comes up twice in a row (tens of words per list).
 - **New-game page**, the Details panel:
-  - The name field opens holding a random name. While it loads, the field shows a quiet placeholder and stays
-    usable; if the query fails, the field is simply empty and launching still works (see the empty case).
-  - A dice button next to the field draws another random name (a fresh call of the query); shown only in random mode.
+  - The name field opens holding a random name. The page does not await the query (that would hold back the whole
+    page): the field shows a quiet placeholder and stays usable, and is filled from the query's `.current` once it
+    arrives. If the query fails, the field stays empty and launching still works (see the empty case).
+  - A name that arrives while in own-name mode only becomes the last random name: it never overwrites typing.
+  - A dice button next to the field draws another random name with `getRandomGameName().refresh()` (calling the
+    query again would return the cached name); shown only in random mode.
   - Under the field, an underlined text button. Random mode: "You can give it a name instead": clears the field,
     focuses it, switches to own-name mode. Own-name mode: "Use a random name instead": puts back the last random name
     and switches to random mode.
   - Typing in the field while in random mode switches to own-name mode (the field now holds the player's name).
-  - The empty case: in own-name mode with an empty field, the game is created with the last random name; if there is
-    none (the query failed), with "Untitled game".
+  - The empty case, in either mode: a name that is empty after trimming sends the last random name; if there is none
+    (still loading, or the query failed), "Untitled game". This also covers a Launch press before the first name
+    arrives.
   - "Launch game" no longer needs a name. The `createGame` remote command still requires a non-empty name: the page
     always sends one.
-- **Game page route** moves from `routes/game/[id]` to `routes/game/[slug]`. It loads the game with
-  `getGame(slug)` (renamed or re-pointed to `GameBySlug`), then hands `game.id` to everything that uses the id
-  today (`GamePage`'s `id` prop, the fetch queue, the live-update channel, notes, moves, rollback). The live
-  updates keep the topic `game:<id>`: unchanged.
+- **Game page route** moves from `routes/game/[id]` to `routes/game/[slug]`. `getGame` is replaced by
+  `getGameBySlug(slug)` (reading `GameBySlug`); the route passes that query to `GamePage`, so the fetch queue's
+  refreshes after a live ping also go to `GameBySlug`. The route hands `game.id` to everything that uses the id
+  today (`GamePage`'s `id` prop, the fetch queue, the live-update channel, notes, moves, rollback) and keys the page
+  by the slug. The live updates keep the topic `game:<id>`: unchanged.
+- **Unknown slug.** `GameBySlug` answers 404, which `api.ts` turns into `error(404)` and `+error.svelte` shows,
+  exactly as an unknown id does today.
+- **Stale text.** Comments naming `getGame` or `Game/{id}` as the page's source are updated:
+  `GameFetchQueue.ts`, `GamePage.svelte`, `game.remote.ts`, and section 2 of the `api-contract` skill.
 - **Links.** `GameCard` links to `/game/{game.slug}`; after "Launch game" the page goes to `/game/<slug>`;
   `routes/+layout.svelte` checks the new route id `/game/[slug]`.
 
 ### Tests and scripts
 
-- **Snapshots.** CreateGame's answer and every game view gain the slug; the slug's digits are random, so snapshot
-  tests need them made predictable (an injectable random source, or an alias the way `snapshots.Alias` already
-  handles the created game id). Snapshot files updated in the same commit.
+- **Snapshots.** The new game's body is already left out of the stored snapshot, and views of games the tests create
+  are not stored either; every stored view comes from a recording and gains a fixed `"slug": null`. What changes:
+  the "created" snapshot's content type (text to JSON); `GamesTests` where it reads the answer as text (the
+  `^[0-9a-f]{24}$` check and the two places that use the answer as the game id); an alias for the slug in the path of
+  any new `GameBySlug` snapshot. Snapshot files updated in the same commit, by the update run then a normal run.
 - **Recordings stay untouched.** Recorded games hold game documents without a slug, so their views answer
-  `slug: null`; the person-played recordings (`full-2p-*`) cannot be re-recorded. The replay comparison ignores the
-  `slug` member of the views (one documented exception), instead of re-recording.
-- **Unit tests** for the slug rule (accents, punctuation runs, the 40-character cut, the empty case, six digits) and
-  the retry on a collision, in `Engine.Test` next to `SupabaseGameDataProviderTests`.
-- **Scripts** that read CreateGame's answer as a plain id (`scripts/*.mjs`, `scripts/walk/*.mjs`) read `.id` from
-  the JSON; those that open the game page in a browser go to `/game/<slug>`; `walk/03-create.mjs` (which types a
-  name and reads the id from the address) is updated to the new page.
+  `slug: null` while the stored views have no such member; the person-played recordings (`full-2p-*`) cannot be
+  re-recorded. The `slug` member is ignored only where a test compares answers with views stored in a recording
+  (`ReplayTests.CompareViews`, and `GameViewsTests` if it does the same), never in `JsonContract`'s shared ignore
+  list, which the strict snapshot comparison also uses.
+- **Unit tests.** The slug rule (accents, punctuation runs, the 40-character cut, the empty case, six zero-padded
+  digits) in a plain Engine.Test class, with no database. The retry on a collision runs against the local database,
+  next to `SupabaseGameDataProviderTests` (`LocalSupabase` category).
+- **Scripts.** Those that read CreateGame's answer as a plain id (api-smoke, recording-smoke, realtime-smoke,
+  web-smoke, web-play, walk/12, walk/13) read `.id` from the JSON, and those that open the game page in a browser go
+  to `/game/<slug>`. `walk/03-create.mjs` waits for `/game/<slug>`, reads the slug from the address, gets the id
+  from `GameBySlug` with p1's token, and writes the id to `game-id.txt` (read by the API calls of 08 and 09) and the
+  slug to a new `game-slug.txt` (read by the browser steps of 09 and 12). `rls-smoke.mjs` adds
+  `slug: "rls-smoke-000000"` to the game row it inserts.
 
 ## Constraints
 
@@ -131,6 +164,7 @@ query) once uniqueness moved to the slug: no C# route, no word lists in the brow
 - Slugs keep only `a-z` and `0-9` after removing accents; other scripts fall back to `game-NNNNNN`.
 - Slug base cut at 40 characters; six digits, zero-padded; up to 5 attempts on a collision.
 - `CreateGame` answers JSON `{ id, slug }` rather than only the slug, to keep the scripts' API calls on the id.
+- The name query requires a signed-in user.
 - A new `GameBySlug/{slug}` route rather than letting `Game/{id}` accept either.
 - Typing in random mode switches to own-name mode; an empty own name falls back to the last random name, then to
   "Untitled game".
@@ -138,5 +172,4 @@ query) once uniqueness moved to the slug: no C# route, no word lists in the brow
 ## Left to the builder
 
 - Exact word lists and name patterns, within the lexicon above.
-- How the snapshot tests make the slug predictable.
 - The dice button's icon and the text buttons' styling, matching the page.
