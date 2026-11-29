@@ -28,8 +28,9 @@ remove a gate from it.
   reaches it.
 - Record `git rev-parse HEAD` as the task's **start commit**. Gate 3 and
   `local-ci` measure the task from it.
-- Push (`git push origin develop/upgrade`) when the human asks. No workflow
-  runs on this branch, so a push proves nothing by itself.
+- Push (`git push origin develop/upgrade`) when the human asks. The `CI`
+  workflow runs only on pull requests to `main` and pushes to it, so a push
+  of this branch proves nothing by itself.
 - The repository has no CLAUDE.md. Its working rules are these skills:
   `local-dev` (running the apps), `local-ci` (the checks), `api-contract`
   (what the two sides and the database must agree on).
@@ -47,7 +48,7 @@ bounded, or architectural, and says so out loud.
   those need the data decisions a spec records and the backend-then-frontend
   order a plan gives. Bounded is a change inside one side with none of those.
 - Specs go in `docs/superpowers/specs/`, plans in `docs/superpowers/plans/`.
-- The website is `Frontend/Web` (SvelteKit, pnpm). The old Svelte app and the React app are deleted; the two GitHub workflows that deployed the old apps to Azure are deleted too (see `local-ci`).
+- The website is `Frontend/Web` (SvelteKit, pnpm). The old Svelte app and the React app are deleted; the two GitHub workflows that deployed the old apps to Azure are deleted too; the `CI` workflow only checks (see `local-ci`).
 
 **Gate 1:**
 - Spike: the human approves the question and the probe.
@@ -137,14 +138,12 @@ pull request", never a local merge.
 
 **Adds:**
 - Always a **draft**: `gh pr create --draft --base main`.
-- Opening it runs no workflow (there is none). Once Vercel is connected to the repository, it builds a preview of `Frontend/Web` for the pull request.
+- Opening it runs the `CI` workflow (jobs `Frontend` and `Backend`). Once Vercel is connected to the repository, it builds a preview of `Frontend/Web` for the pull request.
 - Title in conventional commit form. Body ends with
   `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 - Copilot is never requested (`--reviewer` or otherwise).
-- `main`'s protection asks for one approving review, signed commits and two
-  status checks (`GitHub - Publish Backend`, `GitHub - Publish Frontend`)
-  that nothing produces (the workflows that did are deleted). Say so in the pull
-  request body; getting past it is the owner's step.
+- `main`'s protection asks for one approving review, signed commits and the
+  two status checks of `CI`'s jobs, `Frontend` and `Backend`.
 
 **Gate 4:** stop. The owner does manual QA on the draft, decides when it is
 ready and merges. Merging deploys to production.

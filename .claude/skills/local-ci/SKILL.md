@@ -5,18 +5,15 @@ description: Use when work on this repository is about to be pushed, a dev-flow 
 
 # Local CI
 
-GitHub runs no workflow for this repository: the two that deployed the old
-apps to Azure on a push to `main` were deleted with the move to Google Cloud
-Run (the server, deployed by hand from `Backend/`, see the README) and Vercel
-(the website, `Frontend/Web`, built by Vercel itself once it is connected to
-the repository). `main`'s protection may still ask for status checks that
-nothing produces; that is the owner's to change. So this skill is the only check a
-commit gets there. It runs the website's install, `svelte-check` and build and the backend build, plus the
-three checks no workflow runs: the Engine tests and the Server replay
-and snapshot tests. The backend workflow is not one for the
-backend build step: it names a project that no longer exists, so the build
-step here is `Backend/Server`, and the workflow is out of scope until
-deployment is rebuilt.
+The `CI` workflow (`.github/workflows/ci.yml`) runs on every pull request
+to `main` and every push to it: job `Frontend` (install, `svelte-check`,
+build) and job `Backend` (the solution's build, the Engine tests without the
+`LocalSupabase` ones, the Server replay and snapshot tests). This skill runs
+the same checks on this machine before a push, plus the ones that need the
+local Supabase and so stay off GitHub: the `LocalSupabase` Engine tests and
+`rls-smoke`. Deployment is by hand (the server to Google Cloud Run, see the
+README) or by Vercel (the website, `Frontend/Web`); no workflow deploys.
+`main`'s protection requires both jobs to pass.
 
 ## Before running anything
 
@@ -71,8 +68,8 @@ Run the sides one after the other. Stop at the first failing step that
 **backend**, each line prefixed with `cd <repo> && `, in this order:
 
 ```bash
-dotnet build ./Backend/Server/ --configuration Release         # the backend build step (the workflow still names the deleted Endpoint)
-dotnet test ./Backend/Test/Engine.Test/ --configuration Release # no workflow runs it
+dotnet build ./Backend/Server/ --configuration Release         # CI builds the whole solution; the tests below build the rest
+dotnet test ./Backend/Test/Engine.Test/ --configuration Release # CI runs it without the LocalSupabase tests
 dotnet test ./Backend/Test/Server.Test/ --configuration Release # replays the recorded games and compares the snapshots, in memory; needs no Supabase
 ```
 
@@ -82,9 +79,8 @@ dotnet test ./Backend/Test/Server.Test/ --configuration Release # replays the re
 node scripts/rls-smoke.mjs   # needs the local Supabase
 ```
 
-The build step names the Server project, not `Backend/Backend.sln`: a
-project only the solution lists is checked by neither. The workflow's
-`dotnet publish` step is skipped here: it compiles the same code again.
+CI builds `Backend/Backend.sln`; here the Server build plus the two test
+builds reach every project the solution lists.
 
 **Backend without a local SDK**, only when step 3 chose it. The lines run on
 an export of the commit, so `bin/` and `obj/` never land in the repository:
@@ -105,11 +101,10 @@ in this order:
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm check   # svelte-check; no workflow runs it
+pnpm check   # svelte-check
 pnpm build   # vite build with adapter-node; writes build/
 ```
 
-No workflow runs these.
 `pnpm install --frozen-lockfile` installs exactly what the lockfile says and fails when a `package.json` and the lockfile disagree; the age rule of `pnpm-workspace.yaml` applies. Only the exit code decides.
 
 ## Container smoke, by hand
@@ -139,10 +134,9 @@ fixes one deletes its row here in the same commit.
 One table, one row per side and command line of the Run blocks above, with
 `pass`, `fail`, `fail (known)` or `skipped (not selected)`. Then the
 failing step's output verbatim, if any. Then two lines about CI itself,
-since a green run here does not mean the workflows will pass:
+since a green run here does not mean GitHub's run passes:
 
-- `ls .github/workflows 2>/dev/null`: say whether any workflow exists (none
-  does since the Azure ones were deleted); when one does, say what it runs
-  that this skill does not.
+- `CI` runs on GitHub only for a pull request to `main` or a push to it:
+  when one is open, say what `gh pr checks` reports.
 - `git fetch origin && git merge-base --is-ancestor origin/main HEAD || echo "main moved"`:
   say so when it prints.

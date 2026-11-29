@@ -65,7 +65,7 @@ Make one bundled commit for all fixes, locally, before verifying: the `local-ci`
 
 ## Phase 5 — Verify locally
 
-Run the `local-ci` skill (`.claude/skills/local-ci/`) with the pull request's base as its base: it runs the build steps of the two workflows plus the tests and the type check no workflow runs, on the sides the diff selects. Don't skip checks because they're slow.
+Run the `local-ci` skill (`.claude/skills/local-ci/`) with the pull request's base as its base: it runs what the `CI` workflow runs plus the tests that need a local Supabase, on the sides the diff selects. Don't skip checks because they're slow.
 
 Do not push until every check is `pass` or `fail (known)`, as `local-ci` defines it. If a check fails, fix the root cause in a further commit. Don't disable the check, don't add `--no-verify`, don't push with a "will fix in follow-up" — hooks and checks exist for a reason, and bypassing them creates the exact kind of issue future reviews will catch.
 
@@ -113,4 +113,4 @@ Call out anything surprising: a bot that made the same mistake three times, a pa
 - **Comments on stale commits.** GitHub marks these "outdated" — usually the underlying issue either got fixed by unrelated changes or still stands. Check the current code before deciding; don't blindly dismiss as stale.
 - **GitHub "suggested change" blocks.** Apply these via normal file edits — don't try to commit the suggestion through the web UI since you're not in a browser.
 - **The PR isn't yours.** You're still processing comments on behalf of whoever is. Don't impersonate; the replies go under the authenticated `gh` user. If that's wrong for the situation, surface it to the user first.
-- **CI checks diverge from local ones.** No GitHub workflow runs on the pull request to `main` (Vercel may build a preview once it is connected), and `main`'s protection asks for two status checks (`GitHub - Publish Backend`, `GitHub - Publish Frontend`) that nothing produces; read their state with `gh pr checks`. Run `local-ci`, note what it does not cover, and let the user decide whether to wait on CI before you reply.
+- **CI checks diverge from local ones.** The `CI` workflow (jobs `Frontend` and `Backend`) runs on the pull request to `main`, and Vercel builds a preview; read their state with `gh pr checks`. `main`'s protection requires `Frontend` and `Backend`. Run `local-ci`, note what it does not cover, and let the user decide whether to wait on CI before you reply.
