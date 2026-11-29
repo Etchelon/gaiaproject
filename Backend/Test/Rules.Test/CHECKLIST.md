@@ -365,54 +365,54 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 
 | Id | Rule | Source | Status |
 |----|------|--------|--------|
-| BOOST-01 | A round booster has effect only while the player holds it | RB p.23 | todo |
-| BOOST-02 | A booster's income is gained in the income phase of the rounds it is held | RB p.10; RB p.23 | todo |
-| BOOST-03 | A booster's special action can be used once per round | RB p.16; RB p.23 | todo |
-| BOOST-04 | Booster 1: income of 1 ore and 1 knowledge | RB p.23 | todo |
-| BOOST-05 | Booster 2: income of 2 credits and 1 Q.I.C. | RB p.23 | todo |
-| BOOST-06 | Booster 3: income of 2 power tokens and 1 ore | RB p.23 | todo |
-| BOOST-07 | Booster 4: income of 2 credits | RB p.23 | todo |
-| BOOST-08 | Booster 4: special action, build a mine with 1 free terraforming step; extra steps can be paid; not combinable with another action | RB p.23 | todo |
-| BOOST-09 | Booster 5: income of charging 2 power | RB p.23 | todo |
-| BOOST-10 | Booster 5: special action, build a mine or start a Gaia project with the basic range increased by 3; not combinable with another action | RB p.23 | todo |
-| BOOST-11 | Booster 6: income of 1 ore | RB p.23 | todo |
-| BOOST-12 | Booster 6: when passing, 1 VP for each mine on the board, the Lost Planet's included | RB p.23 | todo |
-| BOOST-13 | Booster 7: income of 1 knowledge | RB p.23 | todo |
-| BOOST-14 | Booster 7: when passing, 3 VP for each research lab on the board | RB p.23 | todo |
-| BOOST-15 | Booster 8: income of 1 ore | RB p.23 | todo |
-| BOOST-16 | Booster 8: when passing, 2 VP for each trading station on the board | RB p.23 | todo |
-| BOOST-17 | Booster 9: income of charging 4 power | RB p.23 | todo |
-| BOOST-18 | Booster 9: when passing, 4 VP for each planetary institute and academy on the board | RB p.23 | todo |
-| BOOST-19 | Booster 10: income of 4 credits | RB p.23 | todo |
-| BOOST-20 | Booster 10: when passing, 1 VP for each Gaia planet colonized (Gaiaformers on Gaia or Transdim planets do not count) | RB p.23 | todo |
+| BOOST-01 | A round booster has effect only while the player holds it | RB p.23 | tested |
+| BOOST-02 | A booster's income is gained in the income phase of the rounds it is held | RB p.10; RB p.23 | tested |
+| BOOST-03 | A booster's special action can be used once per round | RB p.16; RB p.23 | tested |
+| BOOST-04 | Booster 1: income of 1 ore and 1 knowledge | RB p.23 | tested |
+| BOOST-05 | Booster 2: income of 2 credits and 1 Q.I.C. | RB p.23 | tested |
+| BOOST-06 | Booster 3: income of 2 power tokens and 1 ore | RB p.23 | tested |
+| BOOST-07 | Booster 4: income of 2 credits | RB p.23 | tested |
+| BOOST-08 | Booster 4: special action, build a mine with 1 free terraforming step; extra steps can be paid; not combinable with another action | RB p.23 | known-bug |
+| BOOST-09 | Booster 5: income of charging 2 power | RB p.23 | tested |
+| BOOST-10 | Booster 5: special action, build a mine or start a Gaia project with the basic range increased by 3; not combinable with another action | RB p.23 | known-bug |
+| BOOST-11 | Booster 6: income of 1 ore | RB p.23 | tested |
+| BOOST-12 | Booster 6: when passing, 1 VP for each mine on the board, the Lost Planet's included | RB p.23 | tested |
+| BOOST-13 | Booster 7: income of 1 knowledge | RB p.23 | tested |
+| BOOST-14 | Booster 7: when passing, 3 VP for each research lab on the board | RB p.23 | tested |
+| BOOST-15 | Booster 8: income of 1 ore | RB p.23 | tested |
+| BOOST-16 | Booster 8: when passing, 2 VP for each trading station on the board | RB p.23 | tested |
+| BOOST-17 | Booster 9: income of charging 4 power | RB p.23 | tested |
+| BOOST-18 | Booster 9: when passing, 4 VP for each planetary institute and academy on the board | RB p.23 | tested |
+| BOOST-19 | Booster 10: income of 4 credits | RB p.23 | tested |
+| BOOST-20 | Booster 10: when passing, 1 VP for each Gaia planet colonized (Gaiaformers on Gaia or Transdim planets do not count) | RB p.23 | tested |
 
 ## Scoring
 
 | Id | Rule | Source | Status |
 |----|------|--------|--------|
-| SCORE-ROUND-01 | A round scoring tile counts only during its own round | RB p.8; RB p.24 | todo |
-| SCORE-ROUND-02 | Round tile: 2 VP for each mine built | RB p.24 | todo |
-| SCORE-ROUND-03 | Round tile: 3 VP for each upgrade to a trading station | RB p.24 | todo |
-| SCORE-ROUND-04 | Round tile: 4 VP for each upgrade to a trading station | RB p.24 | todo |
-| SCORE-ROUND-05 | Round tile: 5 VP for each upgrade to a planetary institute or an academy | RB p.24 | todo |
-| SCORE-ROUND-06 | Round tile: 3 VP for each mine built on a Gaia planet | RB p.24 | todo |
-| SCORE-ROUND-07 | Round tile: 4 VP for each mine built on a Gaia planet | RB p.24 | todo |
-| SCORE-ROUND-08 | Round tile: 2 VP for each level advanced in a research area | RB p.8; RB p.24 | todo |
-| SCORE-ROUND-09 | Round tile: 5 VP for each federation token gained, however it is gained | RB p.24 | todo |
-| SCORE-ROUND-10 | Round tile: 2 VP for each terraforming step, however it is taken (free steps included) | RB p.24 | todo |
-| SCORE-FINAL-01 | Each final scoring tile gives 18 VP to the highest-ranked player, 12 to the second, 6 to the third and 0 to the fourth | RB p.18 | todo |
-| SCORE-FINAL-02 | Tied players add up the VP of the ranks they share and split the sum evenly | RB p.18 | todo |
-| SCORE-FINAL-03 | In a 2-player game the neutral player ranks on each final track at the value printed on the tile | RB p.7; RB p.18 | todo |
-| SCORE-FINAL-04 | Final tile: most structures that are part of a federation (the Lost Planet's mine counts) | RB p.18 | todo |
-| SCORE-FINAL-05 | Final tile: most structures on the board (the Lost Planet's mine counts) | RB p.18 | todo |
-| SCORE-FINAL-06 | Final tile: most planet types colonized (Gaia planets and the Lost Planet included) | RB p.18 | todo |
-| SCORE-FINAL-07 | Final tile: most Gaia planets colonized | RB p.18 | todo |
-| SCORE-FINAL-08 | Final tile: most sectors with at least one structure (the Lost Planet included) | RB p.18 | todo |
-| SCORE-FINAL-09 | Final tile: most satellites built (the Ivits' space stations count as satellites) | RB p.18 | todo |
-| SCORE-END-01 | The game ends after the action phase of round 6, followed by final scoring | RB p.18 | todo |
-| SCORE-END-02 | At the end each research area gives 4 VP for each of levels 3, 4 and 5 reached or passed (4, 8 or 12 VP) | RB p.8; RB p.18 | todo |
-| SCORE-END-03 | At the end every 3 credits, knowledge or ore, in any mix, give 1 VP | RB p.18 | todo |
-| SCORE-END-04 | The player with the most VP wins; tied players share the victory | RB p.18 | todo |
+| SCORE-ROUND-01 | A round scoring tile counts only during its own round | RB p.8; RB p.24 | tested |
+| SCORE-ROUND-02 | Round tile: 2 VP for each mine built | RB p.24 | tested |
+| SCORE-ROUND-03 | Round tile: 3 VP for each upgrade to a trading station | RB p.24 | tested |
+| SCORE-ROUND-04 | Round tile: 4 VP for each upgrade to a trading station | RB p.24 | tested |
+| SCORE-ROUND-05 | Round tile: 5 VP for each upgrade to a planetary institute or an academy | RB p.24 | tested |
+| SCORE-ROUND-06 | Round tile: 3 VP for each mine built on a Gaia planet | RB p.24 | tested |
+| SCORE-ROUND-07 | Round tile: 4 VP for each mine built on a Gaia planet | RB p.24 | tested |
+| SCORE-ROUND-08 | Round tile: 2 VP for each level advanced in a research area | RB p.8; RB p.24 | tested |
+| SCORE-ROUND-09 | Round tile: 5 VP for each federation token gained, however it is gained | RB p.24 | tested |
+| SCORE-ROUND-10 | Round tile: 2 VP for each terraforming step, however it is taken (free steps included) | RB p.24 | tested |
+| SCORE-FINAL-01 | Each final scoring tile gives 18 VP to the highest-ranked player, 12 to the second, 6 to the third and 0 to the fourth | RB p.18 | tested |
+| SCORE-FINAL-02 | Tied players add up the VP of the ranks they share and split the sum evenly | RB p.18 | tested |
+| SCORE-FINAL-03 | In a 2-player game the neutral player ranks on each final track at the value printed on the tile | RB p.7; RB p.18 | tested |
+| SCORE-FINAL-04 | Final tile: most structures that are part of a federation (the Lost Planet's mine counts) | RB p.18 | tested |
+| SCORE-FINAL-05 | Final tile: most structures on the board (the Lost Planet's mine counts) | RB p.18 | tested |
+| SCORE-FINAL-06 | Final tile: most planet types colonized (Gaia planets and the Lost Planet included) | RB p.18 | tested |
+| SCORE-FINAL-07 | Final tile: most Gaia planets colonized | RB p.18 | tested |
+| SCORE-FINAL-08 | Final tile: most sectors with at least one structure (the Lost Planet included) | RB p.18 | tested |
+| SCORE-FINAL-09 | Final tile: most satellites built (the Ivits' space stations count as satellites) | RB p.18 | tested |
+| SCORE-END-01 | The game ends after the action phase of round 6, followed by final scoring | RB p.18 | tested |
+| SCORE-END-02 | At the end each research area gives 4 VP for each of levels 3, 4 and 5 reached or passed (4, 8 or 12 VP) | RB p.8; RB p.18 | tested |
+| SCORE-END-03 | At the end every 3 credits, knowledge or ore, in any mix, give 1 VP | RB p.18 | tested |
+| SCORE-END-04 | The player with the most VP wins; tied players share the victory | RB p.18 | tested |
 
 ## Factions
 
