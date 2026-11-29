@@ -85,8 +85,14 @@ area, Bescods' and Bal T'aks' abilities, among others.
 - **Production code may change only to make it testable, never in
   behaviour**: an `InternalsVisibleTo`, a seam to pass a ready-made board,
   a constructor overload. The unchanged replays prove it.
-- The rulebook is the official English rulebook of Gaia Project. The tests
-  and the checklist cite it by page and section; they do not copy its text.
+- **The referee** (owner): the official English rulebook, 24 pages, dated
+  October 2017 (`~/Downloads/EN_Gaia_rulebook_lo.pdf` on the owner's
+  machine), and the official "Errata and FAQ Version 1.0" of 14 November
+  2017 (`~/Downloads/Gaia_FAQ_v1.0.pdf`). Where the FAQ corrects or
+  clarifies the rulebook, the FAQ wins. Both stay out of the repository
+  (copyrighted): the checklist and the tests cite them as `RB p.12` or
+  `FAQ "Gaia Project"` and say the rule in our own words, never copying
+  their text.
 - Commits end with the session's `Co-Authored-By:` line.
 
 ## Approaches
@@ -158,7 +164,8 @@ every line of their faction board (start, special ability, planetary
 institute, special action); lost planet placement.
 
 **Variants.** Rules the app has that the rulebook does not (the race
-auction, turn order selection modes, race selection modes) are listed
+auction, turn order selection modes, race selection modes, the 3-player
+map always in the X shape with 8 sectors, per the README) are listed
 with the prefix `VAR-` and the source "game option", and tested the same
 way. Behaviour that is neither a rule nor a variant is not on the list.
 
@@ -205,13 +212,19 @@ in words; the C# shape is the builder's:
 - **Grow:** adding a race, a tile or a board later (Lost Fleet) means
   adding data and scripts, not changing the helper's core.
 
-**Producing a snapshot.** A small developer command takes a game id and an
-action number, reads that game and its initial state from a Supabase the
-developer points it at (the local one by default), replays the actions up
-to that number with the engine, the same way rollback does, and writes the
-document to `Rules.Test/Snapshots/<name>.json`. A test that uses it says
-which rule it pins, like any other. A snapshot found to be an impossible
-state is a bug in the snapshot, not in the engine.
+**Producing a snapshot** (owner: "when I encounter a bug in a live game I
+can point a test to that"). The case it serves: a game in progress on the
+hosted app hits a bug and stops there, since nobody plays on from a bugged
+position. A small developer command takes a game id and, optionally, an
+action number. It reads that game and its initial state from the Supabase
+the developer points it at (URL and key from the environment, never
+committed; the local one by default), and writes the game document to
+`Rules.Test/Snapshots/<name>.json`: the stored document as it is when no
+action number is given, or the actions replayed with the engine up to that
+number, the same way rollback does. It refuses an ended game: ended games
+keep neither their actions nor their initial state. Snapshots are never
+edited by hand (owner). A test that uses one says which rule it pins, like
+any other.
 
 ### 4. Done means
 
@@ -302,4 +315,4 @@ When a rule test shows the engine breaking the rulebook:
   notes, deletion, create validation) is *not a rule*; the comparison runs
   by hand, not in CI.
 - The snapshot command reads from a Supabase the developer chooses, the
-  local one by default.
+  local one by default; it refuses ended games.
