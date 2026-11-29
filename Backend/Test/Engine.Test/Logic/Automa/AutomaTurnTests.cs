@@ -6,6 +6,7 @@ using Engine.Test.Logic.ActionHandlers;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic;
 using GaiaProject.Engine.Logic.ActionHandlers.Rounds;
+using GaiaProject.Engine.Logic.Automa;
 using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Actions;
@@ -26,6 +27,32 @@ namespace Engine.Test.Logic.Automa
 		public void Dispose()
 		{
 			Console.SetOut(_console);
+		}
+
+		[Fact]
+		public void TheFailureMessageNamesTheCardsOfTheFailingTurn()
+		{
+			var game = SoloGames.Rounds(Race.Geodens, Race.Terrans);
+			SoloGames.Deck(game, 1, 4, 8, 6, 9, 12, 14);
+			Automa(game).Automa.Drawn = 2;
+
+			// The turn that fails draws card 6 as its action card, with card 8 as its support card
+			var message = new AutomaTurnException(game, new InvalidOperationException()).Message;
+
+			Assert.Contains("action card 6, support card 8", message);
+		}
+
+		[Fact]
+		public void TheFailureMessageSaysLastDrawnWhenThePassIsTheFailingTurn()
+		{
+			var game = SoloGames.Rounds(Race.Geodens, Race.Terrans);
+			SoloGames.Deck(game, 1, 4, 8);
+			Automa(game).Automa.Drawn = 2;
+
+			var message = new AutomaTurnException(game, new InvalidOperationException()).Message;
+
+			Assert.Contains("passing", message);
+			Assert.Contains("last drawn", message);
 		}
 
 		private static PlayerInGame Automa(GaiaProjectGame game) => game.GetPlayer(PlayerInGame.AutomaId);
