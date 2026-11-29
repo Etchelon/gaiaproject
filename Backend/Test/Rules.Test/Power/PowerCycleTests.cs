@@ -2,8 +2,8 @@ using System.Collections.Generic;
 using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Model.Actions;
-using GaiaProject.Engine.Model.Players;
 using Rules.Test.Scenario;
+using static Rules.Test.Scenario.RuleSteps;
 using Xunit;
 
 namespace Rules.Test.Power
@@ -22,7 +22,7 @@ namespace Rules.Test.Power
 			// RB p.9: each power charged moves a token from area I to II when area I has one. 4/0/0 charged 3: 1/3/0
 			var g = ChargeThree(4, 0, 0);
 
-			ExpectPower(g, 1, 3, 0);
+			ExpectPower(g, Race.Terrans, 1, 3, 0);
 		}
 
 		[Fact]
@@ -33,7 +33,7 @@ namespace Rules.Test.Power
 			// the token of area I (0/3/0), the next two move tokens from II to III (0/1/2)
 			var g = ChargeThree(1, 2, 0);
 
-			ExpectPower(g, 0, 1, 2);
+			ExpectPower(g, Race.Terrans, 0, 1, 2);
 		}
 
 		[Fact]
@@ -43,7 +43,7 @@ namespace Rules.Test.Power
 			// RB p.9: with areas I and II empty, power cannot be charged. 0/1/0 charged 3: one token to III, the rest lost
 			var g = ChargeThree(0, 1, 0);
 
-			ExpectPower(g, 0, 0, 1);
+			ExpectPower(g, Race.Terrans, 0, 0, 1);
 		}
 
 		[Fact]
@@ -59,7 +59,7 @@ namespace Rules.Test.Power
 
 			g.Play(Race.Terrans, new PowerAction { ActionId = PowerActionType.Gain7Credits });
 
-			ExpectPower(g, 4, 1, 0);
+			ExpectPower(g, Race.Terrans, 4, 1, 0);
 		}
 
 		[Fact]
@@ -72,7 +72,7 @@ namespace Rules.Test.Power
 
 			g.Play(Race.Terrans, new PowerAction { ActionId = PowerActionType.Gain2PowerTokens });
 
-			ExpectPower(g, 5, 0, 0);
+			ExpectPower(g, Race.Terrans, 5, 0, 0);
 		}
 
 		[Fact]
@@ -87,7 +87,7 @@ namespace Rules.Test.Power
 
 			g.Play(Race.Terrans, Federation());
 
-			ExpectPower(g, 0, 0, 1);
+			ExpectPower(g, Race.Terrans, 0, 0, 1);
 			g.Expect("Terrans tokens in the Gaia area", 3, g.Player(Race.Terrans).State.Resources.Power.GaiaArea);
 		}
 
@@ -118,7 +118,7 @@ namespace Rules.Test.Power
 
 			g.Play(Race.Terrans, new ResearchTechnologyAction { TrackId = ResearchTrackType.ArtificialIntelligence });
 
-			ExpectPower(g, 0, 0, 0);
+			ExpectPower(g, Race.Terrans, 0, 0, 0);
 			g.Expect("Terrans tokens in the Gaia area", 6, g.Player(Race.Terrans).State.Resources.Power.GaiaArea);
 		}
 
@@ -159,21 +159,5 @@ namespace Rules.Test.Power
 			SelectedSatellites = new List<string> { "3-14" },
 			SelectedFederationToken = FederationTokenType.Credits,
 		};
-
-		private static void SetPower(PlayerState state, int bowl1, int bowl2, int bowl3, int gaiaArea = 0)
-		{
-			state.Resources.Power.Bowl1 = bowl1;
-			state.Resources.Power.Bowl2 = bowl2;
-			state.Resources.Power.Bowl3 = bowl3;
-			state.Resources.Power.GaiaArea = gaiaArea;
-		}
-
-		private static void ExpectPower(RuleGame g, int bowl1, int bowl2, int bowl3)
-		{
-			var power = g.Player(Race.Terrans).State.Resources.Power;
-			g.Expect("Terrans tokens in area I", bowl1, power.Bowl1);
-			g.Expect("Terrans tokens in area II", bowl2, power.Bowl2);
-			g.Expect("Terrans tokens in area III", bowl3, power.Bowl3);
-		}
 	}
 }

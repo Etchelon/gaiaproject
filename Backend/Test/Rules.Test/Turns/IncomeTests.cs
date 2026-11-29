@@ -5,6 +5,7 @@ using GaiaProject.Engine.Model.Actions;
 using GaiaProject.Engine.Model.Decisions;
 using GaiaProject.Engine.Model.Players;
 using Rules.Test.Scenario;
+using static Rules.Test.Scenario.RuleSteps;
 using Xunit;
 
 namespace Rules.Test.Turns
@@ -161,7 +162,7 @@ namespace Rules.Test.Turns
 
 			g.Play(Race.Terrans, new SortIncomesAction { SortedIncomes = new List<int> { 0, 1 } });
 
-			ExpectPower(g, 2, 1, 7);
+			ExpectPower(g, Race.Terrans, 2, 1, 7);
 		}
 
 		[Fact]
@@ -173,7 +174,7 @@ namespace Rules.Test.Turns
 
 			g.Play(Race.Terrans, new SortIncomesAction { SortedIncomes = new List<int> { 1, 0 } });
 
-			ExpectPower(g, 1, 3, 6);
+			ExpectPower(g, Race.Terrans, 1, 3, 6);
 		}
 
 		[Fact]
@@ -199,7 +200,7 @@ namespace Rules.Test.Turns
 			g.Expect("power charges to order", "2", string.Join(",", decision.PowerIncomes.Select(i => i.Power)));
 			g.Expect("token gains to order", "2", string.Join(",", decision.PowerTokenIncomes.Select(i => i.PowerTokens)));
 			g.Play(Race.Terrans, new SortIncomesAction { SortedIncomes = new List<int> { 1, 0 } });
-			ExpectPower(g, 0, 2, 8);
+			ExpectPower(g, Race.Terrans, 0, 2, 8);
 		}
 
 		/// <summary>The 2-player game in round 1's actions; the Terrans hold the booster of 2 credits and 1 Q.I.C.</summary>
@@ -242,22 +243,6 @@ namespace Rules.Test.Turns
 			return (SortIncomesDecision)decision!;
 		}
 
-		private static void ExpectPower(RuleGame g, int bowl1, int bowl2, int bowl3)
-		{
-			var power = g.Player(Race.Terrans).State.Resources.Power;
-			g.Expect("Terrans tokens in area I", bowl1, power.Bowl1);
-			g.Expect("Terrans tokens in area II", bowl2, power.Bowl2);
-			g.Expect("Terrans tokens in area III", bowl3, power.Bowl3);
-		}
-
-		private static void SetPower(PlayerState state, int bowl1, int bowl2, int bowl3)
-		{
-			state.Resources.Power.Bowl1 = bowl1;
-			state.Resources.Power.Bowl2 = bowl2;
-			state.Resources.Power.Bowl3 = bowl3;
-			state.Resources.Power.GaiaArea = 0;
-		}
-
 		private static void PassToRound2(RuleGame g, RoundBoosterType terransBooster)
 		{
 			g.Play(Race.Terrans, Pass(terransBooster));
@@ -274,7 +259,5 @@ namespace Rules.Test.Turns
 		}
 
 		private static int Knowledge(RuleGame g) => g.Player(Race.Terrans).State.Resources.Knowledge;
-
-		private static PassAction Pass(RoundBoosterType booster) => new() { SelectedRoundBooster = booster };
 	}
 }

@@ -4,6 +4,7 @@ using GaiaProject.Engine.Model.Actions;
 using GaiaProject.Engine.Model.Decisions;
 using GaiaProject.Engine.Model.Players;
 using Rules.Test.Scenario;
+using static Rules.Test.Scenario.RuleSteps;
 using Xunit;
 
 namespace Rules.Test.Power
@@ -332,14 +333,6 @@ namespace Rules.Test.Power
 			g.Expect("Hadsch Hallas tokens in area II", hadschHallasPower.Bowl2, hadschHallas.State.Resources.Power.Bowl2);
 			g.Expect("Hadsch Hallas tokens in area III", hadschHallasPower.Bowl3, hadschHallas.State.Resources.Power.Bowl3);
 			g.Expect("active player", Race.Terrans, g.ActiveRace);
-		}
-
-		private static void SetPower(PlayerState state, int bowl1, int bowl2, int bowl3)
-		{
-			state.Resources.Power.Bowl1 = bowl1;
-			state.Resources.Power.Bowl2 = bowl2;
-			state.Resources.Power.Bowl3 = bowl3;
-			state.Resources.Power.GaiaArea = 0;
 		}
 	}
 }

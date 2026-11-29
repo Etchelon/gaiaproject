@@ -5,6 +5,7 @@ using GaiaProject.Engine.Model.Actions;
 using GaiaProject.Engine.Model.Decisions;
 using GaiaProject.Engine.Model.Players;
 using Rules.Test.Scenario;
+using static Rules.Test.Scenario.RuleSteps;
 using Xunit;
 
 namespace Rules.Test.Power
@@ -113,7 +114,7 @@ namespace Rules.Test.Power
 
 			g.Play(Race.Terrans, Convert(Conversion.BurnPower));
 
-			ExpectPower(g, 0, 2, 1);
+			ExpectPower(g, Race.Terrans, 0, 2, 1);
 		}
 
 		[Fact]
@@ -125,7 +126,7 @@ namespace Rules.Test.Power
 
 			g.Play(Race.Terrans, Convert(Conversion.BurnPower));
 
-			ExpectPower(g, 3, 0, 1);
+			ExpectPower(g, Race.Terrans, 3, 0, 1);
 		}
 
 		[Fact]
@@ -222,7 +223,7 @@ namespace Rules.Test.Power
 			g.Play(Race.Terrans, Convert(Conversion.OreToPowerToken));
 
 			g.Expect("Terrans ore", 0, g.Player(Race.Terrans).State.Resources.Ores);
-			ExpectPower(g, 3, 3, 1);
+			ExpectPower(g, Race.Terrans, 3, 3, 1);
 		}
 
 		[Fact]
@@ -235,7 +236,7 @@ namespace Rules.Test.Power
 
 			g.Play(Race.Terrans, Convert(Conversion.PowerToCredit, Conversion.PowerToCredit));
 
-			ExpectPower(g, 2, 1, 3);
+			ExpectPower(g, Race.Terrans, 2, 1, 3);
 			g.Edit(Race.Terrans, state => SetPower(state, 5, 1, 0));
 			g.Refuses(Race.Terrans, Convert(Conversion.PowerToCredit));
 		}
@@ -270,21 +271,5 @@ namespace Rules.Test.Power
 		private record PlayerResourcesSpent(int Power, int Qic, int Knowledge, int Ores);
 
 		private static ConversionsAction Convert(params Conversion[] conversions) => new() { Conversions = conversions.ToList() };
-
-		private static void SetPower(PlayerState state, int bowl1, int bowl2, int bowl3)
-		{
-			state.Resources.Power.Bowl1 = bowl1;
-			state.Resources.Power.Bowl2 = bowl2;
-			state.Resources.Power.Bowl3 = bowl3;
-			state.Resources.Power.GaiaArea = 0;
-		}
-
-		private static void ExpectPower(RuleGame g, int bowl1, int bowl2, int bowl3)
-		{
-			var power = g.Player(Race.Terrans).State.Resources.Power;
-			g.Expect("Terrans tokens in area I", bowl1, power.Bowl1);
-			g.Expect("Terrans tokens in area II", bowl2, power.Bowl2);
-			g.Expect("Terrans tokens in area III", bowl3, power.Bowl3);
-		}
 	}
 }

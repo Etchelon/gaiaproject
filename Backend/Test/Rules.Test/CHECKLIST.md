@@ -133,64 +133,64 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | ACT-MINE-01 | A mine on a planet of the home type costs 1 ore and 2 credits | RB p.11 | tested |
 | ACT-MINE-02 | At Terraforming level 0, each terraforming step costs 3 ore, on top of the mine's own cost | RB p.11-12; RB p.22 | tested |
 | ACT-MINE-03 | A mine needs the planet to be within range of an own structure | RB p.11 | tested |
-| ACT-MINE-04 | A mine needs at least one mine left on the faction board | RB p.11 | todo |
-| ACT-MINE-05 | A player has 8 mines in all | RB p.3 | todo |
-| ACT-MINE-06 | The mine built is the leftmost one left on the faction board | RB p.11 | todo |
-| ACT-MINE-07 | A mine can only go on an empty planet, one with no structure on it | RB p.11 | todo |
-| ACT-MINE-08 | A mine cannot go on a Transdim planet | RB p.11 | todo |
-| ACT-MINE-09 | A mine on a Gaia planet with no Gaiaformer costs 1 Q.I.C. on top of the mine's cost, whatever the home type | RB p.11 | todo |
-| ACT-MINE-10 | Range is the shortest path, in spaces, from any planet the player has colonized; the path may cross other planets | RB p.11 | todo |
-| ACT-MINE-11 | Satellites are not a starting point for range | RB p.11 | todo |
-| ACT-MINE-12 | A planet closer than the player's range is in range | RB p.11 | todo |
-| ACT-MINE-13 | Each Q.I.C. spent when building a mine adds 2 to the range | RB p.11 | todo |
-| ACT-MINE-14 | Any number of Q.I.C. can be spent on range in one mine action | RB p.11 | todo |
-| ACT-MINE-15 | Each colored planet type needs 1, 2 or 3 terraforming steps, by how far it is from the home type on the terraforming wheel | RB p.12 | todo |
-| ACT-MINE-16 | At Terraforming level 1, each terraforming step costs 3 ore | RB p.12; RB p.22 | todo |
-| ACT-MINE-17 | At Terraforming level 2, each terraforming step costs 2 ore | RB p.12; RB p.22 | todo |
-| ACT-MINE-18 | At Terraforming level 3, 4 or 5, each terraforming step costs 1 ore | RB p.12; RB p.22 | todo |
-| ACT-MINE-19 | A mine action is paid in full at once or refused: no partial terraforming | RB p.11 | todo |
-| ACT-MINE-20 | Free terraforming steps from an action reduce the steps to pay; further steps needed are paid in ore | RB p.12 | todo |
-| ACT-MINE-21 | Only the owner of the Gaiaformer on a Gaia planet can build a mine there | RB p.11 | todo |
-| ACT-MINE-22 | A Gaia planet carrying the player's own Gaiaformer is accessible to that player whatever the distance | RB p.11 | todo |
-| ACT-MINE-23 | A mine on a Gaia planet carrying the player's own Gaiaformer costs no Q.I.C. | RB p.11 | todo |
-| ACT-MINE-24 | After a mine is built on a Gaia planet carrying a Gaiaformer, the Gaiaformer goes back to the faction board | RB p.11; RB p.12 | todo |
-| ACT-UPGRADE-01 | Upgrading a mine to a trading station costs 6 credits and 2 ore | RB p.13 | todo |
-| ACT-UPGRADE-02 | Upgrading a mine to a trading station costs 3 credits and 2 ore when an opponent's structure is within 2 spaces of the mine | RB p.13 | todo |
-| ACT-UPGRADE-03 | The player's own structures nearby do not lower the trading station's cost | RB p.13 | todo |
-| ACT-UPGRADE-04 | Upgrading a trading station to a planetary institute costs 6 credits and 4 ore | RB p.13 | todo |
-| ACT-UPGRADE-05 | Upgrading a trading station to a research lab costs 5 credits and 3 ore | RB p.13 | todo |
-| ACT-UPGRADE-06 | Upgrading a research lab to an academy costs 6 credits and 6 ore | RB p.13 | todo |
-| ACT-UPGRADE-07 | One upgrade action moves a structure up exactly one step | RB p.13 | todo |
-| ACT-UPGRADE-08 | A mine upgrades only to a trading station, and a trading station only to a planetary institute or a research lab | RB p.13 | todo |
-| ACT-UPGRADE-09 | An academy can only come from a research lab | RB p.13 | todo |
-| ACT-UPGRADE-10 | A player has 4 trading stations, 3 research labs, 2 academies and 1 planetary institute; an upgrade needs one left on the faction board | RB p.3; RB p.6 | todo |
-| ACT-UPGRADE-11 | The new structure is taken from the left of its row on the faction board | RB p.13 | todo |
-| ACT-UPGRADE-12 | The replaced structure goes back on its row of the faction board, from the right | RB p.13 | todo |
-| ACT-UPGRADE-13 | Upgrading to a research lab gives one tech tile at once | RB p.13 | todo |
-| ACT-UPGRADE-14 | Upgrading to an academy gives one tech tile at once | RB p.13 | todo |
-| ACT-UPGRADE-15 | Upgrading to an academy, the player chooses which of the two academies to take: the knowledge one or the Q.I.C. one | RB p.13 | todo |
-| ACT-UPGRADE-16 | The Q.I.C. academy gives a special action: gain 1 Q.I.C., once per round | RB p.13; RB p.16 | todo |
-| ACT-UPGRADE-17 | Upgrading to the planetary institute unlocks the faction's planetary institute ability or action | RB p.13; RB p.20 | todo |
-| ACT-UPGRADE-18 | An upgrade gives power offers to the neighbours, like a mine | RB p.17 | todo |
+| ACT-MINE-04 | A mine needs at least one mine left on the faction board | RB p.11 | tested |
+| ACT-MINE-05 | A player has 8 mines in all | RB p.3 | tested |
+| ACT-MINE-06 | The mine built is the leftmost one left on the faction board | RB p.11 | tested |
+| ACT-MINE-07 | A mine can only go on an empty planet, one with no structure on it | RB p.11 | tested |
+| ACT-MINE-08 | A mine cannot go on a Transdim planet | RB p.11 | tested |
+| ACT-MINE-09 | A mine on a Gaia planet with no Gaiaformer costs 1 Q.I.C. on top of the mine's cost, whatever the home type | RB p.11 | tested |
+| ACT-MINE-10 | Range is the shortest path, in spaces, from any planet the player has colonized; the path may cross other planets | RB p.11 | tested |
+| ACT-MINE-11 | Satellites are not a starting point for range | RB p.11 | known-bug |
+| ACT-MINE-12 | A planet closer than the player's range is in range | RB p.11 | tested |
+| ACT-MINE-13 | Each Q.I.C. spent when building a mine adds 2 to the range | RB p.11 | tested |
+| ACT-MINE-14 | Any number of Q.I.C. can be spent on range in one mine action | RB p.11 | tested |
+| ACT-MINE-15 | Each colored planet type needs 1, 2 or 3 terraforming steps, by how far it is from the home type on the terraforming wheel | RB p.12 | tested |
+| ACT-MINE-16 | At Terraforming level 1, each terraforming step costs 3 ore | RB p.12; RB p.22 | tested |
+| ACT-MINE-17 | At Terraforming level 2, each terraforming step costs 2 ore | RB p.12; RB p.22 | tested |
+| ACT-MINE-18 | At Terraforming level 3, 4 or 5, each terraforming step costs 1 ore | RB p.12; RB p.22 | tested |
+| ACT-MINE-19 | A mine action is paid in full at once or refused: no partial terraforming | RB p.11 | tested |
+| ACT-MINE-20 | Free terraforming steps from an action reduce the steps to pay; further steps needed are paid in ore | RB p.12 | tested |
+| ACT-MINE-21 | Only the owner of the Gaiaformer on a Gaia planet can build a mine there | RB p.11 | known-bug |
+| ACT-MINE-22 | A Gaia planet carrying the player's own Gaiaformer is accessible to that player whatever the distance | RB p.11 | tested |
+| ACT-MINE-23 | A mine on a Gaia planet carrying the player's own Gaiaformer costs no Q.I.C. | RB p.11 | tested |
+| ACT-MINE-24 | After a mine is built on a Gaia planet carrying a Gaiaformer, the Gaiaformer goes back to the faction board | RB p.11; RB p.12 | tested |
+| ACT-UPGRADE-01 | Upgrading a mine to a trading station costs 6 credits and 2 ore | RB p.13 | tested |
+| ACT-UPGRADE-02 | Upgrading a mine to a trading station costs 3 credits and 2 ore when an opponent's structure is within 2 spaces of the mine | RB p.13 | tested |
+| ACT-UPGRADE-03 | The player's own structures nearby do not lower the trading station's cost | RB p.13 | tested |
+| ACT-UPGRADE-04 | Upgrading a trading station to a planetary institute costs 6 credits and 4 ore | RB p.13 | tested |
+| ACT-UPGRADE-05 | Upgrading a trading station to a research lab costs 5 credits and 3 ore | RB p.13 | tested |
+| ACT-UPGRADE-06 | Upgrading a research lab to an academy costs 6 credits and 6 ore | RB p.13 | tested |
+| ACT-UPGRADE-07 | One upgrade action moves a structure up exactly one step | RB p.13 | tested |
+| ACT-UPGRADE-08 | A mine upgrades only to a trading station, and a trading station only to a planetary institute or a research lab | RB p.13 | tested |
+| ACT-UPGRADE-09 | An academy can only come from a research lab | RB p.13 | tested |
+| ACT-UPGRADE-10 | A player has 4 trading stations, 3 research labs, 2 academies and 1 planetary institute; an upgrade needs one left on the faction board | RB p.3; RB p.6 | tested |
+| ACT-UPGRADE-11 | The new structure is taken from the left of its row on the faction board | RB p.13 | tested |
+| ACT-UPGRADE-12 | The replaced structure goes back on its row of the faction board, from the right | RB p.13 | tested |
+| ACT-UPGRADE-13 | Upgrading to a research lab gives one tech tile at once | RB p.13 | tested |
+| ACT-UPGRADE-14 | Upgrading to an academy gives one tech tile at once | RB p.13 | tested |
+| ACT-UPGRADE-15 | Upgrading to an academy, the player chooses which of the two academies to take: the knowledge one or the Q.I.C. one | RB p.13 | tested |
+| ACT-UPGRADE-16 | The Q.I.C. academy gives a special action: gain 1 Q.I.C., once per round | RB p.13; RB p.16 | tested |
+| ACT-UPGRADE-17 | Upgrading to the planetary institute unlocks the faction's planetary institute ability or action | RB p.13; RB p.20 | tested |
+| ACT-UPGRADE-18 | An upgrade gives power offers to the neighbours, like a mine | RB p.17 | tested |
 
 ## Gaia projects
 
 | Id | Rule | Source | Status |
 |----|------|--------|--------|
-| ACT-GAIA-01 | A Gaia project needs an available Gaiaformer on the faction board | RB p.12 | todo |
-| ACT-GAIA-02 | A Gaia project needs a Transdim planet with no Gaiaformer on it | RB p.12 | todo |
-| ACT-GAIA-03 | The Transdim planet must be in range, by the same rules as a mine, Q.I.C. range boosts included | RB p.12 | todo |
-| ACT-GAIA-04 | A Gaia project cannot be started at Gaia Project level 0 | RB p.22 | todo |
-| ACT-GAIA-05 | At Gaia Project level 1 a Gaia project moves 6 power tokens to the Gaia area | RB p.22; FAQ "Errata, p.12" | todo |
-| ACT-GAIA-06 | At Gaia Project level 2 a Gaia project moves 6 power tokens to the Gaia area | RB p.22; FAQ "Errata, p.12" | todo |
-| ACT-GAIA-07 | At Gaia Project level 3 a Gaia project moves 4 power tokens to the Gaia area | RB p.22; FAQ "Errata, p.12" | todo |
-| ACT-GAIA-08 | At Gaia Project level 4 or 5 a Gaia project moves 3 power tokens to the Gaia area | RB p.22; FAQ "Errata, p.12" | todo |
-| ACT-GAIA-09 | The tokens for a Gaia project may come from any mix of areas I, II and III: they are moved, not spent | FAQ "Errata, p.12" | todo |
-| ACT-GAIA-10 | The cost is the same for every Gaiaformer, whenever it was gained | RB p.12; FAQ "Errata, p.12" | todo |
-| ACT-GAIA-11 | Starting a Gaia project puts a Gaiaformer on the Transdim planet | RB p.12 | todo |
-| ACT-GAIA-12 | A planet carrying a Gaiaformer is not colonized: it is not a starting point for range | RB p.12 | todo |
-| ACT-GAIA-13 | A Gaiaformer left on a Gaia planet cannot start another Gaia project until a mine is built there | RB p.12 | todo |
-| ACT-GAIA-14 | A player has at most 3 Gaiaformers | RB p.3; RB p.12 | todo |
+| ACT-GAIA-01 | A Gaia project needs an available Gaiaformer on the faction board | RB p.12 | tested |
+| ACT-GAIA-02 | A Gaia project needs a Transdim planet with no Gaiaformer on it | RB p.12 | tested |
+| ACT-GAIA-03 | The Transdim planet must be in range, by the same rules as a mine, Q.I.C. range boosts included | RB p.12 | tested |
+| ACT-GAIA-04 | A Gaia project cannot be started at Gaia Project level 0 | RB p.22 | tested |
+| ACT-GAIA-05 | At Gaia Project level 1 a Gaia project moves 6 power tokens to the Gaia area | RB p.22; FAQ "Errata, p.12" | tested |
+| ACT-GAIA-06 | At Gaia Project level 2 a Gaia project moves 6 power tokens to the Gaia area | RB p.22; FAQ "Errata, p.12" | tested |
+| ACT-GAIA-07 | At Gaia Project level 3 a Gaia project moves 4 power tokens to the Gaia area | RB p.22; FAQ "Errata, p.12" | tested |
+| ACT-GAIA-08 | At Gaia Project level 4 or 5 a Gaia project moves 3 power tokens to the Gaia area | RB p.22; FAQ "Errata, p.12" | tested |
+| ACT-GAIA-09 | The tokens for a Gaia project may come from any mix of areas I, II and III: they are moved, not spent | FAQ "Errata, p.12" | tested |
+| ACT-GAIA-10 | The cost is the same for every Gaiaformer, whenever it was gained | RB p.12; FAQ "Errata, p.12" | tested |
+| ACT-GAIA-11 | Starting a Gaia project puts a Gaiaformer on the Transdim planet | RB p.12 | tested |
+| ACT-GAIA-12 | A planet carrying a Gaiaformer is not colonized: it is not a starting point for range | RB p.12 | tested |
+| ACT-GAIA-13 | A Gaiaformer left on a Gaia planet cannot start another Gaia project until a mine is built there | RB p.12 | tested |
+| ACT-GAIA-14 | A player has at most 3 Gaiaformers | RB p.3; RB p.12 | tested |
 
 ## Research
 

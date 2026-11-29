@@ -3,6 +3,7 @@ using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Actions;
 using Rules.Test.Scenario;
+using static Rules.Test.Scenario.RuleSteps;
 using Xunit;
 
 namespace Rules.Test.Turns
@@ -137,7 +138,5 @@ namespace Rules.Test.Turns
 			});
 			g.Play(Race.Terrans, new ColonizePlanetAction { TargetHexId = Transdim });
 		}
-
-		private static PassAction Pass(RoundBoosterType booster) => new() { SelectedRoundBooster = booster };
 	}
 }

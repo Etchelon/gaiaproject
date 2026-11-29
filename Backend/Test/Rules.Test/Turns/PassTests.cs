@@ -6,6 +6,7 @@ using GaiaProject.Engine.Model.Actions;
 using GaiaProject.Engine.Model.Board;
 using GaiaProject.Engine.Model.Players;
 using Rules.Test.Scenario;
+using static Rules.Test.Scenario.RuleSteps;
 using Xunit;
 
 namespace Rules.Test.Turns
@@ -196,7 +197,5 @@ namespace Rules.Test.Turns
 		{
 			return g.Game.BoardState.RoundBoosters.AvailableRoundBooster.Single(b => b.Id == booster);
 		}
-
-		private static PassAction Pass(RoundBoosterType booster) => new() { SelectedRoundBooster = booster };
 	}
 }
