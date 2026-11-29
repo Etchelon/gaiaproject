@@ -13,8 +13,7 @@ the same checks on this machine before a push, plus the ones that need the
 local Supabase and so stay off GitHub: the `LocalSupabase` Engine tests and
 `rls-smoke`. Deployment is by hand (the server to Google Cloud Run, see the
 README) or by Vercel (the website, `Frontend/Web`); no workflow deploys.
-`main`'s protection may still ask for the old Azure status checks until the
-owner switches it to `CI`'s jobs; that is the owner's to change.
+`main`'s protection requires both jobs to pass.
 
 ## Before running anything
 

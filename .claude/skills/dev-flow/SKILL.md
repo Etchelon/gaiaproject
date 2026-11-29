@@ -143,10 +143,7 @@ pull request", never a local merge.
   `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 - Copilot is never requested (`--reviewer` or otherwise).
 - `main`'s protection asks for one approving review, signed commits and the
-  status checks it names. Until the owner switches them to `CI`'s jobs
-  (`Frontend`, `Backend`) they are the old Azure ones (`GitHub - Publish Backend`, `GitHub - Publish Frontend`),
-  which nothing produces: say so in the pull request body; getting past it is
-  the owner's step.
+  two status checks of `CI`'s jobs, `Frontend` and `Backend`.
 
 **Gate 4:** stop. The owner does manual QA on the draft, decides when it is
 ready and merges. Merging deploys to production.
