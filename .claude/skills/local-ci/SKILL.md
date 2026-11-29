@@ -80,8 +80,8 @@ dotnet test ./Backend/Test/Server.Test/ --configuration Release # replays the re
 node scripts/rls-smoke.mjs   # needs the local Supabase
 ```
 
-The build step names the Server project, not `Backend/Backend.sln`: a
-project only the solution lists is checked by neither.
+CI builds `Backend/Backend.sln`; here the Server build plus the two test
+builds reach every project the solution lists.
 
 **Backend without a local SDK**, only when step 3 chose it. The lines run on
 an export of the commit, so `bin/` and `obj/` never land in the repository:
