@@ -129,16 +129,29 @@ namespace Rules.Test.Races
 		[Trait("Rule", "RACE-IVITS-07")]
 		public void TheTerraformingLevelFiveTokenDoesNotRaiseAnIvitsExpansion()
 		{
-			// RB p.20: the token of level 5 of Terraforming is not counted. With it and their federation's token the Ivits still
-			// need 7 x 2 = 14, not 21: the expansion of 7 is formed and takes its token. The level and its token are given
-			// (RB p.22)
-			var g = WithFirstFederation().Edit(Race.Ivits, state =>
+			// RB p.20: X is the federation tokens owned plus one, the token of level 5 of Terraforming not counted. The Ivits'
+			// federation has grown to 14 with its one token: besides 1-18, 1-17 and 2-10 (7) it holds the academies on 2-7 and
+			// 2-0 (3 + 3), the satellite on 2-2 and a space station on 1-16 (1). They also hold level 5 of Terraforming and its
+			// token (RB p.22). X = 1 + 1 = 2, so 14 is needed: an expansion adding only the mine on 2-1 (1), next to 2-0, brings
+			// 15 and takes its token. Counting the level-5 token, X would be 3 and 21 needed. The growth, the level and its token
+			// are arranged
+			var g = WithFirstFederation().EditGame(game =>
 			{
-				state.ResearchAdvancements.Single(a => a.Track == ResearchTrackType.Terraformation).Steps = 5;
-				state.FederationTokens.Add(FederationToken.FromBonus(FederationTokenType.Knowledge));
+				var ivits = game.Players.Single(p => p.RaceId == Race.Ivits);
+				game.BoardState.Map.Hexes.Single(h => h.Id == "2-2").Buildings.Add(Building.Factory.Create(BuildingType.Satellite, ivits, "2-2", null));
+				game.BoardState.Map.Hexes.Single(h => h.Id == "1-16").Buildings.Add(Building.Factory.Create(BuildingType.IvitsSpaceStation, ivits, "1-16", null));
+				ivits.State.Buildings.Satellites += 1;
+				ivits.State.Buildings.IvitsSpaceStations += 1;
+				var federation = ivits.State.Federations.Single();
+				federation.HexIds.AddRange(new[] { "2-7", "2-2", "2-0", "1-16" });
+				federation.TotalPowerValue += 7;
+				federation.NumBuildings += 2;
+				ivits.State.ResearchAdvancements.Single(a => a.Track == ResearchTrackType.Terraformation).Steps = 5;
+				ivits.State.FederationTokens.Add(FederationToken.FromBonus(FederationTokenType.Knowledge));
 			});
+			g.Expect("Ivits federation power value before the expansion", 14, g.Player(Race.Ivits).State.Federations.Single().TotalPowerValue);
 
-			g.Play(Race.Ivits, Expansion());
+			g.Play(Race.Ivits, Form(new[] { "2-1" }, new string[0], FederationTokenType.Ores));
 
 			g.Expect("Ivits Ores tokens", 1, g.Player(Race.Ivits).State.FederationTokens.Count(t => t.Type == FederationTokenType.Ores));
 		}
