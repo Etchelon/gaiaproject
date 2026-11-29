@@ -217,7 +217,7 @@ gcloud run services update gaiaproject-server --region <region> \
 
 ## Hosting
 
-The server runs on Google Cloud Run and is deployed by hand (see above); the website is built for Vercel, which builds `Frontend/Web` itself once it is connected to the repository. The two GitHub workflows that deployed the old apps to Azure are deleted: a push to `main` runs nothing on GitHub.
+The server runs on Google Cloud Run and is deployed by hand (see above); the website is built for Vercel, which builds `Frontend/Web` itself once it is connected to the repository. Neither is deployed by GitHub. The `CI` workflow (`.github/workflows/ci.yml`) checks every pull request to `main` and every push to it: the website's install, type check and build (job `Frontend`), and the backend build with the Engine and Server tests (job `Backend`). The tests that need a local Supabase (`Category=LocalSupabase`, `scripts/rls-smoke.mjs`) run only on a developer's machine.
 
 ## Free Software and assets used in this project
 
