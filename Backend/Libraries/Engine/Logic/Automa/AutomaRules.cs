@@ -1,0 +1,46 @@
+using System.Collections.Generic;
+using GaiaProject.Engine.Enums;
+
+namespace GaiaProject.Engine.Logic.Automa
+{
+	public static class AutomaRules
+	{
+		private const int LateRound = 4;
+
+		// VP the Automa gets when it passes: (rounds 1 to 3, rounds 4 to 6), printed at the top of each round scoring tile.
+		public static int PassVp(RoundScoringTileType tile, int round)
+		{
+			var (early, late) = tile switch
+			{
+				RoundScoringTileType.PointsPerTerraformingStep2 => (4, 6),
+				RoundScoringTileType.PointsPerResearchStep2 => (2, 4),
+				RoundScoringTileType.PointsPerMine2 => (4, 6),
+				RoundScoringTileType.PointsPerTradingStation3 => (3, 6),
+				RoundScoringTileType.PointsPerTradingStation4 => (3, 6),
+				RoundScoringTileType.PointsPerGaiaPlanet3 => (2, 2),
+				RoundScoringTileType.PointsPerGaiaPlanet4 => (2, 2),
+				RoundScoringTileType.PointsPerBigBuilding5 => (0, 5),
+				RoundScoringTileType.PointsPerBigBuilding5Bis => (0, 5),
+				RoundScoringTileType.PointsPerFederation5 => (0, 5),
+				_ => (0, 0)
+			};
+			return round >= LateRound ? late : early;
+		}
+
+		public static IReadOnlyList<int> StartingCards(AutomaDifficulty d) => d switch
+		{
+			AutomaDifficulty.Automalein => new[] { 1, 4, 5, 7, 13 },
+			AutomaDifficulty.Automa => new[] { 1, 2, 4, 5, 7, 13 },
+			AutomaDifficulty.Automaechtig => new[] { 1, 2, 4, 5, 7, 9, 13 },
+			_ => new[] { 1, 2, 4, 5, 7, 9, 13, 15 }
+		};
+
+		public static IReadOnlyList<int> RemovedCards(AutomaDifficulty d) =>
+			d == AutomaDifficulty.Automalein ? new[] { 2 } : new int[0];
+
+		public static int StartingVp(AutomaDifficulty d) => d == AutomaDifficulty.Automalein ? 0 : 10;
+
+		public static int WithDifficulty(int vp, AutomaDifficulty d) =>
+			d == AutomaDifficulty.Alptrauma && vp > 0 ? vp + 1 : vp;
+	}
+}
