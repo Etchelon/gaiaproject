@@ -80,6 +80,22 @@ namespace Rules.Test.Turns
 		}
 
 		[Fact]
+		[Trait("Rule", "TURN-03")]
+		public void InALiveGameOnlyTheActivePlayerMovesAndThePlayerAfterItFollows()
+		{
+			// RB p.10: players take turns one after the other. A 2-player game played in the app up to its 15th action
+			// (snapshot walk-2p-bescods-gleens, taken with pnpm rules:snapshot): the Bescods act next, the Gleens wait
+			var g = RuleGame.FromSnapshot("walk-2p-bescods-gleens");
+			var booster = FreeBooster(g);
+			g.Expect("active player of the live game", Race.Bescods, g.ActiveRace);
+
+			g.RefusesOutOfTurn(Race.Gleens, Pass(booster));
+			g.Play(Race.Bescods, Pass(booster));
+
+			g.Expect("active player after the Bescods passed", Race.Gleens, g.ActiveRace);
+		}
+
+		[Fact]
 		[Trait("Rule", "TURN-04")]
 		[Trait("Status", "KnownBug")]
 		public void ASecondActionInTheSameTurnIsRefused()

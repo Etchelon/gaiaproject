@@ -13,6 +13,7 @@
     "supabase:reset": "supabase db reset",
     "supabase:status": "supabase status",
     "walk": "node scripts/walk/walk.mjs",
+    "rules:snapshot": "dotnet run --project Backend/Tools/Snapshot --",
     "rules:coverage": "node scripts/rules-coverage.mjs",
     "rules:coverage:test": "node --test scripts/rules-coverage.test.mjs",
     "walk:full": "WALK_FULL=1 node scripts/walk/walk.mjs",

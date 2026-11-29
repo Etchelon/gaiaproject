@@ -23,6 +23,10 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Server.Test", "Test\Server.
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Rules.Test", "Test\Rules.Test\Rules.Test.csproj", "{9A1A6FC5-F64B-4ED5-B475-9B7D3792EE3B}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Tools", "Tools", "{07C2787E-EAC7-C090-1BA3-A61EC2A24D84}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Snapshot", "Tools\Snapshot\Snapshot.csproj", "{8729C916-DB01-45BC-B2DD-E824748FD7A5}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -61,6 +65,10 @@ Global
 		{9A1A6FC5-F64B-4ED5-B475-9B7D3792EE3B}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{9A1A6FC5-F64B-4ED5-B475-9B7D3792EE3B}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{9A1A6FC5-F64B-4ED5-B475-9B7D3792EE3B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8729C916-DB01-45BC-B2DD-E824748FD7A5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8729C916-DB01-45BC-B2DD-E824748FD7A5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8729C916-DB01-45BC-B2DD-E824748FD7A5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8729C916-DB01-45BC-B2DD-E824748FD7A5}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -73,6 +81,7 @@ Global
 		{F04F48E0-FBF5-4211-969E-4CAD4F503D63} = {D0ED4D2D-EFE6-4178-9F2C-073A36E41C79}
 		{E30E8CBC-4066-4B38-BD5A-8C9C90CF351C} = {D0ED4D2D-EFE6-4178-9F2C-073A36E41C79}
 		{9A1A6FC5-F64B-4ED5-B475-9B7D3792EE3B} = {D0ED4D2D-EFE6-4178-9F2C-073A36E41C79}
+		{8729C916-DB01-45BC-B2DD-E824748FD7A5} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {9586BDF8-4480-470A-8B2C-B5E89583D0D5}
