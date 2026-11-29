@@ -1,6 +1,5 @@
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Model.Actions;
-using GaiaProject.Engine.Model.Players;
 using Rules.Test.Scenario;
 using static Rules.Test.Scenario.RuleSteps;
 using Xunit;
@@ -112,29 +111,10 @@ namespace Rules.Test.Construction
 				});
 		}
 
-		/// <summary>
-		/// The Terrans research terraforming from level 0 to the level, one step a turn at 4 knowledge each (RB p.15); the
-		/// Taklons pass after the first turn, so the Terrans play on. Level 5 needs a federation token on its green side
-		/// (RB p.15), which they are given.
-		/// </summary>
+		/// <summary>The Terrans research terraforming from level 0 to the level, one step a turn (RuleSteps.ResearchTo).</summary>
 		private static RuleGame ResearchTerraformingTo(int level)
 		{
-			var g = Start();
-			if (level == 5)
-			{
-				g.Edit(Race.Terrans, state => state.FederationTokens.Add(FederationToken.FromBonus(FederationTokenType.Credits)));
-			}
-			for (var step = 1; step <= level; step++)
-			{
-				g.Edit(Race.Terrans, state => state.Resources.Knowledge = 4);
-				g.Play(Race.Terrans, new ResearchTechnologyAction { TrackId = ResearchTrackType.Terraformation });
-				g.Play(Race.Terrans, new PassTurnAction());
-				if (step == 1)
-				{
-					g.Play(Race.Taklons, Pass(FreeBooster(g)));
-				}
-			}
-			return g;
+			return ResearchTo(Start(), Race.Terrans, ResearchTrackType.Terraformation, 0, level);
 		}
 	}
 }

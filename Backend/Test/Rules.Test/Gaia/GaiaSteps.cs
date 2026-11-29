@@ -1,6 +1,5 @@
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Model.Actions;
-using GaiaProject.Engine.Model.Players;
 using Rules.Test.Scenario;
 using static Rules.Test.Scenario.RuleSteps;
 
@@ -19,27 +18,12 @@ namespace Rules.Test.Gaia
 		}
 
 		/// <summary>
-		/// The Terrans research the Gaia Project area from level 1 to the level, one step a turn at 4 knowledge each
-		/// (RB p.15), gaining the Gaiaformers of levels 3 and 4 (RB p.22); the Taklons pass after the first turn, so the
-		/// Terrans play on. Level 5 needs a federation token on its green side (RB p.15), which they are given.
+		/// The Terrans research the Gaia Project area from level 1 to the level, one step a turn (RuleSteps.ResearchTo), gaining
+		/// the Gaiaformers of levels 3 and 4 (RB p.22).
 		/// </summary>
 		public static RuleGame ResearchGaiaProjectTo(RuleGame g, int level)
 		{
-			if (level == 5)
-			{
-				g.Edit(Race.Terrans, state => state.FederationTokens.Add(FederationToken.FromBonus(FederationTokenType.Credits)));
-			}
-			for (var step = 2; step <= level; step++)
-			{
-				g.Edit(Race.Terrans, state => state.Resources.Knowledge = 4);
-				g.Play(Race.Terrans, new ResearchTechnologyAction { TrackId = ResearchTrackType.Gaiaformation });
-				g.Play(Race.Terrans, new PassTurnAction());
-				if (step == 2)
-				{
-					g.Play(Race.Taklons, Pass(FreeBooster(g)));
-				}
-			}
-			return g;
+			return ResearchTo(g, Race.Terrans, ResearchTrackType.Gaiaformation, 1, level);
 		}
 
 		/// <summary>The Terrans start a Gaia project and end their turn.</summary>

@@ -196,128 +196,128 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 
 | Id | Rule | Source | Status |
 |----|------|--------|--------|
-| ACT-RESEARCH-01 | Spending 4 knowledge advances one level in a research area of the player's choice | RB p.15 | todo |
-| ACT-RESEARCH-02 | Advancing in a research area is refused with fewer than 4 knowledge | RB p.15 | todo |
-| ACT-RESEARCH-03 | No research area goes beyond level 5 | RB p.15; RB p.22 | todo |
-| ACT-RESEARCH-04 | Reaching a level with a one-time bonus gives that bonus at once | RB p.15; RB p.22 | todo |
-| ACT-RESEARCH-05 | Only the level the token stands on has effect; lower levels no longer count | RB p.15; RB p.22 | todo |
-| ACT-RESEARCH-06 | Advancing to level 5 also needs a federation token flipped from its green side to its gray side | RB p.15 | todo |
-| ACT-RESEARCH-07 | Advancing to level 5 is refused when no own federation token is green side up | RB p.15 | todo |
-| ACT-RESEARCH-08 | Only one player can reach level 5 of each research area | RB p.15 | todo |
-| ACT-RESEARCH-09 | Advancing from level 2 to level 3 in any area charges 3 power, whatever caused the advance (tech tile included) | FAQ "Errata, p.15" | todo |
-| RESEARCH-01 | Terraforming level 1: gain 2 ore at once | RB p.22 | todo |
-| RESEARCH-02 | Terraforming level 4: gain 2 ore at once | RB p.22 | todo |
-| RESEARCH-03 | Terraforming level 5: gain the federation token placed there, with its rewards | RB p.22 | todo |
-| RESEARCH-04 | Gaining the Terraforming level 5 federation token counts as forming a federation | RB p.22 | todo |
-| RESEARCH-05 | Navigation level 0: basic range 1 | RB p.11; RB p.22 | todo |
-| RESEARCH-06 | Navigation level 1: basic range 1, and gain 1 Q.I.C. at once | RB p.11; RB p.22 | todo |
-| RESEARCH-07 | Navigation level 2: basic range 2 | RB p.11; RB p.22 | todo |
-| RESEARCH-08 | Navigation level 3: basic range 2, and gain 1 Q.I.C. at once | RB p.11; RB p.22 | todo |
-| RESEARCH-09 | Navigation level 4: basic range 3 | RB p.11; RB p.22 | todo |
-| RESEARCH-10 | Navigation level 5: basic range 4 | RB p.11; RB p.22 | todo |
-| RESEARCH-11 | Navigation level 5: the player places the Lost Planet at once on an accessible space with no planet, satellite or space station | RB p.22 | todo |
-| RESEARCH-12 | The Lost Planet is placed within range by the same rules as a mine | RB p.22 | todo |
-| RESEARCH-13 | Placing the Lost Planet counts as a mine action: it scores like a mine and gives the neighbours power offers | RB p.22 | todo |
-| RESEARCH-14 | The Lost Planet is colonized by the player who placed it and counts as a planet with a mine, of its own planet type | RB p.22 | todo |
-| RESEARCH-15 | The mine on the Lost Planet cannot be upgraded | RB p.22 | todo |
-| RESEARCH-16 | Artificial Intelligence level 1: gain 1 Q.I.C. at once | RB p.22 | todo |
-| RESEARCH-17 | Artificial Intelligence level 2: gain 1 Q.I.C. at once | RB p.22 | todo |
-| RESEARCH-18 | Artificial Intelligence level 3: gain 2 Q.I.C. at once | RB p.22 | todo |
-| RESEARCH-19 | Artificial Intelligence level 4: gain 2 Q.I.C. at once | RB p.22 | todo |
-| RESEARCH-20 | Artificial Intelligence level 5: gain 4 Q.I.C. at once | RB p.22 | todo |
-| RESEARCH-21 | Gaia Project level 1: gain a Gaiaformer at once | RB p.12; RB p.22 | todo |
-| RESEARCH-22 | Gaia Project level 2: gain 3 power tokens at once | RB p.22 | todo |
-| RESEARCH-23 | Gaia Project level 3: gain a Gaiaformer at once | RB p.12; RB p.22 | todo |
-| RESEARCH-24 | Gaia Project level 4: gain a Gaiaformer at once | RB p.12; RB p.22 | todo |
-| RESEARCH-25 | Gaia Project level 5: gain 4 VP plus 1 VP for each Gaia planet with an own structure on it at once (Gaiaformers do not count) | RB p.22 | todo |
-| RESEARCH-26 | Economy level 1: each income phase, gain 2 credits and charge 1 power | RB p.22 | todo |
-| RESEARCH-27 | Economy level 2: each income phase, gain 1 ore and 2 credits and charge 2 power | RB p.22 | todo |
-| RESEARCH-28 | Economy level 3: each income phase, gain 1 ore and 3 credits and charge 3 power | RB p.22 | todo |
-| RESEARCH-29 | Economy level 4: each income phase, gain 2 ore and 4 credits and charge 4 power | RB p.22 | todo |
-| RESEARCH-30 | Economy level 5: gain 3 ore and 6 credits and charge 6 power at once, and no more Economy income afterwards | RB p.22 | todo |
-| RESEARCH-31 | Science level 1: each income phase, gain 1 knowledge | RB p.22 | todo |
-| RESEARCH-32 | Science level 2: each income phase, gain 2 knowledge | RB p.22 | todo |
-| RESEARCH-33 | Science level 3: each income phase, gain 3 knowledge | RB p.22 | todo |
-| RESEARCH-34 | Science level 4: each income phase, gain 4 knowledge | RB p.22 | todo |
-| RESEARCH-35 | Science level 5: gain 9 knowledge at once, and no more Science income afterwards | RB p.22 | todo |
+| ACT-RESEARCH-01 | Spending 4 knowledge advances one level in a research area of the player's choice | RB p.15 | tested |
+| ACT-RESEARCH-02 | Advancing in a research area is refused with fewer than 4 knowledge | RB p.15 | tested |
+| ACT-RESEARCH-03 | No research area goes beyond level 5 | RB p.15; RB p.22 | tested |
+| ACT-RESEARCH-04 | Reaching a level with a one-time bonus gives that bonus at once | RB p.15; RB p.22 | tested |
+| ACT-RESEARCH-05 | Only the level the token stands on has effect; lower levels no longer count | RB p.15; RB p.22 | tested |
+| ACT-RESEARCH-06 | Advancing to level 5 also needs a federation token flipped from its green side to its gray side | RB p.15 | tested |
+| ACT-RESEARCH-07 | Advancing to level 5 is refused when no own federation token is green side up | RB p.15 | tested |
+| ACT-RESEARCH-08 | Only one player can reach level 5 of each research area | RB p.15 | tested |
+| ACT-RESEARCH-09 | Advancing from level 2 to level 3 in any area charges 3 power, whatever caused the advance (tech tile included) | FAQ "Errata, p.15" | tested |
+| RESEARCH-01 | Terraforming level 1: gain 2 ore at once | RB p.22 | tested |
+| RESEARCH-02 | Terraforming level 4: gain 2 ore at once | RB p.22 | tested |
+| RESEARCH-03 | Terraforming level 5: gain the federation token placed there, with its rewards | RB p.22 | tested |
+| RESEARCH-04 | Gaining the Terraforming level 5 federation token counts as forming a federation | RB p.22 | tested |
+| RESEARCH-05 | Navigation level 0: basic range 1 | RB p.11; RB p.22 | tested |
+| RESEARCH-06 | Navigation level 1: basic range 1, and gain 1 Q.I.C. at once | RB p.11; RB p.22 | tested |
+| RESEARCH-07 | Navigation level 2: basic range 2 | RB p.11; RB p.22 | tested |
+| RESEARCH-08 | Navigation level 3: basic range 2, and gain 1 Q.I.C. at once | RB p.11; RB p.22 | tested |
+| RESEARCH-09 | Navigation level 4: basic range 3 | RB p.11; RB p.22 | tested |
+| RESEARCH-10 | Navigation level 5: basic range 4 | RB p.11; RB p.22 | tested |
+| RESEARCH-11 | Navigation level 5: the player places the Lost Planet at once on an accessible space with no planet, satellite or space station | RB p.22 | known-bug |
+| RESEARCH-12 | The Lost Planet is placed within range by the same rules as a mine | RB p.22 | tested |
+| RESEARCH-13 | Placing the Lost Planet counts as a mine action: it scores like a mine and gives the neighbours power offers | RB p.22 | tested |
+| RESEARCH-14 | The Lost Planet is colonized by the player who placed it and counts as a planet with a mine, of its own planet type | RB p.22 | tested |
+| RESEARCH-15 | The mine on the Lost Planet cannot be upgraded | RB p.22 | tested |
+| RESEARCH-16 | Artificial Intelligence level 1: gain 1 Q.I.C. at once | RB p.22 | tested |
+| RESEARCH-17 | Artificial Intelligence level 2: gain 1 Q.I.C. at once | RB p.22 | tested |
+| RESEARCH-18 | Artificial Intelligence level 3: gain 2 Q.I.C. at once | RB p.22 | tested |
+| RESEARCH-19 | Artificial Intelligence level 4: gain 2 Q.I.C. at once | RB p.22 | tested |
+| RESEARCH-20 | Artificial Intelligence level 5: gain 4 Q.I.C. at once | RB p.22 | tested |
+| RESEARCH-21 | Gaia Project level 1: gain a Gaiaformer at once | RB p.12; RB p.22 | tested |
+| RESEARCH-22 | Gaia Project level 2: gain 3 power tokens at once | RB p.22 | tested |
+| RESEARCH-23 | Gaia Project level 3: gain a Gaiaformer at once | RB p.12; RB p.22 | tested |
+| RESEARCH-24 | Gaia Project level 4: gain a Gaiaformer at once | RB p.12; RB p.22 | tested |
+| RESEARCH-25 | Gaia Project level 5: gain 4 VP plus 1 VP for each Gaia planet with an own structure on it at once (Gaiaformers do not count) | RB p.22 | tested |
+| RESEARCH-26 | Economy level 1: each income phase, gain 2 credits and charge 1 power | RB p.22 | tested |
+| RESEARCH-27 | Economy level 2: each income phase, gain 1 ore and 2 credits and charge 2 power | RB p.22 | tested |
+| RESEARCH-28 | Economy level 3: each income phase, gain 1 ore and 3 credits and charge 3 power | RB p.22 | tested |
+| RESEARCH-29 | Economy level 4: each income phase, gain 2 ore and 4 credits and charge 4 power | RB p.22 | tested |
+| RESEARCH-30 | Economy level 5: gain 3 ore and 6 credits and charge 6 power at once, and no more Economy income afterwards | RB p.22 | tested |
+| RESEARCH-31 | Science level 1: each income phase, gain 1 knowledge | RB p.22 | tested |
+| RESEARCH-32 | Science level 2: each income phase, gain 2 knowledge | RB p.22 | tested |
+| RESEARCH-33 | Science level 3: each income phase, gain 3 knowledge | RB p.22 | tested |
+| RESEARCH-34 | Science level 4: each income phase, gain 4 knowledge | RB p.22 | tested |
+| RESEARCH-35 | Science level 5: gain 9 knowledge at once, and no more Science income afterwards | RB p.22 | tested |
 
 ## Power and Q.I.C. actions
 
 | Id | Rule | Source | Status |
 |----|------|--------|--------|
-| ACT-POWERQIC-01 | Each power and Q.I.C. action can be taken by only one player per round | RB p.15; RB p.23 | todo |
-| ACT-POWERQIC-02 | A power action is paid by spending power from area III; a Q.I.C. action by spending Q.I.C. | RB p.15 | todo |
-| ACT-POWERQIC-03 | Spend 7 power: gain 3 knowledge | RB p.23 | todo |
-| ACT-POWERQIC-04 | Spend 5 power: build a mine with 2 free terraforming steps | RB p.23 | todo |
-| ACT-POWERQIC-05 | Spend 4 power: gain 2 ore | RB p.23 | todo |
-| ACT-POWERQIC-06 | Spend 4 power: gain 7 credits | RB p.23 | todo |
-| ACT-POWERQIC-07 | Spend 4 power: gain 2 knowledge | RB p.23 | todo |
-| ACT-POWERQIC-08 | Spend 3 power: build a mine with 1 free terraforming step | RB p.23 | todo |
-| ACT-POWERQIC-09 | Spend 3 power: gain 2 power tokens | RB p.23 | todo |
-| ACT-POWERQIC-10 | The mine of a terraforming action follows every mine rule: range, the mine's cost of 1 ore and 2 credits | RB p.23 | todo |
-| ACT-POWERQIC-11 | A free terraforming step the planet does not need is lost | RB p.23 | todo |
-| ACT-POWERQIC-12 | Extra terraforming steps beyond the free ones can be paid in ore in the same action | RB p.23 | todo |
-| ACT-POWERQIC-13 | A terraforming action cannot be combined with another action | RB p.23 | todo |
-| ACT-POWERQIC-14 | Spend 4 Q.I.C.: gain a standard or advanced tech tile, by the normal tech tile rules | RB p.23 | todo |
-| ACT-POWERQIC-15 | Spend 3 Q.I.C.: gain again the VP and resources of one of the player's own federation tokens | RB p.23 | todo |
-| ACT-POWERQIC-16 | Scoring a federation token again does not flip it back to green and gives no new token | RB p.23 | todo |
-| ACT-POWERQIC-17 | Scoring a federation token again does not count as gaining a federation token | RB p.23 | todo |
-| ACT-POWERQIC-18 | Scoring a federation token again is refused to a player with no federation token | RB p.23 | todo |
-| ACT-POWERQIC-19 | Spend 2 Q.I.C.: gain 3 VP plus 1 VP for each planet type colonized | RB p.23 | todo |
-| ACT-POWERQIC-20 | For planet types, Gaia planets and the Lost Planet each count as their own type; Gaiaformers on Gaia or Transdim planets count for nothing | RB p.23; RB p.24 | todo |
+| ACT-POWERQIC-01 | Each power and Q.I.C. action can be taken by only one player per round | RB p.15; RB p.23 | tested |
+| ACT-POWERQIC-02 | A power action is paid by spending power from area III; a Q.I.C. action by spending Q.I.C. | RB p.15 | tested |
+| ACT-POWERQIC-03 | Spend 7 power: gain 3 knowledge | RB p.23 | tested |
+| ACT-POWERQIC-04 | Spend 5 power: build a mine with 2 free terraforming steps | RB p.23 | tested |
+| ACT-POWERQIC-05 | Spend 4 power: gain 2 ore | RB p.23 | tested |
+| ACT-POWERQIC-06 | Spend 4 power: gain 7 credits | RB p.23 | tested |
+| ACT-POWERQIC-07 | Spend 4 power: gain 2 knowledge | RB p.23 | tested |
+| ACT-POWERQIC-08 | Spend 3 power: build a mine with 1 free terraforming step | RB p.23 | tested |
+| ACT-POWERQIC-09 | Spend 3 power: gain 2 power tokens | RB p.23 | tested |
+| ACT-POWERQIC-10 | The mine of a terraforming action follows every mine rule: range, the mine's cost of 1 ore and 2 credits | RB p.23 | tested |
+| ACT-POWERQIC-11 | A free terraforming step the planet does not need is lost | RB p.23 | tested |
+| ACT-POWERQIC-12 | Extra terraforming steps beyond the free ones can be paid in ore in the same action | RB p.23 | tested |
+| ACT-POWERQIC-13 | A terraforming action cannot be combined with another action | RB p.23 | known-bug |
+| ACT-POWERQIC-14 | Spend 4 Q.I.C.: gain a standard or advanced tech tile, by the normal tech tile rules | RB p.23 | tested |
+| ACT-POWERQIC-15 | Spend 3 Q.I.C.: gain again the VP and resources of one of the player's own federation tokens | RB p.23 | tested |
+| ACT-POWERQIC-16 | Scoring a federation token again does not flip it back to green and gives no new token | RB p.23 | tested |
+| ACT-POWERQIC-17 | Scoring a federation token again does not count as gaining a federation token | RB p.23 | tested |
+| ACT-POWERQIC-18 | Scoring a federation token again is refused to a player with no federation token | RB p.23 | tested |
+| ACT-POWERQIC-19 | Spend 2 Q.I.C.: gain 3 VP plus 1 VP for each planet type colonized | RB p.23 | tested |
+| ACT-POWERQIC-20 | For planet types, Gaia planets and the Lost Planet each count as their own type; Gaiaformers on Gaia or Transdim planets count for nothing | RB p.23; RB p.24 | tested |
 
 ## Special actions
 
 | Id | Rule | Source | Status |
 |----|------|--------|--------|
-| ACT-SPECIAL-01 | A special action costs nothing and only the owner of the faction board, tech tile or booster carrying it can take it | RB p.16 | todo |
-| ACT-SPECIAL-02 | Each special action space can be used once per round | RB p.16 | todo |
-| ACT-SPECIAL-03 | A special action cannot be combined with another special, power or Q.I.C. action | RB p.16 | todo |
-| ACT-SPECIAL-04 | A special action is the turn's action | RB p.10; RB p.16 | todo |
-| ACT-SPECIAL-05 | A special action of the planetary institute or an academy is available only once that structure is built | RB p.13; RB p.16 | todo |
+| ACT-SPECIAL-01 | A special action costs nothing and only the owner of the faction board, tech tile or booster carrying it can take it | RB p.16 | tested |
+| ACT-SPECIAL-02 | Each special action space can be used once per round | RB p.16 | tested |
+| ACT-SPECIAL-03 | A special action cannot be combined with another special, power or Q.I.C. action | RB p.16 | known-bug |
+| ACT-SPECIAL-04 | A special action is the turn's action | RB p.10; RB p.16 | known-bug |
+| ACT-SPECIAL-05 | A special action of the planetary institute or an academy is available only once that structure is built | RB p.13; RB p.16 | tested |
 
 ## Technology tiles
 
 | Id | Rule | Source | Status |
 |----|------|--------|--------|
-| TILE-STD-01 | A player can take any standard tech tile except one they already own | RB p.13 | todo |
-| TILE-STD-02 | No player can own two of the same standard tech tile, even when one is covered | RB p.13 | todo |
-| TILE-STD-03 | Taking one of the six standard tiles under a research area advances one level in that area only | RB p.13 | todo |
-| TILE-STD-04 | Taking a standard tile under an area the player cannot advance in gives the tile without an advance | RB p.13 | todo |
-| TILE-STD-05 | Taking one of the three standard tiles of the lower row advances one level in an area of the player's choice | RB p.13 | todo |
-| TILE-STD-06 | Standard tile: gain 1 ore and 1 Q.I.C. at once | RB p.2; RB p.13 | todo |
-| TILE-STD-07 | Standard tile: gain 1 knowledge for each planet type colonized, at once | RB p.2; RB p.24 | todo |
-| TILE-STD-08 | Standard tile: gain 7 VP at once | RB p.2; RB p.5 | todo |
-| TILE-STD-09 | Standard tile: each income phase, gain 1 ore and charge 1 power | RB p.2; RB p.10 | todo |
-| TILE-STD-10 | Standard tile: each income phase, gain 1 knowledge and 1 credit | RB p.24 | todo |
-| TILE-STD-11 | Standard tile: each income phase, gain 4 credits | RB p.2; RB p.5 | todo |
-| TILE-STD-12 | Standard tile: gain 3 VP each time a mine is built on a Gaia planet | RB p.8; RB p.24 | todo |
-| TILE-STD-13 | Standard tile: the power value of the planetary institute and the academies becomes 4 | RB p.24 | todo |
-| TILE-STD-14 | Standard tile: special action, charge 4 power, once per round | RB p.2; RB p.5 | todo |
-| TILE-ADV-01 | An advanced tech tile can be taken instead of a standard one | RB p.13 | todo |
-| TILE-ADV-02 | An advanced tile needs the player's token at level 4 or 5 of the area under that tile | RB p.13 | todo |
-| TILE-ADV-03 | An advanced tile needs a federation token green side up, which is flipped to its gray side | RB p.13 | todo |
-| TILE-ADV-04 | An advanced tile needs an uncovered standard tile of the player, which it covers | RB p.13 | todo |
-| TILE-ADV-05 | A covered standard tile has no effect any more | RB p.13 | todo |
-| TILE-ADV-06 | An advanced tile can never be covered or replaced by another advanced tile | RB p.13 | todo |
-| TILE-ADV-07 | Taking an advanced tile advances one level in an area of the player's choice | RB p.13 | todo |
-| TILE-ADV-08 | Advanced tiles are not refilled: each one can be taken once per game | RB p.13 | todo |
-| TILE-ADV-09 | Covering the standard tile that sets planetary institute and academies to power value 4 brings their value back to 3, without changing federations already formed | RB p.24 | todo |
-| TILE-ADV-10 | Advanced tile: when passing, gain 3 VP for each federation token owned | RB p.2; RB p.24 | todo |
-| TILE-ADV-11 | Advanced tile: gain 2 VP each time the player advances in a research area | RB p.2; RB p.24 | todo |
-| TILE-ADV-12 | Advanced tile: special action, gain 1 Q.I.C. and 5 credits, once per round | RB p.2; RB p.24 | todo |
-| TILE-ADV-13 | Advanced tile: gain 2 VP for each mine on the board, at once | RB p.2 | todo |
-| TILE-ADV-14 | Advanced tile: when passing, gain 3 VP for each research lab | RB p.2 | todo |
-| TILE-ADV-15 | Advanced tile: gain 1 ore for each sector with at least one planet colonized, at once | RB p.2; RB p.24 | todo |
-| TILE-ADV-16 | Advanced tile: when passing, gain 1 VP for each planet type colonized | RB p.2; RB p.24 | todo |
-| TILE-ADV-17 | Advanced tile: gain 2 VP for each Gaia planet colonized, at once | RB p.2; RB p.24 | todo |
-| TILE-ADV-18 | Advanced tile: gain 4 VP for each trading station, at once | RB p.2 | todo |
-| TILE-ADV-19 | Advanced tile: gain 2 VP for each sector with at least one planet colonized, at once | RB p.2; RB p.24 | todo |
-| TILE-ADV-20 | Advanced tile: special action, gain 3 ore, once per round | RB p.2 | todo |
-| TILE-ADV-21 | Advanced tile: gain 5 VP for each federation token owned, at once | RB p.2; RB p.24 | todo |
-| TILE-ADV-22 | Advanced tile: special action, gain 3 knowledge, once per round | RB p.2 | todo |
-| TILE-ADV-23 | Advanced tile: gain 3 VP each time a mine is built | RB p.2 | todo |
-| TILE-ADV-24 | Advanced tile: gain 3 VP each time a trading station is built | RB p.2 | todo |
+| TILE-STD-01 | A player can take any standard tech tile except one they already own | RB p.13 | tested |
+| TILE-STD-02 | No player can own two of the same standard tech tile, even when one is covered | RB p.13 | tested |
+| TILE-STD-03 | Taking one of the six standard tiles under a research area advances one level in that area only | RB p.13 | tested |
+| TILE-STD-04 | Taking a standard tile under an area the player cannot advance in gives the tile without an advance | RB p.13 | tested |
+| TILE-STD-05 | Taking one of the three standard tiles of the lower row advances one level in an area of the player's choice | RB p.13 | tested |
+| TILE-STD-06 | Standard tile: gain 1 ore and 1 Q.I.C. at once | RB p.2; RB p.13 | tested |
+| TILE-STD-07 | Standard tile: gain 1 knowledge for each planet type colonized, at once | RB p.2; RB p.24 | tested |
+| TILE-STD-08 | Standard tile: gain 7 VP at once | RB p.2; RB p.5 | tested |
+| TILE-STD-09 | Standard tile: each income phase, gain 1 ore and charge 1 power | RB p.2; RB p.10 | tested |
+| TILE-STD-10 | Standard tile: each income phase, gain 1 knowledge and 1 credit | RB p.24 | tested |
+| TILE-STD-11 | Standard tile: each income phase, gain 4 credits | RB p.2; RB p.5 | tested |
+| TILE-STD-12 | Standard tile: gain 3 VP each time a mine is built on a Gaia planet | RB p.8; RB p.24 | tested |
+| TILE-STD-13 | Standard tile: the power value of the planetary institute and the academies becomes 4 | RB p.24 | tested |
+| TILE-STD-14 | Standard tile: special action, charge 4 power, once per round | RB p.2; RB p.5 | tested |
+| TILE-ADV-01 | An advanced tech tile can be taken instead of a standard one | RB p.13 | tested |
+| TILE-ADV-02 | An advanced tile needs the player's token at level 4 or 5 of the area under that tile | RB p.13 | known-bug |
+| TILE-ADV-03 | An advanced tile needs a federation token green side up, which is flipped to its gray side | RB p.13 | tested |
+| TILE-ADV-04 | An advanced tile needs an uncovered standard tile of the player, which it covers | RB p.13 | tested |
+| TILE-ADV-05 | A covered standard tile has no effect any more | RB p.13 | known-bug |
+| TILE-ADV-06 | An advanced tile can never be covered or replaced by another advanced tile | RB p.13 | tested |
+| TILE-ADV-07 | Taking an advanced tile advances one level in an area of the player's choice | RB p.13 | tested |
+| TILE-ADV-08 | Advanced tiles are not refilled: each one can be taken once per game | RB p.13 | tested |
+| TILE-ADV-09 | Covering the standard tile that sets planetary institute and academies to power value 4 brings their value back to 3, without changing federations already formed | RB p.24 | tested |
+| TILE-ADV-10 | Advanced tile: when passing, gain 3 VP for each federation token owned | RB p.2; RB p.24 | tested |
+| TILE-ADV-11 | Advanced tile: gain 2 VP each time the player advances in a research area | RB p.2; RB p.24 | tested |
+| TILE-ADV-12 | Advanced tile: special action, gain 1 Q.I.C. and 5 credits, once per round | RB p.2; RB p.24 | tested |
+| TILE-ADV-13 | Advanced tile: gain 2 VP for each mine on the board, at once | RB p.2 | tested |
+| TILE-ADV-14 | Advanced tile: when passing, gain 3 VP for each research lab | RB p.2 | tested |
+| TILE-ADV-15 | Advanced tile: gain 1 ore for each sector with at least one planet colonized, at once | RB p.2; RB p.24 | tested |
+| TILE-ADV-16 | Advanced tile: when passing, gain 1 VP for each planet type colonized | RB p.2; RB p.24 | tested |
+| TILE-ADV-17 | Advanced tile: gain 2 VP for each Gaia planet colonized, at once | RB p.2; RB p.24 | tested |
+| TILE-ADV-18 | Advanced tile: gain 4 VP for each trading station, at once | RB p.2 | tested |
+| TILE-ADV-19 | Advanced tile: gain 2 VP for each sector with at least one planet colonized, at once | RB p.2; RB p.24 | tested |
+| TILE-ADV-20 | Advanced tile: special action, gain 3 ore, once per round | RB p.2 | tested |
+| TILE-ADV-21 | Advanced tile: gain 5 VP for each federation token owned, at once | RB p.2; RB p.24 | tested |
+| TILE-ADV-22 | Advanced tile: special action, gain 3 knowledge, once per round | RB p.2 | tested |
+| TILE-ADV-23 | Advanced tile: gain 3 VP each time a mine is built | RB p.2 | tested |
+| TILE-ADV-24 | Advanced tile: gain 3 VP each time a trading station is built | RB p.2 | tested |
 
 ## Federations
 
