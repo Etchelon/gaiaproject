@@ -88,19 +88,21 @@ namespace Rules.Test.Turns
 		[Trait("Rule", "INCOME-05")]
 		[InlineData(1, 3)]
 		[InlineData(2, 7)]
+		[InlineData(3, 11)]
+		[InlineData(4, 16)]
 		public void EachTradingStationUncoversItsCreditIncome(int tradingStations, int credits)
 		{
 			// RB p.10, p.13: a trading station taken off the faction board uncovers the credits printed under it, from the left:
-			// 3 for the first, 4 for the second on the Terrans' board. Round 2's income with the trading stations on 3-18 and
-			// 3-12, less the same income without them
-			var g = Start(out _);
-			foreach (var hexId in new[] { "3-18", "3-12" }.Take(tradingStations))
+			// 3, 4, 4 and 5 on the Terrans' board. Round 2's income with the trading stations on 3-18, 3-12, 2-10 and 2-7, less
+			// the same income without them; both games start the round at 0 credits, below the limit of 30 (RB p.10)
+			var g = NoCredits(Start(out _));
+			foreach (var hexId in new[] { "3-18", "3-12", "2-10", "2-7" }.Take(tradingStations))
 			{
 				g.PlaceBuilding(Race.Terrans, hexId, BuildingType.TradingStation);
 			}
 
 			var income = IncomeOfNextRound(g, Race.Terrans, RoundBoosterType.TerraformActionGainCredits)
-				.Minus(IncomeOfNextRound(Start(out _), Race.Terrans, RoundBoosterType.TerraformActionGainCredits));
+				.Minus(IncomeOfNextRound(NoCredits(Start(out _)), Race.Terrans, RoundBoosterType.TerraformActionGainCredits));
 
 			g.Expect("Terrans credit income of the trading stations", credits, income.Credits);
 		}
@@ -109,12 +111,14 @@ namespace Rules.Test.Turns
 		[Trait("Rule", "INCOME-06")]
 		[InlineData(1, 1)]
 		[InlineData(2, 2)]
+		[InlineData(3, 3)]
 		public void EachResearchLabUncoversItsKnowledgeIncome(int researchLabs, int knowledge)
 		{
 			// RB p.10, p.13: a research lab taken off the faction board uncovers the knowledge printed under it, 1 under each on
-			// the Terrans' board. Round 2's income with the research labs on 3-18 and 3-12, less the same income without them
+			// the Terrans' board. Round 2's income with the research labs on 3-18, 3-12 and 2-10, less the same income without
+			// them
 			var g = Start(out _);
-			foreach (var hexId in new[] { "3-18", "3-12" }.Take(researchLabs))
+			foreach (var hexId in new[] { "3-18", "3-12", "2-10" }.Take(researchLabs))
 			{
 				g.PlaceBuilding(Race.Terrans, hexId, BuildingType.ResearchLab);
 			}
@@ -123,6 +127,32 @@ namespace Rules.Test.Turns
 				.Minus(IncomeOfNextRound(Start(out _), Race.Terrans, RoundBoosterType.TerraformActionGainCredits));
 
 			g.Expect("Terrans knowledge income of the research labs", knowledge, income.Knowledge);
+		}
+
+		[Theory]
+		[Trait("Rule", "INCOME-04")]
+		[InlineData(1, 0)]
+		[InlineData(2, 1)]
+		[InlineData(3, 2)]
+		[InlineData(4, 3)]
+		[InlineData(5, 4)]
+		[InlineData(6, 5)]
+		public void EachFurtherMineUncoversTheOrePrintedUnderIt(int mines, int ore)
+		{
+			// RB p.7, p.10: each mine taken off the faction board uncovers the ore printed under it. After the two starting
+			// mines the Terrans' board prints nothing under the third mine and 1 ore under each of the fourth to the eighth.
+			// Round 2's income with the further mines on 3-18, 3-12, 2-10, 2-7, 4-4 and 4-8, less the same income without them;
+			// both games start the round at 0 ore, below the limit of 15 (RB p.10)
+			var g = NoOre(Start(out _));
+			foreach (var hexId in new[] { "3-18", "3-12", "2-10", "2-7", "4-4", "4-8" }.Take(mines))
+			{
+				g.PlaceBuilding(Race.Terrans, hexId, BuildingType.Mine);
+			}
+
+			var income = IncomeOfNextRound(g, Race.Terrans, RoundBoosterType.TerraformActionGainCredits)
+				.Minus(IncomeOfNextRound(NoOre(Start(out _)), Race.Terrans, RoundBoosterType.TerraformActionGainCredits));
+
+			g.Expect("Terrans ore income of the further mines", ore, income.Ore);
 		}
 
 		[Fact]
@@ -316,6 +346,10 @@ namespace Rules.Test.Turns
 				g.Play(g.ActiveRace, new ChargePowerAction { Accepted = false });
 			}
 		}
+
+		private static RuleGame NoCredits(RuleGame g) => g.Edit(Race.Terrans, state => state.Resources.Credits = 0);
+
+		private static RuleGame NoOre(RuleGame g) => g.Edit(Race.Terrans, state => state.Resources.Ores = 0);
 
 		private static int Knowledge(RuleGame g) => g.Player(Race.Terrans).State.Resources.Knowledge;
 
