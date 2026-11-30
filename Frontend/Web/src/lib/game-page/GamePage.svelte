@@ -51,7 +51,8 @@
 		id,
 		store,
 		requestFetch: fetchQueue.request,
-		elementSelected: (elementId, type) => store.activeWorkflow?.elementSelected(elementId, type)
+		elementSelected: (elementId, type) => store.activeWorkflow?.elementSelected(elementId, type),
+		elementHovered: (elementId, type) => store.activeWorkflow?.elementHovered(elementId, type)
 	});
 	// Entered from another page of the app: the query may hold the view of an earlier visit, and a signed-out visitor has
 	// no channel to correct it (a signed-in viewer's first subscription fetches)

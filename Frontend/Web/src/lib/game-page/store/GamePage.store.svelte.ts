@@ -1,6 +1,6 @@
 import { isHttpError } from '@sveltejs/kit';
 import type { ActionDto, AvailableActionDto, GameStateDto, MapDto, PlayerInGameDto, RoundBoosterTileDto } from '#lib/dto/interfaces.js';
-import { performAction, rollbackGame } from '#lib/remote/game.remote.js';
+import { checkFederation, performAction, rollbackGame, type FederationCheckAnswer } from '#lib/remote/game.remote.js';
 import { by, partition } from '#lib/utils/collections.js';
 import { isLastRound, type Nullable } from '#lib/utils/miscellanea.js';
 import { ActiveView, type LoadingStatus } from '#lib/utils/types.js';
@@ -29,6 +29,7 @@ export class GamePageStore {
 	availableActions = $state.raw<AvailableActionDto[]>([]);
 	actionProgress = $state<LoadingStatus>('idle');
 	rollbackProgress = $state<LoadingStatus>('idle');
+	isCheckingFederation = $state(false);
 	connectionState = $state<ConnectionState>('disconnected');
 	/** the ids of the users who have the page open (the channel's presence) */
 	onlineUsers = $state.raw<string[]>([]);
@@ -195,6 +196,11 @@ export class GamePageStore {
 		if (action) void this.executePlayerAction(action);
 	};
 
+	/** The mouse entered (or left, null) a status bar command: the workflow may preview it. */
+	commandHovered = (command: Nullable<Command>) => {
+		this.activeWorkflow?.commandHovered(command);
+	};
+
 	setStatusFromWorkflow = (state: WorkflowState) => {
 		this.statusMessage = state.message;
 		if (state.view !== undefined) this.activeView = state.view;
@@ -219,6 +225,23 @@ export class GamePageStore {
 		} catch (err) {
 			this.actionProgress = 'idle';
 			this.statusMessage = errorMessage(err);
+		}
+	};
+
+	/**
+	 * Asks the server whether the selection is legal (CheckFederation/{id}). One call at a time: a second one while the
+	 * first is out resolves to null. A failed call says so as a refusal.
+	 */
+	checkFederation = async (selectedBuildings: string[], selectedSatellites: string[]): Promise<FederationCheckAnswer | null> => {
+		if (this.isCheckingFederation) return null;
+
+		this.isCheckingFederation = true;
+		try {
+			return await checkFederation({ gameId: this.game.id, selectedBuildings, selectedSatellites });
+		} catch {
+			return { valid: false, errorMessage: 'Could not check the federation, try again' };
+		} finally {
+			this.isCheckingFederation = false;
 		}
 	};
 

@@ -71,10 +71,14 @@
 
 	let { hex, width = 100 }: { hex: HexDto; width?: number } = $props();
 
-	const { store, elementSelected } = getGamePageContext();
-	const { clickable, selected, notes } = $derived(interactionState(store, InteractiveElementType.Hex, hex.id));
+	const { store, elementSelected, elementHovered } = getGamePageContext();
+	const { clickable, selected, notes, colors, dimmed } = $derived(interactionState(store, InteractiveElementType.Hex, hex.id));
 	const hexClicked = () => {
 		if (clickable) elementSelected(hex.id, InteractiveElementType.Hex);
+	};
+
+	const hexHovered = (event: PointerEvent, entered: boolean) => {
+		if (clickable && event.pointerType === 'mouse') elementHovered(entered ? hex.id : null, InteractiveElementType.Hex);
 	};
 
 	const hexSizing = $derived<HexSizingProps>({ width, height: hexHeight(width), index: hex.index, side: hexSide(width) });
@@ -123,12 +127,15 @@
 	{/if}
 	{#if clickable || selected}
 		<div class="selector-wrapper">
-			<Selector radius={hexSizing.height} {selected} withQic={notes !== null && notes !== undefined} />
+			<Selector radius={hexSizing.height} {selected} withQic={notes !== null && notes !== undefined} {colors} {dimmed} />
 		</div>
 	{/if}
 	<svg class="clicker">
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-		<polygon class:clickable points={hexCorners(hexSizing)} onclick={hexClicked} />
+		<polygon class:clickable points={hexCorners(hexSizing)} onclick={hexClicked}
+			onpointerenter={(e) => hexHovered(e, true)}
+			onpointerleave={(e) => hexHovered(e, false)}
+		/>
 	</svg>
 </div>
 

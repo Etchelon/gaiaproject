@@ -15,6 +15,10 @@ export interface Command {
 	text?: string;
 	isPrimary?: boolean;
 	data?: any;
+	/** a CSS colour: the status bar draws its ring icon in it before the text */
+	color?: string;
+	/** the text on a phone, when the full one is too long */
+	shortText?: string;
 }
 
 export const CommonCommands = {
@@ -46,6 +50,10 @@ export interface InteractiveElement {
 	type: InteractiveElementType;
 	state: InteractiveElementState;
 	notes?: string;
+	/** ring colours (CSS colours); several: the ring is split in equal arcs. None: today's ring */
+	colors?: string[];
+	/** the ring at reduced opacity */
+	dimmed?: boolean;
 }
 
 /** A step of a move being built: what the status bar says, its buttons, the clickable elements, the view it shows. */

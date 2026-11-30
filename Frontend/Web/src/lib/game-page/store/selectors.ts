@@ -6,6 +6,8 @@ export interface InteractionState {
 	clickable: boolean;
 	selected: boolean;
 	notes?: string;
+	colors?: string[];
+	dimmed: boolean;
 }
 
 /**
@@ -13,14 +15,16 @@ export interface InteractionState {
  * (playerId given) is never clickable for another viewer. Read it in a $derived: it follows the store.
  */
 export function interactionState(store: GamePageStore, type: InteractiveElementType, id: Identifier, playerId?: string): InteractionState {
-	if (playerId !== undefined && playerId !== store.currentUserId) return { clickable: false, selected: false };
+	if (playerId !== undefined && playerId !== store.currentUserId) return { clickable: false, selected: false, dimmed: false };
 
 	const element = store.interactiveElements.find((el) => el.type === type && el.id === id);
 	const state = element?.state ?? InteractiveElementState.Disabled;
 	return {
 		clickable: state === InteractiveElementState.Enabled,
 		selected: state === InteractiveElementState.Selected,
-		notes: element?.notes
+		notes: element?.notes,
+		colors: element?.colors,
+		dimmed: element?.dimmed ?? false
 	};
 }
 

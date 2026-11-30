@@ -22,8 +22,10 @@
 	const useVerticalLayout = $derived(isMobile && store.availableCommands.length > 1);
 	const isActivePlayer = $derived(!!store.currentPlayer && store.game.activePlayer?.id === store.currentPlayer.id);
 	const showActionSelector = $derived(isActivePlayer && !store.activeWorkflow);
-	const statusBarMessage = $derived(store.isExecutingAction ? 'Executing...' : store.statusMessage);
-	const isIdle = $derived(!store.isExecutingAction);
+	const statusBarMessage = $derived(
+		store.isExecutingAction ? 'Executing...' : store.isCheckingFederation ? 'Checking...' : store.statusMessage
+	);
+	const isIdle = $derived(!store.isExecutingAction && !store.isCheckingFederation);
 </script>
 
 <div
@@ -33,10 +35,22 @@
 	<div class="gaia-font flex-initial text-center text-xs text-starlight md:text-sm">{statusBarMessage}</div>
 	{#if !store.isSpectator}
 		{#if isIdle}
-			<div class="flex shrink-0 gap-1 md:gap-3">
+			<div class="flex shrink-0 flex-wrap justify-center gap-1 md:gap-3">
 				{#each store.availableCommands as cmd (`${cmd.nextState}§${cmd.text}`)}
 					<!-- every command looks the same, as on the old site; data-primary marks the one to confirm with -->
-					<Button data-primary={cmd.isPrimary ? 'true' : undefined} onclick={() => store.handleCommand(cmd)}>{cmd.text}</Button>
+					<Button
+						data-primary={cmd.isPrimary ? 'true' : undefined}
+						onclick={() => store.handleCommand(cmd)}
+						onpointerenter={(e: PointerEvent) => e.pointerType === 'mouse' && store.commandHovered(cmd)}
+						onpointerleave={(e: PointerEvent) => e.pointerType === 'mouse' && store.commandHovered(null)}
+					>
+						{#if cmd.color}
+							<svg class="mr-1 inline-block align-middle" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+								<circle cx="7" cy="7" r="5.5" fill="none" stroke={cmd.color} stroke-width="2" />
+							</svg>
+						{/if}
+						{isMobile ? (cmd.shortText ?? cmd.text) : cmd.text}
+					</Button>
 				{/each}
 			</div>
 		{/if}
