@@ -21,6 +21,11 @@ public sealed class GamesService(GameManager gameManager)
 		return await gameManager.HandleAction(gameId, action);
 	}
 
+	public async Task<(bool valid, string errorMessage)> CheckFederation(string gameId, string playerId, IEnumerable<string> selectedBuildings, IEnumerable<string> selectedSatellites)
+	{
+		return await gameManager.CheckFederation(gameId, playerId, selectedBuildings, selectedSatellites);
+	}
+
 	public async Task Rollback(string gameId, int actionId)
 	{
 		await gameManager.GetGameAtAction(gameId, actionId, persist: true);

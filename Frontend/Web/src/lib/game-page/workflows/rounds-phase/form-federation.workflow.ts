@@ -1,5 +1,5 @@
 import { ActionType, FederationTokenType, Race } from '#lib/dto/enums.js';
-import type { ActionDto, AvailableActionDto, GameStateDto, InteractionStateDto, IvitsExpandFederationInfoDto, PlayerInGameDto } from '#lib/dto/interfaces.js';
+import type { ActionDto, AvailableActionDto, GameStateDto, InteractionStateDto, FormFederationInfoDto, PlayerInGameDto } from '#lib/dto/interfaces.js';
 import { getHex, type Identifier } from '#lib/utils/miscellanea.js';
 import { ActiveView, InteractiveElementState, InteractiveElementType } from '#lib/utils/types.js';
 import { ActionWorkflow } from '../action-workflow.base.svelte.js';
@@ -35,7 +35,7 @@ export class FormFederationWorkflow extends ActionWorkflow {
 
 		// Check if it's Ivits expanding, and if they don't need to attach other buildings they canjust skip to selecting the token
 		if (_player.raceId === Race.Ivits && action.additionalData) {
-			const ivitsInfo = JSON.parse(action.additionalData) as IvitsExpandFederationInfoDto;
+			const ivitsInfo = JSON.parse(action.additionalData) as FormFederationInfoDto;
 			this._requiredPower = ivitsInfo.CanTakeMoreTokens ? 0 : ivitsInfo.RequiredPower;
 			if (this._requiredPower === 0) {
 				this.gotoTokenSelection();

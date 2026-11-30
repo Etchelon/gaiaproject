@@ -473,9 +473,26 @@ export interface ActionDto {
 	Type: ActionType;
 }
 
-export interface IvitsExpandFederationInfoDto {
+export interface FederationSuggestionDto {
+	Buildings: string[];
+	Satellites: string[];
+	PowerValue: number;
+}
+
+export interface FederationGroupDto {
+	HexIds: string[];
+	PowerValue: number;
+}
+
+export interface FormFederationInfoDto {
 	RequiredPower: number;
 	CanTakeMoreTokens: boolean;
+	MaxSatellites: number;
+	Suggestions: FederationSuggestionDto[];
+	MoreSuggestionsExist: boolean;
+	SearchComplete: boolean;
+	Groups: FederationGroupDto[];
+	SatelliteHexes: string[];
 }
 
 export interface NotificationDto {
