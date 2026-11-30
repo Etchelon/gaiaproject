@@ -8,7 +8,8 @@ description: Use when work on this repository is about to be pushed, a dev-flow 
 The `CI` workflow (`.github/workflows/ci.yml`) runs on every pull request
 to `main` and every push to it: job `Frontend` (install, `svelte-check`,
 build) and job `Backend` (the solution's build, the Engine tests without the
-`LocalSupabase` ones, the Server replay and snapshot tests). This skill runs
+`LocalSupabase` ones, the Server replay and snapshot tests, the rule tests
+without the known bugs). This skill runs
 the same checks on this machine before a push, plus the ones that need the
 local Supabase and so stay off GitHub: the `LocalSupabase` Engine tests and
 `rls-smoke`. Deployment is by hand (the server to Google Cloud Run, see the
@@ -69,9 +70,18 @@ Run the sides one after the other. Stop at the first failing step that
 
 ```bash
 dotnet build ./Backend/Server/ --configuration Release         # CI builds the whole solution; the tests below build the rest
+dotnet build ./Backend/Tools/Snapshot/ --configuration Release  # the Server and test builds do not reach it
 dotnet test ./Backend/Test/Engine.Test/ --configuration Release # CI runs it without the LocalSupabase tests
 dotnet test ./Backend/Test/Server.Test/ --configuration Release # replays the recorded games and compares the snapshots, in memory; needs no Supabase
+dotnet test ./Backend/Test/Rules.Test/ --configuration Release --filter "Status!=KnownBug" # the rule tests; known bugs are listed by pnpm rules:coverage
+pnpm rules:coverage:test                                        # the fixture tests of scripts/rules-coverage.mjs
+dotnet test ./Backend/Test/Rules.Test/ --configuration Release --filter "Status=KnownBug" # the known bugs: see below
 ```
+
+The last line exits non-zero by design: every test in it must fail. A
+passing one means an engine change fixed that bug, so its `Status=KnownBug`
+trait must go (retire it as the README's rule-test paragraph says); report
+it as a failing step.
 
 `supabase/**` changed: add, from the repository root,
 
@@ -79,8 +89,8 @@ dotnet test ./Backend/Test/Server.Test/ --configuration Release # replays the re
 node scripts/rls-smoke.mjs   # needs the local Supabase
 ```
 
-CI builds `Backend/Backend.sln`; here the Server build plus the two test
-builds reach every project the solution lists.
+CI builds `Backend/Backend.sln`; here the Server and Snapshot builds plus the
+three test builds reach every project the solution lists.
 
 **Backend without a local SDK**, only when step 3 chose it. The lines run on
 an export of the commit, so `bin/` and `obj/` never land in the repository:
@@ -88,13 +98,15 @@ an export of the commit, so `bin/` and `obj/` never land in the repository:
 ```bash
 rm -rf <scratchpad>/be-ci && mkdir -p <scratchpad>/be-ci && git -C <repo> archive HEAD Backend | tar -x -C <scratchpad>/be-ci
 docker run --rm -v <scratchpad>/be-ci:/src -w /src mcr.microsoft.com/dotnet/sdk:11.0 dotnet build ./Backend/Server/ --configuration Release
+docker run --rm -v <scratchpad>/be-ci:/src -w /src mcr.microsoft.com/dotnet/sdk:11.0 dotnet build ./Backend/Tools/Snapshot/ --configuration Release
 docker run --rm -v <scratchpad>/be-ci:/src -w /src mcr.microsoft.com/dotnet/sdk:11.0 dotnet test ./Backend/Test/Engine.Test/ --configuration Release --filter "Category!=LocalSupabase"
 docker run --rm -v <scratchpad>/be-ci:/src -w /src mcr.microsoft.com/dotnet/sdk:11.0 dotnet test ./Backend/Test/Server.Test/ --configuration Release
+docker run --rm -v <scratchpad>/be-ci:/src -w /src mcr.microsoft.com/dotnet/sdk:11.0 dotnet test ./Backend/Test/Rules.Test/ --configuration Release --filter "Status!=KnownBug"
 ```
 
 The container cannot reach the local Supabase, so the `LocalSupabase` tests
 are filtered out there: report the Engine test line as `pass (without LocalSupabase)`.
-The Server test needs no Supabase and runs whole.
+The Server and rule tests need no Supabase.
 
 **frontend**, each line prefixed with `cd <repo>/Frontend/Web && `,
 in this order:

@@ -1,0 +1,2219 @@
+{
+	"Id": "55d64a2c10388bbe45499f94",
+	"Name": "Rule test",
+	"CreatedBy": "P1",
+	"Created": "2026-11-29T11:06:22.337Z",
+	"Ended": null,
+	"Players": [
+		{
+			"Id": "P1",
+			"Username": "P1",
+			"InitialOrder": 1,
+			"RaceId": 1,
+			"IsWinner": false,
+			"Actions": {
+				"IsCurrentPlayer": true,
+				"ActivationState": 1,
+				"CanPerformConversions": true,
+				"PossibleActions": []
+			},
+			"State": {
+				"CurrentRoundTurnOrder": 1,
+				"NextRoundTurnOrder": null,
+				"Points": 10,
+				"TerraformingCost": 3,
+				"TempTerraformationSteps": null,
+				"Range": 1,
+				"RangeBoost": null,
+				"GaiaPlanets": 0,
+				"ColonizedSectors": [
+					"1",
+					"3"
+				],
+				"KnownPlanetTypes": [
+					0
+				],
+				"ResearchAdvancements": [
+					{
+						"Track": 0,
+						"Steps": 0
+					},
+					{
+						"Track": 1,
+						"Steps": 0
+					},
+					{
+						"Track": 2,
+						"Steps": 0
+					},
+					{
+						"Track": 3,
+						"Steps": 1
+					},
+					{
+						"Track": 4,
+						"Steps": 0
+					},
+					{
+						"Track": 5,
+						"Steps": 0
+					}
+				],
+				"Gaiaformers": [
+					{
+						"Id": 0,
+						"Unlocked": true,
+						"Available": true
+					},
+					{
+						"Id": 1,
+						"Unlocked": false,
+						"Available": false
+					},
+					{
+						"Id": 2,
+						"Unlocked": false,
+						"Available": false
+					}
+				],
+				"Resources": {
+					"Credits": 15,
+					"Ores": 8,
+					"Knowledge": 4,
+					"Qic": 1,
+					"Power": {
+						"Bowl1": 6,
+						"Bowl2": 4,
+						"Bowl3": 0,
+						"GaiaArea": 0,
+						"Brainstone": null
+					}
+				},
+				"Incomes": [
+					{
+						"Credits": 0,
+						"Ores": 1,
+						"Knowledge": 1,
+						"Qic": 0,
+						"SourceType": 0,
+						"SourceId": null,
+						"$type": "ResourceIncome"
+					},
+					{
+						"Credits": 0,
+						"Ores": 2,
+						"Knowledge": 0,
+						"Qic": 0,
+						"SourceType": 1,
+						"SourceId": null,
+						"$type": "ResourceIncome"
+					},
+					{
+						"Credits": 0,
+						"Ores": 1,
+						"Knowledge": 0,
+						"Qic": 0,
+						"SourceType": 4,
+						"SourceId": "GainPowerTokensGainOre",
+						"$type": "ResourceIncome"
+					},
+					{
+						"PowerTokens": 2,
+						"SourceType": 4,
+						"SourceId": "GainPowerTokensGainOre",
+						"$type": "PowerTokenIncome"
+					}
+				],
+				"Buildings": {
+					"Mines": 2,
+					"TradingStations": 0,
+					"ResearchLabs": 0,
+					"PlanetaryInstitute": false,
+					"AcademyLeft": false,
+					"AcademyRight": false,
+					"Satellites": 0,
+					"IvitsSpaceStations": 0,
+					"HasLostPlanet": false
+				},
+				"StandardTechnologyTiles": [],
+				"AdvancedTechnologyTiles": [],
+				"Federations": [],
+				"FederationTokens": [],
+				"RoundBooster": {
+					"Id": 1,
+					"Used": false
+				}
+			}
+		},
+		{
+			"Id": "P2",
+			"Username": "P2",
+			"InitialOrder": 2,
+			"RaceId": 3,
+			"IsWinner": false,
+			"Actions": {
+				"IsCurrentPlayer": false,
+				"ActivationState": 0,
+				"PossibleActions": []
+			},
+			"State": {
+				"CurrentRoundTurnOrder": 2,
+				"NextRoundTurnOrder": null,
+				"Points": 10,
+				"TerraformingCost": 3,
+				"TempTerraformationSteps": null,
+				"Range": 1,
+				"RangeBoost": null,
+				"GaiaPlanets": 0,
+				"ColonizedSectors": [
+					"1",
+					"2"
+				],
+				"KnownPlanetTypes": [
+					1
+				],
+				"ResearchAdvancements": [
+					{
+						"Track": 0,
+						"Steps": 0
+					},
+					{
+						"Track": 1,
+						"Steps": 0
+					},
+					{
+						"Track": 2,
+						"Steps": 0
+					},
+					{
+						"Track": 3,
+						"Steps": 0
+					},
+					{
+						"Track": 4,
+						"Steps": 0
+					},
+					{
+						"Track": 5,
+						"Steps": 0
+					}
+				],
+				"Gaiaformers": [
+					{
+						"Id": 0,
+						"Unlocked": false,
+						"Available": false
+					},
+					{
+						"Id": 1,
+						"Unlocked": false,
+						"Available": false
+					},
+					{
+						"Id": 2,
+						"Unlocked": false,
+						"Available": false
+					}
+				],
+				"Resources": {
+					"Credits": 15,
+					"Ores": 8,
+					"Knowledge": 5,
+					"Qic": 1,
+					"Power": {
+						"Bowl1": 2,
+						"Bowl2": 4,
+						"Bowl3": 0,
+						"GaiaArea": 0,
+						"Brainstone": 1
+					}
+				},
+				"Incomes": [
+					{
+						"Credits": 0,
+						"Ores": 1,
+						"Knowledge": 1,
+						"Qic": 0,
+						"SourceType": 0,
+						"SourceId": null,
+						"$type": "ResourceIncome"
+					},
+					{
+						"Credits": 0,
+						"Ores": 2,
+						"Knowledge": 0,
+						"Qic": 0,
+						"SourceType": 1,
+						"SourceId": null,
+						"$type": "ResourceIncome"
+					},
+					{
+						"Credits": 0,
+						"Ores": 1,
+						"Knowledge": 1,
+						"Qic": 0,
+						"SourceType": 4,
+						"SourceId": "GainOreGainKnowledge",
+						"$type": "ResourceIncome"
+					}
+				],
+				"Buildings": {
+					"Mines": 2,
+					"TradingStations": 0,
+					"ResearchLabs": 0,
+					"PlanetaryInstitute": false,
+					"AcademyLeft": false,
+					"AcademyRight": false,
+					"Satellites": 0,
+					"IvitsSpaceStations": 0,
+					"HasLostPlanet": false
+				},
+				"StandardTechnologyTiles": [],
+				"AdvancedTechnologyTiles": [],
+				"Federations": [],
+				"FederationTokens": [],
+				"RoundBooster": {
+					"Id": 0,
+					"Used": false
+				}
+			}
+		}
+	],
+	"CurrentPhaseId": 1,
+	"Options": {
+		"GameName": "Rule test",
+		"MapShape": 5,
+		"TurnOrderSelectionMode": 0,
+		"FactionSelectionMode": 0,
+		"Auction": false,
+		"PreventSandwiching": false,
+		"RotateSectorsInSetup": false,
+		"MinPlayers": 2,
+		"MaxPlayers": 4,
+		"StartingVPs": 10,
+		"MinutesPerMove": 240
+	},
+	"BoardState": {
+		"Map": {
+			"Shape": 5,
+			"ActualPlayerCount": 2,
+			"Hexes": [
+				{
+					"SectorId": "1",
+					"SectorNumber": 0,
+					"SectorRotation": 0,
+					"Index": 0,
+					"Row": 0,
+					"Column": 5,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "1",
+					"SectorNumber": 0,
+					"SectorRotation": 0,
+					"Index": 1,
+					"Row": 1,
+					"Column": 4,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "1",
+					"SectorNumber": 0,
+					"SectorRotation": 0,
+					"Index": 2,
+					"Row": 1,
+					"Column": 6,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "1",
+					"SectorNumber": 0,
+					"SectorRotation": 0,
+					"Index": 3,
+					"Row": 2,
+					"Column": 3,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "1",
+					"SectorNumber": 0,
+					"SectorRotation": 0,
+					"Index": 4,
+					"Row": 2,
+					"Column": 5,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "1",
+					"SectorNumber": 0,
+					"SectorRotation": 0,
+					"Index": 5,
+					"Row": 2,
+					"Column": 7,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "1",
+					"SectorNumber": 0,
+					"SectorRotation": 0,
+					"Index": 6,
+					"Row": 3,
+					"Column": 4,
+					"PlanetType": 1,
+					"WasGaiaformed": null,
+					"Buildings": [
+						{
+							"Id": "1-6_P2",
+							"Type": 0,
+							"PlayerId": "P2",
+							"RaceId": 3,
+							"HexId": "1-6",
+							"PowerValue": 1
+						}
+					]
+				},
+				{
+					"SectorId": "1",
+					"SectorNumber": 0,
+					"SectorRotation": 0,
+					"Index": 7,
+					"Row": 3,
+					"Column": 6,
+					"PlanetType": 0,
+					"WasGaiaformed": null,
+					"Buildings": [
+						{
+							"Id": "1-7_P1",
+							"Type": 0,
+							"PlayerId": "P1",
+							"RaceId": 1,
+							"HexId": "1-7",
+							"PowerValue": 1
+						}
+					]
+				},
+				{
+					"SectorId": "1",
+					"SectorNumber": 0,
+					"SectorRotation": 0,
+					"Index": 8,
+					"Row": 4,
+					"Column": 3,
+					"PlanetType": 2,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "1",
+					"SectorNumber": 0,
+					"SectorRotation": 0,
+					"Index": 9,
+					"Row": 4,
+					"Column": 5,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "1",
+					"SectorNumber": 0,
+					"SectorRotation": 0,
+					"Index": 10,
+					"Row": 4,
+					"Column": 7,
+					"PlanetType": 8,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "1",
+					"SectorNumber": 0,
+					"SectorRotation": 0,
+					"Index": 11,
+					"Row": 5,
+					"Column": 4,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "1",
+					"SectorNumber": 0,
+					"SectorRotation": 0,
+					"Index": 12,
+					"Row": 5,
+					"Column": 6,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "1",
+					"SectorNumber": 0,
+					"SectorRotation": 0,
+					"Index": 13,
+					"Row": 6,
+					"Column": 3,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "1",
+					"SectorNumber": 0,
+					"SectorRotation": 0,
+					"Index": 14,
+					"Row": 6,
+					"Column": 5,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "1",
+					"SectorNumber": 0,
+					"SectorRotation": 0,
+					"Index": 15,
+					"Row": 6,
+					"Column": 7,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "1",
+					"SectorNumber": 0,
+					"SectorRotation": 0,
+					"Index": 16,
+					"Row": 7,
+					"Column": 4,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "1",
+					"SectorNumber": 0,
+					"SectorRotation": 0,
+					"Index": 17,
+					"Row": 7,
+					"Column": 6,
+					"PlanetType": 5,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "1",
+					"SectorNumber": 0,
+					"SectorRotation": 0,
+					"Index": 18,
+					"Row": 8,
+					"Column": 5,
+					"PlanetType": 3,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "5outlined",
+					"SectorNumber": 1,
+					"SectorRotation": 0,
+					"Index": 0,
+					"Row": 1,
+					"Column": 10,
+					"PlanetType": 6,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "5outlined",
+					"SectorNumber": 1,
+					"SectorRotation": 0,
+					"Index": 1,
+					"Row": 2,
+					"Column": 9,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "5outlined",
+					"SectorNumber": 1,
+					"SectorRotation": 0,
+					"Index": 2,
+					"Row": 2,
+					"Column": 11,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "5outlined",
+					"SectorNumber": 1,
+					"SectorRotation": 0,
+					"Index": 3,
+					"Row": 3,
+					"Column": 8,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "5outlined",
+					"SectorNumber": 1,
+					"SectorRotation": 0,
+					"Index": 4,
+					"Row": 3,
+					"Column": 10,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "5outlined",
+					"SectorNumber": 1,
+					"SectorRotation": 0,
+					"Index": 5,
+					"Row": 3,
+					"Column": 12,
+					"PlanetType": 8,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "5outlined",
+					"SectorNumber": 1,
+					"SectorRotation": 0,
+					"Index": 6,
+					"Row": 4,
+					"Column": 9,
+					"PlanetType": 7,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "5outlined",
+					"SectorNumber": 1,
+					"SectorRotation": 0,
+					"Index": 7,
+					"Row": 4,
+					"Column": 11,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "5outlined",
+					"SectorNumber": 1,
+					"SectorRotation": 0,
+					"Index": 8,
+					"Row": 5,
+					"Column": 8,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "5outlined",
+					"SectorNumber": 1,
+					"SectorRotation": 0,
+					"Index": 9,
+					"Row": 5,
+					"Column": 10,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "5outlined",
+					"SectorNumber": 1,
+					"SectorRotation": 0,
+					"Index": 10,
+					"Row": 5,
+					"Column": 12,
+					"PlanetType": 3,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "5outlined",
+					"SectorNumber": 1,
+					"SectorRotation": 0,
+					"Index": 11,
+					"Row": 6,
+					"Column": 9,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "5outlined",
+					"SectorNumber": 1,
+					"SectorRotation": 0,
+					"Index": 12,
+					"Row": 6,
+					"Column": 11,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "5outlined",
+					"SectorNumber": 1,
+					"SectorRotation": 0,
+					"Index": 13,
+					"Row": 7,
+					"Column": 8,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "5outlined",
+					"SectorNumber": 1,
+					"SectorRotation": 0,
+					"Index": 14,
+					"Row": 7,
+					"Column": 10,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "5outlined",
+					"SectorNumber": 1,
+					"SectorRotation": 0,
+					"Index": 15,
+					"Row": 7,
+					"Column": 12,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "5outlined",
+					"SectorNumber": 1,
+					"SectorRotation": 0,
+					"Index": 16,
+					"Row": 8,
+					"Column": 9,
+					"PlanetType": 5,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "5outlined",
+					"SectorNumber": 1,
+					"SectorRotation": 0,
+					"Index": 17,
+					"Row": 8,
+					"Column": 11,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "5outlined",
+					"SectorNumber": 1,
+					"SectorRotation": 0,
+					"Index": 18,
+					"Row": 9,
+					"Column": 10,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "2",
+					"SectorNumber": 2,
+					"SectorRotation": 0,
+					"Index": 0,
+					"Row": 7,
+					"Column": 2,
+					"PlanetType": 4,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "2",
+					"SectorNumber": 2,
+					"SectorRotation": 0,
+					"Index": 1,
+					"Row": 8,
+					"Column": 1,
+					"PlanetType": 5,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "2",
+					"SectorNumber": 2,
+					"SectorRotation": 0,
+					"Index": 2,
+					"Row": 8,
+					"Column": 3,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "2",
+					"SectorNumber": 2,
+					"SectorRotation": 0,
+					"Index": 3,
+					"Row": 9,
+					"Column": 0,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "2",
+					"SectorNumber": 2,
+					"SectorRotation": 0,
+					"Index": 4,
+					"Row": 9,
+					"Column": 2,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "2",
+					"SectorNumber": 2,
+					"SectorRotation": 0,
+					"Index": 5,
+					"Row": 9,
+					"Column": 4,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "2",
+					"SectorNumber": 2,
+					"SectorRotation": 0,
+					"Index": 6,
+					"Row": 10,
+					"Column": 1,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "2",
+					"SectorNumber": 2,
+					"SectorRotation": 0,
+					"Index": 7,
+					"Row": 10,
+					"Column": 3,
+					"PlanetType": 6,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "2",
+					"SectorNumber": 2,
+					"SectorRotation": 0,
+					"Index": 8,
+					"Row": 11,
+					"Column": 0,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "2",
+					"SectorNumber": 2,
+					"SectorRotation": 0,
+					"Index": 9,
+					"Row": 11,
+					"Column": 2,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "2",
+					"SectorNumber": 2,
+					"SectorRotation": 0,
+					"Index": 10,
+					"Row": 11,
+					"Column": 4,
+					"PlanetType": 2,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "2",
+					"SectorNumber": 2,
+					"SectorRotation": 0,
+					"Index": 11,
+					"Row": 12,
+					"Column": 1,
+					"PlanetType": 1,
+					"WasGaiaformed": null,
+					"Buildings": [
+						{
+							"Id": "2-11_P2",
+							"Type": 0,
+							"PlayerId": "P2",
+							"RaceId": 3,
+							"HexId": "2-11",
+							"PowerValue": 1
+						}
+					]
+				},
+				{
+					"SectorId": "2",
+					"SectorNumber": 2,
+					"SectorRotation": 0,
+					"Index": 12,
+					"Row": 12,
+					"Column": 3,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "2",
+					"SectorNumber": 2,
+					"SectorRotation": 0,
+					"Index": 13,
+					"Row": 13,
+					"Column": 0,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "2",
+					"SectorNumber": 2,
+					"SectorRotation": 0,
+					"Index": 14,
+					"Row": 13,
+					"Column": 2,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "2",
+					"SectorNumber": 2,
+					"SectorRotation": 0,
+					"Index": 15,
+					"Row": 13,
+					"Column": 4,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "2",
+					"SectorNumber": 2,
+					"SectorRotation": 0,
+					"Index": 16,
+					"Row": 14,
+					"Column": 1,
+					"PlanetType": 3,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "2",
+					"SectorNumber": 2,
+					"SectorRotation": 0,
+					"Index": 17,
+					"Row": 14,
+					"Column": 3,
+					"PlanetType": 8,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "2",
+					"SectorNumber": 2,
+					"SectorRotation": 0,
+					"Index": 18,
+					"Row": 15,
+					"Column": 2,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "3",
+					"SectorNumber": 3,
+					"SectorRotation": 0,
+					"Index": 0,
+					"Row": 8,
+					"Column": 7,
+					"PlanetType": 8,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "3",
+					"SectorNumber": 3,
+					"SectorRotation": 0,
+					"Index": 1,
+					"Row": 9,
+					"Column": 6,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "3",
+					"SectorNumber": 3,
+					"SectorRotation": 0,
+					"Index": 2,
+					"Row": 9,
+					"Column": 8,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "3",
+					"SectorNumber": 3,
+					"SectorRotation": 0,
+					"Index": 3,
+					"Row": 10,
+					"Column": 5,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "3",
+					"SectorNumber": 3,
+					"SectorRotation": 0,
+					"Index": 4,
+					"Row": 10,
+					"Column": 7,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "3",
+					"SectorNumber": 3,
+					"SectorRotation": 0,
+					"Index": 5,
+					"Row": 10,
+					"Column": 9,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "3",
+					"SectorNumber": 3,
+					"SectorRotation": 0,
+					"Index": 6,
+					"Row": 11,
+					"Column": 6,
+					"PlanetType": 7,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "3",
+					"SectorNumber": 3,
+					"SectorRotation": 0,
+					"Index": 7,
+					"Row": 11,
+					"Column": 8,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "3",
+					"SectorNumber": 3,
+					"SectorRotation": 0,
+					"Index": 8,
+					"Row": 12,
+					"Column": 5,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "3",
+					"SectorNumber": 3,
+					"SectorRotation": 0,
+					"Index": 9,
+					"Row": 12,
+					"Column": 7,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "3",
+					"SectorNumber": 3,
+					"SectorRotation": 0,
+					"Index": 10,
+					"Row": 12,
+					"Column": 9,
+					"PlanetType": 4,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "3",
+					"SectorNumber": 3,
+					"SectorRotation": 0,
+					"Index": 11,
+					"Row": 13,
+					"Column": 6,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "3",
+					"SectorNumber": 3,
+					"SectorRotation": 0,
+					"Index": 12,
+					"Row": 13,
+					"Column": 8,
+					"PlanetType": 6,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "3",
+					"SectorNumber": 3,
+					"SectorRotation": 0,
+					"Index": 13,
+					"Row": 14,
+					"Column": 5,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "3",
+					"SectorNumber": 3,
+					"SectorRotation": 0,
+					"Index": 14,
+					"Row": 14,
+					"Column": 7,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "3",
+					"SectorNumber": 3,
+					"SectorRotation": 0,
+					"Index": 15,
+					"Row": 14,
+					"Column": 9,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "3",
+					"SectorNumber": 3,
+					"SectorRotation": 0,
+					"Index": 16,
+					"Row": 15,
+					"Column": 6,
+					"PlanetType": 0,
+					"WasGaiaformed": null,
+					"Buildings": [
+						{
+							"Id": "3-16_P1",
+							"Type": 0,
+							"PlayerId": "P1",
+							"RaceId": 1,
+							"HexId": "3-16",
+							"PowerValue": 1
+						}
+					]
+				},
+				{
+					"SectorId": "3",
+					"SectorNumber": 3,
+					"SectorRotation": 0,
+					"Index": 17,
+					"Row": 15,
+					"Column": 8,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "3",
+					"SectorNumber": 3,
+					"SectorRotation": 0,
+					"Index": 18,
+					"Row": 16,
+					"Column": 7,
+					"PlanetType": 2,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "6outlined",
+					"SectorNumber": 4,
+					"SectorRotation": 0,
+					"Index": 0,
+					"Row": 9,
+					"Column": 12,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "6outlined",
+					"SectorNumber": 4,
+					"SectorRotation": 0,
+					"Index": 1,
+					"Row": 10,
+					"Column": 11,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "6outlined",
+					"SectorNumber": 4,
+					"SectorRotation": 0,
+					"Index": 2,
+					"Row": 10,
+					"Column": 13,
+					"PlanetType": 8,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "6outlined",
+					"SectorNumber": 4,
+					"SectorRotation": 0,
+					"Index": 3,
+					"Row": 11,
+					"Column": 10,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "6outlined",
+					"SectorNumber": 4,
+					"SectorRotation": 0,
+					"Index": 4,
+					"Row": 11,
+					"Column": 12,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "6outlined",
+					"SectorNumber": 4,
+					"SectorRotation": 0,
+					"Index": 5,
+					"Row": 11,
+					"Column": 14,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "6outlined",
+					"SectorNumber": 4,
+					"SectorRotation": 0,
+					"Index": 6,
+					"Row": 12,
+					"Column": 11,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "6outlined",
+					"SectorNumber": 4,
+					"SectorRotation": 0,
+					"Index": 7,
+					"Row": 12,
+					"Column": 13,
+					"PlanetType": 0,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "6outlined",
+					"SectorNumber": 4,
+					"SectorRotation": 0,
+					"Index": 8,
+					"Row": 13,
+					"Column": 10,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "6outlined",
+					"SectorNumber": 4,
+					"SectorRotation": 0,
+					"Index": 9,
+					"Row": 13,
+					"Column": 12,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "6outlined",
+					"SectorNumber": 4,
+					"SectorRotation": 0,
+					"Index": 10,
+					"Row": 13,
+					"Column": 14,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "6outlined",
+					"SectorNumber": 4,
+					"SectorRotation": 0,
+					"Index": 11,
+					"Row": 14,
+					"Column": 11,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "6outlined",
+					"SectorNumber": 4,
+					"SectorRotation": 0,
+					"Index": 12,
+					"Row": 14,
+					"Column": 13,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "6outlined",
+					"SectorNumber": 4,
+					"SectorRotation": 0,
+					"Index": 13,
+					"Row": 15,
+					"Column": 10,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "6outlined",
+					"SectorNumber": 4,
+					"SectorRotation": 0,
+					"Index": 14,
+					"Row": 15,
+					"Column": 12,
+					"PlanetType": 7,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "6outlined",
+					"SectorNumber": 4,
+					"SectorRotation": 0,
+					"Index": 15,
+					"Row": 15,
+					"Column": 14,
+					"PlanetType": 2,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "6outlined",
+					"SectorNumber": 4,
+					"SectorRotation": 0,
+					"Index": 16,
+					"Row": 16,
+					"Column": 11,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "6outlined",
+					"SectorNumber": 4,
+					"SectorRotation": 0,
+					"Index": 17,
+					"Row": 16,
+					"Column": 13,
+					"PlanetType": 8,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "6outlined",
+					"SectorNumber": 4,
+					"SectorRotation": 0,
+					"Index": 18,
+					"Row": 17,
+					"Column": 12,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "4",
+					"SectorNumber": 5,
+					"SectorRotation": 0,
+					"Index": 0,
+					"Row": 15,
+					"Column": 4,
+					"PlanetType": 4,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "4",
+					"SectorNumber": 5,
+					"SectorRotation": 0,
+					"Index": 1,
+					"Row": 16,
+					"Column": 3,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "4",
+					"SectorNumber": 5,
+					"SectorRotation": 0,
+					"Index": 2,
+					"Row": 16,
+					"Column": 5,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "4",
+					"SectorNumber": 5,
+					"SectorRotation": 0,
+					"Index": 3,
+					"Row": 17,
+					"Column": 2,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "4",
+					"SectorNumber": 5,
+					"SectorRotation": 0,
+					"Index": 4,
+					"Row": 17,
+					"Column": 4,
+					"PlanetType": 3,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "4",
+					"SectorNumber": 5,
+					"SectorRotation": 0,
+					"Index": 5,
+					"Row": 17,
+					"Column": 6,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "4",
+					"SectorNumber": 5,
+					"SectorRotation": 0,
+					"Index": 6,
+					"Row": 18,
+					"Column": 3,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "4",
+					"SectorNumber": 5,
+					"SectorRotation": 0,
+					"Index": 7,
+					"Row": 18,
+					"Column": 5,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "4",
+					"SectorNumber": 5,
+					"SectorRotation": 0,
+					"Index": 8,
+					"Row": 19,
+					"Column": 2,
+					"PlanetType": 6,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "4",
+					"SectorNumber": 5,
+					"SectorRotation": 0,
+					"Index": 9,
+					"Row": 19,
+					"Column": 4,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "4",
+					"SectorNumber": 5,
+					"SectorRotation": 0,
+					"Index": 10,
+					"Row": 19,
+					"Column": 6,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "4",
+					"SectorNumber": 5,
+					"SectorRotation": 0,
+					"Index": 11,
+					"Row": 20,
+					"Column": 3,
+					"PlanetType": 5,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "4",
+					"SectorNumber": 5,
+					"SectorRotation": 0,
+					"Index": 12,
+					"Row": 20,
+					"Column": 5,
+					"PlanetType": 1,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "4",
+					"SectorNumber": 5,
+					"SectorRotation": 0,
+					"Index": 13,
+					"Row": 21,
+					"Column": 2,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "4",
+					"SectorNumber": 5,
+					"SectorRotation": 0,
+					"Index": 14,
+					"Row": 21,
+					"Column": 4,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "4",
+					"SectorNumber": 5,
+					"SectorRotation": 0,
+					"Index": 15,
+					"Row": 21,
+					"Column": 6,
+					"PlanetType": 0,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "4",
+					"SectorNumber": 5,
+					"SectorRotation": 0,
+					"Index": 16,
+					"Row": 22,
+					"Column": 3,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "4",
+					"SectorNumber": 5,
+					"SectorRotation": 0,
+					"Index": 17,
+					"Row": 22,
+					"Column": 5,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "4",
+					"SectorNumber": 5,
+					"SectorRotation": 0,
+					"Index": 18,
+					"Row": 23,
+					"Column": 4,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "7outlined",
+					"SectorNumber": 6,
+					"SectorRotation": 0,
+					"Index": 0,
+					"Row": 16,
+					"Column": 9,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "7outlined",
+					"SectorNumber": 6,
+					"SectorRotation": 0,
+					"Index": 1,
+					"Row": 17,
+					"Column": 8,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "7outlined",
+					"SectorNumber": 6,
+					"SectorRotation": 0,
+					"Index": 2,
+					"Row": 17,
+					"Column": 10,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "7outlined",
+					"SectorNumber": 6,
+					"SectorRotation": 0,
+					"Index": 3,
+					"Row": 18,
+					"Column": 7,
+					"PlanetType": 8,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "7outlined",
+					"SectorNumber": 6,
+					"SectorRotation": 0,
+					"Index": 4,
+					"Row": 18,
+					"Column": 9,
+					"PlanetType": 7,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "7outlined",
+					"SectorNumber": 6,
+					"SectorRotation": 0,
+					"Index": 5,
+					"Row": 18,
+					"Column": 11,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "7outlined",
+					"SectorNumber": 6,
+					"SectorRotation": 0,
+					"Index": 6,
+					"Row": 19,
+					"Column": 8,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "7outlined",
+					"SectorNumber": 6,
+					"SectorRotation": 0,
+					"Index": 7,
+					"Row": 19,
+					"Column": 10,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "7outlined",
+					"SectorNumber": 6,
+					"SectorRotation": 0,
+					"Index": 8,
+					"Row": 20,
+					"Column": 7,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "7outlined",
+					"SectorNumber": 6,
+					"SectorRotation": 0,
+					"Index": 9,
+					"Row": 20,
+					"Column": 9,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "7outlined",
+					"SectorNumber": 6,
+					"SectorRotation": 0,
+					"Index": 10,
+					"Row": 20,
+					"Column": 11,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "7outlined",
+					"SectorNumber": 6,
+					"SectorRotation": 0,
+					"Index": 11,
+					"Row": 21,
+					"Column": 8,
+					"PlanetType": 7,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "7outlined",
+					"SectorNumber": 6,
+					"SectorRotation": 0,
+					"Index": 12,
+					"Row": 21,
+					"Column": 10,
+					"PlanetType": 1,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "7outlined",
+					"SectorNumber": 6,
+					"SectorRotation": 0,
+					"Index": 13,
+					"Row": 22,
+					"Column": 7,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "7outlined",
+					"SectorNumber": 6,
+					"SectorRotation": 0,
+					"Index": 14,
+					"Row": 22,
+					"Column": 9,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "7outlined",
+					"SectorNumber": 6,
+					"SectorRotation": 0,
+					"Index": 15,
+					"Row": 22,
+					"Column": 11,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "7outlined",
+					"SectorNumber": 6,
+					"SectorRotation": 0,
+					"Index": 16,
+					"Row": 23,
+					"Column": 8,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "7outlined",
+					"SectorNumber": 6,
+					"SectorRotation": 0,
+					"Index": 17,
+					"Row": 23,
+					"Column": 10,
+					"PlanetType": null,
+					"WasGaiaformed": null,
+					"Buildings": []
+				},
+				{
+					"SectorId": "7outlined",
+					"SectorNumber": 6,
+					"SectorRotation": 0,
+					"Index": 18,
+					"Row": 24,
+					"Column": 9,
+					"PlanetType": 4,
+					"WasGaiaformed": null,
+					"Buildings": []
+				}
+			]
+		},
+		"ScoringBoard": {
+			"ScoringTiles": [
+				{
+					"Id": 0,
+					"RoundNumber": 1
+				},
+				{
+					"Id": 1,
+					"RoundNumber": 2
+				},
+				{
+					"Id": 2,
+					"RoundNumber": 3
+				},
+				{
+					"Id": 3,
+					"RoundNumber": 4
+				},
+				{
+					"Id": 4,
+					"RoundNumber": 5
+				},
+				{
+					"Id": 5,
+					"RoundNumber": 6
+				}
+			],
+			"FinalScoring1": {
+				"Id": 0,
+				"Players": [
+					{
+						"PlayerId": "P1",
+						"Count": 0,
+						"Points": 15
+					},
+					{
+						"PlayerId": "P2",
+						"Count": 0,
+						"Points": 15
+					}
+				]
+			},
+			"FinalScoring2": {
+				"Id": 1,
+				"Players": [
+					{
+						"PlayerId": "P1",
+						"Count": 2,
+						"Points": 15
+					},
+					{
+						"PlayerId": "P2",
+						"Count": 2,
+						"Points": 15
+					}
+				]
+			}
+		},
+		"ResearchBoard": {
+			"Tracks": [
+				{
+					"Id": 0,
+					"StandardTiles": {
+						"Type": 0,
+						"Total": 2,
+						"Remaining": 2
+					},
+					"AdvancedTileType": 0,
+					"IsAdvancedTileAvailable": true,
+					"Federation": 0,
+					"IsFederationTokenAvailable": true,
+					"IsLostPlanetAvailable": false
+				},
+				{
+					"Id": 1,
+					"StandardTiles": {
+						"Type": 1,
+						"Total": 2,
+						"Remaining": 2
+					},
+					"AdvancedTileType": 1,
+					"IsAdvancedTileAvailable": true,
+					"Federation": 0,
+					"IsFederationTokenAvailable": false,
+					"IsLostPlanetAvailable": true
+				},
+				{
+					"Id": 2,
+					"StandardTiles": {
+						"Type": 2,
+						"Total": 2,
+						"Remaining": 2
+					},
+					"AdvancedTileType": 2,
+					"IsAdvancedTileAvailable": true,
+					"Federation": 0,
+					"IsFederationTokenAvailable": false,
+					"IsLostPlanetAvailable": false
+				},
+				{
+					"Id": 3,
+					"StandardTiles": {
+						"Type": 3,
+						"Total": 2,
+						"Remaining": 2
+					},
+					"AdvancedTileType": 3,
+					"IsAdvancedTileAvailable": true,
+					"Federation": 0,
+					"IsFederationTokenAvailable": false,
+					"IsLostPlanetAvailable": false
+				},
+				{
+					"Id": 4,
+					"StandardTiles": {
+						"Type": 4,
+						"Total": 2,
+						"Remaining": 2
+					},
+					"AdvancedTileType": 4,
+					"IsAdvancedTileAvailable": true,
+					"Federation": 0,
+					"IsFederationTokenAvailable": false,
+					"IsLostPlanetAvailable": false
+				},
+				{
+					"Id": 5,
+					"StandardTiles": {
+						"Type": 5,
+						"Total": 2,
+						"Remaining": 2
+					},
+					"AdvancedTileType": 5,
+					"IsAdvancedTileAvailable": true,
+					"Federation": 0,
+					"IsFederationTokenAvailable": false,
+					"IsLostPlanetAvailable": false
+				}
+			],
+			"FreeStandardTiles": [
+				{
+					"Type": 6,
+					"Total": 2,
+					"Remaining": 2
+				},
+				{
+					"Type": 7,
+					"Total": 2,
+					"Remaining": 2
+				},
+				{
+					"Type": 8,
+					"Total": 2,
+					"Remaining": 2
+				}
+			],
+			"PowerActions": [
+				{
+					"Type": 0,
+					"IsAvailable": true
+				},
+				{
+					"Type": 1,
+					"IsAvailable": true
+				},
+				{
+					"Type": 2,
+					"IsAvailable": true
+				},
+				{
+					"Type": 3,
+					"IsAvailable": true
+				},
+				{
+					"Type": 4,
+					"IsAvailable": true
+				},
+				{
+					"Type": 5,
+					"IsAvailable": true
+				},
+				{
+					"Type": 6,
+					"IsAvailable": true
+				}
+			],
+			"QicActions": [
+				{
+					"Type": 0,
+					"IsAvailable": true
+				},
+				{
+					"Type": 1,
+					"IsAvailable": true
+				},
+				{
+					"Type": 2,
+					"IsAvailable": true
+				}
+			]
+		},
+		"RoundBoosters": {
+			"AvailableRoundBooster": [
+				{
+					"Id": 0,
+					"PlayerId": "P2"
+				},
+				{
+					"Id": 1,
+					"PlayerId": "P1"
+				},
+				{
+					"Id": 2,
+					"PlayerId": null
+				},
+				{
+					"Id": 3,
+					"PlayerId": null
+				},
+				{
+					"Id": 4,
+					"PlayerId": null
+				}
+			]
+		},
+		"Federations": {
+			"Tokens": [
+				{
+					"Type": 0,
+					"InitialQuantity": 2,
+					"Remaining": 2
+				},
+				{
+					"Type": 1,
+					"InitialQuantity": 3,
+					"Remaining": 3
+				},
+				{
+					"Type": 2,
+					"InitialQuantity": 3,
+					"Remaining": 3
+				},
+				{
+					"Type": 3,
+					"InitialQuantity": 3,
+					"Remaining": 3
+				},
+				{
+					"Type": 4,
+					"InitialQuantity": 3,
+					"Remaining": 3
+				},
+				{
+					"Type": 5,
+					"InitialQuantity": 3,
+					"Remaining": 3
+				}
+			]
+		}
+	},
+	"Setup": {
+		"SubPhase": 8
+	},
+	"Rounds": {
+		"SubPhase": 4,
+		"CurrentRound": 1
+	},
+	"CurrentTurn": 5,
+	"GameLogs": [
+		{
+			"Timestamp": "2026-11-29T11:06:22.370Z",
+			"Message": "Initial Placement",
+			"Important": true
+		},
+		{
+			"Timestamp": "2026-11-29T11:06:22.457Z",
+			"Message": "places its initial structure on hex 1-7",
+			"Important": false,
+			"Turn": 0,
+			"ActionId": 1,
+			"PlayerId": "P1",
+			"Race": 1
+		},
+		{
+			"Timestamp": "2026-11-29T11:06:22.465Z",
+			"Message": "places its initial structure on hex 1-6",
+			"Important": false,
+			"Turn": 1,
+			"ActionId": 2,
+			"PlayerId": "P2",
+			"Race": 3
+		},
+		{
+			"Timestamp": "2026-11-29T11:06:22.466Z",
+			"Message": "places its initial structure on hex 2-11",
+			"Important": false,
+			"Turn": 1,
+			"ActionId": 3,
+			"PlayerId": "P2",
+			"Race": 3
+		},
+		{
+			"Timestamp": "2026-11-29T11:06:22.468Z",
+			"Message": "places its initial structure on hex 3-16",
+			"Important": false,
+			"Turn": 2,
+			"ActionId": 4,
+			"PlayerId": "P1",
+			"Race": 1
+		},
+		{
+			"Timestamp": "2026-11-29T11:06:22.468Z",
+			"Message": "Phase Round Booster Selection begins",
+			"Important": false
+		},
+		{
+			"Timestamp": "2026-11-29T11:06:22.470Z",
+			"Message": "will start the game with round booster +1 Ore +1 Knw",
+			"Important": false,
+			"Turn": 3,
+			"ActionId": 5,
+			"PlayerId": "P2",
+			"Race": 3
+		},
+		{
+			"Timestamp": "2026-11-29T11:06:22.476Z",
+			"Message": "will start the game with round booster +2 Tokens +1 Ore",
+			"Important": false,
+			"Turn": 4,
+			"ActionId": 6,
+			"PlayerId": "P1",
+			"Race": 1
+		},
+		{
+			"Timestamp": "2026-11-29T11:06:22.476Z",
+			"Message": "Round Phase Begins",
+			"Important": true
+		},
+		{
+			"Timestamp": "2026-11-29T11:06:22.476Z",
+			"Message": "Income Phase",
+			"Important": true
+		},
+		{
+			"Timestamp": "2026-11-29T11:06:22.477Z",
+			"Message": "gains 4 ores, 1 knowledge",
+			"Important": false,
+			"Turn": 4,
+			"PlayerId": "P1",
+			"Race": 1
+		},
+		{
+			"Timestamp": "2026-11-29T11:06:22.477Z",
+			"Message": "gains 2 power tokens",
+			"Important": false,
+			"Turn": 4,
+			"PlayerId": "P1",
+			"Race": 1
+		},
+		{
+			"Timestamp": "2026-11-29T11:06:22.477Z",
+			"Message": "gains 4 ores, 2 knowledge",
+			"Important": false,
+			"Turn": 4,
+			"PlayerId": "P2",
+			"Race": 3
+		},
+		{
+			"Timestamp": "2026-11-29T11:06:22.478Z",
+			"Message": "Action Phase",
+			"Important": true
+		}
+	],
+	"Actions": [
+		{
+			"TargetHexId": "1-7",
+			"Id": 1,
+			"PlayerId": "P1",
+			"PlayerUsername": null,
+			"$type": "PlaceInitialStructureAction"
+		},
+		{
+			"TargetHexId": "1-6",
+			"Id": 2,
+			"PlayerId": "P2",
+			"PlayerUsername": null,
+			"$type": "PlaceInitialStructureAction"
+		},
+		{
+			"TargetHexId": "2-11",
+			"Id": 3,
+			"PlayerId": "P2",
+			"PlayerUsername": null,
+			"$type": "PlaceInitialStructureAction"
+		},
+		{
+			"TargetHexId": "3-16",
+			"Id": 4,
+			"PlayerId": "P1",
+			"PlayerUsername": null,
+			"$type": "PlaceInitialStructureAction"
+		},
+		{
+			"Booster": 0,
+			"Id": 5,
+			"PlayerId": "P2",
+			"PlayerUsername": null,
+			"$type": "SelectStartingRoundBoosterAction"
+		},
+		{
+			"Booster": 1,
+			"Id": 6,
+			"PlayerId": "P1",
+			"PlayerUsername": null,
+			"$type": "SelectStartingRoundBoosterAction"
+		}
+	]
+}

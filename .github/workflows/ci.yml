@@ -1,5 +1,6 @@
 # The checks every pull request to main and every push to main gets. They are the checks of the local-ci skill,
-# minus the ones that need a local Supabase (the LocalSupabase tests and rls-smoke): those stay local.
+# minus the ones that need a local Supabase (the LocalSupabase tests and rls-smoke): those stay local. The rule
+# tests run without the known bugs, which fail until they are fixed.
 # Deployment is by hand (see README.md); Vercel builds the website itself.
 name: CI
 
@@ -58,7 +59,7 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('Backend/**/*.csproj') }}
           restore-keys: nuget-${{ runner.os }}-
-      # The solution: the Server and both test projects in one build
+      # The solution: the Server and the three test projects in one build
       - name: Build
         run: dotnet build Backend/Backend.sln --configuration Release
       - name: Engine tests (without LocalSupabase)
@@ -66,3 +67,6 @@ jobs:
       # Replays the recorded games and compares the snapshots, in memory
       - name: Server tests
         run: dotnet test Backend/Test/Server.Test --configuration Release --no-build
+      # The base game's rules, played through the engine; the known bugs are listed by pnpm rules:coverage
+      - name: Rule tests (without known bugs)
+        run: dotnet test Backend/Test/Rules.Test --configuration Release --no-build --filter "Status!=KnownBug"

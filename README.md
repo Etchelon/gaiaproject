@@ -61,6 +61,8 @@ No secret or user setting is needed: the local stack's keys are the same on ever
 
 Tests: `dotnet test ./Backend/Test/Engine.Test/ -c Release` and `dotnet test ./Backend/Test/Server.Test/ -c Release`. `node scripts/api-smoke.mjs`, `node scripts/realtime-smoke.mjs` and `node scripts/recording-smoke.mjs` (the server must run from source) need the stack and the server on port 5080. The website has `pnpm check` and `pnpm build` (in `Frontend/Web`), `node scripts/web-smoke.mjs` and `node scripts/web-play.mjs`, and `pnpm walk` (`pnpm walk:full` plays a whole game): those need the stack, the server and the website running.
 
+The base game's rules have their own tests in `Backend/Test/Rules.Test`: one test (or more) per row of its `CHECKLIST.md`, tied to the row by `[Trait("Rule", "<Id>")]`, with expected values taken from the rulebook and the FAQ, never from the engine's output. A new rule test goes in the folder of its rulebook chapter (namespace `Rules.Test.<Folder>`), with a new or existing checklist row. A test the engine fails carries `[Trait("Status", "KnownBug")]` and has a row in `KNOWN-BUGS.md`; CI skips those tests, so after an engine fix run `pnpm rules:coverage`, which lists the known-bug tests that now pass. To retire a fixed bug: drop the test's `Status=KnownBug` trait, set its checklist row to `tested`, remove its `KNOWN-BUGS.md` row and any `known bug` rows of `COVERAGE-EXCEPTIONS.md` that name it, then run `pnpm rules:coverage` until it exits 0.
+
 ## The container
 
 ```
