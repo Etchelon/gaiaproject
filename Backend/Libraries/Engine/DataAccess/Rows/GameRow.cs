@@ -16,6 +16,8 @@ namespace GaiaProject.Engine.DataAccess.Rows
 		public string Id { get; set; }
 		[Column("name")]
 		public string Name { get; set; }
+		[Column("slug")]
+		public string Slug { get; set; }
 		[Column("created_by")]
 		public string CreatedBy { get; set; }
 		[Column("created")]

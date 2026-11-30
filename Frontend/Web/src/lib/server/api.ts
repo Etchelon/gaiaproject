@@ -14,7 +14,7 @@ export const routes = {
 		`api/GaiaProject/AllGames?kind=${kind}&page=${page}&pageSize=${pageSize}`,
 	createGame: 'api/GaiaProject/CreateGame',
 	searchUsers: (filter: string) => `api/Users/Search/${encodeURIComponent(filter)}`,
-	game: (id: string) => `api/GaiaProject/Game/${encodeURIComponent(id)}`,
+	gameBySlug: (slug: string) => `api/GaiaProject/GameBySlug/${encodeURIComponent(slug)}`,
 	action: (gameId: string) => `api/GaiaProject/Action/${encodeURIComponent(gameId)}`,
 	rollback: (gameId: string, actionId: number) => `api/GaiaProject/RollbackGameAtAction/${encodeURIComponent(gameId)}?actionId=${actionId}`,
 	notes: (gameId: string) => `api/GaiaProject/GetNotes/${encodeURIComponent(gameId)}`,

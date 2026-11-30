@@ -10,8 +10,8 @@ const token = {[userId('p1')]: accessToken('p1'), [userId('p2')]: accessToken('p
 const command = {playerIds: [userId('p2')], options: {factionSelectionMode: 1, turnOrderSelectionMode: 0, auction: false,
   rotateSectorsInSetup: false, mapShape: 1, startingVPs: 10, gameName: 'Refused move '+Date.now().toString(36)}};
 const created = await api('api/GaiaProject/CreateGame', {token: accessToken('p1'), method: 'POST', body: command});
-const id = created.json;
-if (typeof id !== 'string' || !/^[0-9a-f]{24}$/.test(id)) throw new Error('refused move: CreateGame answered '+JSON.stringify(created));
+const id = created.json?.id, slug = created.json?.slug;
+if (typeof id !== 'string' || !/^[0-9a-f]{24}$/.test(id) || typeof slug !== 'string') throw new Error('refused move: CreateGame answered '+JSON.stringify(created));
 const game = async (as) => (await api('api/GaiaProject/Game/'+id, {token: token[as] ?? accessToken('p1')})).json;
 const status = async p => (await p.locator('#statusBar').innerText().catch(()=> '?')).replace(/\s+/g,' ').trim();
 const button = (p, text) => p.locator('#statusBar button', {hasText: new RegExp('^\\s*'+text+'\\s*$')}).filter({visible:true});
@@ -35,7 +35,7 @@ try {
   if (patched.status !== 204) throw new Error('refused move: the game could not be changed: '+JSON.stringify(patched));
 
   const {p} = await open(browser, tag, logs, W+'/'+tag+'-state.json');
-  await p.goto(APP+'/game/'+id); await p.locator('#statusBar').waitFor({timeout:15000});
+  await p.goto(APP+'/game/'+slug); await p.locator('#statusBar').waitFor({timeout:15000});
   if (!await until(async () => (await status(p)) === 'You should take an action Actions', 10000)) throw new Error('refused move: status "'+await status(p)+'"');
   await button(p, 'Actions').click();
   const sheet = p.getByRole('dialog', {name:'Actions'});

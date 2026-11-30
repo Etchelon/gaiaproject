@@ -79,6 +79,16 @@ docker buildx build --platform linux/amd64 -t <name> Backend
 
 add `--load` to keep the image locally.
 
+## Shipping a change
+
+Once the server, the website and the database are set up (the sections below), a change goes live in this order, each step from a clean checkout of the branch being shipped:
+
+1. `pnpm supabase:push`, when the change has a new migration: it lists the migrations the hosted project lacks and asks before applying them (`--yes` skips the question, `--dry-run` only lists them).
+2. `pnpm server:deploy`, when the change touches `Backend/`: it builds and deploys a new image to the Cloud Run service, keeping the service's settings, then checks `/healthz/db` answers 200.
+3. Merge the pull request: Vercel builds and deploys the website from `main`.
+
+The database goes first because the new server reads the new columns, and the server before the website because the new website calls the new server. Both scripts refuse to run with uncommitted changes, so what goes up is always a commit.
+
 ## Deploying the server to Google Cloud Run
 
 Prepared and written from the documentation, **not run**: no Google Cloud account was available when this was written (`gcloud` was not installed on the machine). Every command below was checked against the current Google Cloud documentation (the pages on deploying from source, on secrets, on billing settings and the `gcloud run deploy` reference), not executed. Values you must supply are in `<angle brackets>`. Run everything from the repository root.

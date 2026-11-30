@@ -19,6 +19,8 @@
     "walk:full": "WALK_FULL=1 node scripts/walk/walk.mjs",
     "container:smoke": "node scripts/container-smoke.mjs",
     "recording:add": "node scripts/recording-add.mjs",
+    "supabase:push": "node scripts/supabase-push.mjs",
+    "server:deploy": "node scripts/server-deploy.mjs",
     "supabase:types": "supabase gen types typescript --local --schema public > Frontend/Web/src/lib/supabase/db.ts"
   },
   "devDependencies": {

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 const steps = +process.argv[2]; const prefix = process.argv[3] || 'r';
 const prefer = (process.argv[4]||'').split(',').filter(Boolean);
 const gameId = fs.readFileSync(W+'/game-id.txt','utf8').trim(); let done = 0;
+const gameSlug = fs.readFileSync(W+'/game-slug.txt','utf8').trim();
 // FULL=1: play until the game is over (at most `steps` steps): each player makes PER_ROUND moves a round, then passes;
 // each move is the kind of VARIETY played least so far among those offered
 const FULL = !!process.env.FULL, PER_ROUND = 3;
@@ -117,7 +118,7 @@ async function verifyLive(a, o, before) {
 }
 try {
   if (LIVE) for (const t of ['p1','p2']) RT[t] = await watchRealtime(P[t].p);
-  await Promise.all(['p1','p2'].map(t => P[t].p.goto(APP+'/game/'+gameId)));
+  await Promise.all(['p1','p2'].map(t => P[t].p.goto(APP+'/game/'+gameSlug)));
   await Promise.all(['p1','p2'].map(t => P[t].p.locator('#statusBar').waitFor({timeout:15000})));
   await P.p1.p.waitForTimeout(6000);
   prevSnap = await snap();

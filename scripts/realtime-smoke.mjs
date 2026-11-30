@@ -143,7 +143,7 @@ try {
     },
   };
   const created = await api("api/GaiaProject/CreateGame", { token: A.accessToken, method: "POST", body: command });
-  gameId = typeof created.json === "string" && /^[0-9a-f]{24}$/.test(created.json) ? created.json : null;
+  gameId = typeof created.json?.id === "string" && /^[0-9a-f]{24}$/.test(created.json.id) ? created.json.id : null;
   if (gameId === null) throw new Error("CreateGame failed: " + JSON.stringify(created));
   const topic = "game:" + gameId;
   const users = { [A.id]: A, [B.id]: B };

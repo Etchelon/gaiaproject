@@ -34,6 +34,7 @@ export interface UserInfoDto {
 export interface GameBaseDto {
 	id: string;
 	name: string;
+	slug: string;
 	createdBy: UserInfoDto;
 	created: string;
 	ended: string | null;
@@ -50,6 +51,12 @@ export interface PlayerInfoDto {
 	points: number;
 	isActive: boolean;
 	placement: number | null;
+}
+
+/** What CreateGame answers: the id for the API calls, the slug for the game page's address. */
+export interface CreatedGameDto {
+	id: string;
+	slug: string;
 }
 
 export interface GameInfoDto extends GameBaseDto {

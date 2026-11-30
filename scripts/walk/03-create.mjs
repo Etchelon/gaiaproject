@@ -1,4 +1,4 @@
-import {chromium, open, W, APP, finish} from './common.mjs';
+import {chromium, open, W, APP, finish, api, accessToken} from './common.mjs';
 import fs from 'node:fs';
 const other = process.argv[2]; const gameName = process.argv[3];
 const logs=[]; const browser = await chromium.launch();
@@ -16,12 +16,15 @@ try {
   await p.getByRole('radio', {name:'Random'}).click();
   await p.screenshot({path:W+'/p1-09-new-game-form.png'});
   await p.getByRole('button', {name:'Launch game'}).click();
-  await p.waitForURL(/\/game\/[0-9a-f]+$/, {timeout:15000});
+  await p.waitForURL(/\/game\/[a-z0-9-]+-[0-9]{6}$/, {timeout:15000});
   await p.getByRole('heading', {name: gameName}).waitFor({timeout:10000});
   logs.push('URL after start: '+p.url());
   await p.screenshot({path:W+'/p1-10-game-created.png'});
-  const id = p.url().split('/game/')[1]||'';
-  if (!id) throw new Error('no game page after Launch game: '+p.url());
-  fs.writeFileSync(W+'/game-id.txt', id);
+  const slug = p.url().split('/game/')[1]||'';
+  if (!slug) throw new Error('no game page after Launch game: '+p.url());
+  const bySlug = await api('api/GaiaProject/GameBySlug/'+slug, {token: accessToken('p1')});
+  if (bySlug.status !== 200 || !bySlug.json?.id) throw new Error('GameBySlug/'+slug+' answered '+JSON.stringify(bySlug));
+  fs.writeFileSync(W+'/game-id.txt', bySlug.json.id);
+  fs.writeFileSync(W+'/game-slug.txt', slug);
 } catch(e){ logs.push('ERROR '+e.stack); await p.screenshot({path:W+'/p1-error.png'}); }
 await finish(logs, browser);

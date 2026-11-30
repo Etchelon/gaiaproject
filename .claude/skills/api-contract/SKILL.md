@@ -76,7 +76,7 @@ session's user id.
   nobody but the database can say `changed`.
 - **The website's side** is `lib/game-page/GamePageLive.service.ts` (the channel,
   presence, the connection state) and `lib/game-page/GameFetchQueue.ts` (one fetch of the
-  game at a time after a ping, through the `getGame` remote function). A ping carries no game content: the page
+  game at a time after a ping, through the `getGameBySlug` remote function). A ping carries no game content: the page
   fetches the game from the website's server, which calls the C# server.
 - **The website recovers a dropped channel itself.** The service does not
   rely on the library to bring a dropped channel back: when the channel

@@ -7,6 +7,7 @@ namespace GaiaProject.Engine.DataAccess.Abstractions
 	public interface IProvideGameData
 	{
 		Task<GaiaProjectGame> GetGame(string id);
+		Task<GaiaProjectGame> GetGameBySlug(string slug);
 		Task<InitialGaiaProjectGameState> GetInitialGameState(string gameId);
 		Task<GaiaProjectGame[]> GetUserGames(string userId, bool onlyActive = true);
 		Task<GaiaProjectGame[]> GetAllGames(bool active, int page, int pageSize);

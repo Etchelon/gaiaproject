@@ -15,7 +15,7 @@
 	afterNavigate(() => (shell.menuOpen = false));
 
 	// The game page keeps its whole width: its menu is a drawer, a fixed panel only on screens 2000px wide and more
-	const isGamePage = $derived(page.route.id === '/game/[id]');
+	const isGamePage = $derived(page.route.id === '/game/[slug]');
 </script>
 
 <!-- The shell: the side menu (fixed on large screens; on the game page a drawer opened from its header) and the page. -->

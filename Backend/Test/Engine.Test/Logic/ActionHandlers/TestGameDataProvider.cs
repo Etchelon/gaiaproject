@@ -100,6 +100,11 @@ namespace Engine.Test.Logic.ActionHandlers
 			return await Task.FromResult(ret);
 		}
 
+		public Task<GaiaProjectGame> GetGameBySlug(string slug)
+		{
+			return Task.FromResult(this._games.FirstOrDefault(g => g.Slug == slug));
+		}
+
 		public Task<InitialGaiaProjectGameState> GetInitialGameState(string gameId)
 		{
 			throw new NotImplementedException();

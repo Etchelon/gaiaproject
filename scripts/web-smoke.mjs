@@ -75,7 +75,7 @@ async function api(path, token, body) {
   let json = text || null;
   try {
     json = text ? JSON.parse(text) : null;
-  } catch {} // a plain-text answer (CreateGame answers the id as text)
+  } catch {} // a plain-text answer (an error body)
   return { status: res.status, json };
 }
 
@@ -190,20 +190,39 @@ try {
   const { context: friend, page: friendPage, name: friendName } = await signUp(browser, "friend");
 
   // the first user creates a game with the second through the new-game page
-  const gameName = "Smoke game " + Date.now().toString(36);
   current = second;
   await second.goto(WEB + "/games");
   await second.waitForLoadState("networkidle");
   await second.getByRole("link", { name: "New game" }).click();
   await second.waitForURL(WEB + "/new-game");
   await second.waitForLoadState("networkidle");
-  check("Launch game stays disabled until a player and a name are given", await second.getByRole("button", { name: "Launch game" }).isDisabled());
+  check("Launch game stays disabled until a player is added", await second.getByRole("button", { name: "Launch game" }).isDisabled());
   await second.getByLabel("Search players").fill(friendName);
   await second.getByRole("button", { name: friendName, exact: true }).click();
-  await second.getByLabel("Game name").fill(gameName);
+
+  // the name field opens with a random name; the dice button draws another; a launch with the field left empty keeps the last one
+  const nameField = second.getByLabel("Game name");
+  await nameField.waitFor();
+  await second.waitForFunction(() => document.querySelector("#game-name")?.value.length > 0, null, { timeout: 10000 });
+  let gameName = await nameField.inputValue();
+  check("the Game name field opens filled with a random name", gameName.trim().length > 0, gameName);
+  let changed = false;
+  for (let i = 0; i < 6 && !changed; i++) {
+    const before = await nameField.inputValue();
+    await second.getByRole("button", { name: "Draw another name" }).click();
+    try {
+      await second.waitForFunction((old) => document.querySelector("#game-name")?.value !== old, before, { timeout: 3000 });
+      changed = true;
+    } catch {}
+  }
+  check("Draw another name changes the name", changed);
+  gameName = await nameField.inputValue();
+  await second.getByRole("button", { name: "You can give it a name instead" }).click();
+  check("giving a name instead empties the field", (await nameField.inputValue()) === "");
   await second.getByRole("button", { name: "Launch game" }).click();
-  await second.waitForURL(/\/game\/[0-9a-f]+$/, { timeout: 15000 });
+  await second.waitForURL(/\/game\/[a-z0-9-]+-[0-9]{6}$/, { timeout: 15000 });
   await second.getByRole("heading", { name: gameName }).waitFor({ timeout: 10000 });
+  check("an empty name launches a game named after the last random name", gameName.trim().length > 0);
   check("the new game is created and the browser goes to its page", true);
 
   // both see it in their lists; the server renders the name in /games
@@ -230,14 +249,15 @@ try {
     playerIds: [other.user.id],
     options: { factionSelectionMode: 1, turnOrderSelectionMode: 0, auction: false, rotateSectorsInSetup: false, mapShape: 1, startingVPs: 10, gameName: "Live smoke " + Date.now().toString(36) },
   });
-  const liveId = made.json;
-  if (made.status !== 200 || typeof liveId !== "string") throw new Error("CreateGame failed: " + JSON.stringify(made));
+  const liveId = made.json?.id;
+  const liveSlug = made.json?.slug;
+  if (made.status !== 200 || typeof liveId !== "string" || typeof liveSlug !== "string") throw new Error("CreateGame failed: " + JSON.stringify(made));
   const { context: spectator, page: spectatorPage } = await signUp(browser, "spect");
   const anonymousContext = await browser.newContext();
   const anonymousPage = await anonymousContext.newPage();
   const view = (await api("api/GaiaProject/Game/" + liveId, creator.access_token)).json;
   const rendered = (cookie) => {
-    const res = curl("/game/" + liveId, cookie);
+    const res = curl("/game/" + liveSlug, cookie);
     return res.status === 200 && res.body.includes(username) && res.body.includes(friendName) && res.body.includes("Round " + view.currentRound);
   };
   check("a player gets the server-rendered board (the players' names, the round)", rendered(cookieHeader(await opener.cookies(WEB))));
@@ -249,7 +269,7 @@ try {
   for (const [who, p] of Object.entries(pages)) {
     current = p;
     realtime[who] = watchRealtime(p, liveId);
-    await p.goto(WEB + "/game/" + liveId);
+    await p.goto(WEB + "/game/" + liveSlug);
     await p.waitForLoadState("networkidle");
     await p.evaluate(() => (window.__notReloaded = true));
   }

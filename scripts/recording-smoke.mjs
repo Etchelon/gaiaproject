@@ -51,7 +51,7 @@ const command = {
   },
 };
 const created = await api("api/GaiaProject/CreateGame", { token: A.accessToken, method: "POST", body: command });
-const gameId = typeof created.json === "string" && /^[0-9a-f]{24}$/.test(created.json) ? created.json : null;
+const gameId = typeof created.json?.id === "string" && /^[0-9a-f]{24}$/.test(created.json.id) ? created.json.id : null;
 if (created.status !== 200 || !gameId) throw new Error(`CreateGame failed: ${JSON.stringify(created)}`);
 console.log(`recording-smoke: game ${gameId}`);
 

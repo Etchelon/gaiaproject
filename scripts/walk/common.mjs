@@ -70,8 +70,8 @@ export function accessToken(tag) {
   if (!session) throw new Error("no session for " + tag);
   return session.access_token;
 }
-// The page's requests for the game: the website's server fetches Game/{id} from the API when the page refreshes its
-// game query (a GET to /_app/remote/.../getGame); the browser never calls the API itself.
+// The page's requests for the game: the website's server fetches GameBySlug/{slug} from the API when the page refreshes
+// its game query (a GET to /_app/remote/.../getGameBySlug, which the pattern below matches); the browser never calls the API itself.
 export const isGameRequest = (r) => r.method() === "GET" && /\/_app\/remote\/[^?]*getGame/.test(r.url());
 export const userId = (tag) => JSON.parse(Buffer.from(accessToken(tag).split(".")[1], "base64url").toString()).sub;
 export async function api(path, { token, method = "GET", body } = {}) {
@@ -145,4 +145,5 @@ export async function until(test, ms) {
   return !!(await test());
 }
 export const gameId = () => fs.readFileSync(W + "/game-id.txt", "utf8").trim();
+export const gameSlug = () => fs.readFileSync(W + "/game-slug.txt", "utf8").trim();
 export { chromium, latestLink };
