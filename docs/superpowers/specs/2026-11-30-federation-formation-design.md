@@ -113,7 +113,8 @@ A federation is a set of groups G and a set of spaces S (the new satellites). It
 - **R4 Connected.** The hexes of G and S form one connected set (ACT-FED-09, ACT-FED-11, ACT-FED-15). A stray
   satellite makes the set not connected.
 - **R5 Closed.** No loose structure outside G is adjacent to a hex of G or S: it would be connected, so it is part of
-  the federation. The engine never refuses for this: it adds the missing groups to G first (see "Judging a selection")
+  the federation (the owner's ruling of 2026-11-30: a planet of the player that touches a planet or a satellite of the
+  federation being formed joins it). The engine never refuses for this: it adds the missing groups to G first (see "Judging a selection")
   and judges the result.
 - **R6 Fewest satellites.** |S| is the smallest number of satellites that connects the groups of G, where the
   connection may also pass next to or through the player's other loose groups (ACT-FED-16). A federation may not take
@@ -125,7 +126,10 @@ A federation is a set of groups G and a set of spaces S (the new satellites). It
   itself with fewer satellites than |S| (ACT-FED-17; RB p.14 "at least one fewer planet and one fewer satellite").
   "Formed by itself" means: some connection of G' of its smallest size (R6) touches no loose structure outside G'
   (R5), the groups of G left out included. More planets for the same number of satellites is allowed (RB p.14's red
-  possibility, ACT-FED-18).
+  possibility, ACT-FED-18). The owner's example: with the tile that makes big structures worth 4, a planetary
+  institute and an academy (8) are joined by a straight line of satellites, and a mine of the player touches that
+  line. The mine joins (R5) and the federation of 9 is legal: leaving the mine out would save no satellite. The mine
+  is simply spent on this federation.
 - **R9 Payable.** |S| is at most the satellites the player has left (23 in a game, ACT-FED-23: 25 less the two on the
   final scoring tracks, counted with `DeployedBuildings.Satellites`) and the player can pay for them: one power token
   each as `PowerTokensCost.Remove` and `ResourceUtils.CanPayCost` decide today, one Q.I.C. each for the Ivits.
@@ -136,7 +140,7 @@ A federation of one group needs no satellite and is legal as soon as R1, R3 and 
 federation action expands that federation: the existing federation (all its hexes) is part of every G, R3 does not
 apply, R4 connects the added groups to it, R7 uses the needed power above, and R8 compares only with subsets that
 still contain the existing federation. When the needed power is 0, taking a token with nothing added is legal, as
-today (the website then skips the map); a selection that adds groups is judged by the same rules, so R8 refuses any
+today (the owner's ruling of 2026-11-30; the website then skips the map); a selection that adds groups is judged by the same rules, so R8 refuses any
 that needs a satellite. A loose structure that touches the existing federation is added by R5 in every case.
 
 **Applying a legal federation** stays as today (`FederationCreatedEffect`, `BuildingDeployedEffect` for each
@@ -335,7 +339,8 @@ text.
   possibilities both allowed; the mine and its satellite not allowed; the Xenos' federation of 11 allowed); three
   groups of 4 giving three suggestions that share every structure; one suggestion per set of groups; the order, the
   cap of 6 and the "more exist" flag; R9 with power tokens, with the satellites left, with the Ivits' Q.I.C.; R3; R6
-  with another own group on the shortest way; an Ivits expansion; a Lantids mine on a shared planet; the Lost Planet.
+  with another own group on the shortest way; the owner's example under R8 (institute and academy worth 4 each, a mine
+  touching their line of satellites: legal at 9, and the detour that avoids the mine refused); an Ivits expansion; a Lantids mine on a shared planet; the Lost Planet.
   **Exactness**: on small boards with seeded random positions, the finder's legal federations equal those of a
   brute-force enumeration written for the test. **Speed**: a constructed late-game position (10 or more groups,
   plenty of power tokens) is searched within the work limit; a test with a tiny limit sees `SearchComplete` false
