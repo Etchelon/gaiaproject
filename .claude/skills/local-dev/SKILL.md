@@ -126,7 +126,7 @@ first such request after the stack is up. With the stack up the line is
   repository root: `node scripts/api-smoke.mjs` (18 cases) and
   `node scripts/realtime-smoke.mjs` (9 cases: the private channel, presence
   and the `changed` the database announces, run with the website's own `@supabase/supabase-js`) need the local Supabase and the
-  API on http://localhost:5080; `node scripts/recording-smoke.mjs` (5 cases)
+  API on http://localhost:5080; `node scripts/recording-smoke.mjs` (6 cases)
   needs the same with the API run from source (`dotnet run`), since it reads
   the development recorder's files in `.recordings/`.
 - `pnpm walk:full` plays the same game on to its end instead (a few moves

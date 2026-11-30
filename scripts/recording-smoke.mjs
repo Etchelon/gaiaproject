@@ -68,6 +68,16 @@ const sent = {
 };
 await rest(`/games?id=eq.${gameId}`, { key: secret, method: "DELETE" });
 
+// A solo game: the Automa's seat has no profile (Taklons at Ultoma, as in Backend/Test/Server.Test/AutomaTests.cs)
+const soloCommand = {
+  playerIds: [],
+  options: { ...command.options, mapShape: 2, gameName: `recording-smoke solo ${rand()}`, automa: { faction: 3, difficulty: 3 } },
+};
+const solo = await api("api/GaiaProject/CreateGame", { token: A.accessToken, method: "POST", body: soloCommand });
+const soloId = typeof solo.json?.id === "string" && /^[0-9a-f]{24}$/.test(solo.json.id) ? solo.json.id : null;
+if (solo.status !== 200 || !soloId) throw new Error(`CreateGame (solo) failed: ${JSON.stringify(solo)}`);
+await rest(`/games?id=eq.${soloId}`, { key: secret, method: "DELETE" });
+
 if (noFileAssertions) {
   for (const [name, res] of Object.entries(sent)) {
     console.log(`${name}: ${res.status} ${res.status >= 500 ? "(5xx body not compared)" : JSON.stringify(res.json)}`);
@@ -75,18 +85,22 @@ if (noFileAssertions) {
   process.exit(0);
 }
 
-let text = "";
-try {
-  text = await readFile(join(folder, `${gameId}.jsonl`), "utf8");
-} catch {}
-const raw = text.split("\n").filter((l) => l !== "");
-const lines = raw.map((l) => {
+async function recorded(id) {
+  let text = "";
   try {
-    return JSON.parse(l);
-  } catch {
-    return null;
-  }
-});
+    text = await readFile(join(folder, `${id}.jsonl`), "utf8");
+  } catch {}
+  const raw = text.split("\n").filter((l) => l !== "");
+  const lines = raw.map((l) => {
+    try {
+      return JSON.parse(l);
+    } catch {
+      return null;
+    }
+  });
+  return { raw, lines };
+}
+const { raw, lines } = await recorded(gameId);
 let passed = 0;
 function check(n, ok, detail) {
   if (!ok) {
@@ -137,4 +151,17 @@ check(
 // 5
 check(5, lines.length === 4 && lines.every((l, i) => l !== null && l.seq === i + 1), { seqs: lines.map((l) => l?.seq ?? null) });
 
-console.log(`recording-smoke: ${passed}/5 passed`);
+// 6
+const [s1] = (await recorded(soloId)).lines;
+check(
+  6,
+  s1?.kind === "created" &&
+    s1.seq === 1 &&
+    s1.players?.length === 1 &&
+    s1.players[0].id === A.id &&
+    isJsonText(s1.gameDocument) &&
+    sameKeys(s1.views, [A.id, "Automa", "anonymous"]),
+  { kind: s1?.kind, seq: s1?.seq, players: s1?.players, views: s1?.views && Object.keys(s1.views) },
+);
+
+console.log(`recording-smoke: ${passed}/6 passed`);
