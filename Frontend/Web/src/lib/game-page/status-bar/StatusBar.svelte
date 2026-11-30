@@ -45,10 +45,13 @@
 	class="flex h-full items-center justify-center gap-1 border-b border-rule bg-hull px-2 py-1 md:gap-3 md:px-4 md:py-2"
 	class:flex-col={useVerticalLayout}
 >
-	<div class="gaia-font flex-initial text-center text-xs text-starlight md:text-sm">{statusBarMessage}</div>
+	<!-- on one row the message takes what the commands leave (between a narrow column and its one-line width), so it gives way first; only then do the commands wrap onto a second row -->
+	<div class="gaia-font text-center text-xs text-starlight md:text-sm {useVerticalLayout ? 'flex-initial' : 'max-w-max min-w-36 flex-1'}">
+		{statusBarMessage}
+	</div>
 	{#if !store.isSpectator}
 		{#if isIdle}
-			<div class="flex shrink-0 flex-wrap justify-center gap-1 md:gap-3">
+			<div class="flex min-w-0 flex-wrap justify-center gap-1 md:gap-x-2 md:gap-y-1">
 				{#each store.availableCommands as cmd (`${cmd.nextState}§${cmd.text}`)}
 					<!-- every command looks the same, as on the old site; data-primary marks the one to confirm with -->
 					<Button
