@@ -271,7 +271,7 @@ abilities that any workflow can use.
   several rows when they do not fit.
 - **Six colours**, as CSS variables next to the three existing ones: `--federation-color-1` to `-6`. Starting
   values: #ff9f1c, #ff4fd8, #ffe14d, #2ee6d6, #b388ff, #ffffff. The builder adjusts them in the running app so that
-  each is told apart from the others, from the three taken colours and from the map. Dimmed is about 45% opacity.
+  each is told apart from the others, from the three taken colours and from the map. Dimmed is about 45% opacity. (As built, after tuning in the running app: colour 5 is #d6b4ff; a dimmed ring is 3 px at 60% opacity, a full one 4 px.)
 
 ### The flow
 
