@@ -15,6 +15,8 @@ namespace Rules.Test.Scenario
 	/// </summary>
 	public class InMemoryGameData : IProvideGameData
 	{
+		private const int MaxSlugAttempts = 5;
+
 		private readonly ConcurrentDictionary<string, string> _games = new();
 		private readonly ConcurrentDictionary<string, string> _initialStates = new();
 		private readonly ConcurrentDictionary<(string PlayerId, string GameId), string> _notes = new();
@@ -36,6 +38,11 @@ namespace Rules.Test.Scenario
 		public Task<GaiaProjectGame> GetGame(string id)
 		{
 			return Task.FromResult(_games.TryGetValue(id, out var json) ? GameDocumentSerializer.FromJson<GaiaProjectGame>(json) : null!);
+		}
+
+		public Task<GaiaProjectGame> GetGameBySlug(string slug)
+		{
+			return Task.FromResult(AllGames().FirstOrDefault(g => g.Slug == slug)!);
 		}
 
 		public Task<InitialGaiaProjectGameState> GetInitialGameState(string gameId)
@@ -82,6 +89,19 @@ namespace Rules.Test.Scenario
 		public Task<string> CreateGame(GaiaProjectGame game)
 		{
 			game.Id = GameIds.New();
+			// As the unique index of the database: a repeated slug is refused, so draw again (at most 5 attempts)
+			for (var attempt = 1; ; attempt++)
+			{
+				game.Slug = GameSlugs.New(game.Name);
+				if (!AllGames().Any(g => g.Slug == game.Slug))
+				{
+					break;
+				}
+				if (attempt == MaxSlugAttempts)
+				{
+					throw new InvalidOperationException($"No free slug for the game after {MaxSlugAttempts} attempts");
+				}
+			}
 			_games[game.Id] = GameDocumentSerializer.ToJson(game);
 			// The initial state, to be able to time travel
 			_initialStates[game.Id] = GameDocumentSerializer.ToJson(new InitialGaiaProjectGameState
