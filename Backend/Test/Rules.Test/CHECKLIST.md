@@ -445,6 +445,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | RACE-LANTIDS-08 | A Lantids mine on an opponent's planet does not count for any effect about planet types colonized | RB p.20 | tested |
 | RACE-LANTIDS-09 | A Lantids mine on an opponent's planet does not count for any effect about Gaia planets (round tiles, boosters, tech tiles, final scoring) | RB p.20; FAQ "If an effect allows players to gain points for colonizing Gaia planets" | known-bug |
 | RACE-LANTIDS-10 | Planetary institute: each mine built on an opponent's planet gives the Lantids 2 knowledge | RB p.20 | tested |
+| RACE-LANTIDS-11 | The Lantids' planetary institute gives an income of 4 power and no power token | RB p.20; Lantids faction board | tested |
 | RACE-TAKLONS-01 | The Taklons start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
 | RACE-TAKLONS-02 | The Taklons' home planet type is Swamp (brown) | RB p.20 | tested |
 | RACE-TAKLONS-03 | The Taklons start with the brainstone in area I | RB p.6 | tested |
@@ -457,6 +458,8 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | RACE-AMBAS-03 | Planetary institute: once per round, as an action, the Ambas swap their planetary institute with one of their mines on the board | RB p.20 | tested |
 | RACE-AMBAS-04 | The swap leaves existing federations as they are, even if their power value drops below 7 | RB p.20 | tested |
 | RACE-AMBAS-05 | The swap is neither a build nor an upgrade: it gives no VP and no power offers | RB p.20 | tested |
+| RACE-AMBAS-06 | The Ambas' faction board prints a base income of 2 ore instead of 1 | RB p.10; Ambas faction board | tested |
+| RACE-AMBAS-07 | The Ambas' planetary institute gives an income of 4 power and 2 power tokens | RB p.20; Ambas faction board | tested |
 | RACE-GLEENS-01 | The Gleens start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
 | RACE-GLEENS-02 | The Gleens' home planet type is Desert (yellow) | RB p.20 | tested |
 | RACE-GLEENS-03 | Whenever the Gleens would gain Q.I.C., they gain that much ore instead | RB p.20 | tested |
@@ -467,6 +470,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | RACE-GLEENS-08 | Gaining the Gleens' federation token counts as forming a federation | RB p.20 | tested |
 | RACE-GLEENS-09 | The Gleens' planetary institute can still be part of a federation on the board | RB p.20 | tested |
 | RACE-GLEENS-10 | The Gleens may still exchange 4 power for 1 Q.I.C., gaining 1 ore instead, until their Q.I.C. academy | RB p.16; RB p.20 | known-bug |
+| RACE-GLEENS-11 | The Gleens' planetary institute gives an income of 4 power and 1 ore instead of a power token | RB p.20; Gleens faction board | tested |
 | RACE-XENOS-01 | The Xenos start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
 | RACE-XENOS-02 | The Xenos' home planet type is Desert (yellow) | RB p.20 | tested |
 | RACE-XENOS-03 | The Xenos place a third starting mine after every other starting mine | RB p.19; RB p.20 | tested |
@@ -489,12 +493,14 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | RACE-IVITS-15 | A space station is not a structure: placing it gives no power offers | RB p.20 | tested |
 | RACE-IVITS-16 | A space station is not a colonized planet but is a starting point for range | RB p.20 | tested |
 | RACE-IVITS-17 | A space station can go on a space with satellites, and satellites can be built on a space with a space station | RB p.20; FAQ "Can the Ivits place a space station" | tested |
+| RACE-IVITS-18 | The Ivits' faction board prints a base income of 1 Q.I.C. besides the 1 ore and 1 knowledge of the standard board | RB p.10; Ivits faction board | tested |
 | RACE-HADSCHHALLAS-01 | The Hadsch Hallas start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
 | RACE-HADSCHHALLAS-02 | The Hadsch Hallas' home planet type is Oxide (red) | RB p.20 | tested |
 | RACE-HADSCHHALLAS-03 | Planetary institute: the Hadsch Hallas may pay credits instead of power for free actions that gain resources | RB p.20 | known-bug |
 | RACE-HADSCHHALLAS-04 | Planetary institute: 4 credits buy 1 Q.I.C. | RB p.16; RB p.20 | known-bug |
 | RACE-HADSCHHALLAS-05 | Planetary institute: 3 credits buy 1 ore | RB p.16; RB p.20 | known-bug |
 | RACE-HADSCHHALLAS-06 | Planetary institute: 4 credits buy 1 knowledge | RB p.16; RB p.20 | known-bug |
+| RACE-HADSCHHALLAS-07 | The Hadsch Hallas' faction board prints a base income of 3 credits besides the 1 ore and 1 knowledge of the standard board | RB p.10; Hadsch Hallas faction board | tested |
 | RACE-BESCODS-01 | The Bescods start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
 | RACE-BESCODS-02 | The Bescods' home planet type is Titanium (gray) | RB p.21 | tested |
 | RACE-BESCODS-03 | On the Bescods' faction board the planetary institute and the academies swap places, and so do the incomes of trading stations and research labs | RB p.21 | tested |
@@ -503,12 +509,15 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | RACE-BESCODS-06 | When several Bescods tokens tie for lowest, they choose which one advances | RB p.21 | tested |
 | RACE-BESCODS-07 | Advancing to level 5 this way still needs a federation token flipped, and the level must be free | RB p.21 | tested |
 | RACE-BESCODS-08 | Planetary institute: the power value of the Bescods' structures on titanium planets rises by one, on top of any other increase | RB p.21 | tested |
+| RACE-BESCODS-09 | The Bescods' faction board prints no base income of knowledge, only the 1 ore of the standard board | RB p.10; Bescods faction board | tested |
+| RACE-BESCODS-10 | The Bescods' planetary institute gives an income of 4 power and 2 power tokens | RB p.20; Bescods faction board | tested |
 | RACE-FIRAKS-01 | The Firaks start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
 | RACE-FIRAKS-02 | The Firaks' home planet type is Titanium (gray) | RB p.21 | tested |
 | RACE-FIRAKS-03 | Planetary institute: special action, downgrade a research lab to a trading station and advance one level in a research area of choice | RB p.21 | tested |
 | RACE-FIRAKS-04 | The research advance of the downgrade follows the normal research rules | RB p.15; RB p.21 | tested |
 | RACE-FIRAKS-05 | The downgrade counts as an upgrade to a trading station (round scoring tile, tech tiles, power offers) | RB p.21 | tested |
 | RACE-FIRAKS-06 | The trading station can later be upgraded back to a research lab normally, with a new tech tile | RB p.21 | tested |
+| RACE-FIRAKS-07 | The Firaks' faction board prints a base income of 2 knowledge instead of 1 | RB p.10; Firaks faction board | tested |
 | RACE-GEODENS-01 | The Geodens start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
 | RACE-GEODENS-02 | The Geodens' home planet type is Volcanic (orange) | RB p.21 | tested |
 | RACE-GEODENS-03 | Planetary institute: the first mine the Geodens build on each planet type gives them 3 knowledge | RB p.21 | tested |
@@ -530,6 +539,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | RACE-NEVLAS-06 | Planetary institute: tokens still count as one for Gaia projects, satellites and other token counts | RB p.21 | tested |
 | RACE-NEVLAS-07 | Planetary institute: paying an odd power cost of a power action loses the unused power | RB p.21; FAQ "Using the ability of their Planetary Institute, can the Nevlas" | tested |
 | RACE-NEVLAS-08 | Planetary institute: free actions with odd power costs can share one token, so no power is lost | FAQ "Using the ability of their Planetary Institute, can the Nevlas" | tested |
+| RACE-NEVLAS-09 | Each Nevlas research lab gives an income of 2 power charged instead of 1 knowledge; their base income of 1 knowledge stays | RB p.10; Nevlas faction board | tested |
 | RACE-ITARS-01 | The Itars start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
 | RACE-ITARS-02 | The Itars' home planet type is Ice (white) | RB p.21 | tested |
 | RACE-ITARS-03 | When the Itars burn power, the discarded token goes to their Gaia area instead of the supply | RB p.21 | tested |
@@ -538,6 +548,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | RACE-ITARS-06 | Planetary institute: the Itars take their tech tiles before the Gaia areas empty | FAQ "During the Gaia phase, in what order" | known-bug |
 | RACE-ITARS-07 | Tokens the Itars keep in their Gaia area after using their planetary institute, or after declining it, move to area I in that Gaia phase | RB p.10; RB p.21 | tested |
 | RACE-ITARS-08 | The Itars' knowledge academy gives 3 knowledge each income phase instead of 2 | RB p.13; Itars faction board | tested |
+| RACE-ITARS-09 | The Itars' faction board prints a base income of 1 power token besides the 1 ore and 1 knowledge of the standard board | RB p.10; Itars faction board | tested |
 
 ## Variants
 
