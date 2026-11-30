@@ -34,6 +34,9 @@ namespace Engine.Test.Logic.FederationRules
 				foreach (var federation in result.Federations)
 				{
 					Assert.True(board.IsClosedConnection(federation), $"seed {seed}: {Text(new[] { (board.GroupSet(federation.Groups), federation.Satellites.Count) })} with {string.Join(",", federation.Satellites)}");
+					var judgement = FederationSearch.Judge(problem, federation.Groups, federation.Satellites);
+					Assert.True(judgement.Verdict == FederationVerdict.Legal, $"seed {seed}: a found federation is judged {judgement.Verdict}");
+					Assert.Equal(federation.Groups, judgement.Groups);
 				}
 			}
 		}

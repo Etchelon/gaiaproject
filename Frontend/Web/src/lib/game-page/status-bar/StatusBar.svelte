@@ -59,7 +59,7 @@
 					>
 						{#if cmd.color}
 							<svg class="mr-1 inline-block align-middle" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-								<circle cx="7" cy="7" r="5.5" fill="none" stroke={cmd.color} stroke-width="2" />
+								<circle cx="7" cy="7" r="6" style:fill={cmd.color} stroke="white" stroke-width="1" />
 							</svg>
 						{/if}
 						{isMobile ? (cmd.shortText ?? cmd.text) : cmd.text}

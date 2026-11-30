@@ -20,7 +20,7 @@ namespace GaiaProject.Engine.Logic.FederationRules
 		FewerBuildings,
 	}
 
-	/// <summary>Groups: the selected groups after closure (R5). MinimumSatellites: the fewest that connect them (R6); -1 when not connected.</summary>
+	/// <summary>Groups: the selected groups after closure (R5). MinimumSatellites: the fewest that connect them (R6); -1 when not connected, 0 when not enough power (not worked out).</summary>
 	public sealed record FederationJudgement(FederationVerdict Verdict, IReadOnlyList<int> Groups, int PowerValue, int MinimumSatellites);
 
 	/// <summary>
@@ -93,6 +93,11 @@ namespace GaiaProject.Engine.Logic.FederationRules
 				return new FederationJudgement(FederationVerdict.NotConnected, groupIndexes, power, -1);
 			}
 
+			if (power < problem.NeededPower)
+			{
+				return new FederationJudgement(FederationVerdict.NotEnoughPower, groupIndexes, power, 0);
+			}
+
 			var terminals = graph.Terminals(groups);
 			var work = new Work(long.MaxValue);
 			var table = terminals.Length == 0
@@ -100,10 +105,6 @@ namespace GaiaProject.Engine.Logic.FederationRules
 				: Table.Solve(graph, terminals, graph.Everywhere, graph.CostCap(satelliteIds.Count), work);
 			var all = (1 << terminals.Length) - 1;
 			var minimum = table == null ? 0 : graph.Satellites(table.CostAt(all));
-			if (power < problem.NeededPower)
-			{
-				return new FederationJudgement(FederationVerdict.NotEnoughPower, groupIndexes, power, minimum);
-			}
 			if (satelliteIds.Count > minimum)
 			{
 				return new FederationJudgement(FederationVerdict.FewerSatellites, groupIndexes, power, minimum);

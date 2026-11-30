@@ -19,7 +19,7 @@
 				cx={radius / 2}
 				cy={radius / 2}
 				{r}
-				stroke={color}
+				style:stroke={color}
 				stroke-width={dimmed ? 3 : 4}
 				opacity={dimmed ? 0.6 : 1}
 				stroke-dasharray={`${circumference / colors.length} ${circumference}`}

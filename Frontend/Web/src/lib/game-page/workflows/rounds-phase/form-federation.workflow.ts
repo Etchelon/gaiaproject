@@ -92,7 +92,7 @@ export class FormFederationWorkflow extends ActionWorkflow {
 				this.advanceState(Manual, this.manualMessage(), this.manualCommands());
 				return;
 			case Token:
-				this.advanceState(Token, null, this._tokenFrom === null ? [] : [{ nextState: Back, text: 'Back' }]);
+				this.advanceState(Token, null, this._tokenFrom === null ? [CommonCommands.Abort] : [{ nextState: Back, text: 'Back' }]);
 				return;
 			default:
 				this.advanceState(state);
