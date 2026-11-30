@@ -53,6 +53,7 @@
 					<!-- every command looks the same, as on the old site; data-primary marks the one to confirm with -->
 					<Button
 						data-primary={cmd.isPrimary ? 'true' : undefined}
+						disabled={cmd.disabled}
 						onclick={() => store.handleCommand(cmd)}
 						onpointerenter={(e: PointerEvent) => e.pointerType === 'mouse' && hoverCommand(cmd)}
 						onpointerleave={(e: PointerEvent) => e.pointerType === 'mouse' && hoverCommand(null)}

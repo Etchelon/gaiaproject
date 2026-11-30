@@ -115,7 +115,8 @@ export class FormFederationWorkflow extends ActionWorkflow {
 			data: i
 		}));
 		commands.push({ nextState: SelectManually, text: 'Select manually' }, CommonCommands.Abort);
-		if (this._picked !== null) commands.push({ nextState: ChooseToken, text: 'Choose token', isPrimary: true });
+		// always there, so that a pick does not move the buttons under the mouse onto another federation's
+		commands.push({ nextState: ChooseToken, text: 'Choose token', isPrimary: true, disabled: this._picked === null });
 		return commands;
 	}
 

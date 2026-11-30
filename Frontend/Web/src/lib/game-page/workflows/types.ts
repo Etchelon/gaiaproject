@@ -19,6 +19,8 @@ export interface Command {
 	color?: string;
 	/** the text on a phone, when the full one is too long */
 	shortText?: string;
+	/** shown but not usable yet (a command that appears later would move the others under the mouse) */
+	disabled?: boolean;
 }
 
 export const CommonCommands = {
