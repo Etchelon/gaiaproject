@@ -677,7 +677,7 @@ namespace GaiaProject.Server.Games.Views
 			return null;
 		}
 
-		private AvailableActionViewModel GetFormFederationAction(PlayerInGame player, GaiaProjectGame game)
+		private AvailableActionViewModel? GetFormFederationAction(PlayerInGame player, GaiaProjectGame game)
 		{
 			if (!game.BoardState.Federations.Tokens.Any(t => t.Remaining > 0))
 			{
