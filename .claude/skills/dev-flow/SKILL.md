@@ -110,6 +110,16 @@ skips the plan and is implemented directly.
   does not cover live updates (the database announces them; `scripts/realtime-smoke.mjs` checks that). The Core library and
   the website have no unit tests: there the proof is `pnpm check` and `pnpm build` plus the
   running site (`local-dev`): `node scripts/web-smoke.mjs`, `node scripts/web-play.mjs` and the walk (`pnpm walk`) play it in real browsers.
+- The base game's rules also have `Backend/Test/Rules.Test`: one test per
+  row of its `CHECKLIST.md` (trait `Rule=<Id>`), expected values from the
+  rulebook and the FAQ, never from the engine. A new rule test goes in the
+  folder of its rulebook chapter, with its checklist row. A test the engine
+  fails carries `Status=KnownBug` and a `KNOWN-BUGS.md` row; CI skips those,
+  so after an engine fix run `pnpm rules:coverage` (it lists known-bug tests
+  that now pass). To retire a fixed bug: drop the `Status=KnownBug` trait,
+  flip the row to `tested`, remove the `KNOWN-BUGS.md` row and any
+  `known bug` rows of `COVERAGE-EXCEPTIONS.md` naming it, and run
+  `pnpm rules:coverage` until it exits 0.
 - An implementer that touches an API route, a ViewModel, a Realtime channel or event, a
   table model or the schema invokes `api-contract`.
 - Nobody runs `local-ci` between tasks. A task that needs the human waits
