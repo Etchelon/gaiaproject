@@ -137,6 +137,7 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/Entities/Effects/TechnologyTrackBonusTakenEffect.cs | ApplyTo | dead | The `default` throw: only areas with a level-5 reward reach it |
 | Logic/GameManager.cs | DeleteGame | not a rule | Game deletion (spec: not a rule) |
 | Logic/GameManager.cs | GetAllGames | not a rule | Game lists (spec: not a rule) |
+| Logic/GameManager.cs | GetGameBySlug | not a rule | Game lookup by the URL slug (game management, like the game lists) |
 | Logic/GameManager.cs | GetGameAtAction | not a rule | Rollback and its pass step (spec: not a rule) |
 | Logic/GameManager.cs | GetHandlerType | not a rule | Reflection plumbing: the null-conditional branches of the type scan |
 | Logic/GameManager.cs | GetPlayerNotes | not a rule | Notes (spec: not a rule) |
