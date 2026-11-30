@@ -11,7 +11,6 @@ namespace Rules.Test.Federations
 	{
 		[Fact]
 		[Trait("Rule", "ACT-FED-15")]
-		[Trait("Status", "KnownBug")]
 		public void AllPlanetsAreConnectedInTheAction()
 		{
 			// RB p.14: all the planets are connected within the action that forms the federation. A satellite on 3-17 leaves 3-10
@@ -24,7 +23,6 @@ namespace Rules.Test.Federations
 
 		[Fact]
 		[Trait("Rule", "ACT-FED-16")]
-		[Trait("Status", "KnownBug")]
 		public void AFederationUsesAsFewSatellitesAsPossible()
 		{
 			// RB p.14: the planets are connected with as few satellites as possible. 3-10 is joined by three satellites on 3-14,
@@ -37,7 +35,6 @@ namespace Rules.Test.Federations
 
 		[Fact]
 		[Trait("Rule", "ACT-FED-17")]
-		[Trait("Status", "KnownBug")]
 		public void AFederationValidWithOnePlanetAndOneSatelliteFewerIsRefused()
 		{
 			// RB p.14 (and its example of a federation not allowed): the planetary institute on 3-16 (3), the trading station on
@@ -84,20 +81,26 @@ namespace Rules.Test.Federations
 
 		[Fact]
 		[Trait("Rule", "ACT-FED-20")]
-		[Trait("Status", "KnownBug")]
 		public void ANewFederationCannotTouchAnotherOwnFederation()
 		{
 			// RB p.14: no planet or satellite of a new federation may be adjacent to one of another own federation. The Terrans
-			// federate academies on 4-0 and 4-4 (3 + 3) with a research lab on the Gaia planet 3-6 (2), by satellites on 3-13 and
-			// 3-11; both satellites touch 3-16, so the federation of 3-16, 3-18 and 3-12 is then refused
-			var g = WithBaseStructures(Start())
-				.PlaceBuilding(Race.Terrans, "4-0", BuildingType.AcademyLeft)
+			// form the base federation (3-16, 3-18, 3-12, satellite on 3-14), then put academies on 4-0 and 4-4 (3 + 3) and a
+			// research lab on the Gaia planet 3-6 (2). Satellites on 3-13 and 3-11 would connect them but touch 3-16 and the
+			// satellite on 3-14: refused. Satellites on 2-15 and 3-8 connect them and touch nothing of the first: formed
+			var g = WithBaseStructures(Start());
+			g.Play(Race.Terrans, Base());
+			EndTurn(g);
+			g.PlaceBuilding(Race.Terrans, "4-0", BuildingType.AcademyLeft)
 				.PlaceBuilding(Race.Terrans, "4-4", BuildingType.AcademyRight)
 				.PlaceBuilding(Race.Terrans, "3-6", BuildingType.ResearchLab);
-			g.Play(Race.Terrans, Form(new[] { "4-0", "4-4", "3-6" }, new[] { "3-13", "3-11" }, FederationTokenType.Ores));
-			EndTurn(g);
 
-			g.Refuses(Race.Terrans, Base());
+			g.Refuses(Race.Terrans, Form(new[] { "4-0", "4-4", "3-6" }, new[] { "3-13", "3-11" }, FederationTokenType.Ores));
+			// A trading station on 3-10 touches the trading station on 3-12 of the first federation: it cannot start another
+			g.PlaceBuilding(Race.Terrans, "3-10", BuildingType.TradingStation);
+			g.Refuses(Race.Terrans, Form(new[] { "3-10" }, new string[0], FederationTokenType.Ores), "next to one of your federations");
+			g.Play(Race.Terrans, Form(new[] { "4-0", "4-4", "3-6" }, new[] { "2-15", "3-8" }, FederationTokenType.Ores));
+
+			g.Expect("Terrans federations", 2, g.Player(Race.Terrans).State.Federations.Count);
 		}
 
 		/// <summary>The Terrans' planetary institute on 3-16 (3) next to a trading station on 3-18 (2), and a trading station on 3-10 (2).</summary>

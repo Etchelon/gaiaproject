@@ -340,21 +340,21 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | ACT-FED-06 | The planetary institute has power value 3 in a federation | RB p.14 | tested |
 | ACT-FED-07 | An academy has power value 3 in a federation | RB p.14 | tested |
 | ACT-FED-08 | Colonized planets directly adjacent to each other are connected | RB p.14 | tested |
-| ACT-FED-09 | Planets that are not adjacent must be connected by satellites built in the same action | RB p.14 | known-bug |
+| ACT-FED-09 | Planets that are not adjacent must be connected by satellites built in the same action | RB p.14 | tested |
 | ACT-FED-10 | Each satellite costs one power token, discarded | RB p.14 | tested |
-| ACT-FED-11 | A satellite goes on a space adjacent to one of the federation's planets or satellites | RB p.14 | known-bug |
-| ACT-FED-12 | A satellite cannot go on a planet | RB p.14 | known-bug |
-| ACT-FED-13 | A space holds at most one satellite of each player | RB p.14 | known-bug |
+| ACT-FED-11 | A satellite goes on a space adjacent to one of the federation's planets or satellites | RB p.14 | tested |
+| ACT-FED-12 | A satellite cannot go on a planet | RB p.14 | tested |
+| ACT-FED-13 | A space holds at most one satellite of each player | RB p.14 | tested |
 | ACT-FED-14 | Satellites of different players may share a space | RB p.14 | tested |
-| ACT-FED-15 | All the planets of the federation are connected within the single action that forms it | RB p.14 | known-bug |
-| ACT-FED-16 | The federation must use as few satellites as possible to connect its planets | RB p.14 | known-bug |
-| ACT-FED-17 | A federation that would still be valid with one planet and one satellite fewer is refused | RB p.14 | known-bug |
+| ACT-FED-15 | All the planets of the federation are connected within the single action that forms it | RB p.14 | tested |
+| ACT-FED-16 | The federation must use as few satellites as possible to connect its planets | RB p.14 | tested |
+| ACT-FED-17 | A federation that would still be valid with one planet and one satellite fewer is refused | RB p.14 | tested |
 | ACT-FED-18 | The player chooses which planets to include, even farther ones, as long as the federation is otherwise valid | RB p.14 | tested |
 | ACT-FED-19 | A planet or satellite can belong to only one federation | RB p.14 | tested |
-| ACT-FED-20 | No planet or satellite of a new federation may be directly adjacent to a planet or satellite of another own federation | RB p.14 | known-bug |
+| ACT-FED-20 | No planet or satellite of a new federation may be directly adjacent to a planet or satellite of another own federation | RB p.14 | tested |
 | ACT-FED-21 | A planet colonized next to an own federation joins it, with no reward | RB p.14 | tested |
 | ACT-FED-22 | Colonizing a planet that touches two own federations has no effect on them | RB p.14 | known-bug |
-| ACT-FED-23 | The satellites a player can build are those left after one is placed on each final scoring track | RB p.3; RB p.6 | known-bug |
+| ACT-FED-23 | The satellites a player can build are those left after one is placed on each final scoring track | RB p.3; RB p.6 | tested |
 | ACT-FED-24 | A federation keeps its makeup when the power value of its structures later changes, even below 7 | RB p.20; RB p.24 | tested |
 | ACT-FED-25 | Only the planet colonized next to a federation joins it: another own planet next to that planet, in no federation, stays out | RB p.14 | known-bug |
 | FEDTOKEN-01 | Forming a federation gains one federation token of the player's choice from the supply, green side up | RB p.14 | tested |
@@ -481,10 +481,10 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | RACE-IVITS-03 | The Ivits place no starting mines | RB p.19; RB p.20 | tested |
 | RACE-IVITS-04 | The Ivits place their planetary institute on a red planet after every starting mine, the Xenos' third included | RB p.19; RB p.20 | tested |
 | RACE-IVITS-05 | The Ivits have a single federation for the whole game | RB p.20 | tested |
-| RACE-IVITS-06 | After their first federation, the Ivits' federation action adds planets to that federation instead of forming a new one | RB p.20 | known-bug |
+| RACE-IVITS-06 | After their first federation, the Ivits' federation action adds planets to that federation instead of forming a new one | RB p.20 | tested |
 | RACE-IVITS-07 | Each Ivits expansion must bring the federation's total power value to at least 7 times (federation tokens owned plus one), the Terraforming level 5 token not counted | RB p.20 | tested |
 | RACE-IVITS-08 | Each Ivits expansion gains a federation token by the normal rules | RB p.20 | tested |
-| RACE-IVITS-09 | The other federation rules (connection, fewest satellites, no extra planets) apply to Ivits expansions | RB p.20 | known-bug |
+| RACE-IVITS-09 | The other federation rules (connection, fewest satellites, no extra planets) apply to Ivits expansions | RB p.20 | tested |
 | RACE-IVITS-10 | In the Ivits' federation action each satellite costs 1 Q.I.C. instead of a power token | RB p.20 | tested |
 | RACE-IVITS-11 | Planetary institute: special action, place a space station on an accessible space with no planet and no space station | RB p.20 | tested |
 | RACE-IVITS-12 | A space station is placed within range by the same rules as a mine | RB p.20 | tested |

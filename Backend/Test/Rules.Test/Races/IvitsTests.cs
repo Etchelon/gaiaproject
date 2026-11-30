@@ -101,7 +101,6 @@ namespace Rules.Test.Races
 
 		[Fact]
 		[Trait("Rule", "RACE-IVITS-06")]
-		[Trait("Status", "KnownBug")]
 		public void TheIvitsSecondFederationActionAddsPlanetsToTheirFederation()
 		{
 			// RB p.20: after the first federation the federation action connects planets to it instead of forming a new one
@@ -119,8 +118,12 @@ namespace Rules.Test.Races
 		public void AnIvitsExpansionMustBringTheFederationToSevenTimesTokensPlusOne()
 		{
 			// RB p.20: with 1 token the expansion must bring the federation to at least 7 x 2 = 14. The academies on 2-7 and
-			// 2-0 (3 + 3) bring it to 13 only
-			var g = WithFirstFederation();
+			// 2-0 (3 + 3) bring it to 13 only: here 2-1, next to 2-0, holds no mine
+			var g = WithFirstFederation().EditGame(game =>
+			{
+				game.BoardState.Map.Hexes.Single(h => h.Id == "2-1").Buildings.Clear();
+				game.Players.Single(p => p.RaceId == Race.Ivits).State.Buildings.Mines -= 1;
+			});
 
 			g.Refuses(Race.Ivits, Form(new[] { "2-7", "2-0" }, new[] { "2-2" }, FederationTokenType.Ores), "doesn't have enough power");
 		}
@@ -274,7 +277,6 @@ namespace Rules.Test.Races
 
 		[Fact]
 		[Trait("Rule", "RACE-IVITS-09")]
-		[Trait("Status", "KnownBug")]
 		public void AnIvitsExpansionMustConnectItsPlanetsToTheFederation()
 		{
 			// RB p.20: the other federation rules apply, so the planets added must be connected (RB p.14). Without the satellite
