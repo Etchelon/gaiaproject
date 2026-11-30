@@ -3,6 +3,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import { getGamePageContext } from '../GamePage.context.js';
+	import type { Command } from '../workflows/types.js';
 	import { fromAction } from '../workflows/utils.js';
 
 	/** isMobile: the small layout (the commands go under the message when there are several) */
@@ -11,6 +12,18 @@
 	const { store } = getGamePageContext();
 
 	let showMenu = $state(false);
+
+	// A command that disappears under the mouse (a click removes its button) gets no pointerleave: end its hover here.
+	let hoveredCommand: Command | null = null;
+	const commandKey = (cmd: Command) => `${cmd.nextState}§${cmd.text}`;
+	const hoverCommand = (cmd: Command | null) => {
+		hoveredCommand = cmd;
+		store.commandHovered(cmd);
+	};
+	$effect(() => {
+		const commands = store.availableCommands;
+		if (hoveredCommand && !commands.some((c) => commandKey(c) === commandKey(hoveredCommand!))) hoverCommand(null);
+	});
 
 	const selectAction = (action: AvailableActionDto) => {
 		if (store.isSpectator) return;
@@ -41,8 +54,8 @@
 					<Button
 						data-primary={cmd.isPrimary ? 'true' : undefined}
 						onclick={() => store.handleCommand(cmd)}
-						onpointerenter={(e: PointerEvent) => e.pointerType === 'mouse' && store.commandHovered(cmd)}
-						onpointerleave={(e: PointerEvent) => e.pointerType === 'mouse' && store.commandHovered(null)}
+						onpointerenter={(e: PointerEvent) => e.pointerType === 'mouse' && hoverCommand(cmd)}
+						onpointerleave={(e: PointerEvent) => e.pointerType === 'mouse' && hoverCommand(null)}
 					>
 						{#if cmd.color}
 							<svg class="mr-1 inline-block align-middle" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">

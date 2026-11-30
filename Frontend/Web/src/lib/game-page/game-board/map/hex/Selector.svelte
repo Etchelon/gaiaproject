@@ -27,7 +27,7 @@
 			/>
 		{/each}
 	{:else}
-		<circle class="selector" class:selected class:with-qic={withQic} cx={radius / 2} cy={radius / 2} r={r} />
+		<circle class="selector" class:selected class:with-qic={withQic} cx={radius / 2} cy={radius / 2} {r} />
 	{/if}
 </svg>
 
