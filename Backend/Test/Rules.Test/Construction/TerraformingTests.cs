@@ -1,5 +1,8 @@
+using System;
+using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Model.Actions;
+using GaiaProject.Engine.Model.Board;
 using Rules.Test.Scenario;
 using static Rules.Test.Scenario.RuleSteps;
 using Xunit;
@@ -7,10 +10,12 @@ using Xunit;
 namespace Rules.Test.Construction
 {
 	/// <summary>
-	/// Terraforming for a mine (RB p.12, p.22). A 2-player game on the 2-player introductory map, the Terrans first: their
-	/// starting mines stand on 1-7 and 3-16, and the Desert planet 3-18 is next to 3-16. The Terrans' planet types by
-	/// terraforming steps (RB p.12, the wheel the faction board shows): Oxide and Ice 1, Titanium and Volcanic 2, Desert and
-	/// Swamp 3. A mine costs 1 ore and 2 credits on top of the steps (RB p.11).
+	/// Terraforming for a mine (RB p.12, p.22). A 2-player game on the 2-player introductory map. The terraforming wheel
+	/// (RB p.12, the wheel every faction board shows) runs Terra, Oxide, Volcanic, Desert, Swamp, Titanium, Ice and back to
+	/// Terra: a planet type needs 1, 2 or 3 steps by how far it is from the home type around the wheel, the shorter way
+	/// (RB p.12: the Terrans need 2 steps for a Titanium or a Volcanic planet, the Geodens 2 for a Swamp planet). The Terrans
+	/// start on 1-7 and 3-16, and the Desert planet 3-18 is next to 3-16. A mine costs 1 ore and 2 credits on top of the
+	/// steps (RB p.11).
 	/// </summary>
 	public class TerraformingTests
 	{
@@ -18,26 +23,67 @@ namespace Rules.Test.Construction
 
 		[Theory]
 		[Trait("Rule", "ACT-MINE-15")]
-		[InlineData("4-0", "4-4", 1)] // Oxide
-		[InlineData("3-10", "3-12", 1)] // Ice
-		[InlineData("3-12", "3-10", 2)] // Titanium
-		[InlineData("4-8", "4-11", 2)] // Volcanic
-		[InlineData(null, Desert, 3)] // Desert
-		[InlineData("4-15", "4-12", 3)] // Swamp
-		public void EachPlanetTypeNeedsTheStepsOfItsDistanceOnTheWheel(string? neighbourMine, string target, int steps)
+		// Terra home: the Terrans
+		[InlineData(Race.Terrans, PlanetType.Oxide, 1)]
+		[InlineData(Race.Terrans, PlanetType.Ice, 1)]
+		[InlineData(Race.Terrans, PlanetType.Volcanic, 2)]
+		[InlineData(Race.Terrans, PlanetType.Titanium, 2)]
+		[InlineData(Race.Terrans, PlanetType.Desert, 3)]
+		[InlineData(Race.Terrans, PlanetType.Swamp, 3)]
+		// Oxide home: the Hadsch Hallas
+		[InlineData(Race.HadschHallas, PlanetType.Volcanic, 1)]
+		[InlineData(Race.HadschHallas, PlanetType.Terra, 1)]
+		[InlineData(Race.HadschHallas, PlanetType.Desert, 2)]
+		[InlineData(Race.HadschHallas, PlanetType.Ice, 2)]
+		[InlineData(Race.HadschHallas, PlanetType.Swamp, 3)]
+		[InlineData(Race.HadschHallas, PlanetType.Titanium, 3)]
+		// Volcanic home: the Geodens
+		[InlineData(Race.Geodens, PlanetType.Desert, 1)]
+		[InlineData(Race.Geodens, PlanetType.Oxide, 1)]
+		[InlineData(Race.Geodens, PlanetType.Swamp, 2)]
+		[InlineData(Race.Geodens, PlanetType.Terra, 2)]
+		[InlineData(Race.Geodens, PlanetType.Titanium, 3)]
+		[InlineData(Race.Geodens, PlanetType.Ice, 3)]
+		// Desert home: the Xenos
+		[InlineData(Race.Xenos, PlanetType.Swamp, 1)]
+		[InlineData(Race.Xenos, PlanetType.Volcanic, 1)]
+		[InlineData(Race.Xenos, PlanetType.Titanium, 2)]
+		[InlineData(Race.Xenos, PlanetType.Oxide, 2)]
+		[InlineData(Race.Xenos, PlanetType.Ice, 3)]
+		[InlineData(Race.Xenos, PlanetType.Terra, 3)]
+		// Swamp home: the Taklons
+		[InlineData(Race.Taklons, PlanetType.Titanium, 1)]
+		[InlineData(Race.Taklons, PlanetType.Desert, 1)]
+		[InlineData(Race.Taklons, PlanetType.Ice, 2)]
+		[InlineData(Race.Taklons, PlanetType.Volcanic, 2)]
+		[InlineData(Race.Taklons, PlanetType.Terra, 3)]
+		[InlineData(Race.Taklons, PlanetType.Oxide, 3)]
+		// Titanium home: the Firaks
+		[InlineData(Race.Firaks, PlanetType.Ice, 1)]
+		[InlineData(Race.Firaks, PlanetType.Swamp, 1)]
+		[InlineData(Race.Firaks, PlanetType.Terra, 2)]
+		[InlineData(Race.Firaks, PlanetType.Desert, 2)]
+		[InlineData(Race.Firaks, PlanetType.Oxide, 3)]
+		[InlineData(Race.Firaks, PlanetType.Volcanic, 3)]
+		// Ice home: the Itars
+		[InlineData(Race.Itars, PlanetType.Terra, 1)]
+		[InlineData(Race.Itars, PlanetType.Titanium, 1)]
+		[InlineData(Race.Itars, PlanetType.Oxide, 2)]
+		[InlineData(Race.Itars, PlanetType.Swamp, 2)]
+		[InlineData(Race.Itars, PlanetType.Volcanic, 3)]
+		[InlineData(Race.Itars, PlanetType.Desert, 3)]
+		public void EachPlanetTypeNeedsTheStepsOfItsDistanceOnTheWheel(Race race, PlanetType target, int steps)
 		{
-			// RB p.12: 1, 2 or 3 steps by the planet type; RB p.22: 3 ore per step at level 0. A Terrans mine on the
-			// neighbouring planet puts the target in range 1
-			var g = Start();
-			if (neighbourMine != null)
-			{
-				g.PlaceBuilding(Race.Terrans, neighbourMine, BuildingType.Mine);
-			}
-			var before = g.Player(Race.Terrans).State.Resources;
+			// RB p.12: 1, 2 or 3 steps by the planet type; RB p.22: 3 ore per step at level 0. A mine of the race on a free
+			// planet next to a free planet of the target type puts the target in range 1
+			var g = Start(race, Opponent(race));
+			var (targetHex, neighbour) = FreePlanetNextToFreePlanet(g, target);
+			g.PlaceBuilding(race, neighbour, BuildingType.Mine);
+			var before = g.Player(race).State.Resources;
 
-			g.Play(Race.Terrans, new ColonizePlanetAction { TargetHexId = target });
+			g.Play(race, new ColonizePlanetAction { TargetHexId = targetHex });
 
-			g.Expect($"Terrans ore spent for {target}", steps * 3 + 1, before.Ores - g.Player(Race.Terrans).State.Resources.Ores);
+			g.Expect($"{race} ore spent for {target} ({targetHex})", steps * 3 + 1, before.Ores - g.Player(race).State.Resources.Ores);
 		}
 
 		[Fact]
@@ -101,14 +147,43 @@ namespace Rules.Test.Construction
 
 		private static RuleGame Start()
 		{
-			return RuleGame.Start(Race.Terrans, Race.Taklons)
+			return Start(Race.Terrans, Race.Taklons);
+		}
+
+		/// <summary>The race first, with 15 ore, 15 credits and no Q.I.C., so only ore can pay for terraforming.</summary>
+		private static RuleGame Start(Race race, Race opponent)
+		{
+			return RuleGame.Start(race, opponent)
 				.SkipSetupWithDefaults()
-				.Edit(Race.Terrans, state =>
+				.Edit(race, state =>
 				{
 					state.Resources.Ores = 15;
 					state.Resources.Credits = 15;
 					state.Resources.Qic = 0;
 				});
+		}
+
+		/// <summary>An opponent of another colour than the race (RB p.2: the two factions of a colour share one faction board).</summary>
+		private static Race Opponent(Race race)
+		{
+			return FactionBoards.HomePlanet(race) == PlanetType.Swamp ? Race.Terrans : Race.Taklons;
+		}
+
+		/// <summary>
+		/// A planet of the type with no structure, and a coloured planet touching it with no structure, where the test's own
+		/// mine goes.
+		/// </summary>
+		private static (string Target, string Neighbour) FreePlanetNextToFreePlanet(RuleGame g, PlanetType type)
+		{
+			bool IsFreeColoured(Hex hex) =>
+				hex.Buildings.Count == 0 && hex.PlanetType is { } t && t != PlanetType.Gaia && t != PlanetType.Transdim && t != PlanetType.LostPlanet;
+			var pairs = BoardShape.TouchingHexes(g.Game.BoardState.Map)
+				.SelectMany(p => new[] { (p.A, p.B), (p.B, p.A) })
+				.Where(p => p.Item1.PlanetType == type && IsFreeColoured(p.Item1) && IsFreeColoured(p.Item2))
+				.OrderBy(p => p.Item1.Id, StringComparer.Ordinal)
+				.ThenBy(p => p.Item2.Id, StringComparer.Ordinal);
+			var (target, neighbour) = pairs.First();
+			return (target.Id, neighbour.Id);
 		}
 
 		/// <summary>The Terrans research terraforming from level 0 to the level, one step a turn (RuleSteps.ResearchTo).</summary>
