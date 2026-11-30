@@ -20,8 +20,8 @@
 				cy={radius / 2}
 				{r}
 				stroke={color}
-				stroke-width={dimmed ? 2 : 3}
-				opacity={dimmed ? 0.45 : 1}
+				stroke-width={dimmed ? 3 : 4}
+				opacity={dimmed ? 0.6 : 1}
 				stroke-dasharray={`${circumference / colors.length} ${circumference}`}
 				transform={`rotate(${-90 + (360 / colors.length) * i} ${radius / 2} ${radius / 2})`}
 			/>
