@@ -1,13 +1,13 @@
 {
   "storage": {
     "recording": "full-2p-basic",
-    "line": 115,
+    "line": 41,
     "wallClockWritten": true
   },
   "request": {
     "method": "DELETE",
-    "path": "api/GaiaProject/DeleteGame/6b0a2227651a689ee7cfec14",
-    "user": "7daae607-0d6d-4b76-b8da-626606fb0d43",
+    "path": "api/GaiaProject/DeleteGame/b07c500da5af3962dfd7f339",
+    "user": "4dfd1b02-7aab-4823-968b-3f28e46227dd",
     "body": null
   },
   "response": {
