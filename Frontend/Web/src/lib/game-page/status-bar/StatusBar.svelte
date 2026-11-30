@@ -3,6 +3,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import { getGamePageContext } from '../GamePage.context.js';
+	import type { Command } from '../workflows/types.js';
 	import { fromAction } from '../workflows/utils.js';
 
 	/** isMobile: the small layout (the commands go under the message when there are several) */
@@ -11,6 +12,18 @@
 	const { store } = getGamePageContext();
 
 	let showMenu = $state(false);
+
+	// A command that disappears under the mouse (a click removes its button) gets no pointerleave: end its hover here.
+	let hoveredCommand: Command | null = null;
+	const commandKey = (cmd: Command) => `${cmd.nextState}§${cmd.text}`;
+	const hoverCommand = (cmd: Command | null) => {
+		hoveredCommand = cmd;
+		store.commandHovered(cmd);
+	};
+	$effect(() => {
+		const commands = store.availableCommands;
+		if (hoveredCommand && !commands.some((c) => commandKey(c) === commandKey(hoveredCommand!))) hoverCommand(null);
+	});
 
 	const selectAction = (action: AvailableActionDto) => {
 		if (store.isSpectator) return;
@@ -22,21 +35,39 @@
 	const useVerticalLayout = $derived(isMobile && store.availableCommands.length > 1);
 	const isActivePlayer = $derived(!!store.currentPlayer && store.game.activePlayer?.id === store.currentPlayer.id);
 	const showActionSelector = $derived(isActivePlayer && !store.activeWorkflow);
-	const statusBarMessage = $derived(store.isExecutingAction ? 'Executing...' : store.statusMessage);
-	const isIdle = $derived(!store.isExecutingAction);
+	const statusBarMessage = $derived(
+		store.isExecutingAction ? 'Executing...' : store.isCheckingFederation ? 'Checking...' : store.statusMessage
+	);
+	const isIdle = $derived(!store.isExecutingAction && !store.isCheckingFederation);
 </script>
 
 <div
 	class="flex h-full items-center justify-center gap-1 border-b border-rule bg-hull px-2 py-1 md:gap-3 md:px-4 md:py-2"
 	class:flex-col={useVerticalLayout}
 >
-	<div class="gaia-font flex-initial text-center text-xs text-starlight md:text-sm">{statusBarMessage}</div>
+	<!-- on one row the message takes what the commands leave (between a narrow column and its one-line width), so it gives way first; only then do the commands wrap onto a second row -->
+	<div class="gaia-font text-center text-xs text-starlight md:text-sm {useVerticalLayout ? 'flex-initial' : 'max-w-max min-w-36 flex-1'}">
+		{statusBarMessage}
+	</div>
 	{#if !store.isSpectator}
 		{#if isIdle}
-			<div class="flex shrink-0 gap-1 md:gap-3">
+			<div class="flex min-w-0 flex-wrap justify-center gap-1 md:gap-x-2 md:gap-y-1">
 				{#each store.availableCommands as cmd (`${cmd.nextState}§${cmd.text}`)}
 					<!-- every command looks the same, as on the old site; data-primary marks the one to confirm with -->
-					<Button data-primary={cmd.isPrimary ? 'true' : undefined} onclick={() => store.handleCommand(cmd)}>{cmd.text}</Button>
+					<Button
+						data-primary={cmd.isPrimary ? 'true' : undefined}
+						disabled={cmd.disabled}
+						onclick={() => store.handleCommand(cmd)}
+						onpointerenter={(e: PointerEvent) => e.pointerType === 'mouse' && hoverCommand(cmd)}
+						onpointerleave={(e: PointerEvent) => e.pointerType === 'mouse' && hoverCommand(null)}
+					>
+						{#if cmd.color}
+							<svg class="mr-1 inline-block align-middle" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+								<circle cx="7" cy="7" r="6" style:fill={cmd.color} stroke="white" stroke-width="1" />
+							</svg>
+						{/if}
+						{isMobile ? (cmd.shortText ?? cmd.text) : cmd.text}
+					</Button>
 				{/each}
 			</div>
 		{/if}

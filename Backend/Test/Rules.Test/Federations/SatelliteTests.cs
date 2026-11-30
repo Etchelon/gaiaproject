@@ -31,8 +31,20 @@ namespace Rules.Test.Federations
 		}
 
 		[Fact]
+		[Trait("Rule", "ACT-FED-08")]
+		public void APlanetNextToASatelliteOfTheFederationIsConnectedToo()
+		{
+			// RB p.14: a satellite connects the planets that touch it. The satellite on 3-14 touches the trading station on 3-12,
+			// which is not selected: the federation of 7 takes it with the institute on 3-16 and the trading station on 3-18
+			var g = WithBaseStructures(Start());
+
+			g.Play(Race.Terrans, Form(new[] { "3-16", "3-18" }, new[] { "3-14" }));
+
+			g.Expect("Terrans federation", "3-12,3-14,3-16,3-18", Members(g.Player(Race.Terrans).State.Federations.Single()));
+		}
+
+		[Fact]
 		[Trait("Rule", "ACT-FED-09")]
-		[Trait("Status", "KnownBug")]
 		public void PlanetsApartAreRefusedWithoutSatellites()
 		{
 			// RB p.14: planets that are not adjacent are connected by satellites built in the action. 3-12 is a space away from
@@ -63,7 +75,6 @@ namespace Rules.Test.Federations
 
 		[Fact]
 		[Trait("Rule", "ACT-FED-11")]
-		[Trait("Status", "KnownBug")]
 		public void ASatelliteGoesNextToAPlanetOrSatelliteOfTheFederation()
 		{
 			// RB p.14: a satellite goes on a space adjacent to one of the federation's planets or satellites. 4-18 touches none of
@@ -76,7 +87,6 @@ namespace Rules.Test.Federations
 
 		[Fact]
 		[Trait("Rule", "ACT-FED-12")]
-		[Trait("Status", "KnownBug")]
 		public void ASatelliteCannotGoOnAPlanet()
 		{
 			// RB p.14: satellites cannot go on planets. 3-10 is joined to 3-16 by two satellites on 3-14 and the empty Ice planet
@@ -92,7 +102,6 @@ namespace Rules.Test.Federations
 
 		[Fact]
 		[Trait("Rule", "ACT-FED-13")]
-		[Trait("Status", "KnownBug")]
 		public void ASpaceHoldsOneSatelliteOfAPlayer()
 		{
 			// RB p.14: a space holds at most one satellite of each player. Two Terrans satellites on 3-14 are refused; one is formed
@@ -124,7 +133,6 @@ namespace Rules.Test.Federations
 
 		[Fact]
 		[Trait("Rule", "ACT-FED-23")]
-		[Trait("Status", "KnownBug")]
 		public void APlayerHasTwentyThreeSatellitesToBuild()
 		{
 			// RB p.3: 25 satellites per player; RB p.6: one goes on each of the two final scoring tracks, leaving 23. With 23 on the
@@ -134,6 +142,38 @@ namespace Rules.Test.Federations
 			g.Refuses(Race.Terrans, Base());
 			g.Edit(Race.Terrans, state => state.Buildings.Satellites = 22);
 			g.Play(Race.Terrans, Base());
+		}
+
+		[Fact]
+		[Trait("Rule", "ACT-FED-13")]
+		public void ASpaceWithASatelliteOfTheSamePlayerFromAnEarlierFederationIsRefused()
+		{
+			// RB p.14: a space holds at most one satellite of each player, in any federation. After the base federation (satellite
+			// on 3-14) the Terrans put academies on 4-0 and 4-4: a satellite on 3-14 again is refused, and so is selecting the
+			// satellite on 3-14 as if it were a planet (RB p.14: federations are made of planets)
+			var g = WithBaseStructures(Start());
+			g.Play(Race.Terrans, Base());
+			EndTurn(g);
+			g.PlaceBuilding(Race.Terrans, "4-0", BuildingType.AcademyLeft)
+				.PlaceBuilding(Race.Terrans, "4-4", BuildingType.AcademyRight);
+
+			g.Refuses(Race.Terrans, Form(new[] { "4-0", "4-4" }, new[] { "3-14" }, FederationTokenType.Ores), "already have a satellite");
+			g.Refuses(Race.Terrans, Form(new[] { "4-0", "4-4", "3-14" }, new string[0], FederationTokenType.Ores), "3-14");
+		}
+
+		[Fact]
+		[Trait("Rule", "ACT-FED-23")]
+		public void SeveralSatellitesAreRefusedWhenFewerAreLeft()
+		{
+			// RB p.3, p.6: 23 satellites to build. With 22 on the map, one is left: the two satellites that join 3-10 to the
+			// planetary institute and the trading station next to it (3-17, 3-15) are refused
+			var g = Start()
+				.PlaceBuilding(Race.Terrans, "3-16", BuildingType.PlanetaryInstitute)
+				.PlaceBuilding(Race.Terrans, "3-18", BuildingType.TradingStation)
+				.PlaceBuilding(Race.Terrans, "3-10", BuildingType.TradingStation)
+				.Edit(Race.Terrans, state => state.Buildings.Satellites = 22);
+
+			g.Refuses(Race.Terrans, Form(new[] { "3-16", "3-18", "3-10" }, new[] { "3-17", "3-15" }), "only 1 satellites left");
 		}
 	}
 }

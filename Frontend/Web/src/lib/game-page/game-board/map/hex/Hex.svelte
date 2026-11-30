@@ -71,11 +71,33 @@
 
 	let { hex, width = 100 }: { hex: HexDto; width?: number } = $props();
 
-	const { store, elementSelected } = getGamePageContext();
-	const { clickable, selected, notes } = $derived(interactionState(store, InteractiveElementType.Hex, hex.id));
+	const { store, elementSelected, elementHovered } = getGamePageContext();
+	const { clickable, selected, notes, colors, dimmed } = $derived(interactionState(store, InteractiveElementType.Hex, hex.id));
 	const hexClicked = () => {
 		if (clickable) elementSelected(hex.id, InteractiveElementType.Hex);
 	};
+
+	// The polygon only takes pointer events while clickable, so a click (or any change) that ends it under the mouse may
+	// never be followed by a leave: the effect reports the end of the hover then.
+	let hovered = false;
+	const hexEntered = (event: PointerEvent) => {
+		if (!clickable || event.pointerType !== 'mouse') return;
+
+		hovered = true;
+		elementHovered(hex.id, InteractiveElementType.Hex);
+	};
+	const hexLeft = (event: PointerEvent) => {
+		if (!hovered || event.pointerType !== 'mouse') return;
+
+		hovered = false;
+		elementHovered(null, InteractiveElementType.Hex);
+	};
+	$effect(() => {
+		if (!clickable && hovered) {
+			hovered = false;
+			elementHovered(null, InteractiveElementType.Hex);
+		}
+	});
 
 	const hexSizing = $derived<HexSizingProps>({ width, height: hexHeight(width), index: hex.index, side: hexSide(width) });
 	const hasGaiaMarker = $derived(hex.planetType === PlanetType.Transdim && hex.wasGaiaformed);
@@ -123,12 +145,18 @@
 	{/if}
 	{#if clickable || selected}
 		<div class="selector-wrapper">
-			<Selector radius={hexSizing.height} {selected} withQic={notes !== null && notes !== undefined} />
+			<Selector radius={hexSizing.height} {selected} withQic={notes !== null && notes !== undefined} {colors} {dimmed} />
 		</div>
 	{/if}
 	<svg class="clicker">
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-		<polygon class:clickable points={hexCorners(hexSizing)} onclick={hexClicked} />
+		<polygon
+			class:clickable
+			points={hexCorners(hexSizing)}
+			onclick={hexClicked}
+			onpointerenter={hexEntered}
+			onpointerleave={hexLeft}
+		/>
 	</svg>
 </div>
 

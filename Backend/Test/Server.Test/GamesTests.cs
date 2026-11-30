@@ -54,6 +54,34 @@ namespace Server.Test
 			await server.AssertSnapshot(HttpMethod.Put, save, null, """{"notes":"anonymous"}""", context: "anonymous");
 		}
 
+		/// <summary>CheckFederation judges and changes nothing; the ended game is the end of full-2p-new, which holds no federation move.</summary>
+		[Fact]
+		public async Task CheckFederation()
+		{
+			var (recording, storage) = await MidGame();
+			var active = (await storage.GetGame(recording.GameId)).ActivePlayerId;
+			var notActive = recording.Players.Single(p => p != active);
+			using var server = new SnapshotServer(storage, Users(recording)) { Snapshots = MidGameSnapshots(recording, "CheckFederation") };
+			var check = $"{Games}/CheckFederation/{recording.GameId}";
+
+			await server.AssertSnapshot(HttpMethod.Post, check, null, """{"selectedBuildings":[],"selectedSatellites":[]}""", context: "anonymous");
+			await server.AssertSnapshot(HttpMethod.Post, check, notActive, """{"selectedBuildings":[],"selectedSatellites":[]}""", context: "not the active player");
+			await server.AssertSnapshot(HttpMethod.Post, check, active, """{"selectedBuildings":[],"selectedSatellites":[]}""", context: "empty selection");
+			await server.AssertSnapshot(HttpMethod.Post, check, active, """{"selectedBuildings":["nowhere"],"selectedSatellites":[]}""", context: "unknown hex");
+			await server.AssertSnapshot(HttpMethod.Post, check, active, "{}", context: "missing list");
+			await server.AssertSnapshot(HttpMethod.Post, check, active, context: "no body");
+			await server.AssertSnapshot(HttpMethod.Post, $"{Games}/CheckFederation/000000000000000000000000", active, """{"selectedBuildings":[],"selectedSatellites":[]}""", context: "unknown game");
+
+			var ended = Recording.Load("full-2p-new");
+			var endedStorage = await LastStorage(ended);
+			Assert.NotNull((await endedStorage.GetGame(ended.GameId)).Ended);
+			using var endedServer = new SnapshotServer(endedStorage, Users(ended))
+			{
+				Snapshots = new Snapshots("GamesTests/CheckFederationEnded", Snapshots.At(ended, ended.Lines.Count - 1)),
+			};
+			await endedServer.AssertSnapshot(HttpMethod.Post, $"{Games}/CheckFederation/{ended.GameId}", ended.Players[0], """{"selectedBuildings":[],"selectedSatellites":[]}""", context: "ended game");
+		}
+
 		[Fact]
 		public async Task DeleteGame()
 		{

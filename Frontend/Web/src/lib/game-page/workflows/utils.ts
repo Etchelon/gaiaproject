@@ -122,7 +122,7 @@ function fromRoundsAction(playerId: string, game: GameStateDto, action: Availabl
 		case ActionType.BescodsResearchProgress:
 			return new GenericActionWorkflow(action.type, player.raceId!);
 		case ActionType.FormFederation:
-			return new FormFederationWorkflow(action, game, player);
+			return new FormFederationWorkflow(action, game);
 		default:
 			throw new Error(`Workflow of type ${action.type} not yet implemented.`);
 	}

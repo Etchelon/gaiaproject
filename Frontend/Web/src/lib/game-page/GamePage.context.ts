@@ -11,6 +11,8 @@ export interface GamePageContext {
 	requestFetch: (own?: boolean) => void;
 	/** a clickable board element was clicked: the page hands it to the move being built */
 	elementSelected: (id: Identifier, type: InteractiveElementType) => void;
+	/** the mouse entered (or left, id null) a clickable board element: the page hands it to the move being built */
+	elementHovered: (id: Identifier | null, type: InteractiveElementType) => void;
 }
 
 export const [getGamePageContext, setGamePageContext] = createContext<GamePageContext>();

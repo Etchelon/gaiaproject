@@ -1,0 +1,63 @@
+{
+  "storage": {
+    "recording": "full-2p-basic",
+    "line": 33,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/AllGames?kind=active&page=0&pageSize=1",
+    "user": "4dfd1b02-7aab-4823-968b-3f28e46227dd",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": {
+      "items": [
+        {
+          "players": [
+            {
+              "id": "4dfd1b02-7aab-4823-968b-3f28e46227dd",
+              "username": "alice3phffy",
+              "avatarUrl": "https://lorempixel.com/150/150",
+              "raceId": 2,
+              "raceName": "Lantids",
+              "color": "blue",
+              "points": 16,
+              "isActive": false,
+              "placement": null
+            },
+            {
+              "id": "d18ffbd3-b998-4d23-b7b6-aeaf46bc6bf6",
+              "username": "bob3phffy",
+              "avatarUrl": "https://lorempixel.com/150/150",
+              "raceId": 11,
+              "raceName": "Geodens",
+              "color": "orange",
+              "points": 16,
+              "isActive": true,
+              "placement": null
+            }
+          ],
+          "id": "b07c500da5af3962dfd7f339",
+          "name": "Walk game 3phffy",
+          "slug": "walk-game-3phffy-512811",
+          "createdBy": {
+            "id": "4dfd1b02-7aab-4823-968b-3f28e46227dd",
+            "username": "alice3phffy",
+            "avatar": null,
+            "firstName": "Walk",
+            "lastName": null,
+            "memberSince": "2026-11-30T20:13:51.881107+00:00"
+          },
+          "created": "2026-11-30T20:13:58.819+00:00",
+          "ended": null,
+          "currentPhase": 1
+        }
+      ],
+      "hasMore": false
+    }
+  }
+}

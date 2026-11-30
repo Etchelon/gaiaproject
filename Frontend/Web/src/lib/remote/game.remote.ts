@@ -48,6 +48,24 @@ export const getNotes = query(gameId, async (id) => {
 	return (await api.get<string | undefined>(routes.notes(id))) ?? '';
 });
 
+/** What the C# server answers to a federation check: a refused selection is a 200 too, with valid false and the reason. */
+export interface FederationCheckAnswer {
+	valid: boolean;
+	errorMessage?: string | null;
+}
+
+/**
+ * Asks the engine whether the signed-in player's selection of buildings and satellites is a legal federation
+ * (CheckFederation/{id}). Read-only: nothing is saved.
+ */
+export const checkFederation = command(
+	v.object({ gameId, selectedBuildings: v.array(v.string()), selectedSatellites: v.array(v.string()) }),
+	async ({ gameId, selectedBuildings, selectedSatellites }) => {
+		requireUser('command');
+		return api.post<FederationCheckAnswer>(routes.checkFederation(gameId), { selectedBuildings, selectedSatellites });
+	}
+);
+
 /** Saves the signed-in player's notes (SaveNotes/{id}). */
 export const saveNotes = command(v.object({ gameId, notes: v.string() }), async ({ gameId, notes }) => {
 	requireUser('command');
