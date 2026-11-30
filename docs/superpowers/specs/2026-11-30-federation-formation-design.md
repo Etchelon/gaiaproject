@@ -296,7 +296,9 @@ Status bar, manual:
      picked, going round; otherwise the first that contains it.
    - With a federation picked: hovering another one shows that one at full opacity too, for as long as the hover
      lasts (a hex in both shows the hovered one's colour); clicking the picked one's button again changes nothing; and
-     the primary command "Choose token" appears.
+     the primary command "Choose token" becomes usable. (As built: it is shown from the start, disabled until a
+     federation is picked. A button that appeared after the pick moved the others under the mouse, and the next
+     federation lit up as hovered.)
 2. **Manual** (map view), from "Select manually". The hexes of `Groups` and `SatelliteHexes` are clickable with
    today's ring; a click selects, a second click removes. Clicking a structure selects its whole group. A selected
    satellite next to a group selects that group too, and that group cannot be removed while the satellite stays (the
