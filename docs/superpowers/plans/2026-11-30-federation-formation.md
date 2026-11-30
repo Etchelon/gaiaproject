@@ -13,7 +13,8 @@
 ## Global Constraints
 
 - Branch `feat/federation-validation` (cut from `main`). Every task commits to it. Never commit to, push to or merge into `main`. Do not push. The `dev-flow` skill still names `develop/upgrade`: that branch is retired, this plan overrides it.
-- Every commit message ends with exactly this line: `Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`
+- Every commit message ends with the `Co-Authored-By:` line of the Claude model that made the commit, the one that session's attribution notice gives (the lines in this plan's commit blocks name the planning session's model: replace the model name with your own).
+- The namespace is `FederationRules`, not `Federations`: a namespace of that name would hide the model class `GaiaProject.Engine.Model.Board.Federations`.
 - The engine is the only judge of a federation. No TypeScript decides legality; the browser only groups and counts for display (spec "The flow", step 2).
 - The posted action is unchanged: `FormFederation` with `SelectedBuildings`, `SelectedSatellites`, `SelectedFederationToken` (PascalCase keys). `ActionReader` and the stored format do not change.
 - No table, column, policy or Realtime change.
@@ -36,9 +37,9 @@
 
 ## File map
 
-- `Backend/Libraries/Engine/Logic/Federations/`: `FederationProblem.cs` (the abstract graph and its records), `FederationSearch.cs` (find and judge on that graph), `FederationFinder.cs` (from a game and a player; refusal messages)
+- `Backend/Libraries/Engine/Logic/FederationRules/`: `FederationProblem.cs` (the abstract graph and its records), `FederationSearch.cs` (find and judge on that graph), `FederationFinder.cs` (from a game and a player; refusal messages)
 - `Backend/Libraries/Engine/Logic/ActionHandlers/Rounds/FormFederationActionHandler.cs` (uses the finder), `Logic/Entities/Effects/IvitsFederationExpandedEffect.cs` (adds only what is new), `Logic/GameManager.cs` (`CheckFederation`)
-- `Backend/Test/Engine.Test/Logic/Federations/`: `HexGraph.cs` (test helper), `FederationSearchTests.cs`, `FederationSearchExactnessTests.cs`, `FederationScene.cs` (test helper), `FederationFinderTests.cs`, `FormFederationHandlerTests.cs`, `CheckFederationTests.cs`
+- `Backend/Test/Engine.Test/Logic/FederationRules/`: `HexGraph.cs` (test helper), `FederationSearchTests.cs`, `FederationSearchExactnessTests.cs`, `FederationScene.cs` (test helper), `FederationFinderTests.cs`, `FormFederationHandlerTests.cs`, `CheckFederationTests.cs`
 - `Backend/Test/Rules.Test/`: `Federations/*.cs`, `Races/IvitsTests.cs`, `CHECKLIST.md`, `KNOWN-BUGS.md`, `COVERAGE-EXCEPTIONS.md`, `LATER.md`
 - `Backend/Libraries/ViewModels/AvailableActions/FormFederationInfoViewModel.cs` (replaces `IvitsExpandFederationInfoViewModel.cs`); `Backend/Server/Games/Views/ActivePlayerResolver.cs`, `Backend/Server/Games/GameCommandsEndpoints.cs`, `Backend/Server/Games/GamesService.cs`; `Backend/Test/Server.Test/GamesTests.cs`, `FederationViewsTests.cs`, `Recordings/`, `Snapshots/`
 - `Frontend/Web/src/lib/`: `dto/interfaces.ts`, `server/api.ts`, `remote/game.remote.ts`; `game-page/workflows/types.ts`, `workflows/action-workflow.base.svelte.ts`, `store/selectors.ts`, `store/GamePage.store.svelte.ts`, `GamePage.context.ts`, `GamePage.svelte`, `game-board/map/hex/Hex.svelte`, `game-board/map/hex/Selector.svelte`, `status-bar/StatusBar.svelte`, `workflows/rounds-phase/federation-picking.ts` (new, plain functions), `workflows/rounds-phase/form-federation.workflow.ts` (rewritten); `Frontend/Web/src/routes/layout.css`
@@ -51,12 +52,12 @@
 Spec: "Rules" R4 to R8 and "The Ivits"; "The search" (suggestion, order, exact, work limit).
 
 **Files:**
-- Create: `Backend/Libraries/Engine/Logic/Federations/FederationProblem.cs`, `FederationSearch.cs`
-- Test: `Backend/Test/Engine.Test/Logic/Federations/HexGraph.cs`, `FederationSearchTests.cs`, `FederationSearchExactnessTests.cs`
+- Create: `Backend/Libraries/Engine/Logic/FederationRules/FederationProblem.cs`, `FederationSearch.cs`
+- Test: `Backend/Test/Engine.Test/Logic/FederationRules/HexGraph.cs`, `FederationSearchTests.cs`, `FederationSearchExactnessTests.cs`
 
 **Interfaces:**
 - Consumes: nothing from the engine (plain strings and ints).
-- Produces (namespace `GaiaProject.Engine.Logic.Federations`, all public):
+- Produces (namespace `GaiaProject.Engine.Logic.FederationRules`, all public):
 
 ```csharp
 public sealed record FederationGroup(IReadOnlyList<string> HexIds, int PowerValue);
@@ -98,7 +99,7 @@ public static class FederationSearch
 
 - [ ] **Step 1: Write the test helper `HexGraph`**
 
-In `HexGraph.cs` (namespace `Engine.Test.Logic.Federations`): a builder for small problems, so the tests read as pictures.
+In `HexGraph.cs` (namespace `Engine.Test.Logic.FederationRules`): a builder for small problems, so the tests read as pictures.
 
 ```csharp
 /// new HexGraph().Group("A", 4, "a").Group("B", 3, "b").Space("s").Link("a", "s").Link("s", "b").Problem(neededPower: 7, maxSatellites: 5)
@@ -177,7 +178,7 @@ Expected: PASS.
 - [ ] **Step 7: Commit**
 
 ```bash
-git add Backend/Libraries/Engine/Logic/Federations Backend/Test/Engine.Test/Logic/Federations
+git add Backend/Libraries/Engine/Logic/FederationRules Backend/Test/Engine.Test/Logic/FederationRules
 git commit -m "feat(engine): exact search for legal federations on a hex graph
 
 Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>"
@@ -190,12 +191,12 @@ Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>"
 Spec: "Rules" (words used, R1 to R3, R9, "The Ivits"); "Judging a selection" (the table); "The search" (order, the first 6).
 
 **Files:**
-- Create: `Backend/Libraries/Engine/Logic/Federations/FederationFinder.cs`
-- Test: `Backend/Test/Engine.Test/Logic/Federations/FederationScene.cs`, `FederationFinderTests.cs`
+- Create: `Backend/Libraries/Engine/Logic/FederationRules/FederationFinder.cs`
+- Test: `Backend/Test/Engine.Test/Logic/FederationRules/FederationScene.cs`, `FederationFinderTests.cs`
 
 **Interfaces:**
 - Consumes: Task 1's types; `GaiaProjectGame` (`BoardState.Map.Hexes`, `GetPlayer(id)`), `Hex` (`Id`, `Row`, `Column`, `PlanetType`, `Buildings`), `Building` (`PlayerId`, `Type`, `PowerValueInFederation`), `PlayerState.Federations` (`HexIds`), `PlayerState.Buildings` (`Satellites`, `PlanetaryInstitute`), `MapService.GetAdjacentHexes(Hex)`, `FederationTokenUtils.CanIvitsTakeMoreTokens(player, federation)`, `PowerTokensCost.Remove(n, player)`, `ResourcesCost`, `ResourceUtils.CanPayCost(cost, new ActionContext(new NullAction { PlayerId = id }, game), out reason)` (as `FormFederationActionHandler` uses them today).
-- Produces (namespace `GaiaProject.Engine.Logic.Federations`):
+- Produces (namespace `GaiaProject.Engine.Logic.FederationRules`):
 
 ```csharp
 public sealed record FederationSuggestion(IReadOnlyList<string> Buildings, IReadOnlyList<string> Satellites, int PowerValue);
@@ -302,7 +303,7 @@ Expected: PASS.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add Backend/Libraries/Engine/Logic/Federations Backend/Test/Engine.Test/Logic/Federations
+git add Backend/Libraries/Engine/Logic/FederationRules Backend/Test/Engine.Test/Logic/FederationRules
 git commit -m "feat(engine): the federation finder judges selections and suggests federations
 
 Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>"
@@ -317,7 +318,7 @@ Spec: "Judging a selection" (the three paragraphs after the table); "Applying a 
 **Files:**
 - Modify: `Backend/Libraries/Engine/Logic/ActionHandlers/Rounds/FormFederationActionHandler.cs`, `Backend/Libraries/Engine/Logic/Entities/Effects/IvitsFederationExpandedEffect.cs`
 - Modify: `Backend/Test/Rules.Test/Federations/SatelliteTests.cs`, `FederationShapeTests.cs`, `Backend/Test/Rules.Test/Races/IvitsTests.cs`, `CHECKLIST.md`, `KNOWN-BUGS.md`, `COVERAGE-EXCEPTIONS.md`, `LATER.md`
-- Test: `Backend/Test/Engine.Test/Logic/Federations/FormFederationHandlerTests.cs`
+- Test: `Backend/Test/Engine.Test/Logic/FederationRules/FormFederationHandlerTests.cs`
 
 **Interfaces:**
 - Consumes: `FederationFinder(game, playerId).Judge(selectedBuildings, selectedSatellites)` and `FederationSelection` (Task 2).
@@ -360,7 +361,7 @@ Expected: PASS, the eleven included. Any other federation test that now fails is
 For each of the eleven: its `CHECKLIST.md` row becomes `tested`, its `KNOWN-BUGS.md` row goes. In `COVERAGE-EXCEPTIONS.md`, every row naming `FormFederationActionHandler` is removed or rewritten for the new code, and the rows of other files that name one of the eleven ids are updated. In `LATER.md`, remove the line about `FormFederationActionHandler.HasEnoughPower` throwing `InvalidOperationException`.
 
 Run: `pnpm rules:coverage`
-Expected: exit 0. Code of `Logic/Federations` or of the handler that no rule test reaches gets a rule test under its checklist row or a `COVERAGE-EXCEPTIONS.md` row saying why, until it exits 0.
+Expected: exit 0. Code of `Logic/FederationRules` or of the handler that no rule test reaches gets a rule test under its checklist row or a `COVERAGE-EXCEPTIONS.md` row saying why, until it exits 0.
 
 Run: `dotnet test ./Backend/Test/Rules.Test/ --filter "Status=KnownBug"`
 Expected: every remaining test fails (none of the eleven is listed).
@@ -388,7 +389,7 @@ Follow the `api-contract` skill: both sides of the contract in this task's commi
 - Create: `Backend/Libraries/ViewModels/AvailableActions/FormFederationInfoViewModel.cs`; delete `IvitsExpandFederationInfoViewModel.cs`
 - Modify: `Backend/Server/Games/Views/ActivePlayerResolver.cs` (`GetFormFederationAction`), `Backend/Libraries/Engine/Logic/GameManager.cs`, `Backend/Server/Games/GamesService.cs`, `Backend/Server/Games/GameCommandsEndpoints.cs`
 - Modify: `Frontend/Web/src/lib/dto/interfaces.ts`, `Frontend/Web/src/lib/server/api.ts`, `Frontend/Web/src/lib/remote/game.remote.ts`, `Frontend/Web/src/lib/game-page/workflows/rounds-phase/form-federation.workflow.ts` (the type's new name only)
-- Test: `Backend/Test/Engine.Test/Logic/Federations/CheckFederationTests.cs`, `Backend/Test/Server.Test/GamesTests.cs`, `Backend/Test/Server.Test/FederationViewsTests.cs` (new), snapshots under `Backend/Test/Server.Test/Snapshots/`
+- Test: `Backend/Test/Engine.Test/Logic/FederationRules/CheckFederationTests.cs`, `Backend/Test/Server.Test/GamesTests.cs`, `Backend/Test/Server.Test/FederationViewsTests.cs` (new), snapshots under `Backend/Test/Server.Test/Snapshots/`
 
 **Interfaces:**
 - Consumes: `FederationFinder` (Task 2).
