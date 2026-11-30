@@ -1,6 +1,6 @@
 # Forming a federation: legal federations, suggestions and manual mode: design
 
-Date: 2026-11-30. Status: reviewed by a fresh reviewer (findings folded in); awaiting the owner.
+Date: 2026-11-30. Status: reviewed by a fresh reviewer (findings folded in); approved by the owner on 2026-11-30.
 
 ## Intent
 
