@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 
-namespace GaiaProject.Engine.Logic.Federations
+namespace GaiaProject.Engine.Logic.FederationRules
 {
 	/// <summary>Groups: indexes into FederationProblem.Groups, ascending. Satellites: hex ids, ordinal order.</summary>
 	public sealed record LegalFederation(IReadOnlyList<int> Groups, IReadOnlyList<string> Satellites, int PowerValue);

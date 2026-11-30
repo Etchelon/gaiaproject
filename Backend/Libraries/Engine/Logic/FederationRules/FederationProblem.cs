@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace GaiaProject.Engine.Logic.Federations
+namespace GaiaProject.Engine.Logic.FederationRules
 {
 	/// <summary>A largest set of the player's loose structures connected through adjacent hexes, with its power value.</summary>
 	public sealed record FederationGroup(IReadOnlyList<string> HexIds, int PowerValue);

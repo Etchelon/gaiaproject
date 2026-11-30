@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using GaiaProject.Engine.Logic.Federations;
+using GaiaProject.Engine.Logic.FederationRules;
 
-namespace Engine.Test.Logic.Federations
+namespace Engine.Test.Logic.FederationRules
 {
 	/// <summary>
 	/// A builder for small federation problems, so the tests read as pictures:

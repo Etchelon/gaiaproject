@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using GaiaProject.Engine.Logic.Federations;
+using GaiaProject.Engine.Logic.FederationRules;
 using Xunit;
 
-namespace Engine.Test.Logic.Federations
+namespace Engine.Test.Logic.FederationRules
 {
 	public class FederationSearchTests
 	{
