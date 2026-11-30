@@ -186,9 +186,9 @@ Input: the game and the player. Output: the suggestions, whether more exist, whe
 data manual mode needs.
 
 - A **suggestion** is a legal federation (R1 to R9). There is one per set of groups: when the same structures can be
-  connected through different spaces, one connection is kept, the same one for the same position: the one whose
-  satellite hex ids, sorted and joined with commas, come first in ordinal string order. A suggestion does not change
-  between two fetches of the same position.
+  connected through different spaces, one connection is kept, always the same one for the same position: the search
+  works on hexes and groups sorted by id, so its answer does not depend on the order it is given them in. A
+  suggestion does not change between two fetches of the same position.
 - **Order**: fewest satellites; then lowest total power value (it leaves structures for the next federation); then
   fewest hexes; then the sorted, comma-joined hex ids in ordinal string order. The first 6 are returned, with a flag
   when more exist.
@@ -203,7 +203,9 @@ data manual mode needs.
   offered with whatever was found, and manual mode is how the player goes on. No recorded game and no realistic
   position reaches the limit. Judging one selection has no limit: it looks at one set of groups and its subsets.
 - **When it runs**: `ActivePlayerResolver.GetAvailableActions` runs for every viewer of the game while it is that
-  player's turn, and returns the actions only to that player. The search must not run for the other viewers.
+  player's turn, and returns the actions only to that player. The search runs for every viewer all the same: the
+  view's `Reason` line depends on how many actions are offered, and must read the same for everyone. The work limit
+  bounds its cost.
 
 ## The contract
 
