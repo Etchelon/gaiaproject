@@ -74,7 +74,14 @@ dotnet build ./Backend/Tools/Snapshot/ --configuration Release  # the Server and
 dotnet test ./Backend/Test/Engine.Test/ --configuration Release # CI runs it without the LocalSupabase tests
 dotnet test ./Backend/Test/Server.Test/ --configuration Release # replays the recorded games and compares the snapshots, in memory; needs no Supabase
 dotnet test ./Backend/Test/Rules.Test/ --configuration Release --filter "Status!=KnownBug" # the rule tests; known bugs are listed by pnpm rules:coverage
+pnpm rules:coverage:test                                        # the fixture tests of scripts/rules-coverage.mjs
+dotnet test ./Backend/Test/Rules.Test/ --configuration Release --filter "Status=KnownBug" # the known bugs: see below
 ```
+
+The last line exits non-zero by design: every test in it must fail. A
+passing one means an engine change fixed that bug, so its `Status=KnownBug`
+trait must go (retire it as the README's rule-test paragraph says); report
+it as a failing step.
 
 `supabase/**` changed: add, from the repository root,
 

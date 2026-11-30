@@ -17,6 +17,7 @@ namespace Rules.Test.Guard
 			var types = typeof(ChecklistGuardTests).Assembly.GetTypes().Where(t => t.IsVisible).ToList();
 
 			var problems = TraitScan.ClassTraitErrors(types)
+				.Concat(TraitScan.UntaggedTests(types))
 				.Concat(TraitScan.Mismatches(rows, TraitScan.RuleTests(types)))
 				.ToList();
 

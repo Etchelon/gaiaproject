@@ -33,6 +33,17 @@ namespace Rules.Test.Guard
 				.Select(t => $"{t.Name} has a Rule trait on the class: put Rule traits on test methods")
 				.ToList();
 
+		/// <summary>
+		/// A test method with neither a Rule trait nor a Kind trait (on the method or its class) is tied to no checklist row
+		/// and is not a helper or guard test either: report it, so a rule test cannot forget its row.
+		/// </summary>
+		public static IReadOnlyList<string> UntaggedTests(IEnumerable<Type> types) =>
+			TestMethods(types)
+				.Where(m => !Traits(m.GetCustomAttributesData()).Any(t => t.Name is "Rule" or "Kind")
+					&& !Traits(m.DeclaringType!.GetCustomAttributesData()).Any(t => t.Name == "Kind"))
+				.Select(m => $"{m.DeclaringType!.Name}.{m.Name} has neither a Rule nor a Kind trait")
+				.ToList();
+
 		public static IReadOnlyList<string> Mismatches(
 			IReadOnlyList<ChecklistRow> rows,
 			IReadOnlyList<(string TestName, string RuleId, bool KnownBug)> tests)

@@ -72,6 +72,15 @@ namespace Rules.Test.Guard
 		}
 
 		[Fact]
+		public void ScanReportsATestWithNeitherARuleNorAKindTrait()
+		{
+			var errors = TraitScan.UntaggedTests(new[] { typeof(Fixtures), typeof(KindOnClass), typeof(Untagged) });
+
+			var error = Assert.Single(errors);
+			Assert.Equal("Untagged.Bare has neither a Rule nor a Kind trait", error);
+		}
+
+		[Fact]
 		public void MismatchReportsEveryProblemAtOnce()
 		{
 			var rows = ChecklistParser.Parse(Table(
@@ -130,6 +139,24 @@ namespace Rules.Test.Guard
 			public void Themed(int _) { }
 
 			public void NotATest() { }
+		}
+
+		[Trait("Kind", "Helper")]
+		private class KindOnClass
+		{
+			[Fact]
+			public void Helper() { }
+		}
+
+		private class Untagged
+		{
+			[Fact]
+			[Trait("Status", "KnownBug")]
+			public void Bare() { }
+
+			[Fact]
+			[Trait("Kind", "Helper")]
+			public void Tagged() { }
 		}
 #pragma warning restore xUnit1000
 	}
