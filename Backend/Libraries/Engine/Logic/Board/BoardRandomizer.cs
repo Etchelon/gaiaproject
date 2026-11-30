@@ -141,12 +141,12 @@ namespace GaiaProject.Engine.Logic.Board
 			var track = Board.ResearchBoard.Tracks.First(t => t.Id == ResearchTrackType.Terraformation);
 			track.Federation = (FederationTokenType)tokenForTerraformingTrack;
 			track.IsFederationTokenAvailable = true;
-			Board.Federations = new Federations
+			Board.Federations = new Model.Board.Federations
 			{
 				Tokens = allFederationTokens.Select(tokenType =>
 				{
 					var qty = NumberOfFederationTokensPerType - soloReduction - (tokenNo++ == 0 ? 1 : 0);
-					return new Federations.FederationTokenPile
+					return new Model.Board.Federations.FederationTokenPile
 					{
 						Type = (FederationTokenType)tokenType,
 						InitialQuantity = qty,
