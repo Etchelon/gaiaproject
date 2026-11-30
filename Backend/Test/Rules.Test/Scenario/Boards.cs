@@ -1,0 +1,167 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic.Board.Map;
+using GaiaProject.Engine.Model.Board;
+using FederationSupply = GaiaProject.Engine.Model.Board.Federations;
+
+namespace Rules.Test.Scenario
+{
+	/// <summary>
+	/// Fixed boards: the same tiles and the same map every time, so a rule test can name hexes and tiles. Only the
+	/// introductory map for now (RB p.4, sectors unrotated); the catalogue grows when a test needs another board.
+	/// </summary>
+	public static class Boards
+	{
+		private const int NumberOfRounds = 6;
+		private const int NumberOfFinalScoringTiles = 2;
+		private const int NumberOfFreeStandardTechnologyTiles = 3;
+		private const int NumberOfFederationTokensPerType = 3;
+
+		// The home-planet hexes of each planet type, in the order the default setup takes them: first the hexes where the
+		// rulebook's first game places its factions for that player count (RB p.7), then one hex per sector in the map's
+		// sector order, so that the other starting mines never stand next to each other.
+
+		/// <summary>2-player introductory map; RB p.7 places the Hadsch Hallas (Oxide) and the Xenos (Desert).</summary>
+		private static readonly Dictionary<PlanetType, string[]> StartingHexes2P = new()
+		{
+			[PlanetType.Terra] = new[] { "1-7", "3-16", "6outlined-7", "4-15" },
+			[PlanetType.Swamp] = new[] { "1-6", "2-11", "4-12", "7outlined-12" },
+			[PlanetType.Desert] = new[] { "1-8", "2-10", "3-18", "6outlined-15" },
+			[PlanetType.Oxide] = new[] { "1-18", "4-4", "5outlined-10", "2-16" },
+			[PlanetType.Titanium] = new[] { "2-0", "3-10", "4-0", "7outlined-18" },
+			[PlanetType.Volcanic] = new[] { "1-17", "5outlined-16", "2-1", "4-11" },
+			[PlanetType.Ice] = new[] { "5outlined-0", "2-7", "3-12", "4-8" },
+		};
+
+		/// <summary>3-4 player introductory map, 3 players; RB p.7 places the Terrans, the Taklons (Swamp) and the Geodens (Volcanic).</summary>
+		private static readonly Dictionary<PlanetType, string[]> StartingHexes3P = new()
+		{
+			[PlanetType.Terra] = new[] { "1-7", "3-16", "10-13", "6-7", "8-0", "4-15" },
+			[PlanetType.Swamp] = new[] { "1-6", "6-6", "9-13", "2-11", "4-12", "7-2" },
+			[PlanetType.Desert] = new[] { "10-6", "1-8", "5-18", "2-10", "3-18", "6-15" },
+			[PlanetType.Oxide] = new[] { "10-16", "1-18", "5-10", "2-16", "4-4", "7-4" },
+			[PlanetType.Titanium] = new[] { "9-11", "2-0", "3-10", "8-12", "4-0", "7-18" },
+			[PlanetType.Volcanic] = new[] { "1-17", "2-1", "5-16", "9-1", "8-11", "4-11" },
+			[PlanetType.Ice] = new[] { "5-0", "9-5", "2-7", "3-12", "8-4", "4-8" },
+		};
+
+		/// <summary>3-4 player introductory map, 4 players; RB p.7 places the Terrans, the Hadsch Hallas, the Xenos and the Taklons.</summary>
+		private static readonly Dictionary<PlanetType, string[]> StartingHexes4P = new()
+		{
+			[PlanetType.Terra] = new[] { "10-13", "3-16", "1-7", "6-7", "8-0", "4-15" },
+			[PlanetType.Swamp] = new[] { "2-11", "6-6", "1-6", "9-13", "4-12", "7-2" },
+			[PlanetType.Desert] = new[] { "1-8", "5-18", "3-18", "10-6", "2-10", "6-15" },
+			[PlanetType.Oxide] = new[] { "1-18", "2-16", "10-16", "5-10", "4-4", "7-4" },
+			[PlanetType.Titanium] = new[] { "9-11", "2-0", "3-10", "8-12", "4-0", "7-18" },
+			[PlanetType.Volcanic] = new[] { "1-17", "5-16", "9-1", "2-1", "8-11", "4-11" },
+			[PlanetType.Ice] = new[] { "5-0", "9-5", "2-7", "3-12", "8-4", "4-8" },
+		};
+
+		public static MapShape IntroductoryShape(int players)
+		{
+			return players <= 2 ? MapShape.IntroductoryGame2P : MapShape.IntroductoryGame34P;
+		}
+
+		/// <summary>
+		/// The introductory map (RB p.4) with tiles chosen in a fixed order where the rulebook draws them at random: the first
+		/// scoring tiles, research tiles, round boosters (players + 3) and federation tokens of each enumeration.
+		/// Final-scoring counts start at 0. Players are "P1".."Pn".
+		/// </summary>
+		public static BoardState Introductory(int players)
+		{
+			var playerIds = Enumerable.Range(1, players).Select(RuleGame.SeatId).ToArray();
+			var board = new BoardState
+			{
+				Map = new MapService(players, IntroductoryShape(players)).Map,
+				ScoringBoard = ScoringBoard(playerIds),
+				ResearchBoard = ResearchBoard(players),
+				RoundBoosters = new RoundBoosters
+				{
+					AvailableRoundBooster = Enum.GetValues<RoundBoosterType>()
+						.Take(players + 3)
+						.Select(booster => new RoundBoosters.RoundBoosterTile { Id = booster, PlayerId = null })
+						.ToArray(),
+				},
+			};
+			board.Federations = Federations(board.ResearchBoard);
+			return board;
+		}
+
+		/// <summary>The home-planet hexes of a type, in the order the default setup takes them.</summary>
+		public static IReadOnlyList<string> DefaultStartingHexes(int players, PlanetType home)
+		{
+			var hexes = players switch
+			{
+				<= 2 => StartingHexes2P,
+				3 => StartingHexes3P,
+				_ => StartingHexes4P,
+			};
+			return hexes.TryGetValue(home, out var ids)
+				? ids
+				: throw new ArgumentException($"{home} is no faction's home planet type", nameof(home));
+		}
+
+		private static ScoringBoard ScoringBoard(string[] playerIds)
+		{
+			var finalScoringTiles = Enum.GetValues<FinalScoringTileType>().Take(NumberOfFinalScoringTiles).ToArray();
+			FinalScoringState FinalScoring(FinalScoringTileType tile) => new()
+			{
+				Id = tile,
+				Players = playerIds.Select(id => new FinalScoringState.PlayerState { PlayerId = id, Count = 0 }).ToList(),
+			};
+			return new ScoringBoard
+			{
+				ScoringTiles = Enum.GetValues<RoundScoringTileType>()
+					.Take(NumberOfRounds)
+					.Select((tile, i) => new ScoringTile { Id = tile, RoundNumber = i + 1 })
+					.ToArray(),
+				FinalScoring1 = FinalScoring(finalScoringTiles[0]),
+				FinalScoring2 = FinalScoring(finalScoringTiles[1]),
+			};
+		}
+
+		private static ResearchBoard ResearchBoard(int players)
+		{
+			var standardTiles = Enum.GetValues<StandardTechnologyTileType>();
+			var advancedTiles = Enum.GetValues<AdvancedTechnologyTileType>();
+			var tracks = Enum.GetValues<ResearchTrackType>().Select((track, n) => new ResearchTrack
+			{
+				Id = track,
+				AdvancedTileType = advancedTiles[n],
+				IsAdvancedTileAvailable = true,
+				StandardTiles = new TechnologyTilePile { Type = standardTiles[n], Total = players, Remaining = players },
+				IsLostPlanetAvailable = track == ResearchTrackType.Navigation,
+			}).ToArray();
+			return new ResearchBoard
+			{
+				Tracks = tracks,
+				FreeStandardTiles = standardTiles
+					.Skip(tracks.Length)
+					.Take(NumberOfFreeStandardTechnologyTiles)
+					.Select(tile => new TechnologyTilePile { Type = tile, Total = players, Remaining = players })
+					.ToArray(),
+				PowerActions = Enum.GetValues<PowerActionType>().Select(type => new PowerActionSpace { Type = type, IsAvailable = true }).ToArray(),
+				QicActions = Enum.GetValues<QicActionType>().Select(type => new QicActionSpace { Type = type, IsAvailable = true }).ToArray(),
+			};
+		}
+
+		/// <summary>The first token goes on level 5 of the terraforming track, so its pile holds one less (RB p.4).</summary>
+		private static FederationSupply Federations(ResearchBoard researchBoard)
+		{
+			var tokens = Enum.GetValues<FederationTokenType>().Where(t => t != FederationTokenType.Gleens).ToArray();
+			var terraforming = researchBoard.Tracks.Single(t => t.Id == ResearchTrackType.Terraformation);
+			terraforming.Federation = tokens[0];
+			terraforming.IsFederationTokenAvailable = true;
+			return new FederationSupply
+			{
+				Tokens = tokens.Select((token, i) =>
+				{
+					var quantity = NumberOfFederationTokensPerType - (i == 0 ? 1 : 0);
+					return new FederationSupply.FederationTokenPile { Type = token, InitialQuantity = quantity, Remaining = quantity };
+				}).ToList(),
+			};
+		}
+	}
+}
