@@ -2,10 +2,10 @@
 // compares the uncovered members with COVERAGE-EXCEPTIONS.md and lists known-bug tests that now pass.
 // Exit 0: no gaps. Exit 1: ran and found gaps. Exit 2: could not run.
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const RULES = "Backend/Test/Rules.Test";
@@ -231,7 +231,8 @@ function main() {
 	}
 }
 
-if (import.meta.url === new URL(process.argv[1], "file://").href) {
+// Run as a script (not imported by the tests): compare real paths, so a symlinked path to this file still counts
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
 	try {
 		process.exitCode = main();
 	} catch (e) {
