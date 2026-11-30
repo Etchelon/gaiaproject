@@ -22,6 +22,7 @@
 - The search is deterministic: the same position gives the same answer, whatever order its hexes and groups are given in. Its limit counts work steps, never a clock.
 - Engine work is test-first (xunit): failing test, see it fail, implement, see it pass, commit. Website proof is `pnpm check` in `Frontend/Web` plus the running app where a task says so.
 - Each task's verification is its narrow command; the whole run is Task 8's job.
+- Known red from Task 3 until Task 7, in `Backend/Test/Server.Test` only: the recordings `full-2p-b` and `full-2p-basic` hold federation moves the new rules refuse, so every test that walks them fails (`ReplayTests.Replays` for those two, `GamesTests.EndedGame`, every `GameViewsTests` case, the `GameListsTests` cases of those two recordings). Task 7 records them again. No other test may be red, and no snapshot of those tests is rewritten before Task 7.
 - Walk hooks stay: clickable hexes are `polygon.clickable`, commands are `#statusBar button`, the primary one has `data-primary`.
 - C# style of the files touched: tabs, block namespaces in `Backend/Libraries`, file-scoped namespaces in `Backend/Server`.
 
@@ -86,13 +87,14 @@ public static class FederationSearch
 }
 ```
 
-  `Find` returns every legal federation (not only 6), in the spec's order: fewest satellites, lowest power value, fewest hexes, then the sorted comma-joined hex ids in ordinal order. With `RootHexIds`, every federation contains the root; `Groups` and `PowerValue` count only what is added, and a federation that adds nothing (`Groups` empty, no satellite) is listed when `NeededPower` is 0 or less.
+  `Find` returns every legal federation (not only 6), in the spec's order: fewest satellites, lowest power value, fewest hexes, then the sorted comma-joined hex ids in ordinal order. With `RootHexIds`, every federation contains the root; `Groups` and `PowerValue` count only what is added, and a federation that adds nothing (`Groups` empty, no satellite) is listed when `NeededPower` is 0 or less and no group touches the root.
 
 **What "legal" means here** (the spec's R4 to R8 on this graph). For a set of groups X (plus the root, when there is one):
 - `f(X)`: the fewest spaces that connect X when every other group may be touched or walked through for free.
-- X is *formable* when some connection of X with `f(X)` spaces touches no group outside X (a space next to an outside group's hex touches it).
+- X is *formable* when some connection of X with `f(X)` spaces touches no group outside X. A connection touches a group when one of its spaces, or a root hex, is next to one of the group's hexes: a group next to the root is in every X.
+- The connection kept for a legal X: among its connections with `f(X)` spaces that touch nothing outside X, the one with the lowest sum of the ranks of its spaces, a space's rank being its position among all space ids in ordinal order (give a space the cost `BIG + rank`); a tie that remains is broken the same way on every run. With one satellite this is the lowest id.
 - X is legal when its power reaches `NeededPower`, it is formable, and no proper subset of X (still holding the root) reaches `NeededPower`, is formable, and has a smaller `f`.
-- `Judge`: add to the selection every group touching one of its hexes or satellites, repeatedly (closure); then, in this order, `NotConnected` (groups, root and satellites are not one connected set), `NotEnoughPower`, `FewerSatellites` (more satellites than `f`), `FewerBuildings` (the subset rule), else `Legal`.
+- `Judge`: add to the selection every group touching one of its hexes, one of its satellites or a root hex, repeatedly (closure); then, in this order, `NotConnected` (groups, root and satellites are not one connected set), `NotEnoughPower`, `FewerSatellites` (more satellites than `f`), `FewerBuildings` (the subset rule), else `Legal`.
 
 - [ ] **Step 1: Write the test helper `HexGraph`**
 
@@ -122,7 +124,7 @@ One `[Fact]` each; `Describe` gives the expected text. Graphs are built with `Pa
 
 | Test | Graph | Expected |
 |---|---|---|
-| `ASingleGroupWithEnoughPowerNeedsNoSatellite` | A(7) | Find: `"A:"` only |
+| `ASingleGroupWithEnoughPowerNeedsNoSatellite` | A(7); and, as a second case, A(11) (RB p.14's third picture) | Find: `"A:"` only, in both |
 | `TooLittlePowerGivesNothing` | A(3), B(3), Path a-s-b | Find: empty, `Complete` true |
 | `TwoGroupsASpaceApartAreJoinedByOneSatellite` | A(4), B(3), Path a-s-b | Find: `"A+B:s"`, power 7 |
 | `TheShortestConnectionIsTheOnlyOne` | A(4), B(3), Path a-s-b and Path a-t1-t2-b | Find: `"A+B:s"`; Judge({A,B},{t1,t2}): `FewerSatellites`, `MinimumSatellites` 1 |
@@ -167,7 +169,7 @@ Expected: PASS (all of step 2 and this one).
 
 - [ ] **Step 6: Speed test and the work limit's value**
 
-`FederationSearchTests.ALateGamePositionIsSearchedWithinTheWorkLimit`: on `HexGraph.Hexagon(7)` (169 hexes), 12 single-hex groups of power 1 to 3 spread at least two hexes apart (fixed seed), `maxSatellites` 8: `Find` with `DefaultWorkLimit` returns `Complete` true. Set `DefaultWorkLimit` so that this search uses at most a quarter of it and a search that exhausts it takes about 250 ms on this machine (measure once with a `Stopwatch` in a scratch run; the test itself asserts no time).
+`FederationSearchTests.ALateGamePositionIsSearchedWithinTheWorkLimit`: on `HexGraph.Hexagon(7)` (169 hexes), 12 single-hex groups of power 1 to 3 spread at least two hexes apart (fixed seed), `maxSatellites` 8: `Find` with `DefaultWorkLimit` returns `Complete` true, and so does `Find(problem, FederationSearch.DefaultWorkLimit / 4)`. Set `DefaultWorkLimit` so that a search that exhausts it takes about 250 ms on this machine (measure once with a `Stopwatch` in a scratch run; the test itself asserts no time). If 12 groups cannot be searched within a quarter of such a limit, first make the search cheaper (cut every partial tree above `MaxSatellites`, skip subsets whose power cannot reach `NeededPower`), then lower the test to 10 groups (the spec's number); if 10 do not fit either, stop and report.
 
 Run: `dotnet test ./Backend/Test/Engine.Test/ --filter "FullyQualifiedName~FederationSearch"`
 Expected: PASS.
@@ -197,7 +199,11 @@ Spec: "Rules" (words used, R1 to R3, R9, "The Ivits"); "Judging a selection" (th
 
 ```csharp
 public sealed record FederationSuggestion(IReadOnlyList<string> Buildings, IReadOnlyList<string> Satellites, int PowerValue);
-public sealed record FederationSuggestions(IReadOnlyList<FederationSuggestion> Suggestions, bool MoreExist, bool Complete);
+public sealed record FederationSuggestions(IReadOnlyList<FederationSuggestion> Suggestions, bool MoreExist, bool Complete)
+{
+	/// Whether the action has something to offer (the token supply is the caller's check)
+	public bool Offers(bool canTakeTokenWithoutExpanding) => Suggestions.Count > 0 || !Complete || canTakeTokenWithoutExpanding;
+}
 /// Buildings: the structure hexes of the federation after closure (Ivits expansion: only those added). Filled as far
 /// as the selection can be read even when IsLegal is false. Error: null when legal.
 public sealed record FederationSelection(bool IsLegal, string Error, IReadOnlyList<string> Buildings, IReadOnlyList<string> Satellites, int PowerValue);
@@ -227,12 +233,14 @@ A game on the 2-player introductory map (as `TestBoardProvider` builds it: `new 
 internal sealed class FederationScene
 {
 	public static FederationScene For(Race race);
-	public FederationScene Build(string hexId, BuildingType type);          // Building.Factory.Create on the hex, counted in State.Buildings
+	public FederationScene Build(string hexId, BuildingType type);          // Building.Factory.Create on the hex, counted in State.Buildings; a Lost Planet also sets the hex's PlanetType, as BuildingDeployedEffect does
 	public FederationScene Power(int bowl1, int bowl2, int bowl3);
 	public FederationScene Qic(int qic);
 	public FederationScene SatellitesBuilt(int count);
 	public FederationScene ExistingFederation(params string[] hexIds);      // Federation.FromBuildings on hexes already built; satellites placed on the spaces among them
 	public FederationScene OtherPlayerBuilds(Race race, string hexId, BuildingType type);
+	public FederationScene Token(FederationTokenType type);                 // a federation token the player owns
+	public FederationScene Brainstone(BrainstoneLocation location);         // the Taklons' brainstone
 	public GaiaProjectGame Game { get; }
 	public string PlayerId { get; }
 	public FederationFinder Finder();
@@ -265,11 +273,12 @@ Terrans unless said; PI = planetary institute (3), TS = trading station (2), pow
 | `NoSatelliteIsLeftAfterTwentyThree` | base, `SatellitesBuilt(23)`, `Power(4, 0, 0)` | `MaxSatellites` 0; Judge(base, [3-14]): `Error` "You have no satellites left" |
 | `TheIvitsPayWithQic` | Ivits: base structures, `Power(0, 0, 0)`, `Qic(1)` | `MaxSatellites` 1; base suggested |
 | `AnIvitsExpansionAddsToTheirFederation` | Ivits with the structures and the first federation of `IvitsTests.WithFirstFederation` (Rules.Test: read its arrangement and its `Expansion()`), one federation token | `NeededPower` 7; `Suggest`: Buildings only the added hexes, power 7; Judge of a group not connected to the federation: "not connected" |
-| `AnIvitsFederationWorthOneMoreTokenNeedsNothing` | that scene with the federation enlarged to 14 (as `IvitsTests.TheTerraformingLevelFiveTokenDoesNotRaiseAnIvitsExpansion` arranges it), one federation token | `CanTakeTokenWithoutExpanding` true; Judge([], []): legal, Buildings empty |
-| `ALantidsMineOnASharedPlanetCounts` | Lantids: `OtherPlayerBuilds(Terrans, 3-12, Mine)`, then Lantids mine on 3-12; PI 3-16, TS 3-18, and one more loose mine so that the power is 7 with the shared mine | the shared hex is in `Groups` with value 1; the federation through 3-14 is legal |
+| `AnIvitsFederationWorthOneMoreTokenNeedsNothing` | that scene with the federation enlarged to 14 (as `IvitsTests.TheTerraformingLevelFiveTokenDoesNotRaiseAnIvitsExpansion` arranges it, without the level-5 token), one federation token, and no mine on 2-1 | `CanTakeTokenWithoutExpanding` true; Judge([], []): legal, Buildings empty. With the mine on 2-1 (next to 2-0, in the federation): Judge([], []) is legal with Buildings 2-1 and power 1 |
+| `ALantidsMineOnASharedPlanetCounts` | Lantids: `OtherPlayerBuilds(Terrans, 3-12, Mine)`, then Lantids mines on 3-12 and on 3-10 (next to it); PI 3-16, TS 3-18 | `Groups` holds {3-10, 3-12} with power 2; Judge([3-16, 3-18, 3-12], [3-14]) is legal with power 7 |
 | `TheLostPlanetCounts` | a Lost Planet structure of the player on a space next to a loose group | it is part of that group with value 1, and its hex is not in `SatelliteHexes` |
 | `AtMostSixSuggestionsAndAFlag` | a scene with at least 7 legal federations (single mines and trading stations spread over the map with plenty of tokens; find hexes with the scratch print) | `Suggestions.Count` 6, `MoreExist` true, in the order of Task 1 |
-| `ATinyWorkLimitKeepsWhatWasFound` | that scene, `Suggest(workLimit: 10)` | `Complete` false, no exception |
+| `ATinyWorkLimitKeepsWhatWasFound` | that scene, `Suggest(workLimit: 10)` | `Complete` false, no exception; `Offers(false)` true |
+| `TheActionIsOfferedWhenThereIsSomethingToDo` | `new FederationSuggestions(...)` built by hand | `Offers(canTakeTokenWithoutExpanding)`: true with a suggestion; true when `Complete` is false; true when the argument is true; false with no suggestion, `Complete` true and the argument false |
 
 - [ ] **Step 3: Run them to see them fail**
 
@@ -319,10 +328,10 @@ Spec: "Judging a selection" (the three paragraphs after the table); "Applying a 
 In `FormFederationHandlerTests.cs`, on a `FederationScene` game (Task 2), calling the handler as `GameManager.HandleAction` does (`ToggleActionValidation`, `Handle`):
 - `TheFederationHoldsTheWholeGroupsAndTheSatellites`: base scene, action selecting 3-16 and 3-12 with satellite 3-14, validation on: the `FederationCreatedEffect` holds 3-12, 3-14, 3-16, 3-18.
 - `AFederationMoveReplaysWithValidationOff`: base scene, action selecting 3-16, 3-18, 3-12 with no satellite (refused with validation on), validation off: no exception, a `FederationCreatedEffect` with 3-12, 3-16, 3-18.
-- `AnUnknownHexWithValidationOffDoesNotThrow`: selection [3-16, "nowhere"], validation off: no exception.
+- `APlanetWithoutAStructureIsRefusedCleanly`: selection [3-16, 3-18, 2-0], validation on: an `InvalidActionException` whose message names 2-0 (today `HasEnoughPower` throws `InvalidOperationException`).
 
 Run: `dotnet test ./Backend/Test/Engine.Test/ --filter "FullyQualifiedName~FormFederationHandlerTests"`
-Expected: FAIL (the first: 3-18 missing or the handler throws; the third: `InvalidOperationException`).
+Expected: the first and the third FAIL. The second passes already today (through `GetBuildingCluster`): it is a guard for the rewrite, not a red test.
 
 - [ ] **Step 2: Rewrite the handler on the finder**
 
@@ -355,6 +364,8 @@ Expected: exit 0. Code of `Logic/Federations` or of the handler that no rule tes
 
 Run: `dotnet test ./Backend/Test/Rules.Test/ --filter "Status=KnownBug"`
 Expected: every remaining test fails (none of the eleven is listed).
+
+Do not run or repair `Backend/Test/Server.Test` in this task: from this commit on, the tests named under "Known red" in Global Constraints fail, and Task 7 owns them. Say so in the report.
 
 - [ ] **Step 7: Commit**
 
@@ -445,9 +456,9 @@ Run the test of step 1. Expected: PASS.
 
 - [ ] **Step 3: Write the failing server tests**
 
-In `GamesTests.cs`, a test `CheckFederation` in the style of `Notes()` (mid-game storage, `SnapshotServer`, `AssertSnapshot` with contexts): "anonymous" (no user), "not the active player", "empty selection" (the active player, both lists empty), "unknown hex" (`{"selectedBuildings":["nowhere"],"selectedSatellites":[]}`), "missing list" (`{}`), "no body", "unknown game" (a game id that does not exist: 404), and "ended game" on the storage `EndedGame()` uses.
+In `GamesTests.cs`, a test `CheckFederation` in the style of `Notes()` (mid-game storage, `SnapshotServer`, `AssertSnapshot` with contexts): "anonymous" (no user), "not the active player", "empty selection" (the active player, both lists empty), "unknown hex" (`{"selectedBuildings":["nowhere"],"selectedSatellites":[]}`), "missing list" (`{}`), "no body", "unknown game" (a game id that does not exist: 404), and "ended game" on a game walked to its end from the recording `full-2p-new` (it holds no federation move, so it stays as it is through Task 7; `EndedGame()` shows how a recording is walked to its end, on `full-2p-basic`, which is known red).
 
-In a new file `Backend/Test/Server.Test/FederationViewsTests.cs`, the tests `FormFederationCarriesItsInfo` and `FormFederationIsNotOfferedWithoutATokenInTheSupply`. They ask `Game/{id}` as the active player for a game the test prepares: read `GameViewsTests.cs` and `Fakes/InMemoryGameData` for how a game document reaches the test server, and arrange the game as Task 2's base scene (a mid-game recording's document, edited: the active player's structures are a planetary institute on 3-16 and trading stations on 3-18 and 3-12, power tokens 4/0/0, no federation; if the recording's map is not the introductory one, use hexes with the same shape found with `MapService.GetAdjacentHexes` and adapt the ids below). With the base structures and tokens, the active player's `availableActions` hold `FormFederation` whose `additionalData`, parsed, has `RequiredPower` 7, one suggestion (Buildings 3-12, 3-16, 3-18; Satellites 3-14; PowerValue 7), `MoreSuggestionsExist` false, `SearchComplete` true, `Groups` of two, `MaxSatellites` 4; with every pile of `BoardState.Federations.Tokens` at 0 remaining, no `FormFederation` action.
+In a new file `Backend/Test/Server.Test/FederationViewsTests.cs`, the tests `FormFederationCarriesItsInfo` and `FormFederationIsNotOfferedWithoutATokenInTheSupply`. They ask `Game/{id}` as the active player for a game the test prepares: read `GameViewsTests.cs` and `Fakes/InMemoryGameData` for how a game document reaches the test server. Use the document of the recording `opening-2p` at its last line (the Geodens are the active player; `full-2p-b` and `full-2p-basic` are known red), edited: the active player's starting mines are removed and its structures are a planetary institute and a trading station next to each other and a trading station one space from both, power tokens 4/0/0, no federation. That map's sectors are rotated: find three such planets and the space between them with `MapService.GetAdjacentHexes`, and use their ids where the lines below say 3-16, 3-18, 3-12 and 3-14. A third test, `ALegalSelectionIsValid`: on that game, `CheckFederation` with those three structures and that satellite answers `valid` true. With the base structures and tokens, the active player's `availableActions` hold `FormFederation` whose `additionalData`, parsed, has `RequiredPower` 7, one suggestion (Buildings 3-12, 3-16, 3-18; Satellites 3-14; PowerValue 7), `MoreSuggestionsExist` false, `SearchComplete` true, `Groups` of two, `MaxSatellites` 4; with every pile of `BoardState.Federations.Tokens` at 0 remaining, no `FormFederation` action.
 
 Run: `dotnet test ./Backend/Test/Server.Test/ --filter "FullyQualifiedName~CheckFederation|FullyQualifiedName~FormFederation"`
 Expected: FAIL (404 on the route; the old `additionalData`).
@@ -463,12 +474,14 @@ Expected: FAIL (404 on the route; the old `additionalData`).
 ```bash
 UPDATE_SNAPSHOTS=1 dotnet test ./Backend/Test/Server.Test/ --configuration Release   # ends with a failure by design
 git status --short Backend/Test/Server.Test/Snapshots                              # read every changed and new file
+git checkout -- Backend/Test/Server.Test/Snapshots                                 # undoes the rewritten snapshots of the known-red tests; the new, untracked files of this task stay
+git status --short Backend/Test/Server.Test/Snapshots                              # only new files of GamesTests' CheckFederation and of FederationViewsTests remain
 dotnet test ./Backend/Test/Server.Test/ --configuration Release
 dotnet build ./Backend/Server/ --configuration Release
 cd Frontend/Web && pnpm check
 ```
 
-Expected: the build and `pnpm check` pass. In `Server.Test`, everything passes except `ReplayTests.Replays` for `full-2p-b` and `full-2p-basic` (their recorded views offer the old action): those two stay red until Task 7 records them again. Snapshots whose only change is the `additionalData` of a `FormFederation` action, or that action no longer being offered, are expected; any other change is a finding. Say in the report which tests are red and that Task 7 owns them.
+Before the `git checkout`, look at the modified (not new) snapshot files: each must belong to a test named under "Known red" in Global Constraints; a modified snapshot of any other test is a finding to fix, not to check out. Expected after it: the build and `pnpm check` pass; in `Server.Test` everything passes except the known-red tests. Say in the report which tests are red and that Task 7 owns them.
 
 - [ ] **Step 6: Commit**
 
@@ -600,6 +613,7 @@ Behaviour, each line from the spec:
 - Token: `interactionState.clickableFederations` as today (`gotoTokenSelection`); selecting a token goes to Confirm. "Back" returns to Picking or Manual, whichever the player came from, selection kept (for `CanTakeMoreTokens` there is no "Back").
 - Confirm: Reset returns to the starting state with nothing picked or selected; Cancel returns to Token; Confirm posts `{ Type: ActionType.FormFederation, SelectedBuildings, SelectedSatellites, SelectedFederationToken }` with the picked suggestion's lists or the manual lists as sent to the check (empty lists for `CanTakeMoreTokens`).
 - Abort: `cancelAction()`.
+- The Ivits: the browser does not know the hexes of their existing federation, so the manual count shows only the power of the selected groups against `RequiredPower`; the server judges the rest.
 
 - [ ] **Step 3: Verify the types and the build**
 
@@ -608,7 +622,7 @@ Expected: 0 errors, the build ends.
 
 - [ ] **Step 4: Verify in the running app**
 
-Start the apps as the `local-dev` skill says. Reach a position where the active player has at least two suggestions that share a hex: play a game with `pnpm walk:full` until "Form a federation" is offered, or store a prepared game in the local database (`pnpm rules:snapshot` and the README say how a game document is written). With Playwright (the root `playwright` package; `scripts/walk/common.mjs` shows how the walk signs in), take screenshots into the session's scratchpad at 1280 px and at 390 px wide of: the picking state (dimmed rings, a split ring on a shared hex, the coloured buttons); a hover on a hex of one suggestion and on a button (1280 px only); a pick, then a click on a shared hex twice (the pick moves on and comes back round); manual mode with a refused check (its reason in the bar) and an accepted one; the token step and "Back". Look at each screenshot. Adjust the six colours, the opacity and the ring thickness in `layout.css` and `Selector.svelte` until each federation is told apart from the others, from blue, green and red, and from the map.
+Start the apps as the `local-dev` skill says. Reach a position where the active player has at least two suggestions that share a hex: play a game with `pnpm walk:full` until "Form a federation" is offered, or edit a local game's document by hand (local Supabase, table `games`, column `state`: the game as JSON; add structures of the active player to hexes of `BoardState.Map.Hexes` and count them in the player's `State.Buildings`, as `Backend/Test/Rules.Test/Scenario/RuleGame.cs` `PlaceBuilding` does in C#). With Playwright (the root `playwright` package; `scripts/walk/common.mjs` shows how the walk signs in), take screenshots into the session's scratchpad at 1280 px and at 390 px wide of: the picking state (dimmed rings, a split ring on a shared hex, the coloured buttons); a hover on a hex of one suggestion and on a button (1280 px only); a pick, then a click on a shared hex twice (the pick moves on and comes back round); manual mode with a refused check (its reason in the bar) and an accepted one; the token step and "Back". Look at each screenshot. Adjust the six colours, the opacity and the ring thickness in `layout.css` and `Selector.svelte` until each federation is told apart from the others, from blue, green and red, and from the map.
 
 Report every listed behaviour as seen (with its screenshot's path) or not seen (with the reason). A behaviour that could not be reached is reported as not checked, never as working.
 
@@ -654,11 +668,11 @@ For each of the two: `pnpm walk:full`, delete the old file, `pnpm recording:add 
 
 ```bash
 UPDATE_SNAPSHOTS=1 dotnet test ./Backend/Test/Server.Test/ --configuration Release   # ends with a failure by design
-git status --short Backend/Test/Server.Test/Snapshots                              # only folders of the two recordings change
+git status --short Backend/Test/Server.Test/Snapshots
 dotnet test ./Backend/Test/Server.Test/ --configuration Release
 ```
 
-Expected: the last run passes, every recording included.
+Before the update run, delete the folders `Backend/Test/Server.Test/Snapshots/GameListsTests/full-2p-b line *` and `full-2p-basic line *`: they are named after lines of the old recordings, the update run never deletes a folder, and a snapshot no request used fails the normal run. Expected changes, and no others: those `GameListsTests` folders (old ones gone, new ones written), `GamesTests/EndedGame`, the `GameViewsTests` folders. Expected: the last run passes, every recording and every test named under "Known red" included.
 
 - [ ] **Step 5: Commit**
 
