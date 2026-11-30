@@ -129,7 +129,7 @@ namespace GaiaProject.Engine.Logic
 			catch (Exception ex)
 			{
 				this._logger.LogError(ex, "Error trying to rollback game {Id} to action {ActionId}", id, actionId);
-				throw ex;
+				throw;
 			}
 		}
 
@@ -371,7 +371,7 @@ namespace GaiaProject.Engine.Logic
 			catch (Exception ex)
 			{
 				this._logger.LogError(ex, "Error trying to execute action {ActionId} in game {Id}", action.Id, game.Id);
-				throw ex;
+				throw;
 			}
 		}
 
