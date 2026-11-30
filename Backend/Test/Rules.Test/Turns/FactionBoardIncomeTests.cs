@@ -12,11 +12,13 @@ namespace Rules.Test.Turns
 {
 	/// <summary>
 	/// Phase I, the income each faction board prints (RB p.10, p.13, p.20), one Theory per family: base income, planetary
-	/// institute, trading stations, research labs, mines. The values are read on photos of the printed faction boards. The
-	/// standard board prints a base income of 1 ore (left of the mines) and 1 knowledge (left of the research labs); 1, 1,
-	/// nothing, then 1 ore under each of the eight mines; 3, 4, 4 and 5 credits under the trading stations; 1 knowledge under
-	/// each research lab; 4 power and 1 power token under the planetary institute. A 2-player game, the race's opponent of
-	/// another colour, the starting structures of the setup on the introductory map; structures are arranged on free planets.
+	/// institute, trading stations, research labs, mines. The values are read on the scans of the printed faction boards,
+	/// Frontend/Web/static/assets/Resources/Races/Boards_original/&lt;Race&gt;.webp, and for the Firaks, who have no scan
+	/// there, on the redrawn Frontend/Web/static/assets/Resources/Races/Boards_rework/Firaks.webp. The standard board prints
+	/// a base income of 1 ore (left of the mines) and 1 knowledge (left of the research labs); 1, 1, nothing, then 1 ore
+	/// under each of the eight mines; 3, 4, 4 and 5 credits under the trading stations; 1 knowledge under each research lab;
+	/// 4 power and 1 power token under the planetary institute. A 2-player game, the race's opponent of another colour, the
+	/// starting structures of the setup on the introductory map; structures are arranged on free planets.
 	/// </summary>
 	public class FactionBoardIncomeTests
 	{
@@ -195,6 +197,7 @@ namespace Rules.Test.Turns
 		[InlineData(Race.Bescods, 6, 5)]
 		[InlineData(Race.Nevlas, 6, 5)]
 		[InlineData(Race.Itars, 6, 5)]
+		[InlineData(Race.Firaks, 6, 5)]
 		// Three starting mines (RB p.20): five more uncover the fourth to the eighth space
 		[InlineData(Race.Xenos, 5, 5)]
 		// No starting mine (RB p.20): all eight spaces, 1 + 1 + 0 + 5 x 1

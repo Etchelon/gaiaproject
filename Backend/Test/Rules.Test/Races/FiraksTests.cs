@@ -12,10 +12,12 @@ using static Rules.Test.Technology.TechSteps;
 namespace Rules.Test.Races
 {
 	/// <summary>
-	/// The Firaks (RB p.6, p.21). Their faction board, as printed: 3 ore, 15 credits, 2 knowledge and 1 Q.I.C., 2 power tokens
-	/// in area I and 4 in area II, no research level. 2-player games on the 2-player introductory map: the Firaks' starting
-	/// mines stand on the Titanium planets 2-0 and 3-10, the Geodens' on 1-17 and 5outlined-16; the Firaks' planetary
-	/// institute goes on 2-0, the research lab they downgrade on 3-10.
+	/// The Firaks (RB p.6, p.21). Their faction board, as redrawn in
+	/// Frontend/Web/static/assets/Resources/Races/Boards_rework/Firaks.webp (the repository has no scan of the printed
+	/// board): 3 ore, 15 credits, 2 knowledge and 1 Q.I.C., 2 power tokens in area I and 4 in area II, no research level.
+	/// 2-player games on the 2-player introductory map: the Firaks' starting mines stand on the Titanium planets 2-0 and
+	/// 3-10, the Geodens' on 1-17 and 5outlined-16; the Firaks' planetary institute goes on 2-0, the research lab they
+	/// downgrade on 3-10.
 	/// </summary>
 	public class FiraksTests
 	{

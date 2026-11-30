@@ -14,9 +14,9 @@ namespace Rules.Test.Turns
 	/// Phase I, income (RB p.10, p.13, p.22-24). A 2-player game, the Terrans first, the Geodens second, each income measured
 	/// as the change it makes. The Terrans' faction board as RB p.6 prints it shows a base income of 1 knowledge next to its
 	/// research labs; the values printed under the other structures are covered in that picture, so the Terrans' rules here
-	/// use knowledge only; INCOME-05 to 07 read the structure incomes on a photo of the printed Terrans board instead: 3, 4,
-	/// 4 and 5 credits under the trading stations, 1 knowledge under each research lab, 4 power and 1 power token under the
-	/// planetary institute.
+	/// use knowledge only; INCOME-05 to 07 read the structure incomes on the scan of the printed Terrans board instead
+	/// (Frontend/Web/static/assets/Resources/Races/Boards_original/Terrans.webp): 3, 4, 4 and 5 credits under the trading
+	/// stations, 1 knowledge under each research lab, 4 power and 1 power token under the planetary institute.
 	/// </summary>
 	public class IncomeTests
 	{
