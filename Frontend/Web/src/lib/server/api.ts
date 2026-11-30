@@ -18,7 +18,8 @@ export const routes = {
 	action: (gameId: string) => `api/GaiaProject/Action/${encodeURIComponent(gameId)}`,
 	rollback: (gameId: string, actionId: number) => `api/GaiaProject/RollbackGameAtAction/${encodeURIComponent(gameId)}?actionId=${actionId}`,
 	notes: (gameId: string) => `api/GaiaProject/GetNotes/${encodeURIComponent(gameId)}`,
-	saveNotes: (gameId: string) => `api/GaiaProject/SaveNotes/${encodeURIComponent(gameId)}`
+	saveNotes: (gameId: string) => `api/GaiaProject/SaveNotes/${encodeURIComponent(gameId)}`,
+	checkFederation: (gameId: string) => `api/GaiaProject/CheckFederation/${encodeURIComponent(gameId)}`
 };
 
 const base = API_BASE_URL.replace(/\/+$/, '');

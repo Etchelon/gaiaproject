@@ -16,6 +16,7 @@ public static class GameCommandsEndpoints
 		var games = app.MapGroup("api/GaiaProject").RequireAuthorization();
 		games.MapPost("CreateGame", CreateGame).Recorded();
 		games.MapPost("Action/{gameId}", Action).Recorded();
+		games.MapPost("CheckFederation/{gameId}", CheckFederation);
 		games.MapGet("RollbackGameAtAction/{id}", RollbackGameAtAction).Recorded();
 		games.MapGet("GetNotes/{gameId}", GetNotes);
 		games.MapPut("SaveNotes/{gameId}", SaveNotes);
@@ -60,6 +61,25 @@ public static class GameCommandsEndpoints
 		var playerAction = ActionReader.Read(action.Value);
 		var result = await games.HandleAction(gameId, currentUser.Id!, currentUser.Username, playerAction);
 		return TypedResults.Ok(new ActionAnswer(result.Handled, result.ErrorMessage));
+	}
+
+	/// <summary>
+	/// Judges a federation selection for the signed-in player; nothing is changed. A refusal is a 200 with valid false
+	/// and the reason, an unknown game a 404. Missing lists count as empty.
+	/// </summary>
+	private static async Task<Results<Ok<FederationCheckAnswer>, ContentHttpResult, NotFound>> CheckFederation(
+		string gameId, [FromBody] CheckFederationData? data, HttpRequest request, GameManager gameManager, GamesService games, CurrentUser currentUser)
+	{
+		if (data == null)
+		{
+			return MissingBody(request);
+		}
+		if (await gameManager.GetGame(gameId) == null)
+		{
+			return TypedResults.NotFound();
+		}
+		var (valid, errorMessage) = await games.CheckFederation(gameId, currentUser.Id!, data.SelectedBuildings ?? [], data.SelectedSatellites ?? []);
+		return TypedResults.Ok(new FederationCheckAnswer(valid, errorMessage));
 	}
 
 	/// <summary>
@@ -144,6 +164,14 @@ public static class GameCommandsEndpoints
 	}
 
 	public sealed record ActionAnswer(bool Handled, string? ErrorMessage);
+
+	public sealed record FederationCheckAnswer(bool Valid, string? ErrorMessage);
+
+	public sealed class CheckFederationData
+	{
+		public List<string>? SelectedBuildings { get; set; }
+		public List<string>? SelectedSatellites { get; set; }
+	}
 
 	public sealed class SaveNotesData
 	{

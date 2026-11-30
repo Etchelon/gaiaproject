@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using System.Linq;
 using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Model.Board;
 using Rules.Test.Scenario;
 using Xunit;
 using static Rules.Test.Federations.FederationSteps;
@@ -15,8 +17,8 @@ namespace Rules.Test.Federations
 		{
 			// RB p.14: a federation is made of planets the player colonized. The Terrans' planetary institute on 3-16 and academy
 			// on 3-18 are worth 3 + 3 = 6 and need a planet worth 1 more. Neither the Taklons' mine on 3-12 (by a satellite on
-			// 3-14) nor the empty planet 4-0 (by a satellite on 3-13) is one; a Terrans mine on 4-0 is. The engine refuses the
-			// first two with a plain exception (LATER.md), so the federation formed last shows what the refusals were about
+			// 3-14) nor the empty planet 4-0 (by a satellite on 3-13) is one; a Terrans mine on 4-0 is. The federation formed last
+			// shows what the refusals were about
 			var g = Start()
 				.PlaceBuilding(Race.Terrans, "3-16", BuildingType.PlanetaryInstitute)
 				.PlaceBuilding(Race.Terrans, "3-18", BuildingType.AcademyLeft)
@@ -28,6 +30,47 @@ namespace Rules.Test.Federations
 			g.Play(Race.Terrans, Form(new[] { "3-16", "3-18", "4-0" }, new[] { "3-13" }));
 
 			g.Expect("Terrans federation", "3-13,3-16,3-18,4-0", Members(g.Player(Race.Terrans).State.Federations.Single()));
+		}
+
+		[Fact]
+		[Trait("Rule", "ACT-FED-01")]
+		public void AHexOfTheMapWithoutAStructureOfThePlayerIsRefused()
+		{
+			// RB p.14: only colonized planets. A hex that is not on the map, and a Gaia planet holding only a Gaiaformer (RB p.11:
+			// no mine yet), are no planets the Terrans colonized
+			var g = WithBaseStructures(Start()).EditGame(game =>
+			{
+				var terrans = game.Players.Single(p => p.RaceId == Race.Terrans);
+				game.BoardState.Map.Hexes.Single(h => h.Id == "3-6").Buildings.Add(Building.Factory.Create(BuildingType.Gaiaformer, terrans, "3-6", null));
+			});
+
+			g.Refuses(Race.Terrans, Form(new[] { "3-16", "3-18", "9-9" }, new[] { "3-14" }), "9-9");
+			g.Refuses(Race.Terrans, Form(new[] { "3-16", "3-18", "3-6" }, new[] { "3-14" }), "3-6");
+		}
+
+		[Fact]
+		[Trait("Rule", "ACT-FED-12")]
+		public void ASatelliteOnAHexThatIsNotOnTheMapIsRefused()
+		{
+			// RB p.14: a satellite goes on a space of the map
+			var g = WithBaseStructures(Start());
+
+			g.Refuses(Race.Terrans, Form(new[] { "3-16", "3-18", "3-12" }, new[] { "9-9" }), "doesn't exist");
+		}
+
+		[Fact]
+		[Trait("Rule", "ACT-FED-02")]
+		public void NothingSelectedIsNoFederation()
+		{
+			// RB p.14: a federation needs a power value of 7; a move that selects no planet and no satellite, or lists none at
+			// all, has 0
+			var g = WithBaseStructures(Start());
+
+			g.Refuses(Race.Terrans, Form(new string[0], new string[0]), "enough power");
+			g.Refuses(Race.Terrans, new GaiaProject.Engine.Model.Actions.FormFederationAction { SelectedFederationToken = FederationTokenType.Credits }, "enough power");
+			// a list holding a null entry names no hex
+			g.Refuses(Race.Terrans, new GaiaProject.Engine.Model.Actions.FormFederationAction { SelectedBuildings = new List<string> { null! }, SelectedSatellites = new List<string>() }, "doesn't hold one of your buildings");
+			g.Refuses(Race.Terrans, new GaiaProject.Engine.Model.Actions.FormFederationAction { SelectedBuildings = new List<string>(), SelectedSatellites = new List<string> { null! } }, "doesn't exist");
 		}
 
 		[Fact]

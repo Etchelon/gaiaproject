@@ -51,7 +51,8 @@
 		id,
 		store,
 		requestFetch: fetchQueue.request,
-		elementSelected: (elementId, type) => store.activeWorkflow?.elementSelected(elementId, type)
+		elementSelected: (elementId, type) => store.activeWorkflow?.elementSelected(elementId, type),
+		elementHovered: (elementId, type) => store.activeWorkflow?.elementHovered(elementId, type)
 	});
 	// Entered from another page of the app: the query may hold the view of an earlier visit, and a signed-out visitor has
 	// no channel to correct it (a signed-in viewer's first subscription fetches)
@@ -124,7 +125,7 @@
 </script>
 
 {#snippet layout(mobile: boolean)}
-	<div class="game-page bg-space" class:h-full={!mobile}>
+	<div class="game-page bg-space" class:h-full={!mobile} class:desktop={!mobile}>
 		<!-- id once mounted, when only one layout is left -->
 		<div id={isMobile === mobile ? 'statusBar' : undefined} class="status-bar" class:desktop={!mobile} class:mobile>
 			<StatusBar isMobile={mobile} />
@@ -173,8 +174,15 @@
 		padding: 3px;
 	}
 
+	/* the desktop page is a column: the status bar grows when its commands wrap onto a second row, the board takes the rest */
+	.game-page.desktop {
+		display: flex;
+		flex-direction: column;
+	}
+
 	.status-bar.desktop {
-		height: 56px;
+		flex: none;
+		min-height: 56px;
 	}
 
 	.status-bar.mobile {
@@ -191,7 +199,8 @@
 	}
 
 	.game-view.desktop {
-		height: calc(100% - 56px);
+		flex: 1;
+		min-height: 0;
 		overflow: hidden;
 	}
 

@@ -94,6 +94,13 @@
 	--selectable-color: dodgerblue;
 	--selected-color: red;
 	--qic-color: #049e3f;
+	/* one colour per suggested federation; none of them is the blue or the green of the selectable hexes */
+	--federation-color-1: #ff9f1c;
+	--federation-color-2: #ff4fd8;
+	--federation-color-3: #ffe14d;
+	--federation-color-4: #2ee6d6;
+	--federation-color-5: #d6b4ff;
+	--federation-color-6: #ffffff;
 }
 
 @font-face {

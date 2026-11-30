@@ -35,8 +35,9 @@ const clickables = p => p.locator('polygon.clickable, .interactive-element.click
 const DIALOGS = ['Sort power incomes', 'Convert power from Bowl 2', 'Conversions', 'Select a race'];
 const openDialog = async p => { for (const t of DIALOGS) if (await p.getByRole('dialog', {name:t, exact:true}).filter({visible:true}).count()) return t; return null; };
 const actionsBtn = p => p.locator('#statusBar button', {hasText:/^\s*Actions\s*$/}).filter({visible:true});
-const cmdBtns = p => p.locator('#statusBar button').filter({visible:true});
-const primaryBtn = p => p.locator('#statusBar button[data-primary]').filter({visible:true});
+// a command shown but not usable yet is disabled (the native attribute): never pressed, never counted
+const cmdBtns = p => p.locator('#statusBar button:not([disabled])').filter({visible:true});
+const primaryBtn = p => p.locator('#statusBar button[data-primary]:not([disabled])').filter({visible:true});
 async function kind(p){
   if (await openDialog(p)) return 'dialog';
   if (await clickables(p).count()) return 'click';
@@ -206,10 +207,10 @@ try {
     movedAt = Date.now(); await a.waitForTimeout(3500);
     if (/do not have|cannot|not allowed|invalid/i.test(await status(a))) {
       logs.push('   rejected: "'+await status(a)+'" -> Cancel, try another');
-      const c = a.locator('#statusBar button', {hasText:'Cancel'}).filter({visible:true}); if (await c.count()) await c.first().click();
+      const c = a.locator('#statusBar button:not([disabled])', {hasText:'Cancel'}).filter({visible:true}); if (await c.count()) await c.first().click();
       if (FULL) {
         await a.waitForTimeout(800);
-        const ab = a.locator('#statusBar button', {hasText:'Abort'}).filter({visible:true}); if (await ab.count()) await ab.first().click();
+        const ab = a.locator('#statusBar button:not([disabled])', {hasText:'Abort'}).filter({visible:true}); if (await ab.count()) await ab.first().click();
         logs.push('   refused move "'+chosen+'": never again, '+active+' passes now');
         if (chosen) avoid.add(chosen); forcePass[active] = (await game()).currentRound;
         // a refused pass counts too: 5 refusals or unchanged steps in a row end the walk
@@ -218,7 +219,7 @@ try {
       }
       attempt++; await a.waitForTimeout(800);
       if (attempt >= Math.min(lastN, 6)) {
-        const ab = a.locator('#statusBar button', {hasText:'Abort'}).filter({visible:true}); if (await ab.count()) await ab.first().click();
+        const ab = a.locator('#statusBar button:not([disabled])', {hasText:'Abort'}).filter({visible:true}); if (await ab.count()) await ab.first().click();
         logs.push('   giving up on "'+chosen+'"'); excluded.add(chosen); attempt=0; await a.waitForTimeout(800);
         if (excluded.size > 6) throw new Error('nothing works');
       }

@@ -9,6 +9,7 @@ using GaiaProject.Engine.Logic;
 using GaiaProject.Engine.Logic.Board.Map;
 using GaiaProject.Engine.Logic.Entities;
 using GaiaProject.Engine.Logic.Entities.Effects.Costs;
+using GaiaProject.Engine.Logic.FederationRules;
 using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Actions;
@@ -394,7 +395,7 @@ namespace GaiaProject.Server.Games.Views
 					});
 				}
 
-				var formFederationAction = GetFormFederationAction(player, mapService);
+				var formFederationAction = GetFormFederationAction(player, game);
 				if (formFederationAction != null)
 				{
 					availableActions.Add(formFederationAction);
@@ -677,93 +678,45 @@ namespace GaiaProject.Server.Games.Views
 			return null;
 		}
 
-		private AvailableActionViewModel GetFormFederationAction(PlayerInGame player, MapService mapService)
+		private AvailableActionViewModel? GetFormFederationAction(PlayerInGame player, GaiaProjectGame game)
 		{
-			var powerRequiredForFederation = player.RaceId == Race.Xenos && player.State.Buildings.PlanetaryInstitute
-				? 6
-				: 7;
-
-			var playersHexes = mapService.GetPlayersHexes(player.Id);
-			var playersHexesInFederation = player.State.Federations.SelectMany(fed => fed.HexIds).ToList();
-			var hexesWithBuildingsNotInFederation = playersHexes
-				.Except(playersHexes.WithSatellites())
-				.Where(h => !playersHexesInFederation.Contains(h.Id))
-				.ToList();
-			var powerValueOfBuildingsNotInFederation = hexesWithBuildingsNotInFederation
-				.SelectMany(h => h.Buildings)
-				.Where(b => b.PlayerId == player.Id)
-				.Sum(b => b.PowerValueInFederation);
-
-			if (player.RaceId == Race.Ivits)
+			if (!game.BoardState.Federations.Tokens.Any(t => t.Remaining > 0))
 			{
-				var ivitsFederation = player.State.Federations.SingleOrDefault(fed => fed.HexIds.Any());
-				if (ivitsFederation == null)
-				{
-					return powerValueOfBuildingsNotInFederation >= powerRequiredForFederation
-						? new AvailableActionViewModel
-						{
-							Type = ActionType.FormFederation,
-							Description = "Form your federation",
-							InteractionState = new InteractionStateViewModel
-							{
-								ClickableHexes = hexesWithBuildingsNotInFederation.Select(h => new InteractionStateViewModel.ColonizableHexViewModel { Id = h.Id }).ToList(),
-							}
-						}
-						: null;
-				}
-
-				var (canTakeMoreTokens, excessPowerValueOfFederation) = FederationTokenUtils.CanIvitsTakeMoreTokens(player, ivitsFederation);
-				if (canTakeMoreTokens)
-				{
-					return new AvailableActionViewModel
-					{
-						Type = ActionType.FormFederation,
-						Description = "Expand your federation",
-						InteractionState = new InteractionStateViewModel
-						{
-							ClickableHexes = new List<InteractionStateViewModel.ColonizableHexViewModel>()
-						},
-						AdditionalData = JsonSerializer.Serialize(new IvitsExpandFederationInfoViewModel
-						{
-							RequiredPower = 0,
-							CanTakeMoreTokens = true
-						})
-					};
-				}
-
-				var canExpand = excessPowerValueOfFederation + powerValueOfBuildingsNotInFederation >=
-								powerRequiredForFederation;
-				if (canExpand)
-				{
-					return new AvailableActionViewModel
-					{
-						Type = ActionType.FormFederation,
-						Description = "Expand your federation",
-						InteractionState = new InteractionStateViewModel
-						{
-							ClickableHexes = hexesWithBuildingsNotInFederation.Select(h => new InteractionStateViewModel.ColonizableHexViewModel { Id = h.Id }).ToList(),
-						},
-						AdditionalData = JsonSerializer.Serialize(new IvitsExpandFederationInfoViewModel
-						{
-							RequiredPower = powerRequiredForFederation - excessPowerValueOfFederation,
-							CanTakeMoreTokens = false
-						})
-					};
-				}
 				return null;
 			}
 
-			return powerValueOfBuildingsNotInFederation >= powerRequiredForFederation
-				? new AvailableActionViewModel
+			var finder = new FederationFinder(game, player.Id);
+			var suggestions = finder.Suggest();
+			if (!suggestions.Offers(finder.CanTakeTokenWithoutExpanding))
+			{
+				return null;
+			}
+
+			var isExpanding = player.RaceId == Race.Ivits && player.State.Federations.Any(fed => fed.HexIds.Any());
+			return new AvailableActionViewModel
+			{
+				Type = ActionType.FormFederation,
+				Description = player.RaceId != Race.Ivits ? "Form a federation" : isExpanding ? "Expand your federation" : "Form your federation",
+				InteractionState = new InteractionStateViewModel
 				{
-					Type = ActionType.FormFederation,
-					Description = "Form a federation",
-					InteractionState = new InteractionStateViewModel
-					{
-						ClickableHexes = hexesWithBuildingsNotInFederation.Select(h => new InteractionStateViewModel.ColonizableHexViewModel { Id = h.Id }).ToList(),
-					}
-				}
-				: null;
+					ClickableHexes = finder.Groups.SelectMany(g => g.HexIds).Select(id => new InteractionStateViewModel.ColonizableHexViewModel { Id = id }).ToList(),
+				},
+				AdditionalData = JsonSerializer.Serialize(new FormFederationInfoViewModel
+				{
+					RequiredPower = finder.NeededPower,
+					CanTakeMoreTokens = finder.CanTakeTokenWithoutExpanding,
+					MaxSatellites = finder.MaxSatellites,
+					Suggestions = suggestions.Suggestions
+						.Select(x => new FormFederationInfoViewModel.SuggestionViewModel { Buildings = x.Buildings.ToList(), Satellites = x.Satellites.ToList(), PowerValue = x.PowerValue })
+						.ToList(),
+					MoreSuggestionsExist = suggestions.MoreExist,
+					SearchComplete = suggestions.Complete,
+					Groups = finder.Groups
+						.Select(g => new FormFederationInfoViewModel.GroupViewModel { HexIds = g.HexIds.ToList(), PowerValue = g.PowerValue })
+						.ToList(),
+					SatelliteHexes = finder.SatelliteHexes.ToList(),
+				})
+			};
 		}
 	}
 }

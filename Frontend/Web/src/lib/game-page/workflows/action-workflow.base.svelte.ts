@@ -56,6 +56,12 @@ export abstract class ActionWorkflow {
 	/** a clickable board element was clicked (the workflows that wait for one override it) */
 	elementSelected(_id: Identifier, _type: InteractiveElementType): void {}
 
+	/** the mouse entered (or left, id null) a clickable board element */
+	elementHovered(_id: Identifier | null, _type: InteractiveElementType): void {}
+
+	/** the mouse entered (or left, null) a status bar command */
+	commandHovered(_command: Command | null): void {}
+
 	protected updateState(state: WorkflowState): void {
 		this.currentState = state;
 	}

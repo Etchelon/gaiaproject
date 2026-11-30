@@ -1,0 +1,19 @@
+{
+  "storage": {
+    "recording": "opening-2p",
+    "line": 24,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "POST",
+    "path": "api/GaiaProject/CheckFederation/6b0a16e6fd7a656ee266111f",
+    "user": null,
+    "body": "{\"selectedBuildings\":[],\"selectedSatellites\":[]}"
+  },
+  "response": {
+    "status": 401,
+    "contentType": null,
+    "bodyCompared": "text",
+    "body": ""
+  }
+}

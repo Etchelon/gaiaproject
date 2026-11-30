@@ -7,7 +7,7 @@
   "request": {
     "method": "GET",
     "path": "api/GaiaProject/UserGames?kind=waiting",
-    "user": "9f023440-5ed4-4ab3-8cf8-a5d4b323594c",
+    "user": "ad550387-2c6d-4e7d-a066-e5ba3c3e8f1b",
     "body": null
   },
   "response": {

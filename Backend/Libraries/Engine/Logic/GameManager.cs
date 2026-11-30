@@ -17,6 +17,7 @@ using GaiaProject.Engine.Logic.Board.Map;
 using GaiaProject.Engine.Logic.Entities;
 using GaiaProject.Engine.Logic.Entities.Effects;
 using GaiaProject.Engine.Logic.Entities.Effects.Gains;
+using GaiaProject.Engine.Logic.FederationRules;
 using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Actions;
@@ -131,6 +132,26 @@ namespace GaiaProject.Engine.Logic
 				this._logger.LogError(ex, "Error trying to rollback game {Id} to action {ActionId}", id, actionId);
 				throw;
 			}
+		}
+
+		/// <summary>Judges a federation selection for the player without changing or saving anything.</summary>
+		public async Task<(bool valid, string errorMessage)> CheckFederation(string gameId, string playerId, IEnumerable<string> selectedBuildings, IEnumerable<string> selectedSatellites)
+		{
+			var game = await GetGame(gameId);
+			if (game.Ended.HasValue)
+			{
+				return (false, "The game is over.");
+			}
+			if (game.CurrentPhaseId != GamePhase.Rounds)
+			{
+				return (false, "The game is still in its setup.");
+			}
+			if (game.ActivePlayerId != playerId)
+			{
+				return (false, "You are not the active player.");
+			}
+			var judgement = new FederationFinder(game, playerId).Judge(selectedBuildings, selectedSatellites);
+			return (judgement.IsLegal, judgement.Error);
 		}
 
 		private async Task<GaiaProjectGame> LoadGame(string id)

@@ -101,7 +101,6 @@ namespace Rules.Test.Races
 
 		[Fact]
 		[Trait("Rule", "RACE-IVITS-06")]
-		[Trait("Status", "KnownBug")]
 		public void TheIvitsSecondFederationActionAddsPlanetsToTheirFederation()
 		{
 			// RB p.20: after the first federation the federation action connects planets to it instead of forming a new one
@@ -119,8 +118,12 @@ namespace Rules.Test.Races
 		public void AnIvitsExpansionMustBringTheFederationToSevenTimesTokensPlusOne()
 		{
 			// RB p.20: with 1 token the expansion must bring the federation to at least 7 x 2 = 14. The academies on 2-7 and
-			// 2-0 (3 + 3) bring it to 13 only
-			var g = WithFirstFederation();
+			// 2-0 (3 + 3) bring it to 13 only: here 2-1, next to 2-0, holds no mine
+			var g = WithFirstFederation().EditGame(game =>
+			{
+				game.BoardState.Map.Hexes.Single(h => h.Id == "2-1").Buildings.Clear();
+				game.Players.Single(p => p.RaceId == Race.Ivits).State.Buildings.Mines -= 1;
+			});
 
 			g.Refuses(Race.Ivits, Form(new[] { "2-7", "2-0" }, new[] { "2-2" }, FederationTokenType.Ores), "doesn't have enough power");
 		}
@@ -274,7 +277,30 @@ namespace Rules.Test.Races
 
 		[Fact]
 		[Trait("Rule", "RACE-IVITS-09")]
-		[Trait("Status", "KnownBug")]
+		public void AnIvitsExpansionNeedsNoPlanetNextToTheFederationLeftOut()
+		{
+			// RB p.14, p.20: a planet next to the federation belongs to it. The Ivits' federation (7, one token) needs 7 more. The
+			// trading station on 2-17, the trading station on 4-4 and the academy on 4-0 make 7 and touch 2-10 of the federation
+			// by one satellite on 2-15; the lab on 2-7 touches 2-10 too, so it joins whatever is formed. The academy on 2-0 is
+			// joined to the lab by a satellite on 2-2: 2 satellites where 1 will do: refused
+			var g = WithFederationStructures().Edit(Race.Ivits, state => state.Resources.Qic = 4);
+			g.Play(Race.Ivits, FirstFederation());
+			g.Play(Race.Ivits, new PassTurnAction());
+			PassUntilTurnOf(g, Race.Ivits);
+			g.PlaceBuilding(Race.Ivits, "2-7", BuildingType.ResearchLab)
+				.PlaceBuilding(Race.Ivits, "2-0", BuildingType.AcademyRight)
+				.PlaceBuilding(Race.Ivits, "4-0", BuildingType.AcademyLeft)
+				.PlaceBuilding(Race.Ivits, "4-4", BuildingType.TradingStation)
+				.PlaceBuilding(Race.Ivits, "2-17", BuildingType.TradingStation);
+
+			g.Refuses(Race.Ivits, Form(new[] { "4-0", "2-0" }, new[] { "2-15", "2-2" }, FederationTokenType.Ores), "fewer buildings");
+			g.Play(Race.Ivits, Form(new[] { "4-0" }, new[] { "2-15" }, FederationTokenType.Ores));
+
+			g.Expect("Ivits federation", "1-17,1-18,2-10,2-15,2-17,2-5,2-7,4-0,4-4", Members(g.Player(Race.Ivits).State.Federations.Single()));
+		}
+
+		[Fact]
+		[Trait("Rule", "RACE-IVITS-09")]
 		public void AnIvitsExpansionMustConnectItsPlanetsToTheFederation()
 		{
 			// RB p.20: the other federation rules apply, so the planets added must be connected (RB p.14). Without the satellite
