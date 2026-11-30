@@ -1,7 +1,5 @@
 ﻿using System;
 using System.IO;
-using System.Reflection;
-using System.Text;
 
 namespace GaiaProject.Common.Filesystem
 {
@@ -9,9 +7,7 @@ namespace GaiaProject.Common.Filesystem
 	{
 		public static string GetExecutingDirectoryName()
 		{
-			var location = new Uri(Assembly.GetEntryAssembly().GetName().CodeBase);
-			var decodedPath = System.Web.HttpUtility.UrlDecode(location.AbsolutePath, Encoding.UTF8);
-			return new FileInfo(decodedPath).Directory.FullName;
+			return Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
 		}
 	}
 }

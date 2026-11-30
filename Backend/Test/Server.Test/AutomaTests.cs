@@ -124,6 +124,7 @@ namespace Server.Test
 
 			var active = new ActivePlayerResolver().Resolve(game, creator);
 
+			Assert.NotNull(active);
 			Assert.Equal("Automa", active.Id);
 			Assert.Equal("Automa", active.Username);
 			Assert.Equal(Race.Taklons, active.RaceId);

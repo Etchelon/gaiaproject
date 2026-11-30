@@ -8,17 +8,6 @@ namespace GaiaProject.Common.Reflection
 {
 	public static class ReflectionUtils
 	{
-		public static void PrintLoadedNonGacAssemblies()
-		{
-			var assemblies = AppDomain.CurrentDomain.GetAssemblies();
-			Console.WriteLine("Currently loaded assemblies:");
-			foreach (var assembly in assemblies.Where(o => !o.GlobalAssemblyCache))
-			{
-				var name = assembly.GetName();
-				Console.WriteLine($"- {name.Name} - v{name.Version} - @{assembly.Location}");
-			}
-		}
-
 		public static IEnumerable<TypeWithInterfaces> GetGenericInterfaceImplementersInAssemblyOf<T>(Type genericInterfaceType)
 		{
 			return GetGenericInterfaceImplementersInAssemblyOf(typeof(T), genericInterfaceType);

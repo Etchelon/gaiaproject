@@ -82,8 +82,7 @@ namespace GaiaProject.Engine.Logic.Utils
 			const int powerRequiredForFederation = 7;
 			var excessPowerValueOfFederation = ivitsFederation.TotalPowerValue % powerRequiredForFederation;
 			var federationSize = (int)Math.Floor(ivitsFederation.TotalPowerValue / (double)powerRequiredForFederation);
-#warning TODO: tokens aren't currently linked to Federation IDs so I must figure out if one comes from Terraformation Track
-			//var currentTokensClaimed = player.State.FederationTokens.Count(tok => tok.FederationId == ivitsFederation.Id);
+			// Tokens are not linked to the federation they came from: the one from the top of the Terraforming track is taken out of the count below
 			var currentTokensClaimed = player.State.FederationTokens.Count;
 			if (player.State.ResearchAdvancements.Single(adv => adv.Track == ResearchTrackType.Terraformation)
 				.Steps == ResearchUtils.MaxSteps)

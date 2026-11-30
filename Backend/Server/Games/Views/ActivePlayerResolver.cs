@@ -32,7 +32,7 @@ namespace GaiaProject.Server.Games.Views
 		private readonly List<PowerActionType> PowerActionsForColonization = new List<PowerActionType> { PowerActionType.Gain1TerraformingStep, PowerActionType.Gain2TerraformingSteps };
 
 		// Id of the player that we're mapping the ViewModel for
-		public ActivePlayerInfoViewModel Resolve(GaiaProjectGame game, string? requestPlayerId)
+		public ActivePlayerInfoViewModel? Resolve(GaiaProjectGame game, string? requestPlayerId)
 		{
 			if (game.Ended.HasValue)
 			{
@@ -387,7 +387,7 @@ namespace GaiaProject.Server.Games.Views
 					availableActions.Add(new AvailableActionViewModel
 					{
 						Type = actionInfo.Id,
-						Description = $"{player.RaceId.Value} - {actionInfo.Name}",
+						Description = $"{player.RaceId} - {actionInfo.Name}",
 						InteractionState = new InteractionStateViewModel
 						{
 							CanUseRaceAction = true
@@ -422,6 +422,7 @@ namespace GaiaProject.Server.Games.Views
 								"A player is mandated to colonize a planet only after obtaining temp boost or terraforming steps from either a Round Booster or a Power Action"
 							);
 
+							Debug.Assert(player.RaceId != null, "player.RaceId != null");
 							var playersPlanetType = RaceUtils.GetRacePlanetType(player.RaceId.Value);
 							var colonizableHexesInfo = mapService.GetHexesColonizableBy(player);
 							IEnumerable<Hex> colonizableHexes = colonizableHexesInfo.Select(o => o.hex);
@@ -535,7 +536,7 @@ namespace GaiaProject.Server.Games.Views
 						}
 				}
 			})
-			.Where(action => action != null)
+			.OfType<AvailableActionViewModel>()
 			.ToList();
 		}
 
@@ -650,7 +651,7 @@ namespace GaiaProject.Server.Games.Views
 			}
 		}
 
-		private AvailableActionViewModel GetStartGaiaProjectAction(PlayerInGame player, GaiaProjectGame game, MapService mapService)
+		private AvailableActionViewModel? GetStartGaiaProjectAction(PlayerInGame player, GaiaProjectGame game, MapService mapService)
 		{
 			var colonizableHexesInfo = mapService.GetHexesColonizableBy(player);
 			var colonizableHexes = colonizableHexesInfo.Select(o => o.hex);
