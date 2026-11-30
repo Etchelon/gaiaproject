@@ -72,6 +72,33 @@ namespace Server.Test
 			Assert.True((bool)answer["valid"]!, answer.ToString());
 		}
 
+		[Fact]
+		public async Task APostedSuggestionFormsTheFederation()
+		{
+			var (recording, game, _, activeId) = await Prepare();
+			var token = game.BoardState.Federations.Tokens.First(pile => pile.Remaining > 0).Type;
+			using var server = ServerOn(recording, game);
+			var suggestion = FormFederationInfo(await ViewAs(server, recording, activeId))!["Suggestions"]!.First();
+			var buildings = suggestion["Buildings"]!.Select(b => (string)b!).ToArray();
+			var satellites = suggestion["Satellites"]!.Select(s => (string)s!).ToArray();
+			// As the website posts it: PascalCase keys
+			var body = new { Type = (int)ActionType.FormFederation, SelectedBuildings = buildings, SelectedSatellites = satellites, SelectedFederationToken = (int)token };
+
+			using var response = await server.Send(HttpMethod.Post, $"{Games}/Action/{recording.GameId}", activeId, body);
+
+			response.EnsureSuccessStatusCode();
+			var answer = JObject.Parse(await response.Content.ReadAsStringAsync());
+			Assert.True((bool)answer["handled"]!, answer.ToString());
+			var view = await ViewAs(server, recording, activeId);
+			var player = view["players"]!.Single(pl => (string)pl["id"]! == activeId);
+			Assert.Single(player["state"]!["federationTokens"]!, t => (int)t["id"]! == (int)token);
+			var hexes = view["boardState"]!["map"]!["sectors"]!.SelectMany(s => s["hexes"]!).ToDictionary(h => (string)h["id"]!);
+			foreach (var satellite in satellites)
+			{
+				Assert.Contains(hexes[satellite]["satellites"]!, b => (string)b["username"]! == (string)player["username"]!);
+			}
+		}
+
 		/// <summary>The view's FormFederation action as the active player sees it, its additionalData parsed; null when it is not offered.</summary>
 		private static JObject? FormFederationInfo(JObject view)
 		{
