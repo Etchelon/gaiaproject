@@ -14,6 +14,7 @@ namespace GaiaProject.Engine.Logic.Board
 		private readonly string[] _playerIds;
 		private readonly int _nPlayers;
 		private readonly MapShape _mapShape;
+		private readonly bool _soloAgainstAutoma;
 		private const int NumberOfRounds = 6;
 		private const int NumberOfFinalScoringTiles = 2;
 		private const int NumberOfFreeStandardTechnologyTiles = 3;
@@ -21,10 +22,11 @@ namespace GaiaProject.Engine.Logic.Board
 
 		public BoardState Board { get; private set; }
 
-		public BoardRandomizer(IEnumerable<string> playerIds, bool useCustomMap = false)
+		public BoardRandomizer(IEnumerable<string> playerIds, bool useCustomMap = false, bool soloAgainstAutoma = false)
 		{
 			_playerIds = playerIds.ToArray();
 			_nPlayers = _playerIds.Length;
+			_soloAgainstAutoma = soloAgainstAutoma;
 			_mapShape = useCustomMap ? MapShape.Custom : (MapShape)playerIds.Count();
 		}
 
@@ -134,6 +136,8 @@ namespace GaiaProject.Engine.Logic.Board
 			allFederationTokens.Shuffle();
 			var tokenForTerraformingTrack = allFederationTokens.First();
 			int tokenNo = 0;
+			// The Automa takes no federation token: each pile holds one fewer
+			var soloReduction = _soloAgainstAutoma ? 1 : 0;
 			var track = Board.ResearchBoard.Tracks.First(t => t.Id == ResearchTrackType.Terraformation);
 			track.Federation = (FederationTokenType)tokenForTerraformingTrack;
 			track.IsFederationTokenAvailable = true;
@@ -141,7 +145,7 @@ namespace GaiaProject.Engine.Logic.Board
 			{
 				Tokens = allFederationTokens.Select(tokenType =>
 				{
-					var qty = (NumberOfFederationTokensPerType - (tokenNo++ == 0 ? 1 : 0));
+					var qty = NumberOfFederationTokensPerType - soloReduction - (tokenNo++ == 0 ? 1 : 0);
 					return new Federations.FederationTokenPile
 					{
 						Type = (FederationTokenType)tokenType,

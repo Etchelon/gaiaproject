@@ -14,7 +14,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { GamePhase } from '#lib/dto/enums.js';
-	import type { GameStateDto, PlayerInGameDto } from '#lib/dto/interfaces.js';
+	import { AUTOMA_PLAYER_ID, type GameStateDto, type PlayerInGameDto } from '#lib/dto/interfaces.js';
 	import PlayerArea from '../game-board/players/PlayerArea.svelte';
 	import PlayerBox from '../game-board/players/PlayerBox.svelte';
 	import ResearchBoard from '../game-board/research-board/ResearchBoard.svelte';
@@ -61,6 +61,8 @@
 	const playerAreaToShow = $derived(players.find((p) => p.id === playerAreaToShowId) ?? null);
 
 	const showPlayerArea = (playerId: string) => {
+		// the Automa has no faction board
+		if (playerId === AUTOMA_PLAYER_ID) return;
 		playerAreaToShowId = playerId === playerAreaToShowId ? null : playerId;
 	};
 

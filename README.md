@@ -8,7 +8,7 @@ The app requires authentication and currently users can only be invitated as it 
 ## Gameplay
 
 Currently you can play by inviting users to your game, no public queues have been implemented.
-It is possible to play with 2 to 4 people, the automa is not available.
+It is possible to play with 2 to 4 people, or alone against the Automa.
 Faction selection can be free, random or you can choose to have an auction, in which case the factions can either be chosen by players or determined randomly.
 With 3 players, the map is always X shaped with 8 sectors, to make it a bit stricter and maintain the tension high.
 

@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 import { command, getRequestEvent, query } from '$app/server';
-import { MapShape, RaceSelectionMode, TurnOrderSelectionMode } from '#lib/dto/enums.js';
+import { AutomaDifficulty, MapShape, Race, RaceSelectionMode, TurnOrderSelectionMode } from '#lib/dto/enums.js';
 import type { CreateGameCommand, CreatedGameDto, GameInfoDto, Page } from '#lib/dto/interfaces.js';
 import { api, routes } from '#lib/server/api.js';
 import { requireUser } from '#lib/server/auth.js';
@@ -38,16 +38,27 @@ export const getRandomGameName = query(async () => {
 	return randomGameName();
 });
 
-/** Starts a game with the signed-in user and the chosen players; answers the new game's id and slug. */
+/** Starts a game with the signed-in user and the chosen players (or, with `automa`, alone against the Automa); answers the new game's id and slug. */
 export const createGame = command(
-	v.object({
-		gameName: v.pipe(v.string(), v.trim(), v.nonEmpty('Choose a game name.')),
-		playerIds: v.pipe(v.array(v.string()), v.minLength(1, 'Add at least 1 player.'), v.maxLength(3)),
-		raceSelectionMode: v.enum(RaceSelectionMode),
-		balancingMethod: v.nullable(v.picklist(['auction', 'sector-rotation'])),
-		startingVPs: v.pipe(v.number(), v.integer(), v.minValue(10))
-	}),
-	async ({ gameName, playerIds, raceSelectionMode, balancingMethod, startingVPs }) => {
+	v.pipe(
+		v.object({
+			gameName: v.pipe(v.string(), v.trim(), v.nonEmpty('Choose a game name.')),
+			playerIds: v.pipe(v.array(v.string()), v.maxLength(3)),
+			automa: v.nullable(v.object({ faction: v.nullable(v.enum(Race)), difficulty: v.enum(AutomaDifficulty) })),
+			raceSelectionMode: v.enum(RaceSelectionMode),
+			balancingMethod: v.nullable(v.picklist(['auction', 'sector-rotation'])),
+			startingVPs: v.pipe(v.number(), v.integer(), v.minValue(10))
+		}),
+		v.forward(
+			v.check(({ automa, playerIds }) => automa !== null || playerIds.length >= 1, 'Add at least 1 player.'),
+			['playerIds']
+		),
+		v.forward(
+			v.check(({ automa, playerIds }) => automa === null || playerIds.length === 0, 'The Automa only plays solo games.'),
+			['playerIds']
+		),
+	),
+	async ({ gameName, playerIds, automa, raceSelectionMode, balancingMethod, startingVPs }) => {
 		requireUser('command');
 		const body: CreateGameCommand = {
 			playerIds,
@@ -55,10 +66,12 @@ export const createGame = command(
 				gameName,
 				factionSelectionMode: raceSelectionMode,
 				turnOrderSelectionMode: TurnOrderSelectionMode.Random,
-				auction: balancingMethod === 'auction',
+				auction: automa === null && balancingMethod === 'auction',
 				rotateSectorsInSetup: balancingMethod === 'sector-rotation',
-				mapShape: playerIds.length as MapShape, // as the old site did: the number of the other players
-				startingVPs
+				// as the old site did: the number of the other players (a solo game plays on the 2-player map)
+				mapShape: automa ? MapShape.Standard2P : (playerIds.length as MapShape),
+				startingVPs,
+				...(automa ? { automa } : {})
 			}
 		};
 		const created = await api.post<CreatedGameDto>(routes.createGame, body);

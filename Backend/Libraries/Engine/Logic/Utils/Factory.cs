@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic.Automa;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Players;
 using GaiaProject.Engine.Model.Rounds;
@@ -30,7 +31,8 @@ namespace GaiaProject.Engine.Logic.Utils
 				{
 					auctionState = AuctionState.InitBeforeRaceSelection();
 				}
-				var lastPlayer = players.OrderBy(p => p.TurnOrder).Last();
+				// In a solo game the person rotates the sectors, even though the Automa comes last in turn order
+				var lastPlayer = players.Where(p => !p.IsAutoma).OrderBy(p => p.TurnOrder).Last();
 				lastPlayer.Actions = ActionState.FromAction(ActionType.AdjustSectors);
 			}
 			else if (options.Auction)
@@ -102,6 +104,21 @@ namespace GaiaProject.Engine.Logic.Utils
 				RoundBooster = null,
 				Incomes = IncomeUtils.GetBaseIncomes(race),
 				ResearchAdvancements = GetInitialResearchAdvancements(race),
+				Buildings = DeployedBuildings.None()
+			};
+		}
+
+		public static PlayerState InitialAutomaState(Race faction, AutomaDifficulty difficulty)
+		{
+			var setupTrack = AutomaFactions.Get(faction).SetupTrack;
+			return new PlayerState
+			{
+				CurrentRoundTurnOrder = 2,
+				Points = AutomaRules.StartingVp(difficulty),
+				ResearchAdvancements = Enum.GetValues<ResearchTrackType>()
+					.Select(track => new ResearchAdvancement { Track = track, Steps = track == setupTrack ? 1 : 0 })
+					.ToList(),
+				Resources = new PlayerResources(),
 				Buildings = DeployedBuildings.None()
 			};
 		}

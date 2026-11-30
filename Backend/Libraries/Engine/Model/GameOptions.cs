@@ -1,4 +1,5 @@
-﻿using GaiaProject.Engine.Enums;
+﻿using System.Text.Json.Serialization;
+using GaiaProject.Engine.Enums;
 
 namespace GaiaProject.Engine.Model
 {
@@ -16,6 +17,9 @@ namespace GaiaProject.Engine.Model
 		public int StartingVPs { get; set; } = 10;
 		public int MinutesPerMove { get; set; } = 240;
 
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public AutomaOptions Automa { get; set; }
+
 		internal GameOptions Clone()
 		{
 			return new GameOptions
@@ -30,7 +34,8 @@ namespace GaiaProject.Engine.Model
 				MinPlayers = MinPlayers,
 				MaxPlayers = MaxPlayers,
 				StartingVPs = StartingVPs,
-				MinutesPerMove = MinutesPerMove
+				MinutesPerMove = MinutesPerMove,
+				Automa = Automa?.Clone()
 			};
 		}
 	}

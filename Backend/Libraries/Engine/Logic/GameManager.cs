@@ -4,12 +4,14 @@ using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using GaiaProject.Common.Extensions;
+using GaiaProject.Common.Utils;
 using GaiaProject.Common.Reflection;
 using GaiaProject.Core.Logic;
 using GaiaProject.Engine.Commands;
 using GaiaProject.Engine.DataAccess.Abstractions;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Abstractions;
+using GaiaProject.Engine.Logic.Automa;
 using GaiaProject.Engine.Logic.Board;
 using GaiaProject.Engine.Logic.Board.Map;
 using GaiaProject.Engine.Logic.Entities;
@@ -117,6 +119,7 @@ namespace GaiaProject.Engine.Logic
 					ret = HandleAction(ret, nextAction, false);
 				}
 
+				ret = PlayAutoma(ret);
 				if (persist)
 				{
 					await _gameDataProvider.SaveGame(ret);
@@ -145,15 +148,34 @@ namespace GaiaProject.Engine.Logic
 			var valid = true;
 			string errorMessage = null;
 			var playerNo = command.PlayerIds?.Length ?? 0;
-			if (playerNo == 0)
+			var automa = command.Options?.Automa;
+			if (playerNo == 0 && automa == null)
 			{
 				valid = false;
-				errorMessage = "Solo mode not yet supported.";
+				errorMessage = "A game needs at least one other player, or the Automa.";
 			}
 			if (playerNo > 3)
 			{
 				valid = false;
 				errorMessage = "You can only play Gaia Project with at most 3 other players.";
+			}
+			if (automa != null)
+			{
+				if (playerNo > 0)
+				{
+					valid = false;
+					errorMessage = "The Automa only plays solo games.";
+				}
+				else if (automa.Faction.HasValue && !AutomaFactions.Plays(automa.Faction.Value))
+				{
+					valid = false;
+					errorMessage = "The Automa can only play Terrans, Geodens, Hadsch Hallas, Xenos, Itars, Taklons or Firaks.";
+				}
+				else if (!Enum.IsDefined(automa.Difficulty))
+				{
+					valid = false;
+					errorMessage = "Unknown Automa difficulty.";
+				}
 			}
 			return (valid, errorMessage);
 		}
@@ -180,7 +202,8 @@ namespace GaiaProject.Engine.Logic
 					State = null
 				}
 			};
-			foreach (var id in command.PlayerIds)
+			var solo = command.Options.Automa;
+			foreach (var id in command.PlayerIds ?? Array.Empty<string>())
 			{
 				var username = await _userManager.GetUsername(id);
 				var playerInGame = new PlayerInGame
@@ -195,16 +218,41 @@ namespace GaiaProject.Engine.Logic
 				players.Add(playerInGame);
 			}
 
-			if (command.Options.TurnOrderSelectionMode == TurnOrderSelectionMode.Random)
+			if (solo != null)
 			{
-				RandomizePlayersOrder(players);
+				command.Options.Auction = false;
+				var faction = solo.Faction ?? AutomaFactions.All[ThreadSafeRandom.ThisThreadsRandom.Next(AutomaFactions.All.Count)].Race;
+				players.Add(new PlayerInGame
+				{
+					Id = PlayerInGame.AutomaId,
+					IsWinner = false,
+					Username = PlayerInGame.AutomaId,
+					InitialOrder = ++index,
+					RaceId = faction,
+					State = Factory.InitialAutomaState(faction, solo.Difficulty),
+					Automa = AutomaDecks.Deal(solo.Difficulty, new Random(ThreadSafeRandom.ThisThreadsRandom.Next())),
+					Actions = new ActionState()
+				});
+				if (command.Options.FactionSelectionMode == RaceSelectionMode.Random)
+				{
+					var automaColor = RaceUtils.GetColor(faction);
+					var candidates = Enum.GetValues<Race>().Where(r => r != Race.None && RaceUtils.GetColor(r) != automaColor).ToList();
+					players[0].RaceId = candidates[ThreadSafeRandom.ThisThreadsRandom.Next(candidates.Count)];
+				}
 			}
-			if (command.Options.FactionSelectionMode == RaceSelectionMode.Random && !command.Options.Auction)
+			else
 			{
-				players = RandomizeRaces(players);
+				if (command.Options.TurnOrderSelectionMode == TurnOrderSelectionMode.Random)
+				{
+					RandomizePlayersOrder(players);
+				}
+				if (command.Options.FactionSelectionMode == RaceSelectionMode.Random && !command.Options.Auction)
+				{
+					players = RandomizeRaces(players);
+				}
 			}
 
-			var boardRandomizer = new BoardRandomizer(players.Select(p => p.Id).ToArray());
+			var boardRandomizer = new BoardRandomizer(players.Select(p => p.Id).ToArray(), soloAgainstAutoma: solo != null);
 			boardRandomizer.Randomize();
 			var newGame = new GaiaProjectGame
 			{
@@ -224,14 +272,20 @@ namespace GaiaProject.Engine.Logic
 			var i = 0;
 			foreach (var player in newGame.Players)
 			{
-				if (!player.RaceId.HasValue)
+				if (!player.RaceId.HasValue || player.IsAutoma)
 				{
 					continue;
 				}
 				player.State = Factory.InitialPlayerState(player.RaceId.Value, ++i);
 			}
 			await _gameDataProvider.CreateGame(newGame);
-			return newGame;
+			// A person dealt Ivits does not place first: the Automa may be the first to act
+			var played = PlayAutoma(newGame);
+			if (!ReferenceEquals(played, newGame))
+			{
+				await _gameDataProvider.SaveGame(played);
+			}
+			return played;
 		}
 
 		private void RandomizePlayersOrder(List<PlayerInGame> players)
@@ -268,6 +322,8 @@ namespace GaiaProject.Engine.Logic
 			try
 			{
 				var newState = HandleAction(game, action);
+				// An AutomaTurnException is not a refused move: nothing is saved and the request fails
+				newState = PlayAutoma(newState);
 				await _gameDataProvider.SaveGame(newState);
 				return HandleActionResult.Ok(newState);
 			}
@@ -316,6 +372,40 @@ namespace GaiaProject.Engine.Logic
 			{
 				this._logger.LogError(ex, "Error trying to execute action {ActionId} in game {Id}", action.Id, game.Id);
 				throw ex;
+			}
+		}
+
+		/// <summary>
+		/// Plays the Automa for as long as it is the active player. Called once per request, never per stored action:
+		/// the Automa's actions are stored, and a replay applies them as it applies the person's.
+		/// </summary>
+		private GaiaProjectGame PlayAutoma(GaiaProjectGame game)
+		{
+			const int maxActions = 200;
+			var current = game;
+			try
+			{
+				var applied = 0;
+				while (current.Ended == null && current.ActivePlayer?.IsAutoma == true)
+				{
+					if (++applied > maxActions)
+					{
+						throw new InvalidOperationException($"The Automa took more than {maxActions} actions in a row.");
+					}
+					PlayerAction action = current.CurrentPhaseId == GamePhase.Setup
+						? new AutomaSetupAction()
+						: new AutomaTurnAction();
+					action.PlayerId = PlayerInGame.AutomaId;
+					action.PlayerUsername = PlayerInGame.AutomaId;
+					current = HandleAction(current, action);
+				}
+				return current;
+			}
+			catch (Exception ex)
+			{
+				var failure = new AutomaTurnException(current, ex);
+				_logger.LogError(ex, "{Failure}", failure.Message);
+				throw failure;
 			}
 		}
 
@@ -381,6 +471,11 @@ namespace GaiaProject.Engine.Logic
 						game.Players.OrderBy(p => p.TurnOrder).ToList().ForEach(p =>
 						{
 							p.Actions.ResetForNewRound();
+							// The Automa has no wallet: it takes no income
+							if (p.IsAutoma)
+							{
+								return;
+							}
 
 							var resourceIncomes = p.State.Incomes.OfType<ResourceIncome>();
 							var resources = resourceIncomes.Aggregate(new Resources(), (acc, income) =>
@@ -474,6 +569,12 @@ namespace GaiaProject.Engine.Logic
 						var nDecisions = 0;
 						game.Players.OrderBy(p => p.TurnOrder).ToList().ForEach(p =>
 						{
+							// The Automa has no Gaia area and no gaiaformers
+							if (p.IsAutoma)
+							{
+								return;
+							}
+
 							if (p.RaceId == Race.BalTaks)
 							{
 								var gaiaformersInGaiaArea = p.State.Gaiaformers
@@ -601,8 +702,9 @@ namespace GaiaProject.Engine.Logic
 		{
 			int CountElements(FinalScoringTileType type, PlayerInGame player) => type switch
 			{
-				FinalScoringTileType.BuildingsInAFederation =>
-					player.State.Federations.Select(fed => fed.NumBuildings).Sum(),
+				FinalScoringTileType.BuildingsInAFederation => player.IsAutoma
+					? Math.Max(0, AutomaRules.StructuresOnPlanets(player.State) - 1)
+					: player.State.Federations.Select(fed => fed.NumBuildings).Sum(),
 				FinalScoringTileType.BuildingsOnTheMap =>
 					player.State.Buildings.Mines +
 					player.State.Buildings.TradingStations +
@@ -699,7 +801,8 @@ namespace GaiaProject.Engine.Logic
 			});
 
 			game.LogSystemMessage("Remaining resources");
-			game.Players.OrderBy(p => p.TurnOrder).ToList().ForEach(p =>
+			// The Automa has no resources to score
+			game.Players.Where(p => !p.IsAutoma).OrderBy(p => p.TurnOrder).ToList().ForEach(p =>
 			{
 				var resources = p.State.Resources;
 				var powerPools = resources.Power;
@@ -724,7 +827,7 @@ namespace GaiaProject.Engine.Logic
 			game.LogSystemMessage("Auction costs");
 			if (game.Options.Auction)
 			{
-				game.Players.OrderBy(p => p.TurnOrder).ToList().ForEach(p =>
+				game.Players.Where(p => !p.IsAutoma).OrderBy(p => p.TurnOrder).ToList().ForEach(p =>
 				{
 					var auctionPoints = p.State.AuctionPoints.Value;
 					if (auctionPoints == 0)

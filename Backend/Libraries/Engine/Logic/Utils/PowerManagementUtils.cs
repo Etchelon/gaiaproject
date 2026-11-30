@@ -26,6 +26,8 @@ namespace GaiaProject.Engine.Logic.Utils
 			var surroundingBuildings = mapService.GetBuildingsWithinDistance(hex, GainPowerDistance);
 			var byPlayer = surroundingBuildings
 				.Where(p => p.PlayerId != action.PlayerId)
+				// The Automa has no power bowls: it is never offered power
+				.Where(b => !game.GetPlayer(b.PlayerId).IsAutoma)
 				.GroupBy(b => b.PlayerId);
 			var powersToCharge = byPlayer
 				.Select(buildingGroup =>

@@ -151,7 +151,16 @@ namespace GaiaProject.Engine.Enums
 		[AvailableInPhase(GamePhase.Rounds)]
 		[Decision]
 		[Description("accept or decline last step")]
-		AcceptOrDeclineLastStep
+		AcceptOrDeclineLastStep,
+
+		// The Automa
+		[AvailableInPhase(GamePhase.Setup)]
+		[Description("play the Automa's setup")]
+		AutomaSetup,
+
+		[AvailableInPhase(GamePhase.Rounds)]
+		[Description("play the Automa's turn")]
+		AutomaTurn
 	}
 
 	public static partial class EnumFormatters

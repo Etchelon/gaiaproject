@@ -24,6 +24,13 @@ internal static class ActionReader
 		Converters = { new JsonStringEnumConverter() },
 	};
 
+	/// <summary>The Automa's two actions: played by the server in a loop, never posted.</summary>
+	public static bool IsPlayedByTheServer(JsonElement action)
+	{
+		var actionType = (ActionType)ReadType(action);
+		return actionType is ActionType.AutomaSetup or ActionType.AutomaTurn;
+	}
+
 	public static PlayerAction Read(JsonElement action)
 	{
 		var actionType = (ActionType)ReadType(action);

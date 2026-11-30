@@ -166,7 +166,8 @@ public static class RecordingFilter
 		var game = await gameData.GetGame(gameId);
 		var initialState = await gameData.GetInitialGameState(gameId);
 		var players = new JsonArray();
-		foreach (var player in game.Players)
+		// The Automa's seat has no profile
+		foreach (var player in game.Players.Where(p => !p.IsAutoma))
 		{
 			var user = await userData.GetUser(player.Id);
 			players.Add(new JsonObject
