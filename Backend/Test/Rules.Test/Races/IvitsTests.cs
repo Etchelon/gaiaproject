@@ -403,6 +403,27 @@ namespace Rules.Test.Races
 		}
 
 		[Fact]
+		[Trait("Rule", "RACE-IVITS-14")]
+		public void ASpaceStationAwayFromTheIvitsFederationStaysOutOfIt()
+		{
+			// RB p.20: a space station is part of a federation only when connected to it (RB p.14: a federation is made of
+			// touching planets and satellites). After the first federation of 1-18, 1-17 and 2-10 with its satellite on 2-5 (7),
+			// the Ivits place a station on the empty space 1-13, 2 spaces from 1-18 (1 Q.I.C.), touching no member of the
+			// federation: the federation keeps its members and its power value
+			var g = WithFederationStructures().Edit(Race.Ivits, state => state.Resources.Qic = 2);
+			g.Play(Race.Ivits, FirstFederation());
+			g.Play(Race.Ivits, new PassTurnAction());
+			PassUntilTurnOf(g, Race.Ivits);
+
+			g.Play(Race.Ivits, Station("1-13"));
+
+			var federation = g.Player(Race.Ivits).State.Federations.Single();
+			g.Expect("structure on 1-13", BuildingType.IvitsSpaceStation, g.Hex("1-13").Buildings.Single().Type);
+			g.Expect("Ivits federation", "1-17,1-18,2-10,2-5", Members(federation));
+			g.Expect("Ivits federation power value", 7, federation.TotalPowerValue);
+		}
+
+		[Fact]
 		[Trait("Rule", "RACE-IVITS-15")]
 		public void PlacingASpaceStationGivesNoPowerOffers()
 		{
