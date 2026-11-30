@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic;
@@ -38,7 +39,7 @@ namespace Engine.Test.Logic.FederationRules
 
 			var formed = Form(scene, true, new[] { "3-16", "3-12" }, "3-14");
 
-			Assert.Equal(new[] { "3-12", "3-14", "3-16", "3-18" }, formed.FederatedHexesIds.OrderBy(h => h, System.StringComparer.Ordinal));
+			Assert.Equal(new[] { "3-12", "3-14", "3-16", "3-18" }, formed.FederatedHexesIds.OrderBy(h => h, StringComparer.Ordinal));
 		}
 
 		[Fact]
@@ -48,7 +49,7 @@ namespace Engine.Test.Logic.FederationRules
 
 			var formed = Form(scene, false, new[] { "3-16", "3-18", "3-12" });
 
-			Assert.Equal(new[] { "3-12", "3-16", "3-18" }, formed.FederatedHexesIds.OrderBy(h => h, System.StringComparer.Ordinal));
+			Assert.Equal(new[] { "3-12", "3-16", "3-18" }, formed.FederatedHexesIds.OrderBy(h => h, StringComparer.Ordinal));
 		}
 
 		[Fact]

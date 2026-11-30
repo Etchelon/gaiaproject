@@ -145,6 +145,23 @@ namespace Rules.Test.Federations
 		}
 
 		[Fact]
+		[Trait("Rule", "ACT-FED-13")]
+		public void ASpaceWithASatelliteOfTheSamePlayerFromAnEarlierFederationIsRefused()
+		{
+			// RB p.14: a space holds at most one satellite of each player, in any federation. After the base federation (satellite
+			// on 3-14) the Terrans put academies on 4-0 and 4-4: a satellite on 3-14 again is refused, and so is selecting the
+			// satellite on 3-14 as if it were a planet (RB p.14: federations are made of planets)
+			var g = WithBaseStructures(Start());
+			g.Play(Race.Terrans, Base());
+			EndTurn(g);
+			g.PlaceBuilding(Race.Terrans, "4-0", BuildingType.AcademyLeft)
+				.PlaceBuilding(Race.Terrans, "4-4", BuildingType.AcademyRight);
+
+			g.Refuses(Race.Terrans, Form(new[] { "4-0", "4-4" }, new[] { "3-14" }, FederationTokenType.Ores), "already have a satellite");
+			g.Refuses(Race.Terrans, Form(new[] { "4-0", "4-4", "3-14" }, new string[0], FederationTokenType.Ores), "3-14");
+		}
+
+		[Fact]
 		[Trait("Rule", "ACT-FED-23")]
 		public void SeveralSatellitesAreRefusedWhenFewerAreLeft()
 		{
