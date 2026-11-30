@@ -69,8 +69,8 @@ namespace Rules.Test.Federations
 			g.Refuses(Race.Terrans, Form(new string[0], new string[0]), "enough power");
 			g.Refuses(Race.Terrans, new GaiaProject.Engine.Model.Actions.FormFederationAction { SelectedFederationToken = FederationTokenType.Credits }, "enough power");
 			// a list holding a null entry names no hex
-			g.Refuses(Race.Terrans, new GaiaProject.Engine.Model.Actions.FormFederationAction { SelectedBuildings = new List<string> { null }, SelectedSatellites = new List<string>() }, "doesn't hold one of your buildings");
-			g.Refuses(Race.Terrans, new GaiaProject.Engine.Model.Actions.FormFederationAction { SelectedBuildings = new List<string>(), SelectedSatellites = new List<string> { null } }, "doesn't exist");
+			g.Refuses(Race.Terrans, new GaiaProject.Engine.Model.Actions.FormFederationAction { SelectedBuildings = new List<string> { null! }, SelectedSatellites = new List<string>() }, "doesn't hold one of your buildings");
+			g.Refuses(Race.Terrans, new GaiaProject.Engine.Model.Actions.FormFederationAction { SelectedBuildings = new List<string>(), SelectedSatellites = new List<string> { null! } }, "doesn't exist");
 		}
 
 		[Fact]
