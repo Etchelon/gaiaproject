@@ -80,6 +80,48 @@ namespace Rules.Test.Federations
 		}
 
 		[Fact]
+		[Trait("Rule", "ACT-FED-17")]
+		public void ASmallerFederationBesideAGroupLeftOutMakesTheLargerOneNeedless()
+		{
+			// RB p.14: a federation still valid with a planet and a satellite fewer is refused. The Terrans' trading station
+			// on 2-10 with the mine on 2-7 (3), the institute on 3-6 (3) and the mine on 2-17 (1) make 7 with satellites on 2-12
+			// and 3-8 (3-8 touches 2-10 and 3-6 only). The selection also takes the trading stations on 3-0 and 1-18, joined
+			// by a satellite on 3-1: 3 satellites for the same 7 and more, refused
+			var g = Start()
+				.PlaceBuilding(Race.Terrans, "3-6", BuildingType.PlanetaryInstitute)
+				.PlaceBuilding(Race.Terrans, "1-18", BuildingType.TradingStation)
+				.PlaceBuilding(Race.Terrans, "2-7", BuildingType.Mine)
+				.PlaceBuilding(Race.Terrans, "3-0", BuildingType.TradingStation)
+				.PlaceBuilding(Race.Terrans, "2-17", BuildingType.Mine)
+				.PlaceBuilding(Race.Terrans, "2-10", BuildingType.TradingStation);
+
+			g.Refuses(Race.Terrans, Form(new[] { "2-10", "3-0" }, new[] { "3-1", "2-12", "3-8" }), "fewer buildings");
+			g.Play(Race.Terrans, Form(new[] { "2-10", "3-6", "2-17" }, new[] { "2-12", "3-8" }));
+
+			g.Expect("Terrans federation", "2-10,2-12,2-17,2-7,3-6,3-8", Members(g.Player(Race.Terrans).State.Federations.Single()));
+		}
+
+		[Fact]
+		[Trait("Rule", "ACT-FED-17")]
+		public void ASmallerFederationMayNotUseASpaceNextToAPlanetOutsideIt()
+		{
+			// RB p.14: a planet next to a satellite joins the federation (ACT-FED-08), so a federation cannot be formed with a
+			// satellite next to a planet it leaves out. The trading station on 2-10 and the institute on 2-7 (5) with the academy
+			// on 3-6 (3) make 8 by one satellite: 3-8 (touching both) or 3-3, which also touches the trading station on 1-18.
+			// The selection adds the mine on 3-16, joined by a satellite on 3-11: 2 satellites where 8 needs 1 with 3-8: refused
+			var g = Start()
+				.PlaceBuilding(Race.Terrans, "2-10", BuildingType.TradingStation)
+				.PlaceBuilding(Race.Terrans, "2-7", BuildingType.PlanetaryInstitute)
+				.PlaceBuilding(Race.Terrans, "3-6", BuildingType.AcademyLeft)
+				.PlaceBuilding(Race.Terrans, "1-18", BuildingType.TradingStation);
+
+			g.Refuses(Race.Terrans, Form(new[] { "2-10", "3-6", "3-16" }, new[] { "3-8", "3-11" }), "fewer buildings");
+			g.Play(Race.Terrans, Form(new[] { "2-10", "3-6" }, new[] { "3-8" }));
+
+			g.Expect("Terrans federation", "2-10,2-7,3-6,3-8", Members(g.Player(Race.Terrans).State.Federations.Single()));
+		}
+
+		[Fact]
 		[Trait("Rule", "ACT-FED-20")]
 		public void ANewFederationCannotTouchAnotherOwnFederation()
 		{
