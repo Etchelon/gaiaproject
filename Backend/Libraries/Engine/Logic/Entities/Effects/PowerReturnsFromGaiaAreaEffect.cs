@@ -1,4 +1,5 @@
 using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Players;
 
@@ -21,6 +22,7 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 			}
 
 			var player = game.GetPlayer(PlayerId);
+			var before = player.State.Clone();
 			var powerPools = player.State.Resources.Power;
 			if (powerPools.GaiaArea == 0)
 			{
@@ -37,6 +39,15 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 			}
 			powerPools.Bowl1 += amount;
 			powerPools.GaiaArea -= amount;
+			game.RecordEvent(ActionId, new MoveEvent
+			{
+				Kind = MoveEventKind.PowerMoved,
+				PlayerId = PlayerId,
+				Amount = amount,
+				From = PowerPools.BrainstoneLocation.GaiaArea,
+				To = PowerPools.BrainstoneLocation.Bowl1,
+			});
+			MoveEventDiff.Between(PlayerId, before, player.State, null).ForEach(evt => game.RecordEvent(ActionId, evt));
 			game.LogPowerReturnsInGaiaPhase(player, amount, hasMovedBrainstone);
 		}
 	}

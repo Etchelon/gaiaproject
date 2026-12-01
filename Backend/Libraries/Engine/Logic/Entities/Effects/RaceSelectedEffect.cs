@@ -15,6 +15,7 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 
 		public override void ApplyTo(GaiaProjectGame game)
 		{
+			game.RecordEvent(ActionId, new MoveEvent { Kind = MoveEventKind.RaceSelected, PlayerId = PlayerId, Race = Race });
 			if (game.Options.Auction)
 			{
 				game.Setup.AuctionState.AvailableRaces.Add(Race);

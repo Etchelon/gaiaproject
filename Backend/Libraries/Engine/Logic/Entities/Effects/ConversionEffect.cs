@@ -42,6 +42,12 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 		public override void ApplyTo(GaiaProjectGame game)
 		{
 			var player = game.GetPlayer(PlayerId);
+			var before = player.State.Clone();
+			void Record(MoveEvent evt)
+			{
+				evt.PlayerId = PlayerId;
+				game.RecordEvent(ActionId, evt);
+			}
 
 			var sb = new StringBuilder("performs conversions.");
 
@@ -59,6 +65,7 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 				{
 					player.State.Resources.Power.GaiaArea += BurnedPower;
 				}
+				Record(new MoveEvent { Kind = MoveEventKind.PowerMoved, Amount = BurnedPower, From = PowerPools.BrainstoneLocation.Bowl2, To = PowerPools.BrainstoneLocation.Bowl3, Source = "burn" });
 				sb.Append($" Burns {BurnedPower} power.");
 			}
 
@@ -66,6 +73,7 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 			{
 				player.State.Resources.Power.Bowl3 -= PowerMovedToGaiaArea;
 				player.State.Resources.Power.GaiaArea += PowerMovedToGaiaArea;
+				Record(new MoveEvent { Kind = MoveEventKind.PowerMoved, Amount = PowerMovedToGaiaArea, From = PowerPools.BrainstoneLocation.Bowl3, To = PowerPools.BrainstoneLocation.GaiaArea });
 				sb.Append($" Moves {PowerMovedToGaiaArea} power from Bowl 3 to Gaia Area.");
 			}
 
@@ -80,6 +88,7 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 						gf.Available = false;
 						gf.SpentInGaiaArea = true;
 					});
+				Record(new MoveEvent { Kind = MoveEventKind.GaiaformersMoved, Amount = GaiaformersMovedToGaiaArea, To = PowerPools.BrainstoneLocation.GaiaArea });
 				sb.Append($" Converts {GaiaformersMovedToGaiaArea} gaiaformers to Qic.");
 			}
 
@@ -132,6 +141,10 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 					cost,
 					new ActionContext(new NullAction { PlayerId = PlayerId }, game)
 				);
+				if (SpentPower > 0)
+				{
+					Record(new MoveEvent { Kind = MoveEventKind.PowerMoved, Amount = SpentPower, From = PowerPools.BrainstoneLocation.Bowl3, To = PowerPools.BrainstoneLocation.Bowl1 });
+				}
 				sb.Append($" Spends {cost}");
 			}
 
@@ -143,6 +156,10 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 					gain,
 					new ActionContext(new NullAction { PlayerId = PlayerId }, game)
 				);
+				if (NewPowerTokens > 0)
+				{
+					Record(new MoveEvent { Kind = MoveEventKind.PowerMoved, Amount = NewPowerTokens, From = PowerPools.BrainstoneLocation.Removed, To = PowerPools.BrainstoneLocation.Bowl1 });
+				}
 				sb.Append($" to earn {gain}");
 			}
 
@@ -152,6 +169,8 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 				player.State.RangeBoost += RangeBoost;
 				sb.Append($"{(hasGainedResources ? " and" : "")} to boost its range by {RangeBoost}");
 			}
+
+			MoveEventDiff.Between(PlayerId, before, player.State, null).ForEach(Record);
 
 			var message = sb.ToString();
 			game.LogEffect(this, message);

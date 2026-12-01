@@ -17,6 +17,7 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 		{
 			var pile = game.BoardState.Federations.Tokens.Single(p => p.Type == Token);
 			pile.Remaining -= 1;
+			game.RecordEvent(ActionId, new MoveEvent { Kind = MoveEventKind.FederationTokenTaken, PlayerId = PlayerId, Token = Token });
 		}
 	}
 }

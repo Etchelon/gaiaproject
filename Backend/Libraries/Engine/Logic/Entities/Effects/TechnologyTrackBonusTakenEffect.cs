@@ -20,19 +20,24 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 			var track = game.BoardState.ResearchBoard.Tracks.Single(t => t.Id == Track);
 
 			string message;
+			var evt = new MoveEvent { PlayerId = PlayerId, Track = Track };
 			switch (Track)
 			{
 				default:
 					throw new ArgumentOutOfRangeException(nameof(Track), $"Track {Track} does not have a reward at the top of the track");
 				case ResearchTrackType.Terraformation:
 					track.IsFederationTokenAvailable = false;
+					evt.Kind = MoveEventKind.FederationTokenTaken;
+					evt.Token = track.Federation;
 					message = $"takes the federation token on the Terraformation track";
 					break;
 				case ResearchTrackType.Navigation:
 					track.IsLostPlanetAvailable = false;
+					evt.Kind = MoveEventKind.LostPlanetTaken;
 					message = $"takes the Lost Planet";
 					break;
 			}
+			game.RecordEvent(ActionId, evt);
 			game.LogEffect(this, message);
 		}
 	}

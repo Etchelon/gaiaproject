@@ -27,6 +27,18 @@ namespace GaiaProject.Engine.Model
 		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public List<GameLog> SubLogs { get; set; }
 
+		/// <summary>
+		/// A decision's log (a charge, a tile choice...): its events are its own, not its move's
+		/// </summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+		public bool IsDecision { get; set; }
+
+		/// <summary>
+		/// What the move changed, in the order the engine applied it
+		/// </summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public List<MoveEvent> Events { get; set; }
+
 		public bool IsSystem => PlayerId == null;
 
 		public virtual GameLog Clone()
@@ -40,7 +52,9 @@ namespace GaiaProject.Engine.Model
 				ActionId = ActionId,
 				PlayerId = PlayerId,
 				Race = Race,
-				SubLogs = SubLogs?.Select(o => o.Clone()).ToList()
+				SubLogs = SubLogs?.Select(o => o.Clone()).ToList(),
+				IsDecision = IsDecision,
+				Events = Events?.Select(e => e.Clone()).ToList(),
 			};
 		}
 	}

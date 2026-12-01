@@ -16,7 +16,8 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 		{
 			var effects = new List<Effect>
 			{
-				new PendingDecisionEffect(new PerformConversionOrPassTurnDecision())
+				new PendingDecisionEffect(new PerformConversionOrPassTurnDecision()),
+				new RecordEventEffect(new MoveEvent { Kind = MoveEventKind.FederationTokenRescored, Token = action.Token }),
 			};
 
 			var tokenGains = FederationTokenUtils.GetFederationTokenGain(action.Token, Game, true);

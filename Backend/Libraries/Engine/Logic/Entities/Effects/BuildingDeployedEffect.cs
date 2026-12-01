@@ -28,6 +28,7 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 			var hexBuildings = targetHex.Buildings.ToList();
 			if (BuildingType == BuildingType.LostPlanet)
 			{
+				game.RecordEvent(ActionId, new MoveEvent { Kind = MoveEventKind.LostPlanetPlaced, PlayerId = PlayerId, HexId = HexId });
 				targetHex.PlanetType = PlanetType.LostPlanet;
 				hexBuildings.Add(Building.Factory.Create(BuildingType.LostPlanet, player, targetHex.Id, PlanetType.LostPlanet));
 				targetHex.Buildings = hexBuildings.ToList();
@@ -39,6 +40,11 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 			if (previousBuilding != null)
 			{
 				hexBuildings.Remove(previousBuilding);
+			}
+			var evt = Event(previousBuilding);
+			if (evt != null)
+			{
+				game.RecordEvent(ActionId, evt);
 			}
 			hexBuildings.Add(Building.Factory.Create(BuildingType, player, targetHex.Id, targetHex.PlanetType));
 
@@ -116,6 +122,32 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 			}
 
 			targetHex.Buildings = hexBuildings.ToList();
+		}
+
+		/// <summary>
+		/// The event of the deployment; none for a satellite, which its federation's event carries
+		/// </summary>
+		private MoveEvent Event(Building previousBuilding)
+		{
+			var evt = new MoveEvent { PlayerId = PlayerId, HexId = HexId };
+			switch (BuildingType)
+			{
+				case BuildingType.Satellite:
+					return null;
+				case BuildingType.IvitsSpaceStation:
+					evt.Kind = MoveEventKind.SpaceStationPlaced;
+					break;
+				case BuildingType.Gaiaformer:
+					evt.Kind = MoveEventKind.GaiaformerPlaced;
+					break;
+				default:
+					// Also a gaiaformer turning into a mine and the Firaks' downgrade
+					evt.Kind = previousBuilding != null ? MoveEventKind.BuildingUpgraded : MoveEventKind.BuildingPlaced;
+					evt.FromBuilding = previousBuilding?.Type;
+					evt.Building = BuildingType;
+					break;
+			}
+			return evt;
 		}
 	}
 }
