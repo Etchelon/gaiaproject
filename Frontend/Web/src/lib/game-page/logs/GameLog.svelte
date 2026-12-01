@@ -7,7 +7,7 @@
 </script>
 
 {#if log.isSystem}
-	<SystemLog message={log.message} />
+	<SystemLog message={log.message} events={log.events} />
 {:else}
 	<PlayerLog {log} {canRollback} {doRollback} />
 {/if}
