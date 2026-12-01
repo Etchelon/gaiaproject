@@ -79,7 +79,7 @@
 ### Where an event is filed (Task 1)
 
 `GaiaProjectGame.RecordEvent(int? actionId, MoveEvent evt)`:
-1. `actionId` set: the top-level log with that `ActionId`; else the sub-log with it (a spawned decision); else the last top-level log with an `ActionId` (an unlogged `PassTurn`); else dropped.
+1. `actionId` set: the top-level log with that `ActionId`; else the first sub-log with `IsDecision` and that `ActionId` (`FirstOrDefault`, never `Single`: a move's gain and cost sub-logs carry the same id); else the last top-level log with an `ActionId` (an unlogged `PassTurn`); else dropped.
 2. `actionId` null (upkeep): the last top-level log that is a system log and `Important` ("Income Phase", "Gaia Phase", "Final Scoring"); else dropped.
 
 ### The website's view of the log (Task 5 creates the type and `entriesOf`, Task 6 adds the diffing; Tasks 8 and 9 use them)
@@ -101,7 +101,7 @@ export interface LogEntry {
 }
 ```
 
-Board elements are found by `data-anim` keys built by `animKey` (`Frontend/Web/src/lib/game-page/animation/anim-keys.ts`): `hex:<hexId>`, `space:<ActionSpaceKind>:<id>` (power and qic: the type; race, planetary institute, right academy: the player id), `research:<track>:<race>` (the player's marker), `track:<track>`, `tile:std:<type>`, `tile:adv:<type>`, `fedstack:<type>`, `booster:<type>`, `box:<playerId>`.
+Board elements are found by `data-anim` keys built by `animKey` (`Frontend/Web/src/lib/game-page/animation/anim-keys.ts`): `hex:<hexId>`, `space:<ActionSpaceKind>:<id>` (power and qic: the type; race, planetary institute, right academy: the player id), `research:<track>:<race>` (the player's marker), `track:<track>`, `tile:std:<type>`, `tile:adv:<type>` (a stack on the research board), `owned:std:<playerId>:<type>`, `owned:adv:<playerId>:<type>` (a player's tile, also its action space), `fedstack:<type>`, `booster:<type>` (the row), `booster:<playerId>:<type>` (a player's booster, also its action space: `RoundBooster` is drawn in `ScoringBoard`, `PlayerArea` and `AutomaPlayerBox`, and two players can own the same tile type), `box:<playerId>`. `ActionSpaceUsed` with `Space` `StandardTile`, `AdvancedTile` or `RoundBooster` targets the `owned:`/`booster:<playerId>:` key.
 
 ## Files
 
@@ -153,7 +153,7 @@ And in `GameCloneTests`: `TheCloneCopiesTheEvents` — a log with one event; `cl
 ```
 Every event carries `PlayerId` = the given id and `Source` = the given source.
 
-- [ ] **Step 3: Write the failing action tests** (`PlayerActionEventsTests : IClassFixture<TestGameDataProvider>`, game `ROUNDS_GAME`, handler + `new ActionEffectsApplier().ApplyActionEffects(action, game, effects)` as `BuildMineActionHandlerTests` does; `handler.ToggleActionValidation(false)` for a follow-up move; resources set in the arrange step so no cap interferes; helper `EventsOf(state, actionId) = state.GameLogs.Single(l => l.ActionId == actionId).Events`)
+- [ ] **Step 3: Write the failing action tests** (`PlayerActionEventsTests : IClassFixture<TestGameDataProvider>`, game `ROUNDS_GAME`, handler + `new ActionEffectsApplier().ApplyActionEffects(action, game, effects)` as `BuildMineActionHandlerTests` does; `handler.ToggleActionValidation(false)` for a follow-up move; resources set in the arrange step so no cap interferes; helper `EventsOf(state, actionId) = state.GameLogs.Single(l => l.ActionId == actionId).Events`; `TestGameDataProvider.GetGame` returns one shared instance, so every test arranges on `(await _gameDataProvider.GetGame("ROUNDS_GAME")).Clone()`)
 
 | Test | Arrange / act | Assert |
 |---|---|---|
@@ -190,13 +190,13 @@ The model, `RecordEvent` and `LatestActionId` as in Shared decisions; `GameLog.C
 Run: `dotnet test ./Backend/Test/Engine.Test/ --filter "FullyQualifiedName~MoveEvents|FullyQualifiedName~GameCloneTests|FullyQualifiedName~StoredFormat|FullyQualifiedName~BuildMine|FullyQualifiedName~FormFederation"`
 Expected: PASS (`StoredFormatGraphTests` reaches `MoveEvent` through `GameLog` by itself).
 Run: `dotnet test ./Backend/Test/Server.Test/ --filter "FullyQualifiedName~ReplayTests"`
-Expected: PASS: no view changes in this task. A failure here can only come from the `AddGameLog` change on a recording with a decision's gain; then leave it failing, note it in the commit body and fold it into Task 3's re-recording.
+Expected: FAIL, by design: the `AddGameLog` change and the `ActionId` now set on every effect move some log lines into sub-logs, so the recorded views differ. Leave it failing; Task 3 re-records. Confirm every difference is in `gameLogs` and nothing else.
 
 - [ ] **Step 7: Commit**
 
 ```bash
 git add Backend/Libraries/Engine Backend/Test/Engine.Test
-git commit -m "feat(engine): record move events for player actions" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git commit -m "feat(engine): record move events for player actions" -m "ReplayTests fails until Task 3 re-records: log lines move into sub-logs." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -206,12 +206,12 @@ git commit -m "feat(engine): record move events for player actions" -m "Co-Autho
 Follow the `api-contract` skill: both sides of the contract in this task's commit. (Stored format only, as Task 1.)
 
 **Files:**
-- Modify: `Backend/Libraries/Engine/Logic/GameManager.cs` (`HandleAction` line 388, `PerformUpkeep`, `PerformFinalScoring` 781-865), `Backend/Libraries/Engine/Logic/Automa/AutomaStepApplier.cs`, `Backend/Libraries/Engine/Logic/ActionHandlers/Rounds/AutomaTurnActionHandler.cs:33-37`
+- Modify: `Backend/Libraries/Engine/Logic/GameManager.cs` (`HandleAction` line 388, `PerformUpkeep`, `PerformFinalScoring` 781-865), `Backend/Libraries/Engine/Logic/Automa/AutomaStepApplier.cs`, `Backend/Libraries/Engine/Logic/ActionHandlers/Rounds/AutomaTurnActionHandler.cs:33-37`, `Backend/Libraries/Engine/Logic/Automa/AutomaPlanner.cs:117` (applies steps to a planning copy: it passes no action id)
 - Test: `Backend/Test/Engine.Test/Logic/MoveEvents/UpkeepEventsTests.cs` (new), `Backend/Test/Engine.Test/Logic/Automa/AutomaStepApplierTests.cs`
 
 **Interfaces:**
 - Consumes: `GaiaProjectGame.RecordEvent`, `MoveEventDiff.Between` (Task 1).
-- Produces: `private void PerformUpkeep(GaiaProjectGame game, int actionId)` (the handled action's id, for `ActionSpacesReset`); `public static void Apply(GaiaProjectGame game, AutomaStep step, int actionId)`, called as `AutomaStepApplier.Apply(ctx.Game, step, ctx.Action.Id)`.
+- Produces: `private void PerformUpkeep(GaiaProjectGame game, int actionId)` (the handled action's id, for `ActionSpacesReset`); `public static void Apply(GaiaProjectGame game, AutomaStep step, int? actionId = null)` — records nothing when `actionId` is null (the planner's copy); the turn handler calls `AutomaStepApplier.Apply(ctx.Game, step, ctx.Action.Id)`.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -223,7 +223,7 @@ Follow the `api-contract` skill: both sides of the contract in this task's commi
 | `TheGaiaPhaseTurnsPlanetsAndReturnsPower` | in round 1, a transdim hex with the person's gaiaformer (`WasGaiaformed` false) and the person's `GaiaArea` = 2; play to round 2 | "Gaia Phase" holds `PlanetTurnedGaia(HexId)` and `PowerMoved(Amount 2, GaiaArea → Bowl1, PlayerId person)` |
 | `TheEndOfARoundIsRecordedOnTheMoveThatEndedIt` | play to round 2 | the last top-level log with an `ActionId` before "Income Phase" holds `ActionSpacesReset` |
 | `FinalScoringIsRecordedOnTheFinalScoring` | `PlayToTheEnd()` | "Final Scoring" holds `ResourceChanged(Points)` events for both players, each with a non-empty `Source` |
-| `EveryMoveOfAWholeSoloGameRecordsEvents` (`[Theory]` on two rows of `SoloGameTests.EachFactionPlaysAWholeGame`'s data) | `PlayToTheEnd()` | every log and sub-log with an `ActionId` has at least one event, except the logs of a `BidForRace` and of a declined charge (the catch-all for the decision handlers not tested one by one: Taklons' leech, Terrans' and Itars' decisions, sorting incomes, the last step) |
+| `EveryMoveOfAWholeSoloGameRecordsEvents` (`[Theory]` on two rows of `SoloGameTests.EachFactionPlaysAWholeGame`'s data) | `PlayToTheEnd()` | every top-level log with an `ActionId` and every sub-log with `IsDecision` has at least one event (gain and cost sub-logs carry the move's id but no events: they are not checked), except the logs of a `BidForRace` and of a declined charge (the catch-all for the decision handlers not tested one by one: Taklons' leech, Terrans' and Itars' decisions, sorting incomes, the last step) |
 
 `AutomaStepApplierTests` (existing fixture; each new test first calls `_game.LogAction(new AutomaTurnAction { Id = 1, PlayerId = PlayerInGame.AutomaId, PlayerUsername = PlayerInGame.AutomaId })`; the existing tests pass `actionId: 1`):
 
@@ -267,17 +267,18 @@ Follow the `api-contract` skill: both sides of the contract in this task's commi
 
 **Interfaces:**
 - Consumes: `GameLog.Events`, `GameLog.IsDecision` (Task 1).
-- Produces (C#): `MoveEventViewModel` — the fields of `MoveEvent` with the same names and types, `Kind` always written, every other member `[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]` (deliberate: a flat event with ~25 nulls would multiply the view's size; the TypeScript side declares them optional); `GameLogViewModel.Events: List<MoveEventViewModel>` (empty list when none), `GameLogViewModel.IsDecision: bool`; `GameSubLogViewModel.ActionId: int?`, `GameSubLogViewModel.Events: List<MoveEventViewModel>`; `GameViews.LogGroups(GaiaProjectGame game): List<GameLogViewModel>` (every group, oldest first; `Logs` becomes its `TakeLast(30)`); `public static List<GameLogViewModel> GameViews.LogsAfter(GaiaProjectGame game, int? afterActionId)`; route `games.MapGet("GameLogs/{id}", GameLogs)` returning `Results<Ok<List<GameLogViewModel>>, NotFound>`.
-- Produces (website): `MoveEventDto` (`kind: MoveEventKind` plus every other field optional: `playerId?: string`, `hexId?: string`, `otherHexId?: string`, `hexIds?: string[]`, `satelliteHexIds?: string[]`, `building?: BuildingType`, `fromBuilding?: BuildingType`, `track?: ResearchTrackType`, `fromLevel?: number`, `toLevel?: number`, `tile?: number`, `advanced?: boolean`, `coveredTile?: StandardTechnologyTileType`, `token?: FederationTokenType`, `space?: ActionSpaceKind`, `spaceId?: number`, `booster?: RoundBoosterType`, `resource?: MoveResource`, `amount?: number`, `temporary?: boolean`, `from?: BrainstoneLocation`, `to?: BrainstoneLocation`, `vpPaid?: number`, `race?: Race`, `source?: string`); `GameLogDto.events: MoveEventDto[]`, `GameLogDto.isDecision: boolean`; `GameSubLogDto.actionId: number | null`, `GameSubLogDto.events: MoveEventDto[]`; enums `MoveEventKind`, `MoveResource`, `ActionSpaceKind` (the existing `BrainstoneLocation` mirrors `PowerPools.BrainstoneLocation`); `routes.gameLogs(gameId: string, afterActionId?: number)`; `getGameLogs = query(v.object({ gameId, afterActionId: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))) }), …): GameLogDto[]` (anonymous, like `getGameBySlug`).
+- Produces (C#): `MoveEventViewModel` — the fields of `MoveEvent` with the same names and types, `Kind` always written, every other member `[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]` (deliberate: a flat event with ~25 nulls would multiply the view's size; the TypeScript side declares them optional); `GameLogViewModel.Events: List<MoveEventViewModel>` (empty list when none), `GameLogViewModel.IsDecision: bool`; `GameSubLogViewModel.ActionId: int?`, `GameSubLogViewModel.IsDecision: bool` (true only for a decision's own sub-log, from `GameLog.IsDecision`), `GameSubLogViewModel.Events: List<MoveEventViewModel>`; `GameViews.LogGroups(GaiaProjectGame game): List<GameLogViewModel>` (every group, oldest first; `Logs` becomes its `TakeLast(30)`); `public static List<GameLogViewModel> GameViews.LogsAfter(GaiaProjectGame game, int? afterActionId)`; route `games.MapGet("GameLogs/{id}", GameLogs)` returning `Results<Ok<List<GameLogViewModel>>, NotFound>`.
+- Produces (website): `MoveEventDto` (`kind: MoveEventKind` plus every other field optional: `playerId?: string`, `hexId?: string`, `otherHexId?: string`, `hexIds?: string[]`, `satelliteHexIds?: string[]`, `building?: BuildingType`, `fromBuilding?: BuildingType`, `track?: ResearchTrackType`, `fromLevel?: number`, `toLevel?: number`, `tile?: number`, `advanced?: boolean`, `coveredTile?: StandardTechnologyTileType`, `token?: FederationTokenType`, `space?: ActionSpaceKind`, `spaceId?: number`, `booster?: RoundBoosterType`, `resource?: MoveResource`, `amount?: number`, `temporary?: boolean`, `from?: BrainstoneLocation`, `to?: BrainstoneLocation`, `vpPaid?: number`, `race?: Race`, `source?: string`); `GameLogDto.events: MoveEventDto[]`, `GameLogDto.isDecision: boolean`; `GameSubLogDto.actionId: number | null`, `GameSubLogDto.isDecision: boolean`, `GameSubLogDto.events: MoveEventDto[]`; enums `MoveEventKind`, `MoveResource`, `ActionSpaceKind` (the existing `BrainstoneLocation` mirrors `PowerPools.BrainstoneLocation`); `routes.gameLogs(gameId: string, afterActionId?: number)`; `getGameLogs = query(v.object({ gameId, afterActionId: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))) }), …): GameLogDto[]` (anonymous, like `getGameBySlug`).
 
 `LogsAfter` rule: without an id, every group. With one, the groups after the last group whose own `ActionId` is ≤ the id (so the system groups after it are included), preceded by that group when one of its sub-logs has an `ActionId` above the id. None ≤ the id: every group.
 
-- [ ] **Step 1: Write the failing server tests** (`GameLogsTests`, storage of `GamesTests`' kind: `LastStorage` of a recording through `SnapshotServer.Replay`, plain `server.Send`, no snapshot files)
+- [ ] **Step 1: Write the failing server tests** (`GameLogsTests`, storage of `GamesTests`' kind: `LastStorage` of a recording through `SnapshotServer.Replay`, plain `server.Send`, no snapshot files; `GamesTests.LastStorage`, `CreatorAndOther` and `Users` are `private static`: make them `internal static` and use them)
 
 ```csharp
 [Fact] public async Task AllGroupsOfAFullGame()            // full-2p-basic: GameLogs/{id} anonymous → 200, more groups than Game/{id}'s gameLogs (30), the last ones equal Game/{id}'s
 [Fact] public async Task GroupsAfterAnAction()             // opening-2p, afterActionId = the id of the 3rd-from-last group with an id → every returned group with an actionId has one above it, the system groups between are included, the first returned group follows that action
 [Fact] public async Task EventsAreInTheView()              // opening-2p: a group whose message starts "builds a mine" has an events entry with kind BuildingPlaced (as a number) and a hexId; members left null are absent
+[Fact] public async Task SystemGroupsCarryTheirEvents()   // full-2p-basic: a group with message "Income Phase" has a non-empty events list
 [Fact] public async Task AnUnknownGameIs404()              // GameLogs/000000000000000000000000 → 404
 [Fact] public async Task AnEmptyLogIsAnEmptyList()         // a stored copy of opening-2p's created document with GameLogs = [] (GameDocumentSerializer), added with InMemoryGameData.Add → 200, []
 ```
@@ -285,7 +286,7 @@ Follow the `api-contract` skill: both sides of the contract in this task's commi
 
 - [ ] **Step 2: Run them to see them fail** — `dotnet test ./Backend/Test/Server.Test/ --filter "FullyQualifiedName~GameLogsTests"`; expected: 404s / missing members.
 
-- [ ] **Step 3: Implement the C# side** (view models, `LogViews` mapping `first.Events` and `first.IsDecision` for a player group, `sl.ActionId` and `sl.Events` for a sub-log, `LogGroups`, `LogsAfter`, the route).
+- [ ] **Step 3: Implement the C# side** (view models, `LogViews` mapping `first.Events` and `first.IsDecision` for a player group, `first.Events` in the system-group branch too (it builds its own view model: without it the Income, Gaia and Final Scoring events never reach the site), `sl.ActionId`, `sl.IsDecision` and `sl.Events` for a sub-log, `LogGroups`, `LogsAfter`, the route).
 
 - [ ] **Step 4: Implement the website side** (dto, enums in the C# order, `routes.gameLogs` with `?afterActionId=` only when given, `getGameLogs`). Run `cd Frontend/Web && pnpm check`; expected: 0 errors.
 
@@ -295,6 +296,7 @@ Follow the `api-contract` skill: both sides of the contract in this task's commi
 
 Run: `UPDATE_SNAPSHOTS=1 dotnet test ./Backend/Test/Server.Test/ --configuration Release` — ends with "snapshots were written, nothing was checked" by design.
 Run: `dotnet test ./Backend/Test/Server.Test/ --configuration Release`
+Tests that hard-code facts of the old recordings may now fail: `FederationViewsTests` (`RequiredPower` 7, `MaxSatellites` 4, 2 groups on opening-2p), `GamesTests.CheckFederation` (full-2p-new has no federation move), `GameViewsTests` and `AutomaTests` (specific recordings). Rebuild such a test's setup from the new recordings (another line, another hex, another recording) so it checks the same fact; never loosen an assertion; list each one changed in the commit body and the report.
 Expected: PASS. Read `git diff --stat Backend/Test/Server.Test/Snapshots`: every snapshot changes (new games), the shape adds `events`, `isDecision` and the sub-logs' `actionId`/`events`, nothing else.
 
 - [ ] **Step 7: Read the pair side by side** (`MoveEventViewModel` vs `MoveEventDto`, the three enums vs their mirrors) and `curl -s "http://localhost:5080/api/GaiaProject/GameLogs/<id>?afterActionId=3"` once against the running API.
@@ -314,7 +316,7 @@ Follow the `api-contract` skill: both sides of the contract in this task's commi
 
 **Files:**
 - Create: `supabase/migrations/<timestamp>_game_last_seen.sql` (`pnpm exec supabase migration new game_last_seen`), `Backend/Libraries/Engine/DataAccess/Rows/GameLastSeenRow.cs`, `Backend/Libraries/ViewModels/Game/LastSeenViewModel.cs`, `Backend/Test/Server.Test/LastSeenTests.cs`
-- Modify: `IProvideGameData.cs`, `SupabaseGameDataProvider.cs`, every other implementation (`rg -l "IProvideGameData" Backend`: `Server.Test/Fakes/InMemoryGameData.cs`, `Rules.Test/Scenario/InMemoryGameData.cs`, `Engine.Test/Logic/ActionHandlers/TestGameDataProvider.cs`, `Engine.Test/Logic/Automa/SoloStore.cs` and any other the search lists), `GameManager.cs` (pass-throughs next to the notes ones), `Backend/Server/Games/GamesService.cs`, `GameQueriesEndpoints.cs`, `GameCommandsEndpoints.cs`, `Engine.Test/DataAccess/SupabaseGameDataProviderTests.cs`, `Server.Test/Fakes/InMemoryGameDataTests.cs`, `Frontend/Web/src/lib/dto/interfaces.ts`, `server/api.ts`, `remote/game.remote.ts`, `supabase/db.ts` (regenerated)
+- Modify: `IProvideGameData.cs`, `SupabaseGameDataProvider.cs`, every other implementation (`rg -l "IProvideGameData" Backend`: `Server.Test/Fakes/InMemoryGameData.cs`, `Rules.Test/Scenario/InMemoryGameData.cs`, `Engine.Test/Logic/ActionHandlers/TestGameDataProvider.cs`, `Engine.Test/Logic/Automa/SoloStore.cs` and any other the search lists), `GameManager.cs` (pass-throughs next to the notes ones), `Backend/Server/Games/GamesService.cs`, `GameQueriesEndpoints.cs`, `GameCommandsEndpoints.cs`, `Engine.Test/DataAccess/SupabaseGameDataProviderTests.cs`, `Server.Test/Fakes/InMemoryGameDataTests.cs`, `Frontend/Web/src/lib/dto/interfaces.ts`, `server/api.ts`, `remote/game.remote.ts`, `supabase/db.ts` (regenerated), `scripts/rls-smoke.mjs:47` (add `game_last_seen` to its fixed table list)
 
 **Interfaces:**
 - Consumes: `GaiaProjectGame.LatestActionId` (Task 1).
@@ -326,7 +328,7 @@ Migration: the table of Global Constraints, `alter table public.game_last_seen e
 
 - [ ] **Step 1: Write the failing tests**
 
-`LastSeenTests` (opening-2p storage after its last line; `server.Send`; the creator and the other player of `GamesTests.CreatorAndOther`; a stranger id):
+`LastSeenTests` (opening-2p storage after its last line; `server.Send`; the creator and the other player of `GamesTests.CreatorAndOther`, storage from `GamesTests.LastStorage`, users from `GamesTests.Users`, made `internal static` in Task 3; a stranger id):
 
 ```csharp
 [Fact] public async Task NothingSeenYetIsNull()                  // LastSeen as a player → 200 {"actionId":null}
@@ -360,7 +362,7 @@ The routes are called in the running app by Task 9; say so in the report if Task
 - [ ] **Step 6: Commit**
 
 ```bash
-git add supabase/migrations Backend Frontend/Web/src/lib/dto Frontend/Web/src/lib/server/api.ts Frontend/Web/src/lib/remote/game.remote.ts Frontend/Web/src/lib/supabase/db.ts
+git add supabase/migrations scripts/rls-smoke.mjs Backend Frontend/Web/src/lib/dto Frontend/Web/src/lib/server/api.ts Frontend/Web/src/lib/remote/game.remote.ts Frontend/Web/src/lib/supabase/db.ts
 git commit -m "feat: remember the last move each player has seen" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
@@ -374,13 +376,13 @@ git commit -m "feat: remember the last move each player has seen" -m "Co-Authore
 
 **Interfaces:**
 - Consumes: `MoveEventDto`, `getGameLogs` (Task 3).
-- Produces: `type EntryPart = { text: string } | { icon: 'credits' | 'ores' | 'knowledge' | 'qic' | 'power' | 'vp' | 'brainstone' | 'navigation' | 'terraforming' | 'gaiaformer' | 'action' | 'lost-planet' | 'space-station' | 'gaia'; amount?: number } | { building: BuildingType; race: Race | null } | { standardTile: StandardTechnologyTileType } | { advancedTile: AdvancedTechnologyTileType } | { token: FederationTokenType } | { booster: RoundBoosterType }`; `describeEvents(events: MoveEventDto[], message: string, race: Race | null, options?: { short?: boolean }): EntryPart[]` (the message as one text part when there are no events or no event yields a part); `EntryText.svelte` `{ parts: EntryPart[] }`; `MoveLine.svelte` `{ entry: LogEntry; short?: boolean }` (name in race colour, then the parts; system entries: their message); `moves/log-entries.ts` with the `LogEntry` type (Shared decisions) and `entriesOf(logs: GameLogDto[]): LogEntry[]` (each group, then its sub-logs that have an `actionId`, in log order; a sub-log entry takes its group's `turn` and has `isDecision` true); `LogList.svelte` `{ game: GameStateDto; canRollback: boolean }`.
+- Produces: `type EntryPart = { text: string } | { icon: 'credits' | 'ores' | 'knowledge' | 'qic' | 'power' | 'vp' | 'brainstone' | 'navigation' | 'terraforming' | 'gaiaformer' | 'action' | 'lost-planet' | 'space-station' | 'gaia'; amount?: number } | { building: BuildingType; race: Race | null } | { standardTile: StandardTechnologyTileType } | { advancedTile: AdvancedTechnologyTileType } | { token: FederationTokenType } | { booster: RoundBoosterType }`; `describeEvents(events: MoveEventDto[], message: string, players: Map<string, { username: string; race: Race | null }>, moverId: string | null, options?: { short?: boolean }): EntryPart[]` (the message as one text part when there are no events or no event yields a part; resource parts grouped by `playerId`, so another player's gains never mix into the mover's: the mover's group first without a name, every other player's group after the player's name in race colour; a system entry lists every player's group with its name); `EntryText.svelte` `{ parts: EntryPart[] }`; `MoveLine.svelte` `{ entry: LogEntry; short?: boolean }` (name in race colour, then the parts; system entries: their message); `moves/log-entries.ts` with the `LogEntry` type (Shared decisions) and `entriesOf(logs: GameLogDto[]): LogEntry[]` (each group, then its sub-logs with `isDecision`, the first per `actionId`, in log order; a sub-log entry takes its group's `turn` and has `isDecision` true); `LogList.svelte` `{ game: GameStateDto; canRollback: boolean }`.
 
 Icons: `ResourceToken` with `Markers/Credits|Ores|Knowledge|Qic|Power|VP|Brainstone|Navigation|Terraformation|Gaiaformation|ActionToken|LostPlanet|SpaceStation.webp` and `GaiaMarker.webp`; buildings with `Building.svelte`, tiles with `StandardTechnologyTile`/`AdvancedTechnologyTile`, tokens with `FederationToken`, boosters with `RoundBooster`, all at text height.
 
 Copy per kind (short form = the first clause): `ResourceChanged` grouped by sign, "Gained 2 [ores] 1 [knowledge]" / "Spent 2 [credits]" (points: "+3 [vp]"); `BuildingPlaced` "Built [building]"; `BuildingUpgraded` "Upgraded [from] to [to]"; `BuildingsSwapped` "Swapped [PI] and [mine]"; `GaiaformerPlaced` "Placed [gaiaformer]"; `PlanetTurnedGaia` "[gaia] Transdim planet became Gaia"; `LostPlanetPlaced` "Placed [lost-planet]"; `SpaceStationPlaced` "Placed [space-station]"; `FederationFormed` "Founded federation"; `FederationExpanded` "Expanded federation"; `FederationTokenTaken` "[token]"; `FederationTokenUsed` "Used [token]"; `FederationTokenRescored` "Rescored [token]"; `ResearchStep` "<track name> <from> → <to>"; `TechnologyTileTaken` "[tile]"; `LostPlanetTaken` "Took [lost-planet]"; `ActionSpaceUsed` "[action] <the action's name>"; `RoundBoosterTaken` "Took [booster]"; `Passed` "Passed"; `PowerCharged` "Charged N [power]" (+ " for V [vp]"); `PowerMoved` burn "Burned N [power]", to Gaia area "N [power] to the Gaia area", from Gaia area "N [power] back from the Gaia area", from supply "+N [power] tokens", bowl 3 to 1 "Spent N [power]", to supply "Removed N [power]"; `BrainstoneMoved` "[brainstone] to <bowl>"; `NavigationRangeChanged`/`TerraformingCostChanged` "[navigation] +N" / "[terraforming] −N" (temporary: "+N this turn"); `GaiaformerUnlocked` "Unlocked [gaiaformer]"; `GaiaformersMoved` "N [gaiaformer] to/back from the Gaia area"; `RaceSelected` "Chose <race name>"; `SectorsAdjusted` "Adjusted the sectors"; `ActionSpacesReset`, `RoundBoosterReturned` no part. A move's parts: its non-resource parts in event order, then one "Gained …" and one "Spent …" part. A system entry with events: its message, then per player the player's name in race colour and their parts.
 
-- [ ] **Step 1: Implement `event-parts.ts` and the components.** `PlayerLog`/`PlayerSubLog`/`SystemLog` render `EntryText` of `describeEvents`; a top-level entry with events hides its sub-logs that have no `actionId` (their text is in the events) and keeps decision sub-logs (with their own events). `LogList` renders the reversed `game.gameLogs` as today, then a "Load more" button that opens `LogDialog` (`Dialog` with `size="large"`, title "Game log"): on open it calls `getGameLogs({ gameId: game.id })` (a fresh call each open), shows `Spinner` while loading, on failure the line "Could not load the log." and a "Retry" button, on success every group newest first with the same `GameLog` component and the same rollback button for the creator. `DesktopView` and `MobileView` use `LogList`.
+- [ ] **Step 1: Implement `event-parts.ts` and the components.** `PlayerLog`/`PlayerSubLog`/`SystemLog` render `EntryText` of `describeEvents`; a top-level entry with events hides its non-decision sub-logs (their text is in the events) and keeps the sub-logs with `isDecision` (with their own events). `LogList` renders the reversed `game.gameLogs` as today, then a "Load more" button that opens `LogDialog` (`Dialog` with `size="large"`, title "Game log"): on open it calls `getGameLogs({ gameId: game.id })` (a fresh call each open), shows `Spinner` while loading, on failure the line "Could not load the log." and a "Retry" button, on success every group newest first with the same `GameLog` component and the same rollback button for the creator. `DesktopView` and `MobileView` use `LogList`.
 
 - [ ] **Step 2: Check** — `cd Frontend/Web && pnpm check` → 0 errors; `pnpm build` → succeeds.
 
@@ -401,7 +403,7 @@ git commit -m "feat(web): icon log entries and the whole log in a dialog" -m "Co
 
 **Files:**
 - Create: `Frontend/Web/src/lib/game-page/animation/anim-keys.ts`, `anim-target.svelte.ts`, `event-targets.ts`, `MovePlayer.svelte.ts`, `AnimationLayer.svelte`, `Sprite.svelte`
-- Modify: `moves/log-entries.ts`, `store/GamePage.store.svelte.ts` (`gameUpdated`), `GamePage.svelte` (mount `AnimationLayer`), and the markers: `map/hex/Hex.svelte` (root div), `ActionSpace.svelte`, `research-track/ResearchTrack.svelte`, `research-track/PlayerAdvancement.svelte`, `TechnologyTileStack.svelte`, `ResearchTrack.svelte`'s advanced tile, `FederationTokenStack.svelte`, `RoundBooster.svelte`, `players/PlayerTechnologyTile.svelte`, `players/InitializedPlayerBox.svelte`, `AutomaPlayerBox.svelte`, `UninitializedPlayerBox.svelte`
+- Modify: `moves/log-entries.ts`, `store/GamePage.store.svelte.ts` (`gameUpdated`), `GamePage.svelte` (mount `AnimationLayer`), and the markers: `map/hex/Hex.svelte` (root div), `ActionSpace.svelte`, `research-track/ResearchTrack.svelte`, `research-track/PlayerAdvancement.svelte`, `TechnologyTileStack.svelte`, `ResearchTrack.svelte`'s advanced tile, `FederationTokenStack.svelte`, `RoundBooster.svelte` (`booster:<playerId>:<type>` when the booster has a player, else `booster:<type>`), `players/PlayerTechnologyTile.svelte` (`owned:std|adv:<playerId>:<type>`), `players/InitializedPlayerBox.svelte`, `AutomaPlayerBox.svelte`, `UninitializedPlayerBox.svelte`
 
 **Interfaces:**
 - Consumes: `LogEntry`, `entriesOf(logs: GameLogDto[]): LogEntry[]` (Task 5), `MoveEventDto` (Task 3).
@@ -421,7 +423,8 @@ Rules:
 - Timing: flights run one after another; each lasts `min(450, 1500 / flights)` ms with ease-in-out, so a move takes ≤ 1500 ms. Glow: `data-glow` plays a 3000 ms fade (CSS animation in `AnimationLayer`'s `:global` styles) and is removed after it; `data-outline` (a faint 1px outline) stays on the last move's keys until the next `play`.
 - A flight needs both ends on screen (`findOnScreen`); with only the target on screen it drops in place (scale 1.3 → 1, fade in, 200 ms); with the target off screen nothing flies. At the end of each entry every key it hid is shown, whatever happened.
 - Reduced motion: no sprites; pieces appear with the glow.
-- `gameUpdated(game)`: when the tab is visible and not marked busy by Task 9, `diffLogs(this.game.gameLogs, game.gameLogs)`; a rollback finishes any playback and plays nothing; otherwise `finishNow()`, set `this.game`, `await tick()`, `play(entriesToPlayLive(entries, isSolo))` (`isSolo` = a player has `automa`). The view is applied at once; nothing awaits the playback.
+- `gameUpdated(game)`: when the tab is visible (Task 9 adds a busy check here), `diffLogs(this.game.gameLogs, game.gameLogs)`; a rollback finishes any playback and plays nothing; otherwise `finishNow()`, set `this.game`, `await tick()`, `play(entriesToPlayLive(entries, isSolo))` (`isSolo` = a player has `automa`). The view is applied at once; nothing awaits the playback.
+- `play` calls `options.onEntry` for every entry it is given, at the entry's start, also with reduced motion and when no target of the entry is on screen (the announcement plays either way).
 
 - [ ] **Step 1: Implement** the functions, `MovePlayer`, `AnimationLayer` (`position: fixed; inset: 0; pointer-events: none; z-index: 30`, below dialogs' `z-40`), `Sprite` (renders `Building`/`ActionToken`/tile/token/booster at the source rect and runs one `element.animate()` to the target rect; removes itself on finish or cancel), the markers via `{@attach animTarget(animKey.…)}`, and the store wiring.
 
@@ -468,7 +471,7 @@ git commit -m "feat(web): animate the pieces a move changed" -m "Co-Authored-By:
 
 **Interfaces:**
 - Consumes: `MoveLine` (Task 5), `MovePlayer.play(…, { onEntry })` (Task 6).
-- Produces: `store.announcement: LogEntry | null` (`$state.raw`); `store.announce(entry: LogEntry): void` (replaces the current one, clears it 3000 ms after it was set). `gameUpdated` passes `onEntry: this.announce`; with reduced motion, and on a phone whatever is on screen, `play` still calls `onEntry` for every entry it is given.
+- Produces: `store.announcement: LogEntry | null` (`$state.raw`); `store.announce(entry: LogEntry): void` (replaces the current one, clears it 3000 ms after it was set). `gameUpdated` passes `onEntry: this.announce` (Task 6's `play` calls it for every entry, with reduced motion and off-screen targets too).
 
 - [ ] **Step 1: Implement** — the message area shows `<MoveLine entry={store.announcement} short />` while `store.announcement` is set and the bar is idle, otherwise `statusBarMessage` as today; the commands and the Actions button render exactly as today (they never wait).
 - [ ] **Step 2: Check** — `pnpm check` → 0 errors; `pnpm build` → succeeds.
@@ -488,7 +491,7 @@ git commit -m "feat(web): animate the pieces a move changed" -m "Co-Authored-By:
 - Produces: `class SeenTracker` (`store.seen`) — constructed with `(gameId: string, enabled: boolean)`, `enabled` = a signed-in viewer who is a player; `busy: boolean` (`$state`: a check runs or the recap is open; `gameUpdated` then applies views without playing or reporting); `recap: LogEntry[] | null` (`$state.raw`); `check(): Promise<{ play: LogEntry[] } | null>`; `report(actionId: number | null): void`; `closeRecap(latestActionId: number | null): void`.
 
 Rules:
-- `check()` (on mount when the tab is visible, and on every `visibilitychange` to visible; never for spectators or signed-out viewers): `getLastSeen` → `null` means nothing to replay (report the latest); otherwise `getGameLogs({ gameId, afterActionId })` → `entriesOf` → `countTurns`: 0 → report the latest; 1 → return `{ play: entries }`; ≥ 2 → set `recap` to the entries (oldest first) and report nothing.
+- `check()` (on mount when the tab is visible, and on every `visibilitychange` to visible; never for spectators or signed-out viewers): `getLastSeen` → `null` means nothing to replay (report the latest); otherwise `getGameLogs({ gameId, afterActionId })` → `entriesOf` → keep only the entries with an `actionId` above the last-seen id and the system entries after the first of them (`LogsAfter` may return the group before) → `countTurns`: 0 → report the latest; 1 → return `{ play: entries }`; ≥ 2 → set `recap` to the entries (oldest first) and report nothing.
 - 1 turn: `store.animation.play(entries, { rebuilt: true, onEntry: announce })`; `rebuilt` sets `origins` for each `ResourceChanged` (value now − the sum of the entry's amounts for that player and resource; `PowerCharged.VpPaid` adds back to points), and placed pieces start hidden and fly in, as in live play. Then report the latest.
 - `report(id)`: only when enabled, `document.visibilityState === 'visible'`, not busy, and `id` above the last id reported; calls `markSeen`; a failure `console.warn`s and is retried with the next report; nothing shown to the player. `gameUpdated` reports the new latest after starting the playback.
 - `RecapDialog`: `Dialog` (`size="large"`, title "While you were away", `dismissible` true), one `MoveLine` per entry oldest first, system entries as their own lines; on open `highlightOnly` the keys every entry changed (`targetsOf`); clicking a line `highlightOnly` that entry's keys; closing `clear()`s the glow and `closeRecap(latestActionId(store.game.gameLogs))`, which reports it.
