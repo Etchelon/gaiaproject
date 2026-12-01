@@ -426,7 +426,8 @@ export interface GameSubLogDto {
 	actionId: number | null;
 	/** A decision's own sub-log: its events are its own, not its move's */
 	isDecision: boolean;
-	events: MoveEventDto[];
+	/** null when the log recorded none */
+	events: MoveEventDto[] | null;
 }
 
 /** The last move of a game the signed-in viewer has seen (LastSeen/{id}); null for a viewer who is no player or has seen none. */
@@ -443,10 +444,12 @@ export interface GameLogDto {
 	turn: number | null;
 	player: string;
 	race: Race | null;
-	subLogs: GameSubLogDto[];
+	/** null for a system group */
+	subLogs: GameSubLogDto[] | null;
 	/** A decision's log (a charge, a tile choice...): its events are its own, not its move's */
 	isDecision: boolean;
-	events: MoveEventDto[];
+	/** null when the log recorded none */
+	events: MoveEventDto[] | null;
 }
 
 export interface CreateGameCommand {

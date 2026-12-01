@@ -15,8 +15,6 @@ export interface LogEntry {
 	events: MoveEventDto[];
 }
 
-// The server leaves out a group's sub-logs and a log's events when there are none (a system group has no sub-logs)
-
 /** The log's groups as entries, each followed by its decision sub-logs (the first of each action id), in log order */
 export function entriesOf(logs: GameLogDto[]): LogEntry[] {
 	const entries: LogEntry[] = [];

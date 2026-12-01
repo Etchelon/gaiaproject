@@ -119,7 +119,7 @@
 		<img class="gaia-marker" src={assetUrl('/GaiaMarker.webp')} alt="" />
 	{/if}
 	{#if hex.ivitsSpaceStation}
-		<img class="gaia-marker" src={assetUrl('/Markers/SpaceStation.webp')} alt="" />
+		<img class="gaia-marker space-station" src={assetUrl('/Markers/SpaceStation.webp')} alt="" />
 	{/if}
 	{#if hex.planetType === PlanetType.LostPlanet}
 		<div class="building-wrapper">
@@ -171,6 +171,15 @@
 
 	.hex > :not(.clicker) {
 		position: absolute;
+	}
+
+	/* a piece flying to the hex (animTarget's mark): only the pieces wait for it, the hex stays drawn and clickable */
+	.hex:global([data-anim-hidden]) {
+		visibility: visible;
+	}
+
+	.hex:global([data-anim-hidden]) > :is(.building-wrapper, .lantids-mine, .satellites, .space-station) {
+		visibility: hidden;
 	}
 
 	.gaia-marker {

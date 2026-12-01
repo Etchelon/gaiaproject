@@ -23,10 +23,10 @@
 	const [playerColor, textColor] = $derived(getRaceColors(log.race));
 	const described = $derived.by(() => {
 		const players = playerLookup(store.game.players);
-		return describe(log.events, log.message, players, moverIdOf(log.player, players));
+		return describe(log.events ?? [], log.message, players, moverIdOf(log.player, players));
 	});
 	// what a move's events say replaces its sub-logs' text; a decision's sub-log keeps its own
-	const subLogs = $derived(described.fromEvents ? log.subLogs.filter((s) => s.isDecision) : log.subLogs);
+	const subLogs = $derived(described.fromEvents ? (log.subLogs ?? []).filter((s) => s.isDecision) : (log.subLogs ?? []));
 	let isPromptingForRollback = $state(false);
 	const isRollingBack = $derived(store.rollbackProgress === 'loading');
 </script>

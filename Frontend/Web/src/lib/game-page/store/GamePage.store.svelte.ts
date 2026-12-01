@@ -269,21 +269,23 @@ export class GamePageStore {
 
 	/**
 	 * A new view of the game (never an equal one: see GameFetchQueue), shown at once. With the tab visible, the moves it
-	 * brings play on the board (nothing waits for them); a rollback shows the board as it is, with no glow.
+	 * brings play on the board (nothing waits for them); a rollback, or a view that arrives in a hidden tab, shows the
+	 * board as it is, with no glow and no outline.
 	 */
 	gameUpdated = (game: GameStateDto) => {
 		this.clearLoadingMarks();
 		const diff = document.visibilityState === 'visible' ? diffLogs(this.game.gameLogs, game.gameLogs) : null;
-		if (diff?.kind === 'rollback') this.animation.clear();
-		else this.animation.finishNow();
+		const entries = diff?.kind === 'new' ? entriesToPlayLive(diff.entries, game.players.some((p) => p.automa)) : [];
+		// read before the new view is drawn: the pieces the moves take from the board are gone from it
+		const sources = this.animation.sourcesOf(entries);
+		if (diff?.kind === 'new') this.animation.finishNow();
+		else this.animation.clear();
 		this.game = game;
 		if (game.ended !== null) this.statusMessage = gameOverMessage(game);
-		if (diff?.kind !== 'new' || diff.entries.length === 0) return;
+		if (entries.length === 0) return;
 
-		const isSolo = game.players.some((p) => p.automa);
-		const entries = entriesToPlayLive(diff.entries, isSolo);
-		// the board of the new view is drawn first: the flights start from and land on its elements
-		void tick().then(() => this.animation.play(entries));
+		// the board of the new view is drawn first: the flights land on its elements
+		void tick().then(() => this.animation.play(entries, { sources }));
 	};
 
 	clearLoadingMarks = () => {

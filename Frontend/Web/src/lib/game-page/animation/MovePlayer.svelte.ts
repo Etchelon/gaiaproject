@@ -27,10 +27,28 @@ type Step = { kind: 'flight'; sprite: SpriteSpec; from: string; to: string } | {
 const isBox = (key: string) => key.startsWith('box:');
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+/** A piece's size (px) where it lands on or leaves a player's box when its other end is not known */
+function pieceSize(sprite: SpriteSpec): { width: number; height: number } {
+	switch (sprite.kind) {
+		case 'standard-tile':
+		case 'advanced-tile':
+			return { width: 60, height: 45 };
+		case 'federation-token':
+			return { width: 36, height: 44 };
+		case 'booster':
+			return { width: 32, height: 94 };
+		case 'action-token':
+			return { width: 32, height: 32 };
+		default:
+			return { width: 40, height: 40 };
+	}
+}
+
+const centred = (rect: DOMRect, size: { width: number; height: number }) =>
+	new DOMRect(rect.x + (rect.width - size.width) / 2, rect.y + (rect.height - size.height) / 2, size.width, size.height);
+
 /** The size of the piece: the end that is not a player's box (the piece is drawn as it is on the board) */
 function pieceRects(fromKey: string, from: DOMRect, toKey: string, to: DOMRect): { from: DOMRect; to: DOMRect } {
-	const centred = (rect: DOMRect, size: DOMRect) =>
-		new DOMRect(rect.x + (rect.width - size.width) / 2, rect.y + (rect.height - size.height) / 2, size.width, size.height);
 	if (isBox(fromKey)) return { from: centred(from, to), to };
 	if (isBox(toKey)) return { from, to: centred(to, from) };
 	return { from, to };
@@ -59,17 +77,37 @@ export class MovePlayer {
 
 	/**
 	 * Plays the entries one after another. onEntry is called at each entry's start, whatever plays (the announcement
-	 * plays either way). rebuilt: the page rebuilt the state before the entries (Task 9).
+	 * plays either way). rebuilt: the page rebuilt the state before the entries (Task 9). sources: where the pieces the
+	 * entries take from the board were before the view was applied (sourcesOf), for those the new view no longer draws.
 	 */
-	play = async (entries: LogEntry[], options: { rebuilt?: boolean; onEntry?: (entry: LogEntry) => void } = {}): Promise<void> => {
+	play = async (
+		entries: LogEntry[],
+		options: { rebuilt?: boolean; onEntry?: (entry: LogEntry) => void; sources?: Map<string, DOMRect> } = {}
+	): Promise<void> => {
 		this.finishNow();
 		const run = this.#run;
 		this.outlined.clear();
+		const sources = options.sources ?? new Map<string, DOMRect>();
 		for (const entry of entries) {
 			if (run !== this.#run) return;
 			options.onEntry?.(entry);
-			await this.#playEntry(entry, run);
+			await this.#playEntry(entry, run, sources);
 		}
+	};
+
+	/**
+	 * Where the flights of the entries start on the board shown now: called before a new view is applied, since a piece
+	 * taken from the board (a booster, an advanced tile, a stack's last token) is gone from the new one.
+	 */
+	sourcesOf = (entries: LogEntry[]): Map<string, DOMRect> => {
+		const sources = new Map<string, DOMRect>();
+		for (const event of entries.flatMap((entry) => entry.events)) {
+			for (const { from } of targetsOf(event, this.game()).flights) {
+				const element = isBox(from) || sources.has(from) ? null : findOnScreen(from);
+				if (element) sources.set(from, element.getBoundingClientRect());
+			}
+		}
+		return sources;
 	};
 
 	/** The running playback ends at once: no sprite left, every hidden piece shown */
@@ -113,7 +151,7 @@ export class MovePlayer {
 		}
 	}
 
-	async #playEntry(entry: LogEntry, run: number) {
+	async #playEntry(entry: LogEntry, run: number, sources: Map<string, DOMRect>) {
 		const targets = entry.events.map((event) => targetsOf(event, this.game()));
 		const changed = [...new Set(targets.flatMap((t) => t.changed))];
 		for (const key of changed) this.outlined.add(key);
@@ -154,7 +192,7 @@ export class MovePlayer {
 			for (const step of steps) {
 				if (run !== this.#run) return;
 				if (step.kind === 'flight') {
-					await this.#fly(step.sprite, step.from, step.to, stepMs);
+					await this.#fly(step.sprite, step.from, step.to, stepMs, sources);
 					landed(step.to);
 				} else {
 					await Promise.all(
@@ -171,21 +209,26 @@ export class MovePlayer {
 		}
 	}
 
-	/** A flight needs both ends on screen; with only the target on screen the piece drops in place */
-	async #fly(sprite: SpriteSpec, fromKey: string, toKey: string, duration: number) {
+	/**
+	 * A flight needs both ends on screen (the start as it is now, else where it was before the view was applied); with
+	 * only the target on screen the piece drops in place
+	 */
+	async #fly(sprite: SpriteSpec, fromKey: string, toKey: string, duration: number, sources: Map<string, DOMRect>) {
 		const target = findOnScreen(toKey);
 		if (!target) return;
-		const source = findOnScreen(fromKey);
+		const source = findOnScreen(fromKey)?.getBoundingClientRect() ?? sources.get(fromKey);
 		if (!source) return this.#drop(sprite, toKey, Math.min(DROP_MS, duration));
 
-		const rects = pieceRects(fromKey, source.getBoundingClientRect(), toKey, target.getBoundingClientRect());
+		const rects = pieceRects(fromKey, source, toKey, target.getBoundingClientRect());
 		await this.#show({ sprite, mode: 'fly', ...rects, duration });
 	}
 
+	/** On a player's box the piece keeps a piece's size */
 	async #drop(sprite: SpriteSpec, atKey: string, duration: number) {
 		const target = findOnScreen(atKey);
 		if (!target) return;
-		const rect = target.getBoundingClientRect();
+		const box = target.getBoundingClientRect();
+		const rect = isBox(atKey) ? centred(box, pieceSize(sprite)) : box;
 		await this.#show({ sprite, mode: 'drop', from: rect, to: rect, duration });
 	}
 
