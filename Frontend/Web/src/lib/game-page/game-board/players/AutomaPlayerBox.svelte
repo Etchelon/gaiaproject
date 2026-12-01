@@ -3,6 +3,8 @@
 	import type { PlayerInGameDto } from '#lib/dto/interfaces.js';
 	import { assetUrl } from '#lib/utils/miscellanea.js';
 	import { getRaceColors, getRaceImage, getRaceName } from '#lib/utils/race-utils.js';
+	import { animKey } from '../../animation/anim-keys.js';
+	import { animTarget } from '../../animation/anim-target.svelte.js';
 	import RoundBooster from '../RoundBooster.svelte';
 
 	let { player }: { player: PlayerInGameDto } = $props();
@@ -13,7 +15,7 @@
 	const automa = $derived(player.automa!);
 </script>
 
-<div class="player-box" class:has-passed={playerState.hasPassed} style:background-color={color}>
+<div class="player-box" {@attach animTarget(animKey.box(player.id))} class:has-passed={playerState.hasPassed} style:background-color={color}>
 	<div class="header" style:color={textColor}>
 		<img class="avatar" src={assetUrl(`Races/${getRaceImage(player.raceId)}`)} alt="" />
 		<p class="info text-base gaia-font ellipsify">Automa · {getRaceName(player.raceId)} · {AutomaDifficulty[automa.difficulty]}</p>
@@ -26,7 +28,7 @@
 		<div class="booster-row">
 			<span class="gaia-font text-xs">Booster:</span>
 			{#if playerState.roundBooster}
-				<div class="booster"><RoundBooster booster={playerState.roundBooster} withPlayerInfo /></div>
+				<div class="booster"><RoundBooster booster={playerState.roundBooster} withPlayerInfo playerId={player.id} /></div>
 			{/if}
 			<span class="gaia-font ml-auto text-xs">Cards left: {automa.cardsLeft}</span>
 		</div>

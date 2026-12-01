@@ -10,15 +10,18 @@
 </script>
 
 <script lang="ts">
-	import type { Race } from '#lib/dto/enums.js';
+	import type { Race, ResearchTrackType } from '#lib/dto/enums.js';
+	import { animKey } from '../../../animation/anim-keys.js';
+	import { animTarget } from '../../../animation/anim-target.svelte.js';
 	import PlayerMarker from '../../PlayerMarker.svelte';
 
-	let { race, width, steps }: { race: Race; width: number; steps: number } = $props();
+	let { track, race, width, steps }: { track: ResearchTrackType; race: Race; width: number; steps: number } = $props();
 </script>
 
 <div class="player-advancement">
 	<div
 		class="marker-wrapper"
+		{@attach animTarget(animKey.research(track, race))}
 		style:width={`${width * 0.6}px`}
 		style:top={`${percentY.get(steps) ?? 0}%`}
 		style:left={`calc(50% - ${(width * 0.6) / 2}px)`}

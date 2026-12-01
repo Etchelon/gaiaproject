@@ -2,6 +2,8 @@
 	import type { ResearchTrackDto } from '#lib/dto/interfaces.js';
 	import { assetUrl, interactiveElementClass } from '#lib/utils/miscellanea.js';
 	import { InteractiveElementType } from '#lib/utils/types.js';
+	import { animKey } from '../../../animation/anim-keys.js';
+	import { animTarget } from '../../../animation/anim-target.svelte.js';
 	import { getGamePageContext } from '../../../GamePage.context.js';
 	import { interactionState } from '../../../store/selectors.js';
 	import AdvancedTechnologyTile from '../../AdvancedTechnologyTile.svelte';
@@ -18,7 +20,7 @@
 	};
 </script>
 
-<div class="research-track" style:width={`${width}px`} style:height={`${height}px`}>
+<div class="research-track" {@attach animTarget(animKey.track(track.id))} style:width={`${width}px`} style:height={`${height}px`}>
 	{#if track.federation !== null && track.federation !== undefined}
 		<div class="federation-token">
 			<FederationToken type={track.federation} />
@@ -28,13 +30,13 @@
 		<img class="lost-planet-token" src={assetUrl('Markers/LostPlanet.webp')} alt="" />
 	{/if}
 	{#if track.advancedTileType !== null && track.advancedTileType !== undefined}
-		<div class="advanced-tile">
+		<div class="advanced-tile" {@attach animTarget(animKey.advancedStack(track.advancedTileType))}>
 			<AdvancedTechnologyTile type={track.advancedTileType} />
 		</div>
 	{/if}
 	<div class="player-markers">
 		{#each track.players as playerAdvancement, i (i)}
-			<PlayerAdvancement width={width * 0.25} race={playerAdvancement.raceId} steps={playerAdvancement.steps} />
+			<PlayerAdvancement width={width * 0.25} track={track.id} race={playerAdvancement.raceId} steps={playerAdvancement.steps} />
 		{/each}
 	</div>
 	<div class="standard-tiles">

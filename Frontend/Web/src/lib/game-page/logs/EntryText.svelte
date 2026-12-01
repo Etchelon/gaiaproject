@@ -66,7 +66,7 @@
 		{:else if 'token' in part}
 			<span class="pointer-events-none inline-block w-5 shrink-0"><FederationToken type={part.token} /></span>
 		{:else if 'booster' in part}
-			<span class="pointer-events-none inline-block w-3 shrink-0"><RoundBooster booster={{ id: part.booster, used: false, inactive: false }} nonInteractive /></span>
+			<span class="pointer-events-none inline-block w-3 shrink-0"><RoundBooster booster={{ id: part.booster, used: false, inactive: false }} nonInteractive marked={false} /></span>
 		{:else}
 			{@const [color, contrast] = getRaceColors(part.race)}
 			<span class="rounded px-1.5" style:background-color={color} style:color={contrast}>{part.player}</span>

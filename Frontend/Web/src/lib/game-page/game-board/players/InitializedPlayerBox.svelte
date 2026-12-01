@@ -22,6 +22,8 @@
 	import type { PlayerInGameDto } from '#lib/dto/interfaces.js';
 	import { assetUrl, countActivatableActions } from '#lib/utils/miscellanea.js';
 	import { getRaceColors, getRaceImage, getRaceName } from '#lib/utils/race-utils.js';
+	import { animKey } from '../../animation/anim-keys.js';
+	import { animTarget } from '../../animation/anim-target.svelte.js';
 	import Building from '../map/hex/Building.svelte';
 	import ResourceToken from '../ResourceToken.svelte';
 
@@ -34,7 +36,7 @@
 	const showNextRoundTurnOrder = $derived(playerState.hasPassed && playerState.nextRoundTurnOrder !== null);
 </script>
 
-<div class="player-box" class:has-passed={playerState.hasPassed} style:background-color={color}>
+<div class="player-box" {@attach animTarget(animKey.box(player.id))} class:has-passed={playerState.hasPassed} style:background-color={color}>
 	<div class="header" style:color={textColor}>
 		<img class="avatar" src={player.isActive ? assetUrl('PlayerLoader.webp') : assetUrl(`Races/${getRaceImage(player.raceId)}`)} alt="" />
 		<div class="info">

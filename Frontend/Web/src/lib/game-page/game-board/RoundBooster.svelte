@@ -20,6 +20,8 @@
 	import type { RoundBoosterDto, RoundBoosterTileDto } from '#lib/dto/interfaces.js';
 	import { assetUrl, interactiveElementClass, withAspectRatioW } from '#lib/utils/miscellanea.js';
 	import { InteractiveElementType } from '#lib/utils/types.js';
+	import { animKey } from '../animation/anim-keys.js';
+	import { animTarget } from '../animation/anim-target.svelte.js';
 	import { getGamePageContext } from '../GamePage.context.js';
 	import { interactionState } from '../store/selectors.js';
 	import ActionToken from './ActionToken.svelte';
@@ -31,11 +33,17 @@
 		withPlayerInfo?: boolean;
 		/** the minimap's copy: never clickable */
 		nonInteractive?: boolean;
+		/** the owner of a booster drawn in their area (a booster of the board names its player itself) */
+		playerId?: string;
+		/** false for a picture of the booster (a log icon, a flying sprite): the move animations never take it for the board's */
+		marked?: boolean;
 	}
 
-	let { booster, withPlayerInfo = false, nonInteractive = false }: Props = $props();
+	let { booster, withPlayerInfo = false, nonInteractive = false, playerId, marked = true }: Props = $props();
 
 	const takenBy = $derived('isTaken' in booster && booster.isTaken ? booster.player : null);
+	const ownerId = $derived(takenBy?.id ?? playerId);
+	const animationKey = $derived(ownerId !== undefined ? animKey.playerBooster(ownerId, booster.id) : animKey.booster(booster.id));
 	const actualType = $derived(withPlayerInfo ? InteractiveElementType.OwnRoundBooster : InteractiveElementType.RoundBooster);
 	const { store, elementSelected } = getGamePageContext();
 	const state = $derived(interactionState(store, actualType, booster.id));
@@ -45,7 +53,7 @@
 	};
 </script>
 
-<div style={withAspectRatioW(WIDTH_TO_HEIGHT_RATIO)}>
+<div style={withAspectRatioW(WIDTH_TO_HEIGHT_RATIO)} {@attach marked && animTarget(animationKey)}>
 	<img class="wh-full absolute top-0 left-0" src={assetUrl(`Boards/RoundBoosters/${roundBoosterNames.get(booster.id)}.webp`)} alt="" />
 	{#if booster.used}
 		<div class="action-token">

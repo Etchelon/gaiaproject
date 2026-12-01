@@ -1,9 +1,12 @@
 import { isHttpError } from '@sveltejs/kit';
+import { tick } from 'svelte';
 import type { ActionDto, AvailableActionDto, GameStateDto, MapDto, PlayerInGameDto, RoundBoosterTileDto } from '#lib/dto/interfaces.js';
 import { checkFederation, performAction, rollbackGame, type FederationCheckAnswer } from '#lib/remote/game.remote.js';
 import { by, partition } from '#lib/utils/collections.js';
 import { isLastRound, type Nullable } from '#lib/utils/miscellanea.js';
 import { ActiveView, type LoadingStatus } from '#lib/utils/types.js';
+import { MovePlayer } from '../animation/MovePlayer.svelte.js';
+import { diffLogs, entriesToPlayLive } from '../moves/log-entries.js';
 import type { ActionWorkflow } from '../workflows/action-workflow.base.svelte.js';
 import type { Command, WorkflowState } from '../workflows/types.js';
 import { fromAction, fromDecision } from '../workflows/utils.js';
@@ -33,6 +36,8 @@ export class GamePageStore {
 	connectionState = $state<ConnectionState>('disconnected');
 	/** the ids of the users who have the page open (the channel's presence) */
 	onlineUsers = $state.raw<string[]>([]);
+	/** plays the moves a new view brings on the board */
+	readonly animation = new MovePlayer(() => this.game);
 
 	/**
 	 * requestFetch: asks for a fetch of the game, once the store's own action or rollback was answered as handled (the
@@ -262,11 +267,23 @@ export class GamePageStore {
 
 	//#endregion
 
-	/** A new view of the game (never an equal one: see GameFetchQueue). */
+	/**
+	 * A new view of the game (never an equal one: see GameFetchQueue), shown at once. With the tab visible, the moves it
+	 * brings play on the board (nothing waits for them); a rollback shows the board as it is, with no glow.
+	 */
 	gameUpdated = (game: GameStateDto) => {
 		this.clearLoadingMarks();
+		const diff = document.visibilityState === 'visible' ? diffLogs(this.game.gameLogs, game.gameLogs) : null;
+		if (diff?.kind === 'rollback') this.animation.clear();
+		else this.animation.finishNow();
 		this.game = game;
 		if (game.ended !== null) this.statusMessage = gameOverMessage(game);
+		if (diff?.kind !== 'new' || diff.entries.length === 0) return;
+
+		const isSolo = game.players.some((p) => p.automa);
+		const entries = entriesToPlayLive(diff.entries, isSolo);
+		// the board of the new view is drawn first: the flights start from and land on its elements
+		void tick().then(() => this.animation.play(entries));
 	};
 
 	clearLoadingMarks = () => {

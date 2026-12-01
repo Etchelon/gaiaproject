@@ -1,11 +1,13 @@
 <script lang="ts">
 	import type { PlayerInGameDto } from '#lib/dto/interfaces.js';
 	import { assetUrl } from '#lib/utils/miscellanea.js';
+	import { animKey } from '../../animation/anim-keys.js';
+	import { animTarget } from '../../animation/anim-target.svelte.js';
 
 	let { player, index, isOnline = false }: { player: PlayerInGameDto; index: number; isOnline?: boolean } = $props();
 </script>
 
-<div class="player-box bg-white">
+<div class="player-box bg-white" {@attach animTarget(animKey.box(player.id))}>
 	<div class="header text-gray-900">
 		<img class="avatar" class:opacity-0={!player.isActive} src={assetUrl('PlayerLoader.webp')} alt="" />
 		<div class="info">

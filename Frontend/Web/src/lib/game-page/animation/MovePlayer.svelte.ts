@@ -1,0 +1,209 @@
+import { prefersReducedMotion } from 'svelte/motion';
+import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+import type { GameStateDto } from '#lib/dto/interfaces.js';
+import type { LogEntry } from '../moves/log-entries.js';
+import { findOnScreen } from './anim-keys.js';
+import { targetsOf, type SpriteSpec } from './event-targets.js';
+
+const MOVE_MS = 1500;
+const FLIGHT_MS = 450;
+const DROP_MS = 200;
+const GLOW_MS = 3000;
+
+/** A piece the animation layer draws: it flies from one box to the other, or drops in place onto `to` */
+export interface SpriteRun {
+	id: number;
+	sprite: SpriteSpec;
+	mode: 'fly' | 'drop';
+	from: DOMRect;
+	to: DOMRect;
+	duration: number;
+	/** the sprite's animation finished or was cancelled */
+	done: () => void;
+}
+
+type Step = { kind: 'flight'; sprite: SpriteSpec; from: string; to: string } | { kind: 'drops'; drops: { sprite: SpriteSpec; at: string }[] };
+
+const isBox = (key: string) => key.startsWith('box:');
+const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** The size of the piece: the end that is not a player's box (the piece is drawn as it is on the board) */
+function pieceRects(fromKey: string, from: DOMRect, toKey: string, to: DOMRect): { from: DOMRect; to: DOMRect } {
+	const centred = (rect: DOMRect, size: DOMRect) =>
+		new DOMRect(rect.x + (rect.width - size.width) / 2, rect.y + (rect.height - size.height) / 2, size.width, size.height);
+	if (isBox(fromKey)) return { from: centred(from, to), to };
+	if (isBox(toKey)) return { from, to: centred(to, from) };
+	return { from, to };
+}
+
+/**
+ * Plays the moves a new view brought on the board (store.animation): every changed piece glows (then keeps a faint
+ * outline until the next move), placed pieces fly from the player's box to the board, tiles, tokens and boosters fly to
+ * the box, action tokens drop onto their spaces. A move lasts at most about 1.5 s; nothing waits for it.
+ */
+export class MovePlayer {
+	glowing = new SvelteSet<string>();
+	outlined = new SvelteSet<string>();
+	hidden = new SvelteSet<string>();
+	sprites = $state.raw<SpriteRun[]>([]);
+	/** the value a shown number counts from (Task 7), by `<playerId>:<resource>` */
+	origins = new SvelteMap<string, number>();
+
+	// bumped by finishNow: a playback of an older run stops
+	#run = 0;
+	#nextSpriteId = 0;
+	#glowTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+	/** game: the view the board shows */
+	constructor(private readonly game: () => GameStateDto) {}
+
+	/**
+	 * Plays the entries one after another. onEntry is called at each entry's start, whatever plays (the announcement
+	 * plays either way). rebuilt: the page rebuilt the state before the entries (Task 9).
+	 */
+	play = async (entries: LogEntry[], options: { rebuilt?: boolean; onEntry?: (entry: LogEntry) => void } = {}): Promise<void> => {
+		this.finishNow();
+		const run = this.#run;
+		this.outlined.clear();
+		for (const entry of entries) {
+			if (run !== this.#run) return;
+			options.onEntry?.(entry);
+			await this.#playEntry(entry, run);
+		}
+	};
+
+	/** The running playback ends at once: no sprite left, every hidden piece shown */
+	finishNow = () => {
+		this.#run++;
+		const running = this.sprites;
+		this.sprites = [];
+		for (const sprite of running) sprite.done();
+		this.hidden.clear();
+	};
+
+	/** Only these keys glow (and keep the outline): the recap's lines */
+	highlightOnly = (keys: string[]) => {
+		this.clear();
+		for (const key of keys) this.outlined.add(key);
+		this.#glow(keys);
+	};
+
+	/** No playback, no glow, no outline */
+	clear = () => {
+		this.finishNow();
+		for (const timer of this.#glowTimers.values()) clearTimeout(timer);
+		this.#glowTimers.clear();
+		this.glowing.clear();
+		this.outlined.clear();
+	};
+
+	#glow(keys: string[]) {
+		for (const key of keys) {
+			clearTimeout(this.#glowTimers.get(key));
+			// given again, the glow starts over
+			this.glowing.delete(key);
+			this.glowing.add(key);
+			this.#glowTimers.set(
+				key,
+				setTimeout(() => {
+					this.#glowTimers.delete(key);
+					this.glowing.delete(key);
+				}, GLOW_MS)
+			);
+		}
+	}
+
+	async #playEntry(entry: LogEntry, run: number) {
+		const targets = entry.events.map((event) => targetsOf(event, this.game()));
+		const changed = [...new Set(targets.flatMap((t) => t.changed))];
+		for (const key of changed) this.outlined.add(key);
+		this.#glow(changed);
+
+		// an event's drops play together, then its flights one by one
+		const steps: Step[] = targets.flatMap((t): Step[] => [
+			...(t.drops.length > 0 ? [{ kind: 'drops' as const, drops: t.drops }] : []),
+			...t.flights.map((flight) => ({ kind: 'flight' as const, ...flight }))
+		]);
+		if (steps.length === 0) return;
+
+		const stepMs = Math.min(FLIGHT_MS, MOVE_MS / steps.length);
+		// reduced motion: the pieces are there at once, with the glow; the next entry waits as long as this one would play
+		if (prefersReducedMotion.current) {
+			await delay(stepMs * steps.length);
+			return;
+		}
+
+		// the pieces that will land are hidden until they do; a target off screen gets no sprite and stays as it is
+		const landing = new Map<string, number>();
+		const land = (key: string) => {
+			if (isBox(key) || !findOnScreen(key)) return;
+			landing.set(key, (landing.get(key) ?? 0) + 1);
+			this.hidden.add(key);
+		};
+		for (const step of steps) {
+			if (step.kind === 'flight') land(step.to);
+			else step.drops.forEach((drop) => land(drop.at));
+		}
+		const landed = (key: string) => {
+			const left = (landing.get(key) ?? 0) - 1;
+			if (left > 0) landing.set(key, left);
+			else if (run === this.#run && landing.delete(key)) this.hidden.delete(key);
+		};
+
+		try {
+			for (const step of steps) {
+				if (run !== this.#run) return;
+				if (step.kind === 'flight') {
+					await this.#fly(step.sprite, step.from, step.to, stepMs);
+					landed(step.to);
+				} else {
+					await Promise.all(
+						step.drops.map(async (drop) => {
+							await this.#drop(drop.sprite, drop.at, Math.min(DROP_MS, stepMs));
+							landed(drop.at);
+						})
+					);
+				}
+			}
+		} finally {
+			// whatever happened, nothing this entry hid stays hidden (a newer playback already showed everything)
+			if (run === this.#run) for (const key of landing.keys()) this.hidden.delete(key);
+		}
+	}
+
+	/** A flight needs both ends on screen; with only the target on screen the piece drops in place */
+	async #fly(sprite: SpriteSpec, fromKey: string, toKey: string, duration: number) {
+		const target = findOnScreen(toKey);
+		if (!target) return;
+		const source = findOnScreen(fromKey);
+		if (!source) return this.#drop(sprite, toKey, Math.min(DROP_MS, duration));
+
+		const rects = pieceRects(fromKey, source.getBoundingClientRect(), toKey, target.getBoundingClientRect());
+		await this.#show({ sprite, mode: 'fly', ...rects, duration });
+	}
+
+	async #drop(sprite: SpriteSpec, atKey: string, duration: number) {
+		const target = findOnScreen(atKey);
+		if (!target) return;
+		const rect = target.getBoundingClientRect();
+		await this.#show({ sprite, mode: 'drop', from: rect, to: rect, duration });
+	}
+
+	/** Draws the sprite until its animation ends (or the playback is finished) */
+	#show(run: Omit<SpriteRun, 'id' | 'done'>): Promise<void> {
+		return new Promise((resolve) => {
+			const id = this.#nextSpriteId++;
+			let ended = false;
+			const done = () => {
+				if (ended) return;
+				ended = true;
+				clearTimeout(safety);
+				this.sprites = this.sprites.filter((s) => s.id !== id);
+				resolve();
+			};
+			// a sprite that never starts (no layer) does not hold up the move
+			const safety = setTimeout(done, run.duration + 500);
+			this.sprites = [...this.sprites, { ...run, id, done }];
+		});
+	}
+}

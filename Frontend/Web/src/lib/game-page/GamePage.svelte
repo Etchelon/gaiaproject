@@ -12,6 +12,7 @@
 	import Page from '#lib/components/Page.svelte';
 	import type { GameStateDto } from '#lib/dto/interfaces.js';
 	import { ActiveView, isDialogView } from '#lib/utils/types.js';
+	import AnimationLayer from './animation/AnimationLayer.svelte';
 	import DesktopView from './desktop/DesktopView.svelte';
 	import { GameFetchQueue } from './GameFetchQueue.js';
 	import { setGamePageContext } from './GamePage.context.js';
@@ -154,6 +155,8 @@
 		<div class:mobile-only={isMobile === undefined}>{@render layout(true)}</div>
 	{/if}
 </Page>
+
+<AnimationLayer />
 
 {#if !store.isSpectator && store.currentPlayer && isDialogView(store.activeView)}
 	{#if store.activeView === ActiveView.RaceSelectionDialog}

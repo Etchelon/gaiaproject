@@ -62,6 +62,8 @@
 	import type { HexDto } from '#lib/dto/interfaces.js';
 	import { assetUrl } from '#lib/utils/miscellanea.js';
 	import { InteractiveElementType } from '#lib/utils/types.js';
+	import { animKey } from '../../../animation/anim-keys.js';
+	import { animTarget } from '../../../animation/anim-target.svelte.js';
 	import { getGamePageContext } from '../../../GamePage.context.js';
 	import { interactionState } from '../../../store/selectors.js';
 	import Building from './Building.svelte';
@@ -107,6 +109,7 @@
 
 <div
 	class="hex"
+	{@attach animTarget(animKey.hex(hex.id))}
 	style:width={`${width}px`}
 	style:height={`${hexSizing.height}px`}
 	style:top={`${getY(hex.index, hexSizing.height)}px`}
