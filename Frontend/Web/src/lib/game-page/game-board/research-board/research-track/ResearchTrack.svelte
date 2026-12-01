@@ -27,7 +27,7 @@
 	{#if track.lostPlanet}
 		<img class="lost-planet-token" src={assetUrl('Markers/LostPlanet.webp')} alt="" />
 	{/if}
-	{#if track.advancedTileType}
+	{#if track.advancedTileType !== null && track.advancedTileType !== undefined}
 		<div class="advanced-tile">
 			<AdvancedTechnologyTile type={track.advancedTileType} />
 		</div>
