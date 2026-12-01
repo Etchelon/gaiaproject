@@ -385,7 +385,7 @@ namespace GaiaProject.Engine.Logic
 				}
 				var effectsApplier = new ActionEffectsApplier();
 				var newState = effectsApplier.ApplyActionEffects(action, game, effects);
-				PerformUpkeep(newState);
+				PerformUpkeep(newState, action.Id);
 				newState.Actions.Add(action);
 				return newState;
 			}
@@ -460,7 +460,11 @@ namespace GaiaProject.Engine.Logic
 			return handlerType;
 		}
 
-		private void PerformUpkeep(GaiaProjectGame game)
+		/// <summary>
+		/// Moves the round on after the action with the given id. Income, the Gaia phase and final scoring record their
+		/// events on the phase's log; the end of a round records the reset of the action spaces on the action.
+		/// </summary>
+		private void PerformUpkeep(GaiaProjectGame game, int actionId)
 		{
 			if (game.CurrentPhaseId == GamePhase.Setup)
 			{
@@ -507,10 +511,7 @@ namespace GaiaProject.Engine.Logic
 								acc.Qic += income.Qic;
 								return acc;
 							});
-							var resourceGain = new ResourcesGain(resources) { PlayerId = p.Id };
-							p.State = ResourceUtils.ApplyGain(resourceGain,
-								new ActionContext(new NullAction { PlayerId = p.Id }, game));
-							game.LogGain(resourceGain);
+							ApplyIncome(game, new ResourcesGain(resources) { PlayerId = p.Id });
 							var powerIncomes = p.State.Incomes.OfType<PowerIncome>().ToList();
 							var powerTokenIncomes = p.State.Incomes.OfType<PowerTokenIncome>().ToList();
 							var mustDecideOrder = powerIncomes.Any() && powerTokenIncomes.Any();
@@ -527,19 +528,13 @@ namespace GaiaProject.Engine.Logic
 								if (powerIncomes.Any())
 								{
 									var power = powerIncomes.Aggregate(0, (acc, income) => acc + income.Power);
-									var powerGain = new PowerGain(power) { PlayerId = p.Id };
-									p.State = ResourceUtils.ApplyGain(powerGain,
-										new ActionContext(new NullAction { PlayerId = p.Id }, game));
-									game.LogGain(powerGain);
+									ApplyIncome(game, new PowerGain(power) { PlayerId = p.Id });
 								}
 
 								if (powerTokenIncomes.Any())
 								{
 									var powerTokens = powerTokenIncomes.Aggregate(0, (acc, income) => acc + income.PowerTokens);
-									var powerTokensGain = new ResourcesGain(new Resources { PowerTokens = powerTokens }) { PlayerId = p.Id };
-									p.State = ResourceUtils.ApplyGain(powerTokensGain,
-										new ActionContext(new NullAction { PlayerId = p.Id }, game));
-									game.LogGain(powerTokensGain);
+									ApplyIncome(game, new ResourcesGain(new Resources { PowerTokens = powerTokens }) { PlayerId = p.Id });
 								}
 							}
 						});
@@ -547,7 +542,7 @@ namespace GaiaProject.Engine.Logic
 						if (nDecisions == 0)
 						{
 							roundsPhase.SubPhase = RoundSubPhase.Gaia;
-							PerformUpkeep(game);
+							PerformUpkeep(game, actionId);
 						}
 						else
 						{
@@ -562,7 +557,7 @@ namespace GaiaProject.Engine.Logic
 							return;
 						}
 						roundsPhase.SubPhase = RoundSubPhase.Gaia;
-						PerformUpkeep(game);
+						PerformUpkeep(game, actionId);
 						return;
 					}
 				case RoundSubPhase.Gaia:
@@ -582,20 +577,15 @@ namespace GaiaProject.Engine.Logic
 							.ForEach(h =>
 							{
 								h.WasGaiaformed = true;
+								game.RecordEvent(null, new MoveEvent { Kind = MoveEventKind.PlanetTurnedGaia, PlayerId = h.Buildings.First().PlayerId, HexId = h.Id });
 								game.LogSystemMessage(
 									$"Transdim planet in hex {h.Index} (sector {h.SectorNumber + 1}) becomes a Gaia planet");
 							});
 
 						// Return power from Gaia Area
 						var nDecisions = 0;
-						game.Players.OrderBy(p => p.TurnOrder).ToList().ForEach(p =>
+						void ReturnFromGaiaArea(PlayerInGame p)
 						{
-							// The Automa has no Gaia area and no gaiaformers
-							if (p.IsAutoma)
-							{
-								return;
-							}
-
 							if (p.RaceId == Race.BalTaks)
 							{
 								var gaiaformersInGaiaArea = p.State.Gaiaformers
@@ -608,6 +598,13 @@ namespace GaiaProject.Engine.Logic
 								});
 								if (gaiaformersInGaiaArea.Any())
 								{
+									game.RecordEvent(null, new MoveEvent
+									{
+										Kind = MoveEventKind.GaiaformersMoved,
+										PlayerId = p.Id,
+										Amount = gaiaformersInGaiaArea.Count,
+										From = PowerPools.BrainstoneLocation.GaiaArea,
+									});
 									game.LogPlayerMessage(p, $"returns {gaiaformersInGaiaArea.Count} gaiaformers from Gaia Area");
 								}
 							}
@@ -624,6 +621,7 @@ namespace GaiaProject.Engine.Logic
 							{
 								powerPools.Bowl2 += powerInGaiaArea;
 								powerPools.GaiaArea = 0;
+								RecordPowerReturned(game, p, powerInGaiaArea, PowerPools.BrainstoneLocation.Bowl2);
 								game.LogPowerReturnsInGaiaPhase(p, powerInGaiaArea, false);
 
 								if (hasBuiltPlanetaryInstitute)
@@ -651,7 +649,16 @@ namespace GaiaProject.Engine.Logic
 								powerPools.Brainstone = PowerPools.BrainstoneLocation.Bowl1;
 								hasMovedBrainstone = true;
 							}
+							RecordPowerReturned(game, p, powerInGaiaArea, PowerPools.BrainstoneLocation.Bowl1);
 							game.LogPowerReturnsInGaiaPhase(p, powerInGaiaArea, hasMovedBrainstone);
+						}
+
+						// The Automa has no Gaia area and no gaiaformers
+						game.Players.Where(p => !p.IsAutoma).OrderBy(p => p.TurnOrder).ToList().ForEach(p =>
+						{
+							var before = p.State.Clone();
+							ReturnFromGaiaArea(p);
+							MoveEventDiff.Between(p.Id, before, p.State, null).ForEach(evt => game.RecordEvent(null, evt));
 						});
 
 						if (nDecisions == 0)
@@ -701,7 +708,11 @@ namespace GaiaProject.Engine.Logic
 							p.State.NextRoundTurnOrder = null;
 						});
 
-						// Untap all special actions
+						// Untap all special actions; round 0 is the setup's end, when no space was used
+						if (currentRound > 0)
+						{
+							game.RecordEvent(actionId, new MoveEvent { Kind = MoveEventKind.ActionSpacesReset });
+						}
 						foreach (var powerAction in game.BoardState.ResearchBoard.PowerActions)
 						{
 							powerAction.IsAvailable = true;
@@ -713,7 +724,7 @@ namespace GaiaProject.Engine.Logic
 
 						++roundsPhase.CurrentRound;
 						roundsPhase.SubPhase = RoundSubPhase.Income;
-						PerformUpkeep(game);
+						PerformUpkeep(game, actionId);
 						return;
 					}
 			}
@@ -778,40 +789,59 @@ namespace GaiaProject.Engine.Logic
 			ProcessFinalScoring(game.BoardState.ScoringBoard.FinalScoring2);
 		}
 
+		// Income is the phase's own: its events go on the phase's log
+		private static void ApplyIncome(GaiaProjectGame game, Gain income)
+		{
+			income.ApplyTo(game, new NullAction { PlayerId = income.PlayerId });
+		}
+
+		private static void RecordPowerReturned(GaiaProjectGame game, PlayerInGame player, int amount, PowerPools.BrainstoneLocation to)
+		{
+			game.RecordEvent(null, new MoveEvent
+			{
+				Kind = MoveEventKind.PowerMoved,
+				PlayerId = player.Id,
+				Amount = amount,
+				From = PowerPools.BrainstoneLocation.GaiaArea,
+				To = to,
+			});
+		}
+
 		private void PerformFinalScoring(GaiaProjectGame game)
 		{
 			game.LogSystemMessage("Final Scoring", true);
 
-			game.LogSystemMessage($"Objective 1: {game.BoardState.ScoringBoard.FinalScoring1.Id.ToDescription()}");
+			// Each step is logged with its message, which is also the source of the points it gives
+			void ScoringStep(string message, Action score)
+			{
+				game.LogSystemMessage(message);
+				var before = game.Players.ToDictionary(p => p.Id, p => p.State.Clone());
+				score();
+				game.Players.OrderBy(p => p.TurnOrder).ToList().ForEach(p =>
+					MoveEventDiff.Between(p.Id, before[p.Id], p.State, message).ForEach(evt => game.RecordEvent(null, evt)));
+			}
+
 			var (firstScoringPlayers, secondScoringPlayers) = PointUtils.ProcessFinalScorings(game);
-			firstScoringPlayers.OrderByDescending(ps => ps.Points).ToList().ForEach(ps =>
+			void ScoreObjective(List<FinalScoringState.PlayerState> scoringPlayers)
 			{
-				if (ps.PlayerId == PointUtils.GhostPlayer)
+				scoringPlayers.OrderByDescending(ps => ps.Points).ToList().ForEach(ps =>
 				{
-					return;
-				}
-				var player = game.GetPlayer(ps.PlayerId);
-				player.State.Points += ps.Points;
-				game.LogPlayerMessage(player, $"gains {ps.Points}");
-			});
+					if (ps.PlayerId == PointUtils.GhostPlayer)
+					{
+						return;
+					}
+					var player = game.GetPlayer(ps.PlayerId);
+					player.State.Points += ps.Points;
+					game.LogPlayerMessage(player, $"gains {ps.Points}");
+				});
+			}
+			ScoringStep($"Objective 1: {game.BoardState.ScoringBoard.FinalScoring1.Id.ToDescription()}", () => ScoreObjective(firstScoringPlayers));
+			ScoringStep($"Objective 2: {game.BoardState.ScoringBoard.FinalScoring2.Id.ToDescription()}", () => ScoreObjective(secondScoringPlayers));
 
-			game.LogSystemMessage($"Objective 2: {game.BoardState.ScoringBoard.FinalScoring2.Id.ToDescription()}");
-			secondScoringPlayers.OrderByDescending(ps => ps.Points).ToList().ForEach(ps =>
-			{
-				if (ps.PlayerId == PointUtils.GhostPlayer)
-				{
-					return;
-				}
-				var player = game.GetPlayer(ps.PlayerId);
-				player.State.Points += ps.Points;
-				game.LogPlayerMessage(player, $"gains {ps.Points}");
-			});
-
-			game.LogSystemMessage("Technology Tracks");
 			const int threshold = 2;
 			const int pointsPerStep = 4;
 			const int creditsPerPoint = 3;
-			game.Players.OrderBy(p => p.TurnOrder).ToList().ForEach(p =>
+			ScoringStep("Technology Tracks", () => game.Players.OrderBy(p => p.TurnOrder).ToList().ForEach(p =>
 			{
 				var nStepsAbove2 = p.State.ResearchAdvancements
 					.Select(adv => Math.Max(0, adv.Steps - threshold))
@@ -819,11 +849,10 @@ namespace GaiaProject.Engine.Logic
 				var points = nStepsAbove2 * pointsPerStep;
 				p.State.Points += points;
 				game.LogPlayerMessage(p, $"gains {points} points for {nStepsAbove2} steps above level 2");
-			});
+			}));
 
-			game.LogSystemMessage("Remaining resources");
 			// The Automa has no resources to score
-			game.Players.Where(p => !p.IsAutoma).OrderBy(p => p.TurnOrder).ToList().ForEach(p =>
+			ScoringStep("Remaining resources", () => game.Players.Where(p => !p.IsAutoma).OrderBy(p => p.TurnOrder).ToList().ForEach(p =>
 			{
 				var resources = p.State.Resources;
 				var powerPools = resources.Power;
@@ -843,11 +872,14 @@ namespace GaiaProject.Engine.Logic
 				var points = (int)Math.Floor((double)leftOverCredits / creditsPerPoint);
 				p.State.Points += points;
 				game.LogPlayerMessage(p, $"gains {points} points for leftover resources");
-			});
+			}));
 
-			game.LogSystemMessage("Auction costs");
-			if (game.Options.Auction)
+			ScoringStep("Auction costs", () =>
 			{
+				if (!game.Options.Auction)
+				{
+					return;
+				}
 				game.Players.Where(p => !p.IsAutoma).OrderBy(p => p.TurnOrder).ToList().ForEach(p =>
 				{
 					var auctionPoints = p.State.AuctionPoints.Value;
@@ -858,7 +890,7 @@ namespace GaiaProject.Engine.Logic
 					p.State.Points -= auctionPoints;
 					game.LogPlayerMessage(p, $"loses {auctionPoints} points paid in the auction");
 				});
-			}
+			});
 
 			PointUtils.CalculatePlayersPlacement(game.Players);
 			game.Ended = DateTime.Now;
