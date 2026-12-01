@@ -71,7 +71,7 @@ export class ChooseTechnologyTileWorkflow extends ActionWorkflow {
 			}
 
 			this._selectedAdvancedTile = id as AdvancedTechnologyTileType;
-			const coverableTiles = this._player.state.technologyTiles.filter((st) => !st.coveredByAdvancedTile);
+			const coverableTiles = this._player.state.technologyTiles.filter((st) => st.coveredByAdvancedTile === null || st.coveredByAdvancedTile === undefined);
 			if (coverableTiles.length === 0) {
 				throw new Error('You have no tiles to cover');
 			}
