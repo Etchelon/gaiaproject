@@ -8,6 +8,7 @@ using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Board.Map;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Board;
+using GaiaProject.Engine.Model.Players;
 using Newtonsoft.Json.Linq;
 using Server.Test.Fakes;
 using Xunit;
@@ -97,6 +98,31 @@ namespace Server.Test
 			{
 				Assert.Contains(hexes[satellite]["satellites"]!, b => (string)b["username"]! == (string)player["username"]!);
 			}
+		}
+
+		/// <summary>
+		/// The Ivits' "federation - outside" line with the lost planet inside the federation and a trading station outside:
+		/// the outside part is counted on the map, as the federation's total is. (Counted from the player's building
+		/// tallies it came out one short, the lost planet being in no tally: a lone mine outside showed as 0.)
+		/// </summary>
+		[Fact]
+		public async Task TheIvitsLineCountsTheLostPlanetInsideTheirFederation()
+		{
+			var (recording, game, spot, activeId) = await Prepare();
+			var ivits = game.ActivePlayer;
+			ivits.RaceId = Race.Ivits;
+			game.BoardState.Map.Hexes.Single(h => h.Id == spot.Space).PlanetType = PlanetType.LostPlanet;
+			Place(game, ivits, spot.Space, BuildingType.LostPlanet);
+			ivits.State.Buildings.HasLostPlanet = true;
+			var inside = new[] { spot.PlanetaryInstitute, spot.TradingStation, spot.Space };
+			ivits.State.Federations.Add(Federation.FromBuildings(ivits.Id, 1, game.BoardState.Map.Hexes.Where(h => inside.Contains(h.Id)).ToList()));
+			using var server = ServerOn(recording, game);
+
+			var view = await ViewAs(server, recording, activeId);
+
+			var player = view["players"]!.Single(pl => (string)pl["id"]! == activeId);
+			// Inside: planetary institute 3, trading station 2, lost planet 1. Outside: the far trading station, 2
+			Assert.Equal("6 - 2", (string)player["state"]!["additionalInfo"]!);
 		}
 
 		/// <summary>The view's FormFederation action as the active player sees it, its additionalData parsed; null when it is not offered.</summary>

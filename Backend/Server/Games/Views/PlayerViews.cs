@@ -18,7 +18,7 @@ public static partial class GameViews
 			IsActive = game.ActivePlayerId == player.Id,
 			Placement = player.Placement,
 			// A player who has not picked a faction yet has no state
-			State = player.State != null ? PlayerState(player) : null,
+			State = player.State != null ? PlayerState(player, game) : null,
 			Automa = player.IsAutoma ? Automa(player, game) : null,
 		};
 	}
@@ -71,7 +71,7 @@ public static partial class GameViews
 
 	private static string Side(AutomaDirection direction) => direction == AutomaDirection.Left ? "left" : "right";
 
-	private static PlayerStateViewModel PlayerState(PlayerInGame player)
+	private static PlayerStateViewModel PlayerState(PlayerInGame player, GaiaProjectGame game)
 	{
 		var state = player.State;
 		return new PlayerStateViewModel
@@ -102,7 +102,7 @@ public static partial class GameViews
 			KnownPlanetTypes = state.KnownPlanetTypes?.Count ?? 0,
 			ColonizedSectors = state.ColonizedSectors?.Count ?? 0,
 			GaiaPlanets = state.GaiaPlanets,
-			AdditionalInfo = AdditionalInfo(player),
+			AdditionalInfo = AdditionalInfo(player, game),
 		};
 	}
 
@@ -248,23 +248,23 @@ public static partial class GameViews
 		};
 	}
 
-	/// <summary>For the Ivits only: "&lt;power of the federation&gt; - &lt;power of the buildings outside it&gt;".</summary>
-	private static string? AdditionalInfo(PlayerInGame player)
+	/// <summary>
+	/// For the Ivits only: "&lt;power of the federation&gt; - &lt;power of the buildings outside it&gt;". The second is
+	/// counted on the map, as the federation's total is, so what the building tallies leave out (the lost planet) is in both.
+	/// </summary>
+	private static string? AdditionalInfo(PlayerInGame player, GaiaProjectGame game)
 	{
-		var isIvits = player.RaceId == Race.Ivits;
-		if (!isIvits)
+		if (player.RaceId != Race.Ivits)
 		{
 			return null;
 		}
 
-		var buildings = player.State.Buildings;
-		var hasStandardTile = player.State.StandardTechnologyTiles.SingleOrDefault(t => t.Id == StandardTechnologyTileType.PassiveBigBuildingsWorth4Power && !t.CoveredByAdvancedTile) != null;
-		var totalPowerValueOfDeployedBuildings = buildings.Mines
-			+ (buildings.TradingStations + buildings.ResearchLabs) * 2
-			+ ((buildings.PlanetaryInstitute ? 1 : 0) + (buildings.AcademyLeft ? 1 : 0) + (buildings.AcademyRight ? 1 : 0)) * (hasStandardTile ? 4 : 3)
-			+ buildings.IvitsSpaceStations;
-		var powerOfFederation = player.State.Federations.SingleOrDefault()?.TotalPowerValue ?? 0;
-		var powerOfBuildingsOutsideFederation = totalPowerValueOfDeployedBuildings - powerOfFederation;
-		return $"{powerOfFederation} - {powerOfBuildingsOutsideFederation}";
+		var federation = player.State.Federations.SingleOrDefault();
+		var powerOfBuildingsOutsideFederation = game.BoardState.Map.Hexes
+			.Where(h => federation == null || !federation.HexIds.Contains(h.Id))
+			.SelectMany(h => h.Buildings)
+			.Where(b => b.PlayerId == player.Id)
+			.Sum(b => b.PowerValueInFederation);
+		return $"{federation?.TotalPowerValue ?? 0} - {powerOfBuildingsOutsideFederation}";
 	}
 }
