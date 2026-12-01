@@ -31,7 +31,8 @@ A player who was away for several moves gets a "while you were away" recap inste
 - Sounds.
 - Animating a rollback: after a rollback the board is shown as it is, with no animation and no recap.
 - Structured events for old games: games played before this change keep their text log (there are no real users yet,
-  so nothing is backfilled). Their moves get no animation, the text log still shows.
+  so nothing is backfilled). Their moves get no animation, the text log still shows. A rollback of an old game replays
+  it from its initial state, so the moves after the rollback point gain events: accepted.
 - A step-through replay of missed moves (option B of the brainstorm, rejected by the owner: too slow).
 
 ## Anti-goals (a failure even if it works)
@@ -90,8 +91,15 @@ A player who was away for several moves gets a "while you were away" recap inste
 - The recap is a pop-up listing the missed moves, oldest first, one line per move in the icon-log format, the player's
   name in their colour. Behind it every piece changed by any missed move glows. Clicking a line lights up only that
   move's pieces. Closing the pop-up clears the glow and marks everything seen.
-- Spectators (viewers who are not players) have no last-seen record: no recap, live animations only.
-- After a rollback that removed moves, the stored last-seen id is clamped to the last move that still exists.
+- Spectators (signed-in viewers who are not players) have no last-seen record: no recap, live animations only.
+  Signed-out viewers get no live channel today (`GamePage.svelte`), so they get neither.
+- While the recap is open nothing is reported as seen; closing it reports the latest id.
+- If reporting seen fails, the page logs a warning and tries again with the next report; nothing is shown to the player.
+- A rollback writes the clamp: `GamesService.Rollback` sets every row of the game to
+  `least(action_id, <latest id after the rollback>)`. It must be written, not computed on read, because new actions
+  reuse the ids after a rollback (`HydrateActionId` gives max + 1).
+- The page recognises a rollback, and shows the board as is with no animation, when the new latest id is not above
+  the shown one, or a move the page shows is gone or has a different timestamp.
 
 ### The log
 
@@ -113,8 +121,16 @@ A player who was away for several moves gets a "while you were away" recap inste
 
 - A new model type, e.g. `MoveEvent` (name is the builder's), with a kind and the fields that kind needs, saved on
   `GameLog` as a list in application order, inside `games.state` (no new table for events). Sub-logs carry their own events.
-- Events are recorded where effects are applied (`ActionEffectsApplier` and the `ApplyTo` of the effects, `LogGain`,
-  `LogCost`), so the order is the order the engine applied them.
+- Events are recorded in each effect's `ApplyTo` whether or not the effect is `Loggable` (`LogEffect` skips the
+  non-loggable ones, such as research steps; placing and upgrading buildings, federations, tech tiles and action spaces
+  never log at all today), in `PerformUpkeep` (income, Gaia phase, round and final scoring, applied through
+  `ResourceUtils.ApplyGain`), and for the Automa in `AutomaStepApplier.Apply`. The order is the order the engine applied them.
+- A move's events form **one ordered list on its top-level `GameLog`**, even when the text of a gain or cost is filed
+  as a sub-log (`AddGameLog`). A sub-log carries events only when it is a decision spawned by the move (a charge, a
+  brainstone, etc.), and those are its own.
+- `GameLog.Clone` copies the events (the game is cloned on every action).
+- The stored event is one type with a kind enum and optional fields, or a polymorphic family with
+  `[JsonDerivedType]` (a fourth `$type` family in the stored JSON): the builder's call, following `api-contract`.
 - Starting set of kinds (the builder may split or merge, the rule is: **every change a player can see on the map, the
   research board, the scoring board or a player box is covered by an event**):
   - building placed (hex, building type), building upgraded (hex, from, to), buildings swapped (Ambas: two hexes),
@@ -127,20 +143,29 @@ A player who was away for several moves gets a "while you were away" recap inste
     knows), power charged (amount, VP paid), power moved between bowls (count, from, to: burn, Gaia area), brainstone moved;
   - navigation range and terraforming cost changed;
   - Automa turns: the same kinds for what the Automa does (its only `RawStateChangeEffect` is in `AutomaTurnActionHandler`).
-- Events carry only what the board shows publicly; they never reveal what the game views hide from a viewer.
 - A rollback replays the game from its initial state (`GetGameAtAction`), so events are rebuilt with it.
 
 ### Server
 
 - `GameLogViewModel` and `GameSubLogViewModel` gain the events list (a view model per event kind or one flat shape:
   the builder's call, following `api-contract`).
-- The game state view (`Game/{id}`, `GameBySlug/{slug}`) gains the viewer's last-seen move id (null for spectators and
-  signed-out viewers) and the id of the latest move.
-- New route: the whole log of a game, optionally only after a given action id (used by the dialog and by a recap
-  longer than the 30 entries the game state carries). Same visibility rules as `Game/{id}`.
-- New route: mark seen (game id, action id), players of the game only, signed in. Ignores an id lower than the stored one.
-- Database: a table like `game_notes`, e.g. `game_last_seen (game_id, user_id, action_id, updated_at)`, primary key
-  `(game_id, user_id)`, row level security on (own rows only), written and read by the server.
+- The last-seen id is **not** part of the game state view: `GameFetchQueue` compares whole views and closes the
+  half-built move when they differ, so a view that changes only because of last-seen would throw away the player's work.
+- The latest id of a game is the highest `ActionId` in `GameLogs`, sub-logs included (`Actions` is emptied when a
+  game ends).
+- New route `GET api/GaiaProject/GameLogs/{id}?afterActionId=` in `GameQueriesEndpoints`, anonymous like `Game/{id}`:
+  all log groups, or only those after the given id (system groups after it included). 404 for an unknown game; an empty
+  list for an empty log.
+- New route `GET api/GaiaProject/LastSeen/{gameId}` (signed in): the viewer's last-seen id, null when none or when the
+  viewer is not a player. 404 for an unknown game.
+- New route `POST api/GaiaProject/MarkSeen/{gameId}` with body `{ actionId }` in `GameCommandsEndpoints` (signed in):
+  204 on success; 404 for an unknown game; 401 with a JSON string for a viewer who is not a player (as rollback does);
+  400 for `actionId <= 0`; an id lower than the stored one is ignored, one above the latest is clamped to it. Ended
+  games are accepted; their rows are deleted with the game (cascade), not when it ends.
+- Database: `game_last_seen (game_id text references games on delete cascade, user_id uuid references profiles,
+  action_id int not null, updated_at timestamptz)`, primary key `(game_id, user_id)`. Row level security enabled with
+  no policy; select, insert, update and delete granted to `service_role` only, as for `game_notes`. A C# row model in
+  `Engine/DataAccess/Rows`, data-provider methods, and the `InMemoryGameData` fake.
 
 ### Website
 
@@ -156,16 +181,21 @@ A player who was away for several moves gets a "while you were away" recap inste
 ## Contract changes (api-contract applies to each)
 
 - Engine model: `GameLog` gains the events list (stored JSON of `games.state`).
-- ViewModels: `GameLogViewModel`, `GameSubLogViewModel`, `GameStateViewModel` change; new view models for events.
-- Routes: whole log, mark seen.
-- Supabase: new table `game_last_seen`, its policy and grants; `Frontend/Web/src/lib/supabase/db.ts` regenerated.
+- ViewModels: `GameLogViewModel`, `GameSubLogViewModel` change; new view models for events, with an explicit `Kind`
+  (subclasses write no discriminator).
+- Enums: the event kind enum, mirrored in `src/lib/dto/enums.ts` in the same order.
+- Routes: `GameLogs/{id}`, `LastSeen/{gameId}`, `MarkSeen/{gameId}`, with their `api.ts` strings and remote functions.
+- Supabase: new table `game_last_seen` and its grants; `Frontend/Web/src/lib/supabase/db.ts` regenerated.
 - Website: `src/lib/dto/`, `src/lib/server/api.ts`, `src/lib/remote/game.remote.ts`.
 
 ## Testing
 
 - Engine (`Backend/Test/Engine.Test`, test-first): for each action type, the events recorded and their order.
-- Server (`Backend/Test/Server.Test`): snapshots regenerated (the views change), the two new routes including
-  authorization, the not-found game and the spectator, the last-seen clamp after a rollback.
+- Server (`Backend/Test/Server.Test`): the views change, so the replay test fails for every recording. All five are
+  regenerable (`opening-2p` by `pnpm walk`, the full games by `pnpm walk:full`): re-record them in the same commit
+  (`node scripts/recording-add.mjs <id> <name>`, since the `pnpm recording:add --` form fails on pnpm 12), and
+  update snapshots. The new routes are tested for authorization, the unknown game, the spectator, and the clamp after a
+  rollback.
 - Website: `pnpm check`, `pnpm build`, and the running site (`local-dev`): a two-browser game showing a live move
   animated on both sides, a recap after two moves played while one browser was closed, the log dialog.
 
@@ -174,8 +204,20 @@ A player who was away for several moves gets a "while you were away" recap inste
 - Event names and exact fields, the view model shape, durations and easing within the limits above, the visual
   design of glow and outline, icon sizes, where in the code the animation layer lives.
 
-## Open question for the owner
+## Decisions taken after the reviews
 
-- **Several moves in one fetch during live play.** The rule "2 or more unseen moves open the recap" also fires in live
-  play when two moves land in one fetch: in a solo game the Automa answers in the same request as the player's move,
-  and in a fast 4-player game two moves can arrive together.
+- **Several moves in one fetch during live play.** The recap never opens in live play. In a solo game every new move
+  is animated, one after another, each within the 1.5-second cap (the Automa's turns after the player passes included).
+  In any other game only the last move is animated; the earlier ones are in the log. (In a game with people this
+  happens only after a dropped connection or a slow fetch: a turn waits for the move before it.)
+- **What a move is.** Decisions spawned by a move (charging power, the Taklons' brainstone, the Terrans' and Itars'
+  decisions, sorting incomes) are part of that move: live, they animate and are announced on their own when they
+  arrive later, but they never count towards the recap. The recap counts **turns** (the log's `Turn`): a conversion
+  followed by a pass is one turn. "2 or more turns missed" opens it.
+- **End of round.** Income, the Gaia phase (transdim planets turned Gaia, power back from the Gaia area) and round or
+  final scoring play right after the move that triggered them, announced as "Income phase", "Gaia phase", "Final
+  scoring". They appear in the recap as their own lines (system entries) and are not counted as turns.
+- **The Automa** is announced as "Automa", in its faction's colour.
+- **One unseen move on opening the game.** The page only has the state after it, so it rebuilds the "before" from the
+  move's events: placed pieces start hidden and fly in, an upgrade shows the old building (the event's `from`)
+  flying out, numbers count from the value before (new value minus the event's amount).
