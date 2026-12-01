@@ -6,6 +6,7 @@
 	import { animKey } from '../../animation/anim-keys.js';
 	import { animTarget } from '../../animation/anim-target.svelte.js';
 	import RoundBooster from '../RoundBooster.svelte';
+	import TweenedNumber from './TweenedNumber.svelte';
 
 	let { player }: { player: PlayerInGameDto } = $props();
 
@@ -20,7 +21,7 @@
 		<img class="avatar" src={assetUrl(`Races/${getRaceImage(player.raceId)}`)} alt="" />
 		<p class="info text-base gaia-font ellipsify">Automa · {getRaceName(player.raceId)} · {AutomaDifficulty[automa.difficulty]}</p>
 		<div class="points">
-			<span class="gaia-font">{playerState.points}</span>
+			<span class="gaia-font"><TweenedNumber value={playerState.points} originKey={`${player.id}:points`} /></span>
 			<img class="vp-img" src={assetUrl('Markers/VP.webp')} alt="" />
 		</div>
 	</div>
@@ -30,7 +31,7 @@
 			{#if playerState.roundBooster}
 				<div class="booster"><RoundBooster booster={playerState.roundBooster} withPlayerInfo playerId={player.id} /></div>
 			{/if}
-			<span class="gaia-font ml-auto text-xs">Cards left: {automa.cardsLeft}</span>
+			<span class="gaia-font ml-auto text-xs">Cards left: <TweenedNumber value={automa.cardsLeft} /></span>
 		</div>
 		{#if automa.actionCard}
 			<p class="text-xs"><span class="gaia-font">Action: {automa.actionCard.number}</span> {automa.actionCard.text}</p>
