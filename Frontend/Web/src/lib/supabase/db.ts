@@ -5,7 +5,33 @@ export type Database = {
   
   "public": {
           Tables: {
-            "game_notes": {
+            "game_last_seen": {
+                  Row: {
+                    "action_id": number,"game_id": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action_id": number,"game_id": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "action_id"?: number,"game_id"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "game_last_seen_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: false
+      referencedRelation: "games"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "game_last_seen_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"game_notes": {
                   Row: {
                     "game_id": string,"notes": string | null,"user_id": string
                   }

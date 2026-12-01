@@ -19,6 +19,7 @@ namespace Server.Test.Fakes
 		private readonly ConcurrentDictionary<string, string> _games = new();
 		private readonly ConcurrentDictionary<string, string> _initialStates = new();
 		private readonly ConcurrentDictionary<(string PlayerId, string GameId), string> _notes = new();
+		private readonly ConcurrentDictionary<(string GameId, string UserId), int> _lastSeen = new();
 		private readonly Func<int>? _slugDigits;
 
 		public InMemoryGameData(Func<int>? slugDigits = null)
@@ -125,12 +126,36 @@ namespace Server.Test.Fakes
 			return Task.CompletedTask;
 		}
 
+		public Task<int?> GetLastSeen(string gameId, string userId)
+		{
+			return Task.FromResult<int?>(_lastSeen.TryGetValue((gameId, userId), out var actionId) ? actionId : null);
+		}
+
+		public Task SaveLastSeen(string gameId, string userId, int actionId)
+		{
+			_lastSeen[(gameId, userId)] = actionId;
+			return Task.CompletedTask;
+		}
+
+		public Task ClampLastSeen(string gameId, int latestActionId)
+		{
+			foreach (var key in _lastSeen.Keys.Where(k => k.GameId == gameId))
+			{
+				_lastSeen[key] = Math.Min(_lastSeen[key], latestActionId);
+			}
+			return Task.CompletedTask;
+		}
+
 		public Task DeleteGame(string id)
 		{
 			// As the database does: the initial state and the notes follow by cascade
 			_games.TryRemove(id, out _);
 			_initialStates.TryRemove(id, out _);
 			DropNotes(id);
+			foreach (var key in _lastSeen.Keys.Where(k => k.GameId == id))
+			{
+				_lastSeen.TryRemove(key, out _);
+			}
 			return Task.CompletedTask;
 		}
 
@@ -140,9 +165,10 @@ namespace Server.Test.Fakes
 			Replace(_games, other._games);
 			Replace(_initialStates, other._initialStates);
 			Replace(_notes, other._notes);
+			Replace(_lastSeen, other._lastSeen);
 		}
 
-		private static void Replace<TKey>(ConcurrentDictionary<TKey, string> target, ConcurrentDictionary<TKey, string> source) where TKey : notnull
+		private static void Replace<TKey, TValue>(ConcurrentDictionary<TKey, TValue> target, ConcurrentDictionary<TKey, TValue> source) where TKey : notnull
 		{
 			var copy = source.ToArray();
 			target.Clear();

@@ -240,5 +240,37 @@ namespace Server.Test.Fakes
 			Assert.NotNull((await copy.GetGame(id)).Ended);
 			Assert.Null(await copy.GetInitialGameState(id));
 		}
+		[Fact]
+		public async Task LastSeenFollowsTheDatabase()
+		{
+			var game = NewGame();
+			var id = await _provider.CreateGame(game);
+			var (p1, p2) = (game.Players[0].Id, game.Players[1].Id);
+
+			Assert.Null(await _provider.GetLastSeen(id, p1));
+			await _provider.SaveLastSeen(id, p1, 5);
+			await _provider.SaveLastSeen(id, p2, 9);
+			Assert.Equal(5, await _provider.GetLastSeen(id, p1));
+
+			// The clamp lowers only the rows above it
+			await _provider.ClampLastSeen(id, 7);
+			Assert.Equal(5, await _provider.GetLastSeen(id, p1));
+			Assert.Equal(7, await _provider.GetLastSeen(id, p2));
+
+			// Ending the game keeps the rows
+			game.Ended = DateTime.UtcNow;
+			await _provider.SaveGame(game);
+			Assert.Equal(5, await _provider.GetLastSeen(id, p1));
+
+			// A copy has its own
+			var copy = new InMemoryGameData();
+			copy.CopyFrom(_provider);
+			Assert.Equal(7, await copy.GetLastSeen(id, p2));
+
+			// Deleting the game deletes them
+			await _provider.DeleteGame(id);
+			Assert.Null(await _provider.GetLastSeen(id, p1));
+			Assert.Null(await _provider.GetLastSeen(id, p2));
+		}
 	}
 }

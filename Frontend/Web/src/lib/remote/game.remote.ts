@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 import { command, query } from '$app/server';
-import type { ActionDto, GameLogDto, GameStateDto } from '#lib/dto/interfaces.js';
+import type { ActionDto, GameLogDto, GameStateDto, LastSeenDto } from '#lib/dto/interfaces.js';
 import { api, routes } from '#lib/server/api.js';
 import { requireUser } from '#lib/server/auth.js';
 
@@ -22,6 +22,24 @@ export const getGameBySlug = query(gameSlug, async (slug) => api.get<GameStateDt
 export const getGameLogs = query(
 	v.object({ gameId, afterActionId: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))) }),
 	async ({ gameId, afterActionId }) => api.get<GameLogDto[]>(routes.gameLogs(gameId, afterActionId))
+);
+
+/** The last move of the game the signed-in viewer has seen (LastSeen/{id}); null when none. An unknown game is a 404. */
+export const getLastSeen = query(gameId, async (id) => {
+	requireUser();
+	return api.get<LastSeenDto>(routes.lastSeen(id));
+});
+
+/**
+ * Remembers that the signed-in player has seen the game up to that action (MarkSeen/{id}); the C# server keeps the
+ * highest and refuses a viewer who is no player of the game.
+ */
+export const markSeen = command(
+	v.object({ gameId, actionId: v.pipe(v.number(), v.integer(), v.minValue(1)) }),
+	async ({ gameId, actionId }) => {
+		requireUser('command');
+		await api.post(routes.markSeen(gameId), { actionId });
+	}
 );
 
 /** What the C# server answers to a move: a refused move is a 200 too, with handled false and the reason. */

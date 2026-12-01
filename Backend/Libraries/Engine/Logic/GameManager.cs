@@ -910,5 +910,20 @@ namespace GaiaProject.Engine.Logic
 		{
 			await _gameDataProvider.SavePlayerNotes(playerId, gameId, notes);
 		}
+
+		public async Task<int?> GetLastSeen(string gameId, string userId)
+		{
+			return await _gameDataProvider.GetLastSeen(gameId, userId);
+		}
+
+		public async Task SaveLastSeen(string gameId, string userId, int actionId)
+		{
+			await _gameDataProvider.SaveLastSeen(gameId, userId, actionId);
+		}
+
+		public async Task ClampLastSeen(string gameId, int latestActionId)
+		{
+			await _gameDataProvider.ClampLastSeen(gameId, latestActionId);
+		}
 	}
 }

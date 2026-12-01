@@ -44,7 +44,7 @@ check(6, (res.status === 200 || res.status === 204) && row && new Date(row.updat
 // 7
 let ok = true;
 const seen = [];
-for (const t of ["games", "initial_game_states", "game_notes"]) {
+for (const t of ["games", "initial_game_states", "game_notes", "game_last_seen"]) {
   const g = await asA(`/${t}?select=*`);
   seen.push(g);
   ok &&= (g.status === 200 && Array.isArray(g.json) && g.json.length === 0) || g.status === 401 || g.status === 403;

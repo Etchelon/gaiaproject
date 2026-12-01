@@ -103,6 +103,9 @@ namespace Engine.Test.Logic.Automa
 			public Task<long> CountAllGames(bool active) => Task.FromResult((long)Json.Count);
 			public Task<string> GetPlayerNotes(string playerId, string gameId) => Task.FromResult<string>(null);
 			public Task SavePlayerNotes(string playerId, string gameId, string notes) => Task.CompletedTask;
+			public Task<int?> GetLastSeen(string gameId, string userId) => Task.FromResult<int?>(null);
+			public Task SaveLastSeen(string gameId, string userId, int actionId) => Task.CompletedTask;
+			public Task ClampLastSeen(string gameId, int latestActionId) => Task.CompletedTask;
 
 			public Task DeleteGame(string id)
 			{

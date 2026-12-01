@@ -429,6 +429,11 @@ export interface GameSubLogDto {
 	events: MoveEventDto[];
 }
 
+/** The last move of a game the signed-in viewer has seen (LastSeen/{id}); null for a viewer who is no player or has seen none. */
+export interface LastSeenDto {
+	actionId: number | null;
+}
+
 export interface GameLogDto {
 	timestamp: string;
 	message: string;

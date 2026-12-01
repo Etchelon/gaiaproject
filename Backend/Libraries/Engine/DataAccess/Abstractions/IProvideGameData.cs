@@ -16,6 +16,10 @@ namespace GaiaProject.Engine.DataAccess.Abstractions
 		Task SaveGame(GaiaProjectGame game);
 		Task<string> GetPlayerNotes(string playerId, string gameId);
 		Task SavePlayerNotes(string playerId, string gameId, string notes);
+		Task<int?> GetLastSeen(string gameId, string userId);
+		Task SaveLastSeen(string gameId, string userId, int actionId);
+		/// <summary>Sets every row of the game above the given action id to it.</summary>
+		Task ClampLastSeen(string gameId, int latestActionId);
 		Task DeleteGame(string id);
 	}
 }

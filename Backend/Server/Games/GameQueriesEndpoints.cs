@@ -21,6 +21,7 @@ public static class GameQueriesEndpoints
 		games.MapGet("Game/{id}", Game);
 		games.MapGet("GameBySlug/{slug}", GameBySlug);
 		games.MapGet("GameLogs/{id}", GameLogs);
+		games.MapGet("LastSeen/{gameId}", LastSeen).RequireAuthorization();
 	}
 
 	/// <summary>
@@ -95,6 +96,20 @@ public static class GameQueriesEndpoints
 			return TypedResults.NotFound();
 		}
 		return TypedResults.Ok(GameViews.LogsAfter(game, afterActionId));
+	}
+
+	/// <summary>
+	/// The last move of the game the signed-in viewer has seen; null for a viewer who is no player or has seen none.
+	/// </summary>
+	private static async Task<Results<Ok<LastSeenViewModel>, NotFound>> LastSeen(string gameId, GameManager gameManager, CurrentUser currentUser)
+	{
+		var game = await gameManager.GetGame(gameId);
+		if (game == null)
+		{
+			return TypedResults.NotFound();
+		}
+		var actionId = game.Players.Any(p => p.Id == currentUser.Id) ? await gameManager.GetLastSeen(gameId, currentUser.Id!) : null;
+		return TypedResults.Ok(new LastSeenViewModel { ActionId = actionId });
 	}
 
 	private static async Task<Results<Ok<GameStateViewModel>, NotFound>> StateOf(GaiaProjectGame? game, UserManager userManager, CurrentUser currentUser)

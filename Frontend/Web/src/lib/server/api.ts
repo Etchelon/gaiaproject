@@ -17,6 +17,8 @@ export const routes = {
 	gameBySlug: (slug: string) => `api/GaiaProject/GameBySlug/${encodeURIComponent(slug)}`,
 	gameLogs: (gameId: string, afterActionId?: number) =>
 		`api/GaiaProject/GameLogs/${encodeURIComponent(gameId)}${afterActionId === undefined ? '' : `?afterActionId=${afterActionId}`}`,
+	lastSeen: (gameId: string) => `api/GaiaProject/LastSeen/${encodeURIComponent(gameId)}`,
+	markSeen: (gameId: string) => `api/GaiaProject/MarkSeen/${encodeURIComponent(gameId)}`,
 	action: (gameId: string) => `api/GaiaProject/Action/${encodeURIComponent(gameId)}`,
 	rollback: (gameId: string, actionId: number) => `api/GaiaProject/RollbackGameAtAction/${encodeURIComponent(gameId)}?actionId=${actionId}`,
 	notes: (gameId: string) => `api/GaiaProject/GetNotes/${encodeURIComponent(gameId)}`,

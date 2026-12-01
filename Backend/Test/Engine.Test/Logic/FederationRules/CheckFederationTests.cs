@@ -143,6 +143,9 @@ namespace Engine.Test.Logic.FederationRules
 			public Task<string> CreateGame(GaiaProjectGame game) => throw new NotSupportedException();
 			public Task<string> GetPlayerNotes(string playerId, string gameId) => throw new NotSupportedException();
 			public Task SavePlayerNotes(string playerId, string gameId, string notes) => throw new NotSupportedException();
+			public Task<int?> GetLastSeen(string gameId, string userId) => throw new NotSupportedException();
+			public Task SaveLastSeen(string gameId, string userId, int actionId) => throw new NotSupportedException();
+			public Task ClampLastSeen(string gameId, int latestActionId) => throw new NotSupportedException();
 			public Task DeleteGame(string id) => throw new NotSupportedException();
 		}
 	}

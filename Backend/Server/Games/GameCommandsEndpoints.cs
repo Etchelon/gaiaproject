@@ -18,6 +18,7 @@ public static class GameCommandsEndpoints
 		games.MapPost("Action/{gameId}", Action).Recorded();
 		games.MapPost("CheckFederation/{gameId}", CheckFederation);
 		games.MapGet("RollbackGameAtAction/{id}", RollbackGameAtAction).Recorded();
+		games.MapPost("MarkSeen/{gameId}", MarkSeen);
 		games.MapGet("GetNotes/{gameId}", GetNotes);
 		games.MapPut("SaveNotes/{gameId}", SaveNotes);
 		games.MapDelete("DeleteGame/{id}", DeleteGame);
@@ -107,6 +108,35 @@ public static class GameCommandsEndpoints
 		return TypedResults.NoContent();
 	}
 
+	/// <summary>
+	/// Remembers the last move the signed-in player has seen (see GamesService.MarkSeen). The body is checked first, then
+	/// the id (the 400 and 401 bodies are the message as a JSON string, as for the rollback); an unknown game is a 404, a
+	/// viewer who plays no part in the game a 401. An ended game is accepted.
+	/// </summary>
+	private static async Task<Results<BadRequest<string>, JsonHttpResult<string>, NotFound, NoContent, ContentHttpResult>> MarkSeen(
+		string gameId, [FromBody] MarkSeenData? data, HttpRequest request, GameManager gameManager, GamesService games, CurrentUser currentUser)
+	{
+		if (data == null)
+		{
+			return MissingBody(request);
+		}
+		if (data.ActionId is null or <= 0)
+		{
+			return TypedResults.BadRequest("Action Id must be greater than 0");
+		}
+		var game = await gameManager.GetGame(gameId);
+		if (game == null)
+		{
+			return TypedResults.NotFound();
+		}
+		if (!game.Players.Any(p => p.Id == currentUser.Id))
+		{
+			return TypedResults.Json("Only the players of the game can mark its moves as seen.", statusCode: StatusCodes.Status401Unauthorized);
+		}
+		await games.MarkSeen(game, currentUser.Id!, data.ActionId.Value);
+		return TypedResults.NoContent();
+	}
+
 	/// <summary>The signed-in player's notes as text; none is a 204 with no body.</summary>
 	private static async Task<Results<ContentHttpResult, NoContent>> GetNotes(string gameId, GameManager gameManager, CurrentUser currentUser)
 	{
@@ -171,6 +201,11 @@ public static class GameCommandsEndpoints
 	{
 		public List<string>? SelectedBuildings { get; set; }
 		public List<string>? SelectedSatellites { get; set; }
+	}
+
+	public sealed class MarkSeenData
+	{
+		public int? ActionId { get; set; }
 	}
 
 	public sealed class SaveNotesData
