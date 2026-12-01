@@ -5,7 +5,7 @@
 	import { describeEvents, moverIdOf, playerLookup } from '../moves/event-parts.js';
 	import EntryText from './EntryText.svelte';
 
-	/** One move, as the player's name in their race colour and then what they did (short: the first clause only) */
+	/** One move, as the player's name in their race colour and then what they did (short: its main clause only) */
 	let { entry, short = false }: { entry: LogEntry; short?: boolean } = $props();
 
 	const { store } = getGamePageContext();

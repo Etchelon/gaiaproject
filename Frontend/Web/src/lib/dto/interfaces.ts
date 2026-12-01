@@ -426,7 +426,7 @@ export interface GameSubLogDto {
 	actionId: number | null;
 	/** A decision's own sub-log: its events are its own, not its move's */
 	isDecision: boolean;
-	/** null when the log recorded none */
+	/** The server always sends a list, empty when the log recorded none (a system group's too) */
 	events: MoveEventDto[] | null;
 }
 
@@ -448,7 +448,7 @@ export interface GameLogDto {
 	subLogs: GameSubLogDto[] | null;
 	/** A decision's log (a charge, a tile choice...): its events are its own, not its move's */
 	isDecision: boolean;
-	/** null when the log recorded none */
+	/** The server always sends a list, empty when the log recorded none (a system group's too) */
 	events: MoveEventDto[] | null;
 }
 

@@ -177,6 +177,20 @@ function bowlName(location: BrainstoneLocation | undefined): string {
 	}
 }
 
+/**
+ * The kinds that pay for or follow from a move rather than being it (its costs, the booster handed back on a pass, the
+ * brainstone riding along): a short line skips them for the first clause that says what the move was
+ */
+const BOOKKEEPING = new Set<MoveEventKind>([
+	MoveEventKind.PowerMoved,
+	MoveEventKind.BrainstoneMoved,
+	MoveEventKind.ResourceChanged,
+	MoveEventKind.RoundBoosterTaken,
+	MoveEventKind.RoundBoosterReturned,
+	MoveEventKind.ActionSpacesReset,
+	MoveEventKind.FederationTokenUsed
+]);
+
 /** The "Gained …", "Spent …" and points clauses of a player's resource changes */
 function resourceClauses(events: MoveEventDto[]): EntryPart[][] {
 	const gained: EntryPart[] = [];
@@ -207,7 +221,7 @@ export interface DescribedEvents {
 /**
  * What a log entry says, from its events. moverId: the player whose move it is; null for a system entry, which lists the
  * message and then every player's group with the player's name (the mover's group comes first and needs no name).
- * short: the first clause only.
+ * short: the mover's main clause only (the first that is not bookkeeping, or else the first).
  */
 export function describe(
 	events: MoveEventDto[],
@@ -228,9 +242,13 @@ export function describe(
 	const described: { playerId: string; clauses: EntryPart[][] }[] = [];
 	for (const [playerId, playerEvents] of groups) {
 		const race = players.get(playerId)?.race ?? null;
-		const clauses = playerEvents.map((e) => clauseOf(e, race)).filter((c): c is EntryPart[] => c !== null);
-		clauses.push(...resourceClauses(playerEvents));
-		if (clauses.length > 0) described.push({ playerId, clauses });
+		const said = playerEvents
+			.map((e) => ({ kind: e.kind, clause: clauseOf(e, race) }))
+			.filter((c): c is { kind: MoveEventKind; clause: EntryPart[] } => c.clause !== null);
+		const clauses = [...said.map((c) => c.clause), ...resourceClauses(playerEvents)];
+		if (clauses.length === 0) continue;
+		const main = said.find((c) => !BOOKKEEPING.has(c.kind))?.clause ?? clauses[0];
+		described.push({ playerId, clauses: options.short ? [main] : clauses });
 	}
 	if (described.length === 0) return { parts: [text(message)], fromEvents: false };
 
@@ -242,7 +260,7 @@ export function describe(
 			const player = players.get(playerId);
 			if (player) parts.push({ player: player.username, race: player.race });
 		}
-		parts.push(...(options.short ? clauses.slice(0, 1) : clauses).flat());
+		parts.push(...clauses.flat());
 		if (options.short) break;
 	}
 	return { parts, fromEvents: true };
