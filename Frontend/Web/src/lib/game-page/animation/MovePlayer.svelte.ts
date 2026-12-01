@@ -89,7 +89,7 @@ export class MovePlayer {
 	/**
 	 * Plays the entries one after another. onEntry is called at each entry's start, whatever plays (the announcement
 	 * plays either way). rebuilt: the board already showed the state after the entries (a missed turn played again when
-	 * the player comes back): each entry's numbers count from the value before it. sources: where the pieces the entries
+	 * the player comes back): the numbers count once, from their value before the whole turn. sources: where the pieces the entries
 	 * take from the board were before the view was applied (sourcesOf), for those the new view no longer draws.
 	 */
 	play = async (
@@ -100,10 +100,10 @@ export class MovePlayer {
 		const run = this.#run;
 		this.outlined.clear();
 		const sources = options.sources ?? new Map<string, DOMRect>();
+		if (options.rebuilt) this.#countFromBefore(entries);
 		for (const entry of entries) {
 			if (run !== this.#run) return;
 			options.onEntry?.(entry);
-			if (options.rebuilt) this.#countFromBefore(entry);
 			await this.#playEntry(entry, run, sources);
 		}
 	};
@@ -166,10 +166,11 @@ export class MovePlayer {
 	}
 
 	/**
-	 * The shown numbers the entry changed count from their value before it: the value now minus the entry's resource
-	 * changes (the points paid for a charge given back)
+	 * The shown numbers the entries changed count from their value before the first of them: the value now minus all the
+	 * entries' resource changes (the points paid for a charge given back). Once for the whole turn: a number never jumps
+	 * back between its entries.
 	 */
-	#countFromBefore(entry: LogEntry) {
+	#countFromBefore(entries: LogEntry[]) {
 		const changes = new Map<string, { playerId: string; name: string; sum: number }>();
 		const add = (playerId: string | undefined, name: string | undefined, amount: number | undefined) => {
 			if (!playerId || name === undefined || !amount) return;
@@ -178,7 +179,7 @@ export class MovePlayer {
 			change.sum += amount;
 			changes.set(key, change);
 		};
-		for (const event of entry.events) {
+		for (const event of entries.flatMap((entry) => entry.events)) {
 			if (event.kind === MoveEventKind.ResourceChanged && event.resource !== undefined) add(event.playerId, RESOURCE_NAMES.get(event.resource), event.amount);
 			else if (event.kind === MoveEventKind.PowerCharged) add(event.playerId, 'points', -(event.vpPaid ?? 0));
 		}

@@ -19,6 +19,9 @@ export class SeenTracker {
 	recap = $state.raw<LogEntry[] | null>(null);
 	// the highest id reported (or read from the server): a lower or equal one is not sent again
 	#reported: number | null = null;
+	// the last check failed: what the player missed is not known, so nothing is reported until a check succeeds (the
+	// recap is kept for the next visit)
+	#unchecked = false;
 
 	constructor(
 		private readonly gameId: string,
@@ -27,7 +30,8 @@ export class SeenTracker {
 
 	/**
 	 * What the player missed since the last move they saw: null when there is nothing to play (no move missed, a check
-	 * already running, the recap opened for 2 or more turns, a failure); the entries of one missed turn to play.
+	 * already running, the recap opened for 2 or more turns, a failure: nothing is reported until a check succeeds); the
+	 * entries of one missed turn to play.
 	 */
 	check = async (): Promise<{ play: LogEntry[] } | null> => {
 		if (!this.enabled || this.busy) return null;
@@ -35,10 +39,11 @@ export class SeenTracker {
 		this.busy = true;
 		try {
 			const lastSeen = (await fresh(getLastSeen(this.gameId)))?.actionId ?? null;
+			const logs = lastSeen === null ? [] : ((await fresh(getGameLogs({ gameId: this.gameId, afterActionId: lastSeen }))) ?? []);
+			this.#unchecked = false;
 			this.#reported = lastSeen;
 			if (lastSeen === null) return null;
 
-			const logs = (await fresh(getGameLogs({ gameId: this.gameId, afterActionId: lastSeen }))) ?? [];
 			// the route may give the group the last seen move belongs to: only what comes after it is missed
 			const entries = entriesOf(logs);
 			const first = entries.findIndex((entry) => entry.actionId !== null && entry.actionId > lastSeen);
@@ -48,7 +53,8 @@ export class SeenTracker {
 			if (turns >= 2) this.recap = missed;
 			return null;
 		} catch (err) {
-			console.warn('Could not read what the player missed', err);
+			console.warn('Could not read what the player missed; nothing is reported as seen until the next check', err);
+			this.#unchecked = true;
 			return null;
 		} finally {
 			// the open recap keeps the page busy until it is closed
@@ -58,10 +64,11 @@ export class SeenTracker {
 
 	/**
 	 * The page has shown the game up to that move: the server remembers it. Only with the tab visible, nothing running or
-	 * open, and a move newer than the last reported; a failure is retried with the next report, never shown.
+	 * open, the last check not failed, and a move newer than the last reported; a failure is retried with the next report,
+	 * never shown.
 	 */
 	report = (actionId: number | null): void => {
-		if (!this.enabled || this.busy || actionId === null || document.visibilityState !== 'visible') return;
+		if (!this.enabled || this.busy || this.#unchecked || actionId === null || document.visibilityState !== 'visible') return;
 		if (this.#reported !== null && actionId <= this.#reported) return;
 
 		const previous = this.#reported;
