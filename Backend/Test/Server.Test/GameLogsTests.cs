@@ -58,6 +58,65 @@ namespace Server.Test
 		}
 
 		[Fact]
+		public async Task SystemGroupsAfterAnActionAreReturned()
+		{
+			var recording = Recording.Load("opening-2p");
+			using var server = new SnapshotServer(await GamesTests.LastStorage(recording), GamesTests.Users(recording));
+			var all = await GroupsOf(server, $"{Games}/GameLogs/{recording.GameId}");
+			var income = all.FindIndex(g => (string)g["message"]! == "Income Phase");
+			var before = all.Take(income).Last(g => g["actionId"]!.Type != JTokenType.Null);
+			var after = (int)before["actionId"]!;
+			var index = all.IndexOf(before);
+			Assert.True((bool)all[index + 1]["isSystem"]!, "the test needs a system group right after the action");
+
+			var returned = await GroupsOf(server, $"{Games}/GameLogs/{recording.GameId}?afterActionId={after}");
+
+			Assert.True(JToken.DeepEquals(all[index + 1], returned[0]), "the system group after the action is not returned first");
+			Assert.Contains(returned, g => (string)g["message"]! == "Income Phase");
+			Assert.True(JToken.DeepEquals(new JArray(all.Skip(index + 1)), new JArray(returned)), "not every group after the action");
+		}
+
+		/// <summary>
+		/// A stored log whose first group holds a sub-log of a later action (a decision spawned by the move): after the
+		/// group's own action, that group comes back first; after the sub-log's action, it does not.
+		/// </summary>
+		[Fact]
+		public async Task AGroupWithALaterSubLogIsReturnedFirst()
+		{
+			var recording = Recording.Load("opening-2p");
+			var created = recording.Created;
+			var player = recording.Players[0];
+			var game = GameDocumentSerializer.FromJson<GaiaProjectGame>((string)created["gameDocument"]!);
+			var start = new System.DateTime(2026, 12, 1, 10, 0, 0, System.DateTimeKind.Utc);
+			game.GameLogs =
+			[
+				new GameLog
+				{
+					Timestamp = start,
+					Message = "builds a mine",
+					Turn = 1,
+					ActionId = 1,
+					PlayerId = player,
+					SubLogs = [new GameLog { Timestamp = start, Message = "charges power", Turn = 1, ActionId = 2, PlayerId = player, IsDecision = true }],
+				},
+				new GameLog { Timestamp = start.AddMinutes(1), Message = "Income Phase", Important = true },
+				new GameLog { Timestamp = start.AddMinutes(2), Message = "upgrades a mine", Turn = 2, ActionId = 3, PlayerId = player },
+			];
+			var storage = new InMemoryGameData();
+			storage.Add(recording.GameId, GameDocumentSerializer.ToJson(game), (string)created["initialStateDocument"]!);
+			using var server = new SnapshotServer(storage, GamesTests.Users(recording));
+
+			var afterMove = await GroupsOf(server, $"{Games}/GameLogs/{recording.GameId}?afterActionId=1");
+			var afterDecision = await GroupsOf(server, $"{Games}/GameLogs/{recording.GameId}?afterActionId=2");
+
+			Assert.Equal(["builds a mine", "Income Phase", "upgrades a mine"], afterMove.Select(g => (string)g["message"]!));
+			var subLog = (JObject)((JArray)afterMove[0]["subLogs"]!).Single();
+			Assert.Equal(2, (int)subLog["actionId"]!);
+			Assert.True((bool)subLog["isDecision"]!);
+			Assert.Equal(["Income Phase", "upgrades a mine"], afterDecision.Select(g => (string)g["message"]!));
+		}
+
+		[Fact]
 		public async Task EventsAreInTheView()
 		{
 			var recording = Recording.Load("opening-2p");
