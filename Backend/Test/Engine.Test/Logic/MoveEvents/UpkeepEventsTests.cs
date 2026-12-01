@@ -93,6 +93,30 @@ namespace Engine.Test.Logic.MoveEvents
 			Assert.All(points, e => Assert.False(string.IsNullOrEmpty(e.Source)));
 		}
 
+		[Fact]
+		public async Task TheLeftoverPowerBurnedAtTheEndIsRecorded()
+		{
+			var id = await Create(Race.Geodens);
+			var person = new ScriptedPerson(_store, id, Race.Terrans);
+			await person.PlayUntil(g => g.Rounds?.CurrentRound == 6);
+			_store.Mutate(id, game =>
+			{
+				var power = game.GetPlayer(SoloStore.PersonId).State.Resources.Power;
+				power.Bowl2 += 5;
+			});
+
+			var game = await person.PlayToTheEnd();
+
+			var scoring = game.GameLogs.Single(l => l.Message == "Final Scoring");
+			var burns = scoring.Events.Where(e => e.Kind == MoveEventKind.PowerMoved && e.PlayerId == SoloStore.PersonId && e.Source == "burn").ToList();
+			var toBowl3 = Assert.Single(burns, e => e.To == PowerPools.BrainstoneLocation.Bowl3);
+			var removed = Assert.Single(burns, e => e.To == PowerPools.BrainstoneLocation.Removed);
+			Assert.Equal(PowerPools.BrainstoneLocation.Bowl2, toBowl3.From);
+			Assert.True(toBowl3.Amount >= 1);
+			Assert.Equal(toBowl3.Amount, removed.Amount);
+			Assert.DoesNotContain(scoring.Events, e => e.Kind == MoveEventKind.PowerMoved && e.PlayerId == PlayerInGame.AutomaId);
+		}
+
 		[Theory]
 		[InlineData(Race.Terrans, AutomaDifficulty.Automalein, Race.Geodens)]
 		[InlineData(Race.Taklons, AutomaDifficulty.Automa, Race.Lantids)]

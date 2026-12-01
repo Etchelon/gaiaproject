@@ -856,10 +856,18 @@ namespace GaiaProject.Engine.Logic
 			{
 				var resources = p.State.Resources;
 				var powerPools = resources.Power;
+				var burned = 0;
 				while (powerPools.Bowl2 >= 2)
 				{
 					powerPools.Bowl2 -= 2;
 					powerPools.Bowl3 += 1;
+					burned++;
+				}
+				// The same events as a burn in a conversion: as many tokens step up to bowl 3 as leave the board
+				if (burned > 0)
+				{
+					game.RecordEvent(null, new MoveEvent { Kind = MoveEventKind.PowerMoved, PlayerId = p.Id, Amount = burned, From = PowerPools.BrainstoneLocation.Bowl2, To = PowerPools.BrainstoneLocation.Bowl3, Source = "burn" });
+					game.RecordEvent(null, new MoveEvent { Kind = MoveEventKind.PowerMoved, PlayerId = p.Id, Amount = burned, From = PowerPools.BrainstoneLocation.Bowl2, To = PowerPools.BrainstoneLocation.Removed, Source = "burn" });
 				}
 				// If, after burning, brainstone is in Bowl2 with another power, move it to bowl 3
 				if (p.RaceId == Race.Taklons && powerPools.Brainstone == PowerPools.BrainstoneLocation.Bowl2 && powerPools.Bowl2 == 1)
