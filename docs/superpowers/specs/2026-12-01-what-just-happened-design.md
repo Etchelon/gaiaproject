@@ -84,9 +84,9 @@ A player who was away for several moves gets a "while you were away" recap inste
 - The server keeps, per player and game, the id of the last move the player has seen.
 - A move counts as seen when the page has shown a game state containing it while the tab was visible. The page reports
   it to the server (see Contract). A hidden tab keeps applying updates but reports nothing.
-- Opening the game, or the tab becoming visible again: count the moves after the last seen one.
+- Opening the game, or the tab becoming visible again: count the turns after the last seen move (see "What a move is" below).
   - 0: nothing.
-  - 1: animate it as in live play (with the announcement).
+  - 1: animate that turn's move as in live play (with the announcement).
   - 2 or more: open the recap.
 - The recap is a pop-up listing the missed moves, oldest first, one line per move in the icon-log format, the player's
   name in their colour. Behind it every piece changed by any missed move glows. Clicking a line lights up only that
