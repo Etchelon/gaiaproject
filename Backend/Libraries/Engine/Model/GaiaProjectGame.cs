@@ -82,7 +82,7 @@ namespace GaiaProject.Engine.Model
 		{
 			var log = actionId.HasValue
 				? GameLogs.FirstOrDefault(gl => gl.ActionId == actionId)
-					// Never Single: a move's gain and cost sub-logs carry the same id
+					// FirstOrDefault, never Single: a move's gain and cost sub-logs carry the same id as a decision's
 					?? GameLogs.SelectMany(gl => gl.SubLogs ?? new List<GameLog>()).FirstOrDefault(sl => sl.IsDecision && sl.ActionId == actionId)
 					// An action that is not logged, such as PassTurn
 					?? GameLogs.LastOrDefault(gl => gl.ActionId.HasValue)

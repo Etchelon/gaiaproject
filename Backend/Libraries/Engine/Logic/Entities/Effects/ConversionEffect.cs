@@ -55,8 +55,9 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 			if (BurnedPower > 0)
 			{
 				// If at the beginning of the action the brainstone is in Bowl2, 1 less power needs to be burned as the brainstone is moved instead of a power token
+				var tokensToBowl3 = BurnedPower - (hadBrainstoneInBowl2 ? 1 : 0);
 				player.State.Resources.Power.Bowl2 -= 2 * BurnedPower - (hadBrainstoneInBowl2 ? 1 : 0);
-				player.State.Resources.Power.Bowl3 += BurnedPower - (hadBrainstoneInBowl2 ? 1 : 0);
+				player.State.Resources.Power.Bowl3 += tokensToBowl3;
 				if (hadBrainstoneInBowl2)
 				{
 					player.State.Resources.Power.Brainstone = PowerPools.BrainstoneLocation.Bowl3;
@@ -65,7 +66,14 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 				{
 					player.State.Resources.Power.GaiaArea += BurnedPower;
 				}
-				Record(new MoveEvent { Kind = MoveEventKind.PowerMoved, Amount = BurnedPower, From = PowerPools.BrainstoneLocation.Bowl2, To = PowerPools.BrainstoneLocation.Bowl3, Source = "burn" });
+				// The brainstone's own move is the diff's BrainstoneMoved
+				if (tokensToBowl3 > 0)
+				{
+					Record(new MoveEvent { Kind = MoveEventKind.PowerMoved, Amount = tokensToBowl3, From = PowerPools.BrainstoneLocation.Bowl2, To = PowerPools.BrainstoneLocation.Bowl3, Source = "burn" });
+				}
+				// The burned tokens leave the board, or go to the Gaia area for the Itars
+				var burnedTo = player.RaceId == Race.Itars ? PowerPools.BrainstoneLocation.GaiaArea : PowerPools.BrainstoneLocation.Removed;
+				Record(new MoveEvent { Kind = MoveEventKind.PowerMoved, Amount = BurnedPower, From = PowerPools.BrainstoneLocation.Bowl2, To = burnedTo, Source = "burn" });
 				sb.Append($" Burns {BurnedPower} power.");
 			}
 

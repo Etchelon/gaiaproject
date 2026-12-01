@@ -191,8 +191,44 @@ namespace Engine.Test.Logic.MoveEvents
 
 			var state = Apply(new ConversionsActionHandler(), game, action);
 
-			var burn = Assert.Single(EventsOf(state, 1), e => e.Kind == MoveEventKind.PowerMoved);
-			Assert.Equal((1, PowerPools.BrainstoneLocation.Bowl2, PowerPools.BrainstoneLocation.Bowl3, "burn"), (burn.Amount!.Value, burn.From!.Value, burn.To!.Value, burn.Source));
+			var moves = EventsOf(state, 1).Where(e => e.Kind == MoveEventKind.PowerMoved).ToList();
+			Assert.Equal(new[]
+			{
+				(1, PowerPools.BrainstoneLocation.Bowl2, PowerPools.BrainstoneLocation.Bowl3, "burn"),
+				(1, PowerPools.BrainstoneLocation.Bowl2, PowerPools.BrainstoneLocation.Removed, "burn"),
+			}, moves.Select(e => (e.Amount!.Value, e.From!.Value, e.To!.Value, e.Source)));
+		}
+
+		[Fact]
+		public void ABurnWithTheBrainstoneInBowl2MovesOneTokenFewer()
+		{
+			var scene = SceneWithCurrentPlayer(FederationScene.For(Race.Taklons).Power(0, 3, 0).Brainstone(PowerPools.BrainstoneLocation.Bowl2));
+			var action = new ConversionsAction { Id = 1, PlayerId = scene.PlayerId, Conversions = new List<Conversion> { Conversion.BurnPower, Conversion.BurnPower } };
+
+			var state = Apply(new ConversionsActionHandler(), scene.Game, action);
+
+			var events = EventsOf(state, 1);
+			Assert.Equal(new[]
+			{
+				(1, PowerPools.BrainstoneLocation.Bowl2, PowerPools.BrainstoneLocation.Bowl3),
+				(2, PowerPools.BrainstoneLocation.Bowl2, PowerPools.BrainstoneLocation.Removed),
+			}, events.Where(e => e.Kind == MoveEventKind.PowerMoved).Select(e => (e.Amount!.Value, e.From!.Value, e.To!.Value)));
+			var brainstone = Assert.Single(events, e => e.Kind == MoveEventKind.BrainstoneMoved);
+			Assert.Equal((PowerPools.BrainstoneLocation.Bowl2, PowerPools.BrainstoneLocation.Bowl3), (brainstone.From!.Value, brainstone.To!.Value));
+			var power = state.GetPlayer(scene.PlayerId).State.Resources.Power;
+			Assert.Equal((0, 1), (power.Bowl2, power.Bowl3));
+		}
+
+		[Fact]
+		public void TheItarsBurnIntoTheGaiaArea()
+		{
+			var scene = SceneWithCurrentPlayer(FederationScene.For(Race.Itars).Power(0, 4, 0));
+			var action = new ConversionsAction { Id = 1, PlayerId = scene.PlayerId, Conversions = new List<Conversion> { Conversion.BurnPower } };
+
+			var state = Apply(new ConversionsActionHandler(), scene.Game, action);
+
+			var burned = Assert.Single(EventsOf(state, 1), e => e.Kind == MoveEventKind.PowerMoved && e.To != PowerPools.BrainstoneLocation.Bowl3);
+			Assert.Equal((1, PowerPools.BrainstoneLocation.GaiaArea), (burned.Amount!.Value, burned.To!.Value));
 		}
 
 		[Fact]
@@ -286,6 +322,22 @@ namespace Engine.Test.Logic.MoveEvents
 			var events = EventsOf(state, 1);
 			Assert.Equal("3-14", Assert.Single(events, e => e.Kind == MoveEventKind.SpaceStationPlaced).HexId);
 			Assert.Equal(ActionSpaceKind.PlanetaryInstitute, Assert.Single(events, e => e.Kind == MoveEventKind.ActionSpaceUsed).Space);
+		}
+
+		[Fact]
+		public void ASpaceStationNextToTheFederationExpandsItByTheNewHexesOnly()
+		{
+			var scene = SceneWithCurrentPlayer(FederationScene.For(Race.Ivits)
+				.Build("3-16", BuildingType.PlanetaryInstitute)
+				.ExistingFederation("3-16")
+				.Build("3-12", BuildingType.Mine));
+			var action = new IvitsPlaceSpaceStationAction { Id = 1, PlayerId = scene.PlayerId, HexId = "3-14" };
+
+			var state = Apply(new IvitsPlaceSpaceStationActionHandler(), scene.Game, action);
+
+			var expanded = Assert.Single(EventsOf(state, 1), e => e.Kind == MoveEventKind.FederationExpanded);
+			Assert.Equal(new[] { "3-12" }, expanded.HexIds);
+			Assert.Equal(new[] { "3-14" }, expanded.SatelliteHexIds);
 		}
 
 		[Fact]
