@@ -14,7 +14,6 @@
 
 	const { store } = getGamePageContext();
 	const origins = store.animation.origins;
-
 	const tween = new Tween(untrack(() => value), { duration: 600, easing: cubicOut });
 	let flash = $state<'up' | 'down' | null>(null);
 	let shown = untrack(() => value);
@@ -42,8 +41,10 @@
 			if (origin !== undefined) void tween.set(origin, { duration: 0 });
 			void tween.set(target);
 		});
-		return () => clearTimeout(flashTimer);
 	});
+
+	// only on teardown: a re-run of the effect (the origin it took changes the map) must not cut the flash short
+	$effect(() => () => clearTimeout(flashTimer));
 </script>
 
 <span class="tweened-number" data-flash={flash}>{Math.round(tween.current)}</span>

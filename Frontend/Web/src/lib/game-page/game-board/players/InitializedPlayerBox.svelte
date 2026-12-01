@@ -5,7 +5,6 @@
 	const MAX_DEPLOYABLE_TRADING_STATIONS = 4;
 	const MAX_DEPLOYABLE_RESEARCH_LABS = 3;
 	const MAX_RESEARCH_STEPS = 5;
-
 </script>
 
 <script lang="ts">
