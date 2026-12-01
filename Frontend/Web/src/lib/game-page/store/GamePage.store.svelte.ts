@@ -282,7 +282,10 @@ export class GamePageStore {
 		// read before the new view is drawn: the pieces the moves take from the board are gone from it
 		const sources = this.animation.sourcesOf(entries);
 		if (diff?.kind === 'new') this.animation.finishNow();
-		else this.animation.clear();
+		else {
+			this.animation.clear();
+			this.dismissAnnouncement();
+		}
 		this.game = game;
 		if (game.ended !== null) this.statusMessage = gameOverMessage(game);
 		if (entries.length === 0) return;
@@ -296,6 +299,12 @@ export class GamePageStore {
 		clearTimeout(this.#announcementTimer);
 		this.announcement = entry;
 		this.#announcementTimer = setTimeout(() => (this.announcement = null), 3000);
+	};
+
+	/** A rollback or a hidden-tab update: no move is announced */
+	private dismissAnnouncement = () => {
+		clearTimeout(this.#announcementTimer);
+		this.announcement = null;
 	};
 
 	clearLoadingMarks = () => {
