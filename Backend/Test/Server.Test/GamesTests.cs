@@ -382,7 +382,7 @@ namespace Server.Test
 		}
 
 		/// <summary>The server's game storage once it has walked the whole recording.</summary>
-		private static async Task<InMemoryGameData> LastStorage(Recording recording)
+		internal static async Task<InMemoryGameData> LastStorage(Recording recording)
 		{
 			var storage = new InMemoryGameData();
 			await SnapshotServer.Replay(recording, (server, index, _) =>
@@ -396,9 +396,9 @@ namespace Server.Test
 			return storage;
 		}
 
-		private static InMemoryUserData Users(Recording recording) => new((JArray)recording.Created["players"]!);
+		internal static InMemoryUserData Users(Recording recording) => new((JArray)recording.Created["players"]!);
 
-		private static (string creator, string other) CreatorAndOther(Recording recording)
+		internal static (string creator, string other) CreatorAndOther(Recording recording)
 		{
 			var creator = (string)recording.Created["createdBy"]!;
 			return (creator, recording.Players.Single(p => p != creator));

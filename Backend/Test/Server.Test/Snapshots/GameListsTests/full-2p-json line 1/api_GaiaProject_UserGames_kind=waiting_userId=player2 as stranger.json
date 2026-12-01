@@ -6,7 +6,7 @@
   },
   "request": {
     "method": "GET",
-    "path": "api/GaiaProject/UserGames?kind=waiting&userId=dc274c1d-59dd-4c01-8f10-5447bff541a9",
+    "path": "api/GaiaProject/UserGames?kind=waiting&userId=7031c277-d10d-4d90-bb11-7902689c9386",
     "user": "00000000-0000-4000-8000-00000000c0de",
     "body": null
   },

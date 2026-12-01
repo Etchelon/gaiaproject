@@ -1,0 +1,19 @@
+{
+  "storage": {
+    "recording": "full-2p-new",
+    "line": 13,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/UserGames?kind=waiting&userId=6433f9e5-f03f-4aa8-a1a4-90f6d50bc182",
+    "user": "6433f9e5-f03f-4aa8-a1a4-90f6d50bc182",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": []
+  }
+}

@@ -7,7 +7,7 @@
   "request": {
     "method": "GET",
     "path": "api/GaiaProject/AllGames?kind=finished&page=0&pageSize=1",
-    "user": "ae5858b8-93a4-42ac-95b8-7ee92df877c5",
+    "user": "6433f9e5-f03f-4aa8-a1a4-90f6d50bc182",
     "body": null
   },
   "response": {

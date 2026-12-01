@@ -1,0 +1,60 @@
+{
+  "storage": {
+    "recording": "full-2p-json",
+    "line": 17,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/UserGames?kind=active&userId=3071ac34-27eb-4af2-b393-72aaa1f0e0a3",
+    "user": "00000000-0000-4000-8000-00000000c0de",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": [
+      {
+        "players": [
+          {
+            "id": "3071ac34-27eb-4af2-b393-72aaa1f0e0a3",
+            "username": "bob59945t",
+            "avatarUrl": "https://lorempixel.com/150/150",
+            "raceId": 3,
+            "raceName": "Taklons",
+            "color": "brown",
+            "points": 10,
+            "isActive": true,
+            "placement": null
+          },
+          {
+            "id": "7031c277-d10d-4d90-bb11-7902689c9386",
+            "username": "alice59945t",
+            "avatarUrl": "https://lorempixel.com/150/150",
+            "raceId": 2,
+            "raceName": "Lantids",
+            "color": "blue",
+            "points": 10,
+            "isActive": false,
+            "placement": null
+          }
+        ],
+        "id": "95918ff179045cd1f666d0df",
+        "name": "Walk game 59945t",
+        "slug": "walk-game-59945t-794636",
+        "createdBy": {
+          "id": "7031c277-d10d-4d90-bb11-7902689c9386",
+          "username": "alice59945t",
+          "avatar": null,
+          "firstName": "Walk",
+          "lastName": null,
+          "memberSince": "2026-12-01T22:15:02.852591+00:00"
+        },
+        "created": "2026-12-01T22:15:09.911+00:00",
+        "ended": null,
+        "currentPhase": 1
+      }
+    ]
+  }
+}

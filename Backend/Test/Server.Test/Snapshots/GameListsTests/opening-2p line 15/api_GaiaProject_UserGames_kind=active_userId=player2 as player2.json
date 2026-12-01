@@ -1,0 +1,60 @@
+{
+  "storage": {
+    "recording": "opening-2p",
+    "line": 15,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/UserGames?kind=active&userId=07756c07-2d8d-4723-b63b-10335d97bbac",
+    "user": "07756c07-2d8d-4723-b63b-10335d97bbac",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": [
+      {
+        "players": [
+          {
+            "id": "01c9989d-22cd-4460-ad74-abda11083855",
+            "username": "alice58ph1g",
+            "avatarUrl": "https://lorempixel.com/150/150",
+            "raceId": 2,
+            "raceName": "Lantids",
+            "color": "blue",
+            "points": 14,
+            "isActive": true,
+            "placement": null
+          },
+          {
+            "id": "07756c07-2d8d-4723-b63b-10335d97bbac",
+            "username": "bob58ph1g",
+            "avatarUrl": "https://lorempixel.com/150/150",
+            "raceId": 8,
+            "raceName": "HadschHallas",
+            "color": "red",
+            "points": 14,
+            "isActive": false,
+            "placement": null
+          }
+        ],
+        "id": "7dbb412cd6229b5ba418e0c6",
+        "name": "Walk game 58ph1g",
+        "slug": "walk-game-58ph1g-515692",
+        "createdBy": {
+          "id": "01c9989d-22cd-4460-ad74-abda11083855",
+          "username": "alice58ph1g",
+          "avatar": null,
+          "firstName": "Walk",
+          "lastName": null,
+          "memberSince": "2026-12-01T21:59:49.374569+00:00"
+        },
+        "created": "2026-12-01T21:59:56.542+00:00",
+        "ended": null,
+        "currentPhase": 1
+      }
+    ]
+  }
+}

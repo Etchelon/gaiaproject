@@ -8,10 +8,39 @@ public static partial class GameViews
 	private const int LogsPageSize = 30;
 
 	/// <summary>
-	/// The game log, oldest first: adjacent entries of the same turn and action form one group (an entry without an action
-	/// is a group of its own), and only the last 30 groups are kept.
+	/// The last 30 groups of the game log, oldest first: what Game/{id} shows.
 	/// </summary>
 	private static List<GameLogViewModel> Logs(GaiaProjectGame game)
+	{
+		return LogGroups(game).TakeLast(LogsPageSize).ToList();
+	}
+
+	/// <summary>
+	/// The groups of the game log after an action, oldest first: without an id, every group. With one, the groups after
+	/// the last group whose own action id is at most that id (the system groups after it included), preceded by that
+	/// group when one of its sub-logs has a later action id. When no group's id is at most that id, every group.
+	/// </summary>
+	public static List<GameLogViewModel> LogsAfter(GaiaProjectGame game, int? afterActionId)
+	{
+		var groups = LogGroups(game);
+		if (afterActionId is not { } after)
+		{
+			return groups;
+		}
+		var last = groups.FindLastIndex(g => g.ActionId <= after);
+		if (last < 0)
+		{
+			return groups;
+		}
+		var start = groups[last].SubLogs?.Any(sl => sl.ActionId > after) == true ? last : last + 1;
+		return groups.Skip(start).ToList();
+	}
+
+	/// <summary>
+	/// The game log, oldest first: adjacent entries of the same turn and action form one group (an entry without an action
+	/// is a group of its own).
+	/// </summary>
+	public static List<GameLogViewModel> LogGroups(GaiaProjectGame game)
 	{
 		string FormatDate(DateTime date) => date.ToString("dd/MM/yyyy hh:mm");
 		string GetPlayerUsername(string id) => game.GetPlayer(id)?.Username ?? "ERROR";
@@ -43,6 +72,7 @@ public static partial class GameViews
 						Important = first.Important,
 						Message = first.Message,
 						Timestamp = FormatDate(first.Timestamp),
+						Events = MoveEvents(first.Events),
 					};
 				}
 
@@ -70,11 +100,49 @@ public static partial class GameViews
 						Timestamp = FormatDate(sl.Timestamp),
 						Player = GetPlayerUsername(sl.PlayerId),
 						Race = sl.Race,
+						ActionId = sl.ActionId,
+						IsDecision = sl.IsDecision,
+						Events = MoveEvents(sl.Events),
 					})
 					.ToList(),
+					IsDecision = first.IsDecision,
+					Events = MoveEvents(first.Events),
 				};
 			})
-			.TakeLast(LogsPageSize)
 			.ToList();
+	}
+
+	private static List<MoveEventViewModel> MoveEvents(List<MoveEvent>? events)
+	{
+		return events?.Select(e => new MoveEventViewModel
+		{
+			Kind = e.Kind,
+			PlayerId = e.PlayerId,
+			HexId = e.HexId,
+			OtherHexId = e.OtherHexId,
+			HexIds = e.HexIds?.ToList(),
+			SatelliteHexIds = e.SatelliteHexIds?.ToList(),
+			Building = e.Building,
+			FromBuilding = e.FromBuilding,
+			Track = e.Track,
+			FromLevel = e.FromLevel,
+			ToLevel = e.ToLevel,
+			Tile = e.Tile,
+			Advanced = e.Advanced,
+			CoveredTile = e.CoveredTile,
+			Token = e.Token,
+			Space = e.Space,
+			SpaceId = e.SpaceId,
+			Booster = e.Booster,
+			Resource = e.Resource,
+			Amount = e.Amount,
+			Temporary = e.Temporary,
+			From = e.From,
+			To = e.To,
+			VpPaid = e.VpPaid,
+			Race = e.Race,
+			Source = e.Source,
+		})
+		.ToList() ?? [];
 	}
 }

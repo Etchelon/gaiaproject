@@ -6,7 +6,7 @@
   "request": {
     "method": "GET",
     "path": "api/GaiaProject/Game/{created game}",
-    "user": "18cd95b7-7f1e-4e3a-b884-a7e7523dfc45",
+    "user": "07756c07-2d8d-4723-b63b-10335d97bbac",
     "body": null
   },
   "response": {

@@ -7,7 +7,7 @@
   "request": {
     "method": "GET",
     "path": "api/GaiaProject/UserGames?kind=waiting",
-    "user": "8732382f-8ad4-4e75-bde6-1e4158cd8862",
+    "user": "572b5959-8727-427d-aa19-9bf50b1831d6",
     "body": null
   },
   "response": {
@@ -18,19 +18,19 @@
       {
         "players": [
           {
-            "id": "8732382f-8ad4-4e75-bde6-1e4158cd8862",
-            "username": "alicezv384m",
+            "id": "572b5959-8727-427d-aa19-9bf50b1831d6",
+            "username": "bob59euwg",
             "avatarUrl": "https://lorempixel.com/150/150",
-            "raceId": 13,
-            "raceName": "Nevlas",
-            "color": "white",
+            "raceId": 11,
+            "raceName": "Geodens",
+            "color": "orange",
             "points": 10,
             "isActive": true,
             "placement": null
           },
           {
-            "id": "ae5858b8-93a4-42ac-95b8-7ee92df877c5",
-            "username": "bobzv384m",
+            "id": "6433f9e5-f03f-4aa8-a1a4-90f6d50bc182",
+            "username": "alice59euwg",
             "avatarUrl": "https://lorempixel.com/150/150",
             "raceId": 2,
             "raceName": "Lantids",
@@ -40,18 +40,18 @@
             "placement": null
           }
         ],
-        "id": "6b0a4d2995407df732961361",
-        "name": "Walk game zv384m",
-        "slug": null,
+        "id": "cc666124c6ac3e6e87dff6fe",
+        "name": "Walk game 59euwg",
+        "slug": "walk-game-59euwg-473032",
         "createdBy": {
-          "id": "8732382f-8ad4-4e75-bde6-1e4158cd8862",
-          "username": "alicezv384m",
+          "id": "6433f9e5-f03f-4aa8-a1a4-90f6d50bc182",
+          "username": "alice59euwg",
           "avatar": null,
           "firstName": "Walk",
-          "lastName": "",
-          "memberSince": "2026-11-28T03:39:50.357102+00:00"
+          "lastName": null,
+          "memberSince": "2026-12-01T22:19:30.373092+00:00"
         },
-        "created": "2026-11-28T03:40:25.661+00:00",
+        "created": "2026-12-01T22:19:37.35+00:00",
         "ended": null,
         "currentPhase": 0
       }

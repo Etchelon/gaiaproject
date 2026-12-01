@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 import { command, query } from '$app/server';
-import type { ActionDto, GameStateDto } from '#lib/dto/interfaces.js';
+import type { ActionDto, GameLogDto, GameStateDto } from '#lib/dto/interfaces.js';
 import { api, routes } from '#lib/server/api.js';
 import { requireUser } from '#lib/server/auth.js';
 
@@ -14,6 +14,15 @@ const gameSlug = v.pipe(v.string(), v.nonEmpty());
  * (GameFetchQueue). An unknown slug is a 404.
  */
 export const getGameBySlug = query(gameSlug, async (slug) => api.get<GameStateDto>(routes.gameBySlug(slug)));
+
+/**
+ * The game's log groups with their move events (GameLogs/{id}), oldest first: every group, or only those after the
+ * given action (the system groups after it included). Open to everyone, like getGameBySlug. An unknown game is a 404.
+ */
+export const getGameLogs = query(
+	v.object({ gameId, afterActionId: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))) }),
+	async ({ gameId, afterActionId }) => api.get<GameLogDto[]>(routes.gameLogs(gameId, afterActionId))
+);
 
 /** What the C# server answers to a move: a refused move is a 200 too, with handled false and the reason. */
 export interface ActionAnswer {

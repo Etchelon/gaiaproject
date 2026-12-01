@@ -1,13 +1,13 @@
 {
   "storage": {
     "recording": "opening-2p",
-    "line": 24,
+    "line": 25,
     "wallClockWritten": true
   },
   "request": {
     "method": "POST",
-    "path": "api/GaiaProject/CheckFederation/6b0a16e6fd7a656ee266111f",
-    "user": "912f78ba-95b8-44b0-abb0-89c42e7e1e39",
+    "path": "api/GaiaProject/CheckFederation/7dbb412cd6229b5ba418e0c6",
+    "user": "07756c07-2d8d-4723-b63b-10335d97bbac",
     "body": "{\"selectedBuildings\":[],\"selectedSatellites\":[]}"
   },
   "response": {

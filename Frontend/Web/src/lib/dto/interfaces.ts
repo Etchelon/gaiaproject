@@ -1,4 +1,5 @@
 import type {
+	ActionSpaceKind,
 	ActionType,
 	AdvancedTechnologyTileType,
 	AutomaDifficulty,
@@ -8,6 +9,8 @@ import type {
 	FinalScoringTileType,
 	GamePhase,
 	MapShape,
+	MoveEventKind,
+	MoveResource,
 	NotificationType,
 	PendingDecisionType,
 	PlanetType,
@@ -381,11 +384,49 @@ export interface GameStateDto extends GameBaseDto {
 	currentRound: number;
 }
 
+/** One change a move made; kind says which of the other members are set (the others are left out). */
+export interface MoveEventDto {
+	kind: MoveEventKind;
+	playerId?: string;
+	hexId?: string;
+	otherHexId?: string;
+	hexIds?: string[];
+	satelliteHexIds?: string[];
+	building?: BuildingType;
+	fromBuilding?: BuildingType;
+	track?: ResearchTrackType;
+	fromLevel?: number;
+	toLevel?: number;
+	/** The value of the standard or advanced tile type */
+	tile?: number;
+	advanced?: boolean;
+	coveredTile?: StandardTechnologyTileType;
+	token?: FederationTokenType;
+	space?: ActionSpaceKind;
+	spaceId?: number;
+	booster?: RoundBoosterType;
+	resource?: MoveResource;
+	/** Signed: a loss is negative */
+	amount?: number;
+	temporary?: boolean;
+	/** Where power, the brainstone or gaiaformers come from; Removed stands for the supply */
+	from?: BrainstoneLocation;
+	/** Where power, the brainstone or gaiaformers go; Removed stands for the supply */
+	to?: BrainstoneLocation;
+	vpPaid?: number;
+	race?: Race;
+	source?: string;
+}
+
 export interface GameSubLogDto {
 	timestamp: string;
 	message: string;
 	player: string;
 	race: Race | null;
+	actionId: number | null;
+	/** A decision's own sub-log: its events are its own, not its move's */
+	isDecision: boolean;
+	events: MoveEventDto[];
 }
 
 export interface GameLogDto {
@@ -398,6 +439,9 @@ export interface GameLogDto {
 	player: string;
 	race: Race | null;
 	subLogs: GameSubLogDto[];
+	/** A decision's log (a charge, a tile choice...): its events are its own, not its move's */
+	isDecision: boolean;
+	events: MoveEventDto[];
 }
 
 export interface CreateGameCommand {

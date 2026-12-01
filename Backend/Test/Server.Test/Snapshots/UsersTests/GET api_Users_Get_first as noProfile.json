@@ -5,8 +5,8 @@
   },
   "request": {
     "method": "GET",
-    "path": "api/Users/Get/912f78ba-95b8-44b0-abb0-89c42e7e1e39",
-    "user": "4dfd1b02-7aab-4823-968b-3f28e46227dd",
+    "path": "api/Users/Get/01c9989d-22cd-4460-ad74-abda11083855",
+    "user": "b34976c7-37af-4590-b39e-0862a3c2dc34",
     "body": null
   },
   "response": {
@@ -14,12 +14,12 @@
     "contentType": "application/json; charset=utf-8",
     "bodyCompared": "strict",
     "body": {
-      "id": "912f78ba-95b8-44b0-abb0-89c42e7e1e39",
-      "username": "bobzmtgii",
+      "id": "01c9989d-22cd-4460-ad74-abda11083855",
+      "username": "alice58ph1g",
       "avatar": null,
       "firstName": "Walk",
-      "lastName": "",
-      "memberSince": "2026-11-27T23:48:36.967727+00:00"
+      "lastName": null,
+      "memberSince": "2026-12-01T21:59:49.374569+00:00"
     }
   }
 }

@@ -267,3 +267,55 @@ export enum NotificationType {
 	Generic,
 	Game,
 }
+
+export enum MoveEventKind {
+	BuildingPlaced,
+	BuildingUpgraded,
+	BuildingsSwapped,
+	GaiaformerPlaced,
+	PlanetTurnedGaia,
+	LostPlanetPlaced,
+	SpaceStationPlaced,
+	FederationFormed,
+	FederationExpanded,
+	FederationTokenTaken,
+	FederationTokenUsed,
+	FederationTokenRescored,
+	ResearchStep,
+	TechnologyTileTaken,
+	LostPlanetTaken,
+	ActionSpaceUsed,
+	ActionSpacesReset,
+	RoundBoosterTaken,
+	RoundBoosterReturned,
+	Passed,
+	ResourceChanged,
+	PowerCharged,
+	PowerMoved,
+	BrainstoneMoved,
+	NavigationRangeChanged,
+	TerraformingCostChanged,
+	GaiaformerUnlocked,
+	GaiaformersMoved,
+	RaceSelected,
+	SectorsAdjusted,
+}
+
+export enum MoveResource {
+	Credits,
+	Ores,
+	Knowledge,
+	Qic,
+	Points,
+}
+
+export enum ActionSpaceKind {
+	Power,
+	Qic,
+	RaceAction,
+	RoundBooster,
+	StandardTile,
+	AdvancedTile,
+	PlanetaryInstitute,
+	RightAcademy,
+}
