@@ -6,7 +6,7 @@ import { by, partition } from '#lib/utils/collections.js';
 import { isLastRound, type Nullable } from '#lib/utils/miscellanea.js';
 import { ActiveView, type LoadingStatus } from '#lib/utils/types.js';
 import { MovePlayer } from '../animation/MovePlayer.svelte.js';
-import { diffLogs, entriesToPlayLive } from '../moves/log-entries.js';
+import { diffLogs, entriesToPlayLive, type LogEntry } from '../moves/log-entries.js';
 import type { ActionWorkflow } from '../workflows/action-workflow.base.svelte.js';
 import type { Command, WorkflowState } from '../workflows/types.js';
 import { fromAction, fromDecision } from '../workflows/utils.js';
@@ -38,6 +38,9 @@ export class GamePageStore {
 	onlineUsers = $state.raw<string[]>([]);
 	/** plays the moves a new view brings on the board */
 	readonly animation = new MovePlayer(() => this.game);
+	/** the move being played, announced in the status bar for a moment */
+	announcement = $state.raw<LogEntry | null>(null);
+	#announcementTimer: ReturnType<typeof setTimeout> | undefined;
 
 	/**
 	 * requestFetch: asks for a fetch of the game, once the store's own action or rollback was answered as handled (the
@@ -285,7 +288,14 @@ export class GamePageStore {
 		if (entries.length === 0) return;
 
 		// the board of the new view is drawn first: the flights land on its elements
-		void tick().then(() => this.animation.play(entries, { sources }));
+		void tick().then(() => this.animation.play(entries, { sources, onEntry: this.announce }));
+	};
+
+	/** Shows the entry in the status bar instead of the status message; it replaces the one shown and clears after 3 s */
+	announce = (entry: LogEntry) => {
+		clearTimeout(this.#announcementTimer);
+		this.announcement = entry;
+		this.#announcementTimer = setTimeout(() => (this.announcement = null), 3000);
 	};
 
 	clearLoadingMarks = () => {

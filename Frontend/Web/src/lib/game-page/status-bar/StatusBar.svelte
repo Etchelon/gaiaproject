@@ -5,6 +5,7 @@
 	import { getGamePageContext } from '../GamePage.context.js';
 	import type { Command } from '../workflows/types.js';
 	import { fromAction } from '../workflows/utils.js';
+	import MoveLine from '../logs/MoveLine.svelte';
 
 	/** isMobile: the small layout (the commands go under the message when there are several) */
 	let { isMobile }: { isMobile: boolean } = $props();
@@ -47,7 +48,11 @@
 >
 	<!-- on one row the message takes what the commands leave (between a narrow column and its one-line width), so it gives way first; only then do the commands wrap onto a second row -->
 	<div class="gaia-font text-center text-xs text-starlight md:text-sm {useVerticalLayout ? 'flex-initial' : 'max-w-max min-w-36 flex-1'}">
-		{statusBarMessage}
+		{#if store.announcement && isIdle}
+			<MoveLine entry={store.announcement} short />
+		{:else}
+			{statusBarMessage}
+		{/if}
 	</div>
 	{#if !store.isSpectator}
 		{#if isIdle}
