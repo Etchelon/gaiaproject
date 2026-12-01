@@ -1,5 +1,6 @@
 import { prefersReducedMotion } from 'svelte/motion';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+import { MoveEventKind, MoveResource } from '#lib/dto/enums.js';
 import type { GameStateDto } from '#lib/dto/interfaces.js';
 import type { LogEntry } from '../moves/log-entries.js';
 import { findOnScreen } from './anim-keys.js';
@@ -25,6 +26,16 @@ export interface SpriteRun {
 type Step = { kind: 'flight'; sprite: SpriteSpec; from: string; to: string } | { kind: 'drops'; drops: { sprite: SpriteSpec; at: string }[] };
 
 const isBox = (key: string) => key.startsWith('box:');
+
+/** The numbers of a player's box a move's resource changes count on, as their origin keys name them */
+const RESOURCE_NAMES = new Map<MoveResource, 'credits' | 'ores' | 'knowledge' | 'qic' | 'points'>([
+	[MoveResource.Credits, 'credits'],
+	[MoveResource.Ores, 'ores'],
+	[MoveResource.Knowledge, 'knowledge'],
+	[MoveResource.Qic, 'qic'],
+	[MoveResource.Points, 'points']
+]);
+
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** A piece's size (px) where it lands on or leaves a player's box when its other end is not known */
@@ -77,8 +88,9 @@ export class MovePlayer {
 
 	/**
 	 * Plays the entries one after another. onEntry is called at each entry's start, whatever plays (the announcement
-	 * plays either way). rebuilt: the page rebuilt the state before the entries (Task 9). sources: where the pieces the
-	 * entries take from the board were before the view was applied (sourcesOf), for those the new view no longer draws.
+	 * plays either way). rebuilt: the board already showed the state after the entries (a missed turn played again when
+	 * the player comes back): each entry's numbers count from the value before it. sources: where the pieces the entries
+	 * take from the board were before the view was applied (sourcesOf), for those the new view no longer draws.
 	 */
 	play = async (
 		entries: LogEntry[],
@@ -91,6 +103,7 @@ export class MovePlayer {
 		for (const entry of entries) {
 			if (run !== this.#run) return;
 			options.onEntry?.(entry);
+			if (options.rebuilt) this.#countFromBefore(entry);
 			await this.#playEntry(entry, run, sources);
 		}
 	};
@@ -110,9 +123,10 @@ export class MovePlayer {
 		return sources;
 	};
 
-	/** The running playback ends at once: no sprite left, every hidden piece shown */
+	/** The running playback ends at once: no sprite left, every hidden piece shown, no number left to count */
 	finishNow = () => {
 		this.#run++;
+		this.origins.clear();
 		const running = this.sprites;
 		this.sprites = [];
 		for (const sprite of running) sprite.done();
@@ -148,6 +162,32 @@ export class MovePlayer {
 					this.glowing.delete(key);
 				}, GLOW_MS)
 			);
+		}
+	}
+
+	/**
+	 * The shown numbers the entry changed count from their value before it: the value now minus the entry's resource
+	 * changes (the points paid for a charge given back)
+	 */
+	#countFromBefore(entry: LogEntry) {
+		const changes = new Map<string, { playerId: string; name: string; sum: number }>();
+		const add = (playerId: string | undefined, name: string | undefined, amount: number | undefined) => {
+			if (!playerId || name === undefined || !amount) return;
+			const key = `${playerId}:${name}`;
+			const change = changes.get(key) ?? { playerId, name, sum: 0 };
+			change.sum += amount;
+			changes.set(key, change);
+		};
+		for (const event of entry.events) {
+			if (event.kind === MoveEventKind.ResourceChanged && event.resource !== undefined) add(event.playerId, RESOURCE_NAMES.get(event.resource), event.amount);
+			else if (event.kind === MoveEventKind.PowerCharged) add(event.playerId, 'points', -(event.vpPaid ?? 0));
+		}
+
+		const players = this.game().players;
+		for (const [key, { playerId, name, sum }] of changes) {
+			const state = players.find((p) => p.id === playerId)?.state;
+			const now = name === 'points' ? state?.points : state?.resources?.[name as keyof typeof state.resources];
+			if (typeof now === 'number' && sum !== 0) this.origins.set(key, now - sum);
 		}
 	}
 

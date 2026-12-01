@@ -6,7 +6,8 @@ import { by, partition } from '#lib/utils/collections.js';
 import { isLastRound, type Nullable } from '#lib/utils/miscellanea.js';
 import { ActiveView, type LoadingStatus } from '#lib/utils/types.js';
 import { MovePlayer } from '../animation/MovePlayer.svelte.js';
-import { diffLogs, entriesToPlayLive, type LogEntry } from '../moves/log-entries.js';
+import { diffLogs, entriesToPlayLive, latestActionId, type LogEntry } from '../moves/log-entries.js';
+import { SeenTracker } from '../seen/SeenTracker.svelte.js';
 import type { ActionWorkflow } from '../workflows/action-workflow.base.svelte.js';
 import type { Command, WorkflowState } from '../workflows/types.js';
 import { fromAction, fromDecision } from '../workflows/utils.js';
@@ -41,6 +42,8 @@ export class GamePageStore {
 	/** the move being played, announced in the status bar for a moment */
 	announcement = $state.raw<LogEntry | null>(null);
 	#announcementTimer: ReturnType<typeof setTimeout> | undefined;
+	/** the last move the viewer has seen: what they missed when they come back, and the moves the page shows them */
+	readonly seen: SeenTracker;
 
 	/**
 	 * requestFetch: asks for a fetch of the game, once the store's own action or rollback was answered as handled (the
@@ -53,6 +56,7 @@ export class GamePageStore {
 	) {
 		this.game = game;
 		this.currentUserId = currentUserId;
+		this.seen = new SeenTracker(game.id, currentUserId !== null && game.players.some((p) => p.id === currentUserId));
 	}
 
 	//#region Derived state
@@ -272,26 +276,42 @@ export class GamePageStore {
 
 	/**
 	 * A new view of the game (never an equal one: see GameFetchQueue), shown at once. With the tab visible, the moves it
-	 * brings play on the board (nothing waits for them); a rollback, or a view that arrives in a hidden tab, shows the
-	 * board as it is, with no glow and no outline.
+	 * brings play on the board (nothing waits for them) and are reported as seen; a rollback, or a view that arrives in a
+	 * hidden tab, shows the board as it is, with no glow and no outline. While the page checks what the player missed or
+	 * shows the recap (seen.busy) nothing plays and nothing is reported, and the recap's glow stays.
 	 */
 	gameUpdated = (game: GameStateDto) => {
 		this.clearLoadingMarks();
+		const busy = this.seen.busy;
 		const diff = document.visibilityState === 'visible' ? diffLogs(this.game.gameLogs, game.gameLogs) : null;
-		const entries = diff?.kind === 'new' ? entriesToPlayLive(diff.entries, game.players.some((p) => p.automa)) : [];
+		const entries = diff?.kind === 'new' && !busy ? entriesToPlayLive(diff.entries, game.players.some((p) => p.automa)) : [];
 		// read before the new view is drawn: the pieces the moves take from the board are gone from it
 		const sources = this.animation.sourcesOf(entries);
-		if (diff?.kind === 'new') this.animation.finishNow();
+		if (diff?.kind === 'new' || (diff === null && busy)) this.animation.finishNow();
 		else {
 			this.animation.clear();
 			this.dismissAnnouncement();
 		}
+		if (diff?.kind === 'rollback') this.seen.rolledBack(latestActionId(game.gameLogs));
 		this.game = game;
 		if (game.ended !== null) this.statusMessage = gameOverMessage(game);
+		this.seen.report(latestActionId(game.gameLogs));
 		if (entries.length === 0) return;
 
 		// the board of the new view is drawn first: the flights land on its elements
 		void tick().then(() => this.animation.play(entries, { sources, onEntry: this.announce }));
+	};
+
+	/**
+	 * The page was opened, or the tab came back to the foreground: one missed turn plays again on the board (with its
+	 * announcements), two or more open the recap (seen.recap); what the page shows is then reported as seen.
+	 */
+	comeBack = async () => {
+		const missed = await this.seen.check();
+		// as in live play, an entry without events (an old game's) plays nothing
+		const entries = missed?.play.filter((entry) => entry.events.length > 0) ?? [];
+		if (entries.length > 0) void this.animation.play(entries, { rebuilt: true, onEntry: this.announce });
+		this.seen.report(latestActionId(this.game.gameLogs));
 	};
 
 	/** Shows the entry in the status bar instead of the status message; it replaces the one shown and clears after 3 s */
