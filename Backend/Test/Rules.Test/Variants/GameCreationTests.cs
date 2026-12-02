@@ -100,7 +100,6 @@ namespace Rules.Test.Variants
 
 		[Fact]
 		[Trait("Rule", "VAR-10")]
-		[Trait("Status", "KnownBug")]
 		public void RandomRacesStartWithTheChosenVictoryPoints()
 		{
 			// Game option: every player starts with the chosen number of VP instead of 10, however the races are dealt

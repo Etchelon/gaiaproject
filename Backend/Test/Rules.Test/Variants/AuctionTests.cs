@@ -33,7 +33,6 @@ namespace Rules.Test.Variants
 
 		[Fact]
 		[Trait("Rule", "VAR-06")]
-		[Trait("Status", "KnownBug")]
 		public void ABidNotHigherThanTheCurrentOneCannotTakeTheRace()
 		{
 			// Game option: a race goes to the highest bid, so a lower bid cannot take it from the current bidder

@@ -84,6 +84,10 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Setup
 			{
 				return (false, $"Player cannot bid for the race since he's already controlling another race.");
 			}
+			if (!HigherThanCurrentBid(action))
+			{
+				return (false, "The bid must be higher than the current bid for this race.");
+			}
 			if (!HasEnoughPoints(action))
 			{
 				return (false, $"Player only has {Player.State.Points} and cannot bid more than that.");
@@ -107,6 +111,12 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Setup
 		private bool IsAlreadyBiddingAnotherRace(BidForRaceAction action)
 		{
 			return _auctionState.Auctions.SingleOrDefault(o => o.PlayerId == action.PlayerId) != null;
+		}
+
+		private bool HigherThanCurrentBid(BidForRaceAction action)
+		{
+			var auction = _auctionState.Auctions.SingleOrDefault(o => o.Race == action.Race);
+			return auction == null || action.Points > auction.Bid;
 		}
 
 		private bool HasEnoughPoints(BidForRaceAction action)

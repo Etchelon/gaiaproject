@@ -297,7 +297,7 @@ namespace GaiaProject.Engine.Logic
 				{
 					continue;
 				}
-				player.State = Factory.InitialPlayerState(player.RaceId.Value, ++i);
+				player.State = Factory.InitialPlayerState(player.RaceId.Value, ++i, command.Options.StartingVPs);
 			}
 			await _gameDataProvider.CreateGame(newGame);
 			// A person dealt Ivits does not place first: the Automa may be the first to act
