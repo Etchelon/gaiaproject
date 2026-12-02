@@ -60,6 +60,44 @@ namespace Rules.Test.Races
 
 		[Fact]
 		[Trait("Rule", "RACE-LANTIDS-03")]
+		public void TheLantidsBuildAMineOnAGaiaPlanetAnOpponentHasColonized()
+		{
+			// RB p.20: the Lantids may build on a planet an opponent colonized, a Gaia planet included. The Geodens' mine stands
+			// on the gaiaformed Transdim planet 3-0 (arranged); the Lantids have the Q.I.C. for any range
+			var g = Start()
+				.EditGame(game => game.BoardState.Map.Hexes.Single(h => h.Id == "3-0").WasGaiaformed = true)
+				.PlaceBuilding(Race.Geodens, "3-0", BuildingType.Mine)
+				.Edit(Race.Lantids, state => state.Resources.Qic = 6);
+
+			g.Play(Race.Lantids, new ColonizePlanetAction { TargetHexId = "3-0" });
+
+			var buildings = g.Hex("3-0").Buildings;
+			g.Expect("structures on 3-0", 2, buildings.Count);
+			g.Expect("Lantids structure on 3-0", BuildingType.Mine, buildings.Single(b => b.RaceId == Race.Lantids).Type);
+		}
+
+		[Fact]
+		[Trait("Rule", "ACT-MINE-21")]
+		public void TheLantidsCannotBuildUnderAnOpponentsGaiaformer()
+		{
+			// RB p.11: only the faction owning the Gaiaformer on a Gaia planet can build a mine there; RB p.20: the Lantids share
+			// planets an opponent has colonized, and a Gaiaformer colonizes nothing. The Geodens' Gaiaformer stands on the
+			// gaiaformed Transdim planet 3-0 (arranged); the Lantids have the Q.I.C. for any range
+			var g = Start()
+				.EditGame(game =>
+				{
+					var geodens = game.Players.Single(p => p.RaceId == Race.Geodens);
+					var hex = game.BoardState.Map.Hexes.Single(h => h.Id == "3-0");
+					hex.WasGaiaformed = true;
+					hex.Buildings.Add(Building.Factory.Create(BuildingType.Gaiaformer, geodens, "3-0", PlanetType.Transdim));
+				})
+				.Edit(Race.Lantids, state => state.Resources.Qic = 6);
+
+			g.Refuses(Race.Lantids, new ColonizePlanetAction { TargetHexId = "3-0" }, "owned by another player");
+		}
+
+		[Fact]
+		[Trait("Rule", "RACE-LANTIDS-03")]
 		public void TheLantidsBuildAMineOnTheLostPlanetOfAnOpponent()
 		{
 			// RB p.20: the Lost Planet included. The Taklons play first, reach level 5 of Navigation (RB p.22) and place the Lost

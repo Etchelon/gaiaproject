@@ -36,7 +36,7 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 				&& _targetHex.Buildings.Any(b => b.Type == BuildingType.Gaiaformer && b.PlayerId == Player.Id);
 			// An opponent's Gaiaformer is no colonized planet the Lantids can share
 			_isLantidsParasiteMine = Player.RaceId == Race.Lantids &&
-									 _targetHex.Buildings.SingleOrDefault(b => b.PlayerId != Player.Id && b.Type != BuildingType.Gaiaformer) != null;
+									 _targetHex.Buildings.Where(b => b.Type != BuildingType.Gaiaformer).Any(b => b.PlayerId != Player.Id);
 			// Calculate requiredQics as a side effect of IsInRange() here.
 			// So that when rolling back the game state (without validation) the value is still calculated
 			_isInRange = IsInRange();
