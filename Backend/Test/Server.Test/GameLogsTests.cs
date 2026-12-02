@@ -126,6 +126,7 @@ namespace Server.Test
 			var recording = Recording.Load("opening-2p");
 			var created = recording.Created;
 			var player = recording.Players[0];
+			var other = recording.Players[1];
 			var game = GameDocumentSerializer.FromJson<GaiaProjectGame>((string)created["gameDocument"]!);
 			var username = game.GetPlayer(player)!.Username;
 			var start = new System.DateTime(2026, 12, 1, 10, 0, 0, System.DateTimeKind.Utc);
@@ -138,7 +139,8 @@ namespace Server.Test
 					SubLogs =
 					[
 						new GameLog { Timestamp = start, Message = "has 12 buildings on the map", PlayerId = player, Race = Race.Terrans, Place = 1, Points = 18 },
-						new GameLog { Timestamp = start, Message = "has 11 buildings on the map", Place = 2, Points = 12 },
+						new GameLog { Timestamp = start, Message = "has 11 buildings on the map", Race = Race.Gleens, Place = 2, Points = 12 },
+						new GameLog { Timestamp = start, Message = "0 steps above level 2", PlayerId = other, Race = Race.Xenos, Points = 0 },
 					],
 				},
 			];
@@ -151,7 +153,7 @@ namespace Server.Test
 			Assert.True((bool)card["isSystem"]!);
 			Assert.Equal("Objective 1: buildings on the map", (string)card["message"]!);
 			var rows = ((JArray)card["subLogs"]!).Cast<JObject>().ToList();
-			Assert.Equal(2, rows.Count);
+			Assert.Equal(3, rows.Count);
 			Assert.Equal(username, (string)rows[0]["player"]!);
 			Assert.Equal((int)Race.Terrans, (int)rows[0]["race"]!);
 			Assert.Equal("has 12 buildings on the map", (string)rows[0]["message"]!);
@@ -161,6 +163,9 @@ namespace Server.Test
 			Assert.Equal(JTokenType.Null, rows[1]["race"]!.Type);
 			Assert.Equal(2, (int)rows[1]["place"]!);
 			Assert.Equal(12, (int)rows[1]["points"]!);
+			Assert.Equal(game.GetPlayer(other)!.Username, (string)rows[2]["player"]!);
+			Assert.Equal(JTokenType.Null, rows[2]["place"]!.Type);
+			Assert.Equal(0, (int)rows[2]["points"]!);
 		}
 
 		[Fact]

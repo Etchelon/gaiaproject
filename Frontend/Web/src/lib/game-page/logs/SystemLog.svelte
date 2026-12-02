@@ -8,8 +8,8 @@
 	let { message, events, subLogs = null }: { message: string; events: MoveEventDto[]; subLogs?: GameSubLogDto[] | null } = $props();
 
 	const { store } = getGamePageContext();
-	// a system entry has no mover: its message, then every player's group with the player's name
-	const parts = $derived(describeEvents(events, message, playerLookup(store.game.players), null));
+	// a system entry has no mover: its message, then every player's group with the player's name; a card never draws them
+	const parts = $derived(subLogs ? [] : describeEvents(events, message, playerLookup(store.game.players), null));
 
 	const ORDINALS = ['1st', '2nd', '3rd', '4th'];
 	const ordinal = (place: number) => ORDINALS[place - 1] ?? `${place}th`;
