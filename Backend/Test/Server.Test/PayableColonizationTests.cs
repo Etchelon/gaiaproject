@@ -29,13 +29,28 @@ namespace Server.Test
 			Assert.True(PayableColonization.MightPay(player, Mine));
 		}
 
-		[Fact]
-		public void TheHadschHallasBuyOreWithCreditsMadeFromKnowledge()
+		[Theory]
+		[InlineData(true, true)]
+		[InlineData(false, false)]
+		public void TheHadschHallasBuyOreWithCreditsMadeFromKnowledgeOnlyWithTheirPlanetaryInstitute(bool institute, bool payable)
 		{
-			// KnowledgeToCredit x3, then HadschHallas3CreditsToOre
+			// KnowledgeToCredit x3, then HadschHallas3CreditsToOre, a conversion of the planetary institute (RB p.20)
 			var player = Player(Race.HadschHallas, credits: 2, knowledge: 3);
+			player.State.Buildings.PlanetaryInstitute = institute;
 
-			Assert.True(PayableColonization.MightPay(player, Mine));
+			Assert.Equal(payable, PayableColonization.MightPay(player, Mine));
+		}
+
+		[Theory]
+		[InlineData(true, true)]
+		[InlineData(false, false)]
+		public void TheNevlasPayTwoPowerForAnOreOnlyWithTheirPlanetaryInstitute(bool institute, bool payable)
+		{
+			// With the institute an area III token is worth 2 power (RB p.21): 2 tokens make the ore. Without it, 3 power do
+			var player = Player(Race.Nevlas, credits: 2, bowl3: 2);
+			player.State.Buildings.PlanetaryInstitute = institute;
+
+			Assert.Equal(payable, PayableColonization.MightPay(player, Mine));
 		}
 
 		[Theory]

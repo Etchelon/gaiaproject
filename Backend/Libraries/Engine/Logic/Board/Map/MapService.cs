@@ -321,8 +321,11 @@ namespace GaiaProject.Engine.Logic.Board.Map
 		{
 			var availableQics = player.State.Resources.Qic;
 			var playerHexes = GetPlayersHexes(player.Id);
-			// RB p.11: range is counted from the player's planets; a satellite, standing in empty space, is no starting point
-			var startingHexes = playerHexes.Except(playerHexes.WithSatellites()).ToList();
+			// RB p.11: range is counted from the player's planets; a satellite, standing in empty space, is no starting point.
+			// A space station is one (RB p.20), even on a space holding satellites
+			var startingHexes = playerHexes
+				.Where(h => h.Buildings.Any(b => b.PlayerId == player.Id && b.Type != BuildingType.Satellite))
+				.ToList();
 			var playersRange = player.State.NavigationRange;
 			var hexesReachableWithoutBoost = startingHexes
 				.SelectMany(h => FindHexesWithinDistance(h, playersRange))

@@ -145,7 +145,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | ACT-MINE-08 | A mine cannot go on a Transdim planet | RB p.11 | tested |
 | ACT-MINE-09 | A mine on a Gaia planet with no Gaiaformer costs 1 Q.I.C. on top of the mine's cost, whatever the home type | RB p.11 | tested |
 | ACT-MINE-10 | Range is the shortest path, in spaces, from any planet the player has colonized; the path may cross other planets | RB p.11 | tested |
-| ACT-MINE-11 | Satellites are not a starting point for range | RB p.11 | tested |
+| ACT-MINE-11 | An own satellite is not a starting point for range; a space station is, even on a space holding satellites | RB p.11 | tested |
 | ACT-MINE-12 | A planet closer than the player's range is in range | RB p.11 | tested |
 | ACT-MINE-13 | Each Q.I.C. spent when building a mine adds 2 to the range | RB p.11 | tested |
 | ACT-MINE-14 | Any number of Q.I.C. can be spent on range in one mine action | RB p.11 | tested |

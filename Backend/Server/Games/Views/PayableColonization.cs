@@ -42,9 +42,10 @@ namespace GaiaProject.Server.Games.Views
 			var toCredits = spareQic + spareOres + resources.Knowledge;
 			var madeCredits = Math.Min(toCredits, needCredits);
 			needCredits -= madeCredits;
-			// The Hadsch Hallas buy ore and Q.I.C. with credits at the rates of power: their spare credits, and those they can
-			// make, count as power
-			if (race == Race.HadschHallas)
+			// With their planetary institute the Hadsch Hallas buy ore and Q.I.C. with credits at the rates of power: their
+			// spare credits, and those they can make, count as power
+			var hasInstitute = player.State.Buildings.PlanetaryInstitute;
+			if (race == Race.HadschHallas && hasInstitute)
 			{
 				power += spareCredits + toCredits - madeCredits;
 			}
@@ -55,8 +56,8 @@ namespace GaiaProject.Server.Games.Views
 			{
 				return false;
 			}
-			// Power per Q.I.C., ore and credit: the Nevlas' own conversions are cheaper
-			var (perQic, perOre, perCredit) = race == Race.Nevlas ? (2.0, 1.5, 0.5) : (4.0, 3.0, 1.0);
+			// Power per Q.I.C., ore and credit: the Nevlas' own conversions, with their planetary institute, are cheaper
+			var (perQic, perOre, perCredit) = race == Race.Nevlas && hasInstitute ? (2.0, 1.5, 0.5) : (4.0, 3.0, 1.0);
 			return needQic * perQic + needOres * perOre + needCredits * perCredit <= power;
 		}
 
