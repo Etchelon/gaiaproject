@@ -855,7 +855,7 @@ namespace GaiaProject.Engine.Logic
 					.Sum();
 				var points = nStepsAbove2 * pointsPerStep;
 				p.State.Points += points;
-				card.SubLogs.Add(CardRow(p, $"{nStepsAbove2} steps above level 2", points));
+				card.SubLogs.Add(CardRow(p, $"{nStepsAbove2} {(nStepsAbove2 == 1 ? "step" : "steps")} above level 2", points));
 			}));
 
 			// The Automa has no resources to score
@@ -938,7 +938,8 @@ namespace GaiaProject.Engine.Logic
 				FinalScoringTileType.GaiaPlanets => one ? "Gaia planet" : "Gaia planets",
 				FinalScoringTileType.Sectors => one ? "colonized sector" : "colonized sectors",
 				FinalScoringTileType.Satellites => one ? "satellite" : "satellites",
-				_ => throw new ArgumentOutOfRangeException(nameof(type)),
+				// A tile without its own wording: its description, never a failed last move
+				_ => type.ToDescription(),
 			};
 		}
 

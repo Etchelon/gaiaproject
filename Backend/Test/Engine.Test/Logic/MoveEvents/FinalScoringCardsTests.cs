@@ -117,7 +117,7 @@ namespace Engine.Test.Logic.MoveEvents
 			Assert.All(card.SubLogs, row =>
 			{
 				var steps = game.GetPlayer(row.PlayerId).State.ResearchAdvancements.Sum(adv => Math.Max(0, adv.Steps - 2));
-				Assert.Equal($"{steps} steps above level 2", row.Message);
+				Assert.Equal($"{steps} {(steps == 1 ? "step" : "steps")} above level 2", row.Message);
 				Assert.Equal(steps * 4, row.Points);
 				Assert.Null(row.Place);
 			});
