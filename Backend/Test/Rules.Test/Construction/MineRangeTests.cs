@@ -31,7 +31,6 @@ namespace Rules.Test.Construction
 
 		[Fact]
 		[Trait("Rule", "ACT-MINE-11")]
-		[Trait("Status", "KnownBug")]
 		public void ASatelliteIsNoStartingPointForRange()
 		{
 			// RB p.11: range starts from the player's planets, and a satellite stands in empty space. A Terrans satellite on

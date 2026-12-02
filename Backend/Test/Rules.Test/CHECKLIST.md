@@ -23,7 +23,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | SETUP-13 | Two of the 6 final scoring tiles are drawn at random | RB p.5 | tested |
 | SETUP-14 | As many round boosters as players plus three are drawn at random; the others are out of the game | RB p.5 | tested |
 | SETUP-15 | Factions are chosen one player at a time, starting with the first player and going on in turn order | RB p.6; RB p.19 | tested |
-| SETUP-16 | A faction cannot be chosen when it, or the other faction printed on the same faction board, is already in the game | RB p.2; RB p.6; RB p.19 | known-bug |
+| SETUP-16 | A faction cannot be chosen when it, or the other faction printed on the same faction board, is already in the game | RB p.2; RB p.6; RB p.19 | tested |
 | SETUP-17 | Every player starts with 10 VP | RB p.6 | tested |
 | SETUP-18 | Every player starts at level 0 of all six research areas | RB p.6 | tested |
 | SETUP-19 | A player whose faction board shows level 1 of a research area starts one level up in that area | RB p.6 | tested |
@@ -42,7 +42,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | SETUP-32 | The round boosters nobody chose at setup stay available for the first round | RB p.7 | tested |
 | SETUP-33 | In a 2-player game a neutral player is placed on each final scoring track, on the space printed on that tile | RB p.7 | tested |
 | SETUP-34 | The first player of round 1 is the player who chose the first faction | RB p.4; RB p.6 | tested |
-| SETUP-35 | With 3 or 4 players there is no neutral player | RB p.7 | known-bug |
+| SETUP-35 | With 3 or 4 players there is no neutral player | RB p.7 | tested |
 
 ## Rounds and turns
 
@@ -51,7 +51,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | TURN-01 | The game lasts six rounds | RB p.10 | tested |
 | TURN-02 | Each round runs four phases in order: income, Gaia, actions, clean-up | RB p.10 | tested |
 | TURN-03 | In the action phase the first player takes the first turn, then the others follow in turn order | RB p.10 | tested |
-| TURN-04 | A turn is exactly one action (or passing), plus any free actions before or after it | RB p.10; RB p.16 | known-bug |
+| TURN-04 | A turn is exactly one action (or passing), plus any free actions before or after it | RB p.10; RB p.16 | tested |
 | TURN-05 | Free actions alone do not end a turn: the player must still take an action or pass | RB p.16 | tested |
 | TURN-06 | The same action may be taken in several turns of a round, except passing, which happens once per round | RB p.10 | tested |
 | TURN-07 | Turns go round until every player has passed; a player who passed takes no more turns that round | RB p.10; RB p.16 | tested |
@@ -108,14 +108,14 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | POWER-12 | An offer can be declined at no cost | RB p.17 | tested |
 | POWER-13 | An offer is accepted in full or declined: a player cannot pay fewer VP to charge less | RB p.17 | tested |
 | POWER-14 | When the power cycle cannot absorb the whole offer, the player charges only what fits and pays VP for that amount | RB p.17 | tested |
-| POWER-15 | When the player has too few VP for the whole offer, they may charge as much as their VP pay for | RB p.17 | known-bug |
+| POWER-15 | When the player has too few VP for the whole offer, they may charge as much as their VP pay for | RB p.17 | tested |
 | POWER-16 | Offers are answered in turn order starting from the player after the one who built | RB p.17 | tested |
 | POWER-17 | A player who has passed still gets and may accept power offers | RB p.17 | tested |
 | POWER-18 | Only power charged through an offer costs VP; every other charge is free | RB p.17 | tested |
 | POWER-19 | Forming a federation, building satellites or starting a Gaia project gives no power offer | RB p.17 | tested |
 | FREE-01 | Free actions can be taken any number of times during one's own turn, before or after the action | RB p.16 | tested |
 | FREE-02 | Free actions can be taken before passing but not after | RB p.16 | tested |
-| FREE-03 | Free actions cannot be taken outside one's own turn: during another player's turn, while answering a power offer, or in another phase | RB p.16 | known-bug |
+| FREE-03 | Free actions cannot be taken outside one's own turn: during another player's turn, while answering a power offer, or in another phase | RB p.16 | tested |
 | FREE-04 | Burning power: discard one token from area II to move another token from area II to area III | RB p.16 | tested |
 | FREE-05 | Burning power is allowed while area I still has tokens | RB p.16 | tested |
 | FREE-06 | Burning power needs at least two tokens in area II | RB p.16 | tested |
@@ -145,7 +145,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | ACT-MINE-08 | A mine cannot go on a Transdim planet | RB p.11 | tested |
 | ACT-MINE-09 | A mine on a Gaia planet with no Gaiaformer costs 1 Q.I.C. on top of the mine's cost, whatever the home type | RB p.11 | tested |
 | ACT-MINE-10 | Range is the shortest path, in spaces, from any planet the player has colonized; the path may cross other planets | RB p.11 | tested |
-| ACT-MINE-11 | Satellites are not a starting point for range | RB p.11 | known-bug |
+| ACT-MINE-11 | An own satellite is not a starting point for range; a space station is, even on a space holding satellites | RB p.11 | tested |
 | ACT-MINE-12 | A planet closer than the player's range is in range | RB p.11 | tested |
 | ACT-MINE-13 | Each Q.I.C. spent when building a mine adds 2 to the range | RB p.11 | tested |
 | ACT-MINE-14 | Any number of Q.I.C. can be spent on range in one mine action | RB p.11 | tested |
@@ -155,7 +155,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | ACT-MINE-18 | At Terraforming level 3, 4 or 5, each terraforming step costs 1 ore | RB p.12; RB p.22 | tested |
 | ACT-MINE-19 | A mine action is paid in full at once or refused: no partial terraforming | RB p.11 | tested |
 | ACT-MINE-20 | Free terraforming steps from an action reduce the steps to pay; further steps needed are paid in ore | RB p.12 | tested |
-| ACT-MINE-21 | Only the owner of the Gaiaformer on a Gaia planet can build a mine there | RB p.11 | known-bug |
+| ACT-MINE-21 | Only the owner of the Gaiaformer on a Gaia planet can build a mine there | RB p.11 | tested |
 | ACT-MINE-22 | A Gaia planet carrying the player's own Gaiaformer is accessible to that player whatever the distance | RB p.11 | tested |
 | ACT-MINE-23 | A mine on a Gaia planet carrying the player's own Gaiaformer costs no Q.I.C. | RB p.11 | tested |
 | ACT-MINE-24 | After a mine is built on a Gaia planet carrying a Gaiaformer, the Gaiaformer goes back to the faction board | RB p.11; RB p.12 | tested |
@@ -221,7 +221,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | RESEARCH-08 | Navigation level 3: basic range 2, and gain 1 Q.I.C. at once | RB p.11; RB p.22 | tested |
 | RESEARCH-09 | Navigation level 4: basic range 3 | RB p.11; RB p.22 | tested |
 | RESEARCH-10 | Navigation level 5: basic range 4 | RB p.11; RB p.22 | tested |
-| RESEARCH-11 | Navigation level 5: the player places the Lost Planet at once on an accessible space with no planet, satellite or space station | RB p.22 | known-bug |
+| RESEARCH-11 | Navigation level 5: the player places the Lost Planet at once on an accessible space with no planet, satellite or space station | RB p.22 | tested |
 | RESEARCH-12 | The Lost Planet is placed within range by the same rules as a mine | RB p.22 | tested |
 | RESEARCH-13 | Placing the Lost Planet counts as a mine action: it scores like a mine and gives the neighbours power offers | RB p.22 | tested |
 | RESEARCH-14 | The Lost Planet is colonized by the player who placed it and counts as a planet with a mine, of its own planet type | RB p.22 | tested |
@@ -263,7 +263,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | ACT-POWERQIC-10 | The mine of a terraforming action follows every mine rule: range, the mine's cost of 1 ore and 2 credits | RB p.23 | tested |
 | ACT-POWERQIC-11 | A free terraforming step the planet does not need is lost | RB p.23 | tested |
 | ACT-POWERQIC-12 | Extra terraforming steps beyond the free ones can be paid in ore in the same action | RB p.23 | tested |
-| ACT-POWERQIC-13 | A terraforming action cannot be combined with another action | RB p.23 | known-bug |
+| ACT-POWERQIC-13 | A terraforming action cannot be combined with another action | RB p.23 | tested |
 | ACT-POWERQIC-14 | Spend 4 Q.I.C.: gain a standard or advanced tech tile, by the normal tech tile rules | RB p.23 | tested |
 | ACT-POWERQIC-15 | Spend 3 Q.I.C.: gain again the VP and resources of one of the player's own federation tokens | RB p.23 | tested |
 | ACT-POWERQIC-16 | Scoring a federation token again does not flip it back to green and gives no new token | RB p.23 | tested |
@@ -279,8 +279,8 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 |----|------|--------|--------|
 | ACT-SPECIAL-01 | A special action costs nothing and only the owner of the faction board, tech tile or booster carrying it can take it | RB p.16 | tested |
 | ACT-SPECIAL-02 | Each special action space can be used once per round | RB p.16 | tested |
-| ACT-SPECIAL-03 | A special action cannot be combined with another special, power or Q.I.C. action | RB p.16 | known-bug |
-| ACT-SPECIAL-04 | A special action is the turn's action | RB p.10; RB p.16 | known-bug |
+| ACT-SPECIAL-03 | A special action cannot be combined with another special, power or Q.I.C. action | RB p.16 | tested |
+| ACT-SPECIAL-04 | A special action is the turn's action | RB p.10; RB p.16 | tested |
 | ACT-SPECIAL-05 | A special action of the planetary institute or an academy is available only once that structure is built | RB p.13; RB p.16 | tested |
 
 ## Technology tiles
@@ -303,10 +303,10 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | TILE-STD-14 | Standard tile: special action, charge 4 power, once per round | RB p.2; RB p.5 | tested |
 | TILE-STD-15 | Gaining a tech tile, the player may decline the advance it allows, for example to keep a federation token green side up rather than reach level 5 | RB p.13; RB p.15 | tested |
 | TILE-ADV-01 | An advanced tech tile can be taken instead of a standard one | RB p.13 | tested |
-| TILE-ADV-02 | An advanced tile needs the player's token at level 4 or 5 of the area under that tile | RB p.13 | known-bug |
+| TILE-ADV-02 | An advanced tile needs the player's token at level 4 or 5 of the area under that tile | RB p.13 | tested |
 | TILE-ADV-03 | An advanced tile needs a federation token green side up, which is flipped to its gray side | RB p.13 | tested |
 | TILE-ADV-04 | An advanced tile needs an uncovered standard tile of the player, which it covers | RB p.13 | tested |
-| TILE-ADV-05 | A covered standard tile has no effect any more | RB p.13 | known-bug |
+| TILE-ADV-05 | A covered standard tile has no effect any more | RB p.13 | tested |
 | TILE-ADV-06 | An advanced tile can never be covered or replaced by another advanced tile | RB p.13 | tested |
 | TILE-ADV-07 | Taking an advanced tile advances one level in an area of the player's choice | RB p.13 | tested |
 | TILE-ADV-08 | Advanced tiles are not refilled: each one can be taken once per game | RB p.13 | tested |
@@ -326,7 +326,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | TILE-ADV-22 | Advanced tile: special action, gain 3 knowledge, once per round | RB p.2 | tested |
 | TILE-ADV-23 | Advanced tile: gain 3 VP each time a mine is built | RB p.2 | tested |
 | TILE-ADV-24 | Advanced tile: gain 3 VP each time a trading station is built | RB p.2 | tested |
-| TILE-ADV-25 | A planetary institute or academy built after the 4-power tile is covered is worth 3, like those already built | RB p.24 | known-bug |
+| TILE-ADV-25 | A planetary institute or academy built after the 4-power tile is covered is worth 3, like those already built | RB p.24 | tested |
 
 ## Federations
 
@@ -353,10 +353,10 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | ACT-FED-19 | A planet or satellite can belong to only one federation | RB p.14 | tested |
 | ACT-FED-20 | No planet or satellite of a new federation may be directly adjacent to a planet or satellite of another own federation | RB p.14 | tested |
 | ACT-FED-21 | A planet colonized next to an own federation joins it, with no reward | RB p.14 | tested |
-| ACT-FED-22 | Colonizing a planet that touches two own federations has no effect on them | RB p.14 | known-bug |
+| ACT-FED-22 | Colonizing a planet that touches two own federations has no effect on them: they stay apart and the planet joins neither | RB p.14 | tested |
 | ACT-FED-23 | The satellites a player can build are those left after one is placed on each final scoring track | RB p.3; RB p.6 | tested |
 | ACT-FED-24 | A federation keeps its makeup when the power value of its structures later changes, even below 7 | RB p.20; RB p.24 | tested |
-| ACT-FED-25 | Only the planet colonized next to a federation joins it: another own planet next to that planet, in no federation, stays out | RB p.14 | known-bug |
+| ACT-FED-25 | A planet colonized next to a federation joins it together with the player's structures connected to it that are in no federation | RB p.14; owner ruling 2026-12-02 | tested |
 | FEDTOKEN-01 | Forming a federation gains one federation token of the player's choice from the supply, green side up | RB p.14 | tested |
 | FEDTOKEN-02 | The rewards of a federation token are gained at once | RB p.14 | tested |
 | FEDTOKEN-03 | A token type no longer in the supply cannot be chosen | RB p.2; RB p.4 | tested |
@@ -382,9 +382,9 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | BOOST-05 | Booster 2: income of 2 credits and 1 Q.I.C. | RB p.23 | tested |
 | BOOST-06 | Booster 3: income of 2 power tokens and 1 ore | RB p.23 | tested |
 | BOOST-07 | Booster 4: income of 2 credits | RB p.23 | tested |
-| BOOST-08 | Booster 4: special action, build a mine with 1 free terraforming step; extra steps can be paid; not combinable with another action | RB p.23 | known-bug |
+| BOOST-08 | Booster 4: special action, build a mine with 1 free terraforming step; extra steps can be paid; not combinable with another action | RB p.23 | tested |
 | BOOST-09 | Booster 5: income of charging 2 power | RB p.23 | tested |
-| BOOST-10 | Booster 5: special action, build a mine or start a Gaia project with the basic range increased by 3; not combinable with another action | RB p.23 | known-bug |
+| BOOST-10 | Booster 5: special action, build a mine or start a Gaia project with the basic range increased by 3; not combinable with another action | RB p.23 | tested |
 | BOOST-11 | Booster 6: income of 1 ore | RB p.23 | tested |
 | BOOST-12 | Booster 6: when passing, 1 VP for each mine on the board, the Lost Planet's included | RB p.23 | tested |
 | BOOST-13 | Booster 7: income of 1 knowledge | RB p.23 | tested |
@@ -434,7 +434,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | RACE-TERRANS-04 | The Terrans' home planet type is Terra (blue) | RB p.20 | tested |
 | RACE-TERRANS-05 | In the Gaia phase the Terrans' Gaia area tokens move to area II instead of area I | RB p.10; RB p.20 | tested |
 | RACE-TERRANS-06 | Planetary institute: in the Gaia phase, the power moved from the Gaia area to area II can be used for resource free actions as if spending that much power | RB p.20 | tested |
-| RACE-TERRANS-07 | Planetary institute: the Terrans convert as tokens leave the Gaia areas, after the Itars have used their planetary institute | FAQ "During the Gaia phase, in what order" | known-bug |
+| RACE-TERRANS-07 | Planetary institute: the Terrans convert as tokens leave the Gaia areas, after the Itars have used their planetary institute | FAQ "During the Gaia phase, in what order" | tested |
 | RACE-LANTIDS-01 | The Lantids start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
 | RACE-LANTIDS-02 | The Lantids' home planet type is Terra (blue) | RB p.20 | tested |
 | RACE-LANTIDS-03 | With the mine action the Lantids may build a mine on a planet an opponent has colonized, the Lost Planet included | RB p.20 | tested |
@@ -443,7 +443,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | RACE-LANTIDS-06 | A Lantids mine on an opponent's planet counts as a normal mine (income, power value, power offers, federations, structure counts) | RB p.20 | tested |
 | RACE-LANTIDS-07 | A Lantids mine on an opponent's planet cannot be upgraded | RB p.20 | tested |
 | RACE-LANTIDS-08 | A Lantids mine on an opponent's planet does not count for any effect about planet types colonized | RB p.20 | tested |
-| RACE-LANTIDS-09 | A Lantids mine on an opponent's planet does not count for any effect about Gaia planets (round tiles, boosters, tech tiles, final scoring) | RB p.20; FAQ "If an effect allows players to gain points for colonizing Gaia planets" | known-bug |
+| RACE-LANTIDS-09 | A Lantids mine on an opponent's planet does not count for any effect about Gaia planets (round tiles, boosters, tech tiles, final scoring) | RB p.20; FAQ "If an effect allows players to gain points for colonizing Gaia planets" | tested |
 | RACE-LANTIDS-10 | Planetary institute: each mine built on an opponent's planet gives the Lantids 2 knowledge | RB p.20 | tested |
 | RACE-LANTIDS-11 | The Lantids' planetary institute gives an income of 4 power and no power token | RB p.20; Lantids faction board | tested |
 | RACE-TAKLONS-01 | The Taklons start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
@@ -469,7 +469,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | RACE-GLEENS-07 | Planetary institute: the Gleens gain their own federation token at once, with its rewards | RB p.20 | tested |
 | RACE-GLEENS-08 | Gaining the Gleens' federation token counts as forming a federation | RB p.20 | tested |
 | RACE-GLEENS-09 | The Gleens' planetary institute can still be part of a federation on the board | RB p.20 | tested |
-| RACE-GLEENS-10 | The Gleens may still exchange 4 power for 1 Q.I.C., gaining 1 ore instead, until their Q.I.C. academy | RB p.16; RB p.20 | known-bug |
+| RACE-GLEENS-10 | The Gleens may still exchange 4 power for 1 Q.I.C., gaining 1 ore instead, until their Q.I.C. academy | RB p.16; RB p.20 | tested |
 | RACE-GLEENS-11 | The Gleens' planetary institute gives an income of 4 power and 1 ore instead of a power token | RB p.20; Gleens faction board | tested |
 | RACE-XENOS-01 | The Xenos start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
 | RACE-XENOS-02 | The Xenos' home planet type is Desert (yellow) | RB p.20 | tested |
@@ -488,7 +488,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | RACE-IVITS-10 | In the Ivits' federation action each satellite costs 1 Q.I.C. instead of a power token | RB p.20 | tested |
 | RACE-IVITS-11 | Planetary institute: special action, place a space station on an accessible space with no planet and no space station | RB p.20 | tested |
 | RACE-IVITS-12 | A space station is placed within range by the same rules as a mine | RB p.20 | tested |
-| RACE-IVITS-13 | The Ivits have 6 space stations | RB p.6 | known-bug |
+| RACE-IVITS-13 | The Ivits have 6 space stations | RB p.6 | tested |
 | RACE-IVITS-14 | A space station can be connected by satellites and counts as power value 1 in the federation | RB p.20 | tested |
 | RACE-IVITS-15 | A space station is not a structure: placing it gives no power offers | RB p.20 | tested |
 | RACE-IVITS-16 | A space station is not a colonized planet but is a starting point for range | RB p.20 | tested |
@@ -496,16 +496,16 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | RACE-IVITS-18 | The Ivits' faction board prints a base income of 1 Q.I.C. besides the 1 ore and 1 knowledge of the standard board | RB p.10; Ivits faction board | tested |
 | RACE-HADSCHHALLAS-01 | The Hadsch Hallas start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
 | RACE-HADSCHHALLAS-02 | The Hadsch Hallas' home planet type is Oxide (red) | RB p.20 | tested |
-| RACE-HADSCHHALLAS-03 | Planetary institute: the Hadsch Hallas may pay credits instead of power for free actions that gain resources | RB p.20 | known-bug |
-| RACE-HADSCHHALLAS-04 | Planetary institute: 4 credits buy 1 Q.I.C. | RB p.16; RB p.20 | known-bug |
-| RACE-HADSCHHALLAS-05 | Planetary institute: 3 credits buy 1 ore | RB p.16; RB p.20 | known-bug |
-| RACE-HADSCHHALLAS-06 | Planetary institute: 4 credits buy 1 knowledge | RB p.16; RB p.20 | known-bug |
+| RACE-HADSCHHALLAS-03 | Planetary institute: the Hadsch Hallas may pay credits instead of power for free actions that gain resources | RB p.20 | tested |
+| RACE-HADSCHHALLAS-04 | Planetary institute: 4 credits buy 1 Q.I.C. | RB p.16; RB p.20 | tested |
+| RACE-HADSCHHALLAS-05 | Planetary institute: 3 credits buy 1 ore | RB p.16; RB p.20 | tested |
+| RACE-HADSCHHALLAS-06 | Planetary institute: 4 credits buy 1 knowledge | RB p.16; RB p.20 | tested |
 | RACE-HADSCHHALLAS-07 | The Hadsch Hallas' faction board prints a base income of 3 credits besides the 1 ore and 1 knowledge of the standard board | RB p.10; Hadsch Hallas faction board | tested |
 | RACE-BESCODS-01 | The Bescods start with the ore, credits, knowledge, Q.I.C., power tokens and research levels printed on their faction board | RB p.6 | tested |
 | RACE-BESCODS-02 | The Bescods' home planet type is Titanium (gray) | RB p.21 | tested |
 | RACE-BESCODS-03 | On the Bescods' faction board the planetary institute and the academies swap places, and so do the incomes of trading stations and research labs | RB p.21 | tested |
 | RACE-BESCODS-04 | Upgrading to a research lab or an academy still gives the Bescods a tech tile | RB p.21 | tested |
-| RACE-BESCODS-05 | Once per round, as an action, the Bescods advance their lowest research token one level without paying knowledge | RB p.21 | known-bug |
+| RACE-BESCODS-05 | Once per round, as an action, the Bescods advance their lowest research token one level without paying knowledge | RB p.21 | tested |
 | RACE-BESCODS-06 | When several Bescods tokens tie for lowest, they choose which one advances | RB p.21 | tested |
 | RACE-BESCODS-07 | Advancing to level 5 this way still needs a federation token flipped, and the level must be free | RB p.21 | tested |
 | RACE-BESCODS-08 | Planetary institute: the power value of the Bescods' structures on titanium planets rises by one, on top of any other increase | RB p.21 | tested |
@@ -535,7 +535,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | RACE-NEVLAS-02 | The Nevlas' home planet type is Ice (white) | RB p.21 | tested |
 | RACE-NEVLAS-03 | Free action: the Nevlas move one token from area III to their Gaia area to gain 1 knowledge | RB p.21 | tested |
 | RACE-NEVLAS-04 | That move is not spending power, and the token comes back in the Gaia phase by the normal rules | RB p.21 | tested |
-| RACE-NEVLAS-05 | Planetary institute: each token in area III counts as 2 power when the Nevlas spend power | RB p.21 | known-bug |
+| RACE-NEVLAS-05 | Planetary institute: each token in area III counts as 2 power when the Nevlas spend power | RB p.21 | tested |
 | RACE-NEVLAS-06 | Planetary institute: tokens still count as one for Gaia projects, satellites and other token counts | RB p.21 | tested |
 | RACE-NEVLAS-07 | Planetary institute: paying an odd power cost of a power action loses the unused power | RB p.21; FAQ "Using the ability of their Planetary Institute, can the Nevlas" | tested |
 | RACE-NEVLAS-08 | Planetary institute: free actions with odd power costs can share one token, so no power is lost | FAQ "Using the ability of their Planetary Institute, can the Nevlas" | tested |
@@ -545,7 +545,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | RACE-ITARS-03 | When the Itars burn power, the discarded token goes to their Gaia area instead of the supply | RB p.21 | tested |
 | RACE-ITARS-04 | Planetary institute: in the Gaia phase the Itars may discard 4 tokens from their Gaia area to gain a standard or advanced tech tile, by the normal tech tile rules | RB p.21 | tested |
 | RACE-ITARS-05 | Planetary institute: the Itars may do so as many times as they can afford | RB p.21 | tested |
-| RACE-ITARS-06 | Planetary institute: the Itars take their tech tiles before the Gaia areas empty | FAQ "During the Gaia phase, in what order" | known-bug |
+| RACE-ITARS-06 | Planetary institute: the Itars take their tech tiles before the Gaia areas empty | FAQ "During the Gaia phase, in what order" | tested |
 | RACE-ITARS-07 | Tokens the Itars keep in their Gaia area after using their planetary institute, or after declining it, move to area I in that Gaia phase | RB p.10; RB p.21 | tested |
 | RACE-ITARS-08 | The Itars' knowledge academy gives 3 knowledge each income phase instead of 2 | RB p.13; Itars faction board | tested |
 | RACE-ITARS-09 | The Itars' faction board prints a base income of 1 power token besides the 1 ore and 1 knowledge of the standard board | RB p.10; Itars faction board | tested |
@@ -559,10 +559,10 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | VAR-03 | Turn order is decided at random when the game is created | game option | tested |
 | VAR-04 | Race selection by free choice: players choose their race in turn order | game option | tested |
 | VAR-05 | Race selection at random: each player is dealt a race at random | game option | tested |
-| VAR-06 | Auction: players bid VP for the races; each race goes to the player with the highest bid | game option; README | known-bug |
+| VAR-06 | Auction: players bid VP for the races; each race goes to the player with the highest bid | game option; README | tested |
 | VAR-07 | Auction: the races put up for auction are either chosen by the players or drawn at random | README | tested |
 | VAR-08 | Auction: the winning bid is taken off the player's VP | game option | tested |
 | VAR-09 | Auction: each auctioned race keeps its place in the turn order, and the player who wins it plays in that place | game option | tested |
-| VAR-10 | Starting VPs: every player starts with the chosen number of VP, at least 10, instead of 10 | game option | known-bug |
+| VAR-10 | Starting VPs: every player starts with the chosen number of VP, at least 10, instead of 10 | game option | tested |
 | VAR-11 | Sector rotation: the last player in turn order may rotate the sectors before the races are chosen | game option; FAQ "Errata, p.19" | tested |
 | VAR-12 | Sector rotation is available only with race selection by free choice | game option | tested |

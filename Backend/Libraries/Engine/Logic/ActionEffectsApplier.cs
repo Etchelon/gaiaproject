@@ -51,7 +51,6 @@ namespace GaiaProject.Engine.Logic
 			effectsOnPlayer.OfType<IvitsFederationExpandedEffect>().SingleOrDefault()?.ApplyTo(newGameState);
 			effectsOnPlayer.OfType<EnlargeFederationEffect>().SingleOrDefault()?.ApplyTo(newGameState);
 			effectsOnPlayer.OfType<ChangePowerValueOfFederationEffect>().ToList().ForEach(eff => eff.ApplyTo(newGameState));
-			effectsOnPlayer.OfType<MergeFederationsEffect>().SingleOrDefault()?.ApplyTo(newGameState);
 			effectsOnPlayer.OfType<IncomeVariationEffect>().ToList().ForEach(eff => eff.ApplyTo(newGameState));
 			effectsOnPlayer.OfType<AutoPassAfterPendingDecisionsEffect>().ToList().ForEach(eff => eff.ApplyTo(newGameState));
 

@@ -31,9 +31,8 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			_ctx = new ActionContext(action, game);
 			_targetHex = game.BoardState.Map.Hexes.Single(h => h.Id == action.TargetHexId);
 			_mapService = new MapService(game.BoardState.Map);
-			_isGaiaformedTransdim = _targetHex.PlanetType == PlanetType.Transdim && (_targetHex.WasGaiaformed ?? false);
-			_isLantidsParasiteMine = Player.RaceId == Race.Lantids &&
-									 _targetHex.Buildings.SingleOrDefault(b => b.PlayerId != Player.Id) != null;
+			_isGaiaformedTransdim = ColonizationUtils.IsGaiaformedTransdim(Player, _targetHex);
+			_isLantidsParasiteMine = ColonizationUtils.IsLantidsParasiteMine(Player, _targetHex);
 			// Calculate requiredQics as a side effect of IsInRange() here.
 			// So that when rolling back the game state (without validation) the value is still calculated
 			_isInRange = IsInRange();
@@ -51,7 +50,7 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 
 			// Check if player is scoring points for the mine
 			Debug.Assert(_targetHex.ActualPlanetType.HasValue, "_targetHex.PlanetType != null");
-			var points = PointUtils.GetPointsForBuildingStructure(BuildingType.Mine, Player.Id, _targetHex.ActualPlanetType.Value, game);
+			var points = PointUtils.GetPointsForBuildingStructure(BuildingType.Mine, Player.Id, _targetHex.ActualPlanetType.Value, game, _isLantidsParasiteMine);
 			effects.AddRange(points);
 			if (nSteps > 0)
 			{
@@ -80,56 +79,11 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 				effects.Add(new ResourcesGain(new Resources { Knowledge = 2 }, "Planetary Institute"));
 			}
 
-			// Check if the new mine is enlarging an existing Federation
-			var hexesWithPlayerFederations = Player.State.Federations.SelectMany(f => f.HexIds);
-			var adjacentHexes = _mapService.GetAdjacentHexes(_targetHex.Id);
-			var touchedHexesWithFederation = adjacentHexes
-				.Select(h => h.Id)
-				.Intersect(hexesWithPlayerFederations)
-				.ToList();
-			if (touchedHexesWithFederation.Any())
+			// Check if the new planet is enlarging an existing Federation
+			var federationGrowth = FederationGrowthUtils.GetFederationGrowth(_targetHex, Player, _mapService);
+			if (federationGrowth != null)
 			{
-				var clusters = adjacentHexes
-					.Select(h => _mapService.GetBuildingCluster(h, Player.Id))
-					.NotEmpty()
-					.Distinct()
-					.ToList();
-				var clustersAndFederations = clusters
-					.Select(c =>
-					{
-						var firstHexId = c.First().Id;
-						return new
-						{
-							FederationId = Player.State.Federations.SingleOrDefault(fed => fed.HexIds.Contains(firstHexId))?.Id,
-							Cluster = c
-						};
-					})
-					.DistinctBy(o => o.FederationId)
-					.ToList();
-
-				var nFederationsToEnlarge = clustersAndFederations.Count(o => o.FederationId != null);
-				var nIsolatedClusters = clustersAndFederations.Count - nFederationsToEnlarge;
-				if (nFederationsToEnlarge > 1)
-				{
-					effects.Add(
-						new MergeFederationsEffect(
-							_targetHex,
-							clustersAndFederations.Where(o => o.FederationId != null).Select(o => o.FederationId).ToList(),
-							clustersAndFederations.Where(o => o.FederationId == null).Select(o => o.Cluster).ToList()
-						)
-					);
-				}
-				else
-				{
-					var federationToEnlarge = clustersAndFederations.Single(o => o.FederationId != null);
-					effects.Add(
-						new EnlargeFederationEffect(
-							federationToEnlarge.FederationId,
-							_targetHex.Id,
-							clustersAndFederations.Where(o => o.FederationId == null).Select(o => o.Cluster).ToList()
-						)
-					);
-				}
+				effects.Add(federationGrowth);
 			}
 
 			// Check if other players should gain power
@@ -226,40 +180,14 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 
 		private bool CanPayCosts(out string reason)
 		{
-			var rangeBoostCost = new ResourcesCost(new Resources { Qic = this._requiredQics });
-			var colonizationCost = _isGaiaformedTransdim || _isLantidsParasiteMine
-				? new ResourcesCost(new Resources())
-				: TerraformationUtils.GetActualTerraformationCost(Player, _targetHex.PlanetType!.Value, out _);
-			var effectiveCost = rangeBoostCost + colonizationCost;
-			if (!ResourceUtils.CanPayCost(effectiveCost, _ctx, out reason))
-			{
-				return false;
-			}
-			var tempCtx = _ctx.Clone();
-			var stateAfterTerraformation = ResourceUtils.ApplyCost(colonizationCost, tempCtx);
-			tempCtx.SetPlayerState(stateAfterTerraformation);
-			var buildMineCost = ResourcesCost.BuildingCost(BuildingType.Mine);
-			if (!ResourceUtils.CanPayCost(buildMineCost, tempCtx, out reason))
-			{
-				return false;
-			}
-			return true;
+			return ColonizationUtils.CanPayColonizationCost(_ctx, _targetHex, this._requiredQics, out reason);
 		}
 
 		#endregion
 
 		private ResourcesCost GetActionCost(out int nSteps)
 		{
-			nSteps = 0;
-			var buildingCost = ResourcesCost.BuildingCost(BuildingType.Mine);
-			var ret = _isGaiaformedTransdim || _isLantidsParasiteMine
-				? buildingCost
-				: TerraformationUtils.GetActualTerraformationCost(Player, _targetHex.PlanetType!.Value, out nSteps) + buildingCost;
-			if (this._requiredQics > 0)
-			{
-				ret += new ResourcesCost(new Resources { Qic = this._requiredQics });
-			}
-			return ret;
+			return ColonizationUtils.GetColonizationCost(Player, _targetHex, this._requiredQics, out nSteps);
 		}
 	}
 }

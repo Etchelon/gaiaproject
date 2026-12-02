@@ -106,7 +106,6 @@ namespace Rules.Test.Races
 
 		[Fact]
 		[Trait("Rule", "RACE-NEVLAS-05")]
-		[Trait("Status", "KnownBug")]
 		public void WithoutThePlanetaryInstituteTwoTokensDoNotBuyAQic()
 		{
 			// RB p.21: tokens count as 2 power only with the planetary institute; without it 2 tokens are 2 power, and a Q.I.C.

@@ -33,7 +33,6 @@ namespace Rules.Test.Technology
 
 		[Fact]
 		[Trait("Rule", "TILE-ADV-02")]
-		[Trait("Status", "KnownBug")]
 		public void AnAdvancedTileIsRefusedBelowLevelFourOfItsArea()
 		{
 			// RB p.13: the player's token must stand at level 4 or 5 of the tile's area. The Terrans stand at level 3 of
@@ -105,7 +104,6 @@ namespace Rules.Test.Technology
 
 		[Fact]
 		[Trait("Rule", "TILE-ADV-05")]
-		[Trait("Status", "KnownBug")]
 		public void ACoveredSpecialActionTileCannotBeUsed()
 		{
 			// RB p.13: a covered standard tile has no effect. The Terrans' 4 power action tile lies under an advanced tile
@@ -116,19 +114,22 @@ namespace Rules.Test.Technology
 
 		[Fact]
 		[Trait("Rule", "TILE-ADV-05")]
-		[Trait("Status", "KnownBug")]
 		public void ACoveredGaiaPlanetTileGivesNoVp()
 		{
 			// RB p.13: a covered standard tile has no effect. The Terrans' tile of 3 VP per Gaia planet mine (RB p.24) lies under
 			// an advanced tile of the 3 ore action; their mine on the Gaia planet 3-6 (1 Q.I.C., and 1 for range, RB p.11) earns
-			// nothing from it, and round 1's scoring tile pays for terraforming only (RB p.24)
-			var g = TechSteps.GiveAdvancedTile(TechSteps.Start(), Race.Terrans, AdvancedTechnologyTileType.ActionGain3Ores, StandardTechnologyTileType.Passive3PointsPerGaiaPlanet)
-				.Edit(Race.Terrans, state => state.Resources.Qic = 2);
-			var points = g.Player(Race.Terrans).State.Points;
+			// nothing from it, and round 1's scoring tile pays for terraforming only (RB p.24). The same mine with another
+			// standard tile under the advanced tile earns the same
+			foreach (var covered in new[] { StandardTechnologyTileType.Passive3PointsPerGaiaPlanet, TechSteps.Covered })
+			{
+				var g = TechSteps.GiveAdvancedTile(TechSteps.Start(), Race.Terrans, AdvancedTechnologyTileType.ActionGain3Ores, covered)
+					.Edit(Race.Terrans, state => state.Resources.Qic = 2);
+				var points = g.Player(Race.Terrans).State.Points;
 
-			g.Play(Race.Terrans, new ColonizePlanetAction { TargetHexId = "3-6" });
+				g.Play(Race.Terrans, new ColonizePlanetAction { TargetHexId = "3-6" });
 
-			g.Expect("Terrans VP gained", 0, g.Player(Race.Terrans).State.Points - points);
+				g.Expect($"Terrans VP gained with {covered} covered", 0, g.Player(Race.Terrans).State.Points - points);
+			}
 		}
 
 		[Fact]
@@ -167,7 +168,6 @@ namespace Rules.Test.Technology
 
 		[Fact]
 		[Trait("Rule", "TILE-ADV-25")]
-		[Trait("Status", "KnownBug")]
 		public void AnAcademyBuiltAfterTheFourPowerTileIsCoveredIsWorthThree()
 		{
 			// RB p.24: with an advanced tile on the 4-power tile the institute and the academies are worth 3 again; RB p.14: an

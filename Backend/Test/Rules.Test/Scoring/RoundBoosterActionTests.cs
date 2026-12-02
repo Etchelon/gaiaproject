@@ -69,7 +69,6 @@ namespace Rules.Test.Scoring
 
 		[Fact]
 		[Trait("Rule", "BOOST-08")]
-		[Trait("Status", "KnownBug")]
 		public void BoosterFoursActionCannotBeCombinedWithAnotherAction()
 		{
 			// RB p.23: the action is a mine and cannot be combined with another action. Having taken it, the Terrans cannot
@@ -124,7 +123,6 @@ namespace Rules.Test.Scoring
 
 		[Fact]
 		[Trait("Rule", "BOOST-10")]
-		[Trait("Status", "KnownBug")]
 		public void BoosterFivesActionCannotBeCombinedWithAnotherAction()
 		{
 			// RB p.23: the action is a mine or a Gaia project and cannot be combined with another action. Having taken it, the

@@ -97,7 +97,6 @@ namespace Rules.Test.Turns
 
 		[Fact]
 		[Trait("Rule", "TURN-04")]
-		[Trait("Status", "KnownBug")]
 		public void ASecondActionInTheSameTurnIsRefused()
 		{
 			// RB p.10: a turn is a single action; RB p.16: only free actions may follow it

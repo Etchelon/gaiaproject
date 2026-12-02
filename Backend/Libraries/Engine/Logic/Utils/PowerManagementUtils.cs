@@ -107,11 +107,6 @@ namespace GaiaProject.Engine.Logic.Utils
 
 		private static int ChargeablePowerByPlayer(PlayerState playerState, int buildingPowerValue, bool hasPassed)
 		{
-			if (playerState.Points == 0)
-			{
-				return buildingPowerValue == 1 ? 1 : 0;
-			}
-
 			var power = playerState.Resources.Power;
 
 			if (hasPassed)
@@ -125,9 +120,8 @@ namespace GaiaProject.Engine.Logic.Utils
 
 			var chargeablePower = ChargeablePower(power.Bowl1, power.Bowl2, power.Brainstone);
 			var theoretical = Math.Min(buildingPowerValue, chargeablePower);
-			return playerState.Points >= theoretical - 1
-				? theoretical
-				: playerState.Points - 1;
+			// Each power beyond the first costs 1 VP: with too few VP the player charges what their VP pay for
+			return Math.Min(theoretical, playerState.Points + 1);
 		}
 
 		private static int ChargeablePowerByPlayerAfterIncomes(IEnumerable<Income> incomes, int bowl1, int bowl2, PowerPools.BrainstoneLocation? brainstone = null)

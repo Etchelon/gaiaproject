@@ -214,7 +214,6 @@ namespace Rules.Test.Power
 
 		[Fact]
 		[Trait("Rule", "POWER-15")]
-		[Trait("Status", "KnownBug")]
 		public void WithNoVictoryPointsTheFreePowerOfALargerOfferIsStillCharged()
 		{
 			// RB p.17: a player without the VP for the whole offer spends what they have and charges accordingly: with 0 VP, the
@@ -229,7 +228,6 @@ namespace Rules.Test.Power
 
 		[Fact]
 		[Trait("Rule", "POWER-15")]
-		[Trait("Status", "KnownBug")]
 		public void WithTooFewVictoryPointsThePlayerChargesWhatTheirPointsPayFor()
 		{
 			// RB p.17: a player without the VP for the whole offer spends what they have and charges accordingly; the Ivits'

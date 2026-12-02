@@ -57,6 +57,10 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			{
 				return (false, "The selected tile was already used in this round");
 			}
+			if (!action.Advanced && Player.State.StandardTechnologyTiles.Single(std => std.Id == (StandardTechnologyTileType)action.TileId).CoveredByAdvancedTile)
+			{
+				return (false, "The selected tile is covered by an advanced tile and has no effect");
+			}
 			if (!IsTileAvailable(action.TileId, action.Advanced))
 			{
 				return (false, "The selected tile was already used in this round");

@@ -58,7 +58,6 @@ namespace Rules.Test.Federations
 
 		[Fact]
 		[Trait("Rule", "ACT-FED-22")]
-		[Trait("Status", "KnownBug")]
 		public void TheLostPlanetTouchingTwoOwnFederationsLeavesThemApart()
 		{
 			// RB p.14: connecting two federations by colonizing a planet between them has no effect; RB p.22: placing the Lost
@@ -86,13 +85,13 @@ namespace Rules.Test.Federations
 
 		[Fact]
 		[Trait("Rule", "ACT-FED-25")]
-		[Trait("Status", "KnownBug")]
-		public void OnlyTheNewPlanetJoinsTheFederationNotAnotherPlanetNextToIt()
+		public void AnotherOwnPlanetNextToTheNewPlanetJoinsTheFederationToo()
 		{
-			// RB p.14: the new planets colonized next to a federation enlarge it; a planet the player colonized earlier, in no
-			// federation, stays out. The Hadsch Hallas federate their institute on 1-18 and trading stations on 2-10 and 2-7 (3 +
-			// 2 + 2, satellite on 2-5). Their mine on the Gaia planet 3-0 is in no federation. A mine on the Volcanic planet 1-17,
-			// which touches 1-18 and 3-0, joins the federation; 3-0 does not
+			// RB p.14: a planet colonized next to a federation enlarges it. RB p.14 is silent on an own planet in no federation that
+			// the new planet connects to the federation; owner ruling 2026-12-02: it joins the federation too. The Hadsch Hallas
+			// federate their institute on 1-18 and trading stations on 2-10 and 2-7 (3 + 2 + 2, satellite on 2-5). Their mine on
+			// the Gaia planet 3-0 is in no federation. A mine on the Volcanic planet 1-17, which touches 1-18 and 3-0, joins the
+			// federation, and 3-0 with it: 7 + 1 + 1
 			var g = RuleGame.Start(Race.HadschHallas, Race.Terrans).SkipSetupWithDefaults()
 				.PlaceBuilding(Race.HadschHallas, "1-18", BuildingType.PlanetaryInstitute)
 				.PlaceBuilding(Race.HadschHallas, "2-10", BuildingType.TradingStation)
@@ -110,12 +109,13 @@ namespace Rules.Test.Federations
 
 			g.Play(Race.HadschHallas, new ColonizePlanetAction { TargetHexId = "1-17" });
 
-			g.Expect("Hadsch Hallas federation", "1-17,1-18,2-10,2-5,2-7", Members(g.Player(Race.HadschHallas).State.Federations.Single()));
+			var federation = g.Player(Race.HadschHallas).State.Federations.Single();
+			g.Expect("Hadsch Hallas federation", "1-17,1-18,2-10,2-5,2-7,3-0", Members(federation));
+			g.Expect("Hadsch Hallas federation power value", 9, federation.TotalPowerValue);
 		}
 
 		[Fact]
 		[Trait("Rule", "ACT-FED-22")]
-		[Trait("Status", "KnownBug")]
 		public void ColonizingAPlanetTouchingTwoOwnFederationsLeavesThemApart()
 		{
 			// RB p.14: connecting two federations by colonizing a planet between them has no effect. The Terrans federate 3-16,

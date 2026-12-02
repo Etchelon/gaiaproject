@@ -161,7 +161,6 @@ namespace Rules.Test.Races
 
 		[Fact]
 		[Trait("Rule", "RACE-GLEENS-10")]
-		[Trait("Status", "KnownBug")]
 		public void TheGleensExchangeFourPowerForOreInsteadOfQic()
 		{
 			// RB p.16: 4 power buy 1 Q.I.C. (the Gleens' board prints the exchange too); RB p.20: the Gleens gain that much ore

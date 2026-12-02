@@ -46,7 +46,6 @@ namespace Rules.Test.Setup
 
 		[Fact]
 		[Trait("Rule", "SETUP-16")]
-		[Trait("Status", "KnownBug")]
 		public void TheOtherFactionOfAChosenFactionBoardCannotBeChosen()
 		{
 			// RB p.2: seven double-sided faction boards; RB p.19: a player takes a board and plays either faction on it,

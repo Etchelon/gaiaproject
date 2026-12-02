@@ -26,7 +26,7 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 			var federation = player.State.Federations.Single(fed => fed.Id == FederationId);
 			var hexIdsBefore = federation.HexIds.ToList();
 			federation.Add(PlayerId, connectingHex);
-			AdditionalClusters?.ForEach(cluster => federation.Enlarge(PlayerId, cluster));
+			AdditionalClusters.ForEach(cluster => federation.Enlarge(PlayerId, cluster));
 			var addedHexIds = federation.HexIds.Except(hexIdsBefore).ToList();
 			if (addedHexIds.Any())
 			{

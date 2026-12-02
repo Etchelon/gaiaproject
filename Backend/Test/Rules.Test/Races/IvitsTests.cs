@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using System.Linq;
 using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic.Board.Map;
 using GaiaProject.Engine.Model.Actions;
 using GaiaProject.Engine.Model.Board;
 using GaiaProject.Engine.Model.Players;
@@ -389,7 +391,6 @@ namespace Rules.Test.Races
 
 		[Fact]
 		[Trait("Rule", "RACE-IVITS-13")]
-		[Trait("Status", "KnownBug")]
 		public void TheIvitsHaveSixSpaceStations()
 		{
 			// RB p.6: the Ivits take six space stations. With six on the board a seventh is refused
@@ -480,6 +481,41 @@ namespace Rules.Test.Races
 				state.Resources.Ores = 15;
 				state.Resources.Credits = 15;
 			});
+
+			g.Play(Race.Ivits, new ColonizePlanetAction { TargetHexId = "2-7" });
+
+			g.Expect("structure on 2-7", BuildingType.Mine, g.Hex("2-7").Buildings.Single().Type);
+		}
+
+		[Fact]
+		[Trait("Rule", "RACE-IVITS-16")]
+		[Trait("Rule", "ACT-MINE-11")]
+		public void RangeCountsFromASpaceStationSharingItsSpaceWithASatellite()
+		{
+			// RB p.20: range can be counted from a space station; FAQ "Can the Ivits place a space station": the station may share
+			// its space with satellites. With a Terrans satellite on 2-5, the station there still reaches the Ice planet 2-7 with
+			// no Q.I.C.; RB p.11 rules out only a satellite of the player's own as a starting point
+			var g = Start().EditGame(game =>
+			{
+				var terrans = game.Players.Single(p => p.RaceId == Race.Terrans);
+				game.BoardState.Map.Hexes.Single(h => h.Id == "2-5").Buildings.Add(Building.Factory.Create(BuildingType.Satellite, terrans, "2-5", null));
+				terrans.State.Buildings.Satellites += 1;
+			});
+			g.Play(Race.Ivits, Station("2-5"));
+			EndTurn(g, Race.Ivits);
+			g.Edit(Race.Ivits, state =>
+			{
+				state.Resources.Qic = 0;
+				state.Resources.Ores = 15;
+				state.Resources.Credits = 15;
+			});
+
+			List<string> offered = null;
+			g.EditGame(game => offered = new MapService(game.BoardState.Map)
+				.GetHexesColonizableBy(game.Players.Single(p => p.RaceId == Race.Ivits))
+				.Select(h => h.hex.Id)
+				.ToList());
+			g.Expect("2-7 among the planets the website offers", true, offered.Contains("2-7"));
 
 			g.Play(Race.Ivits, new ColonizePlanetAction { TargetHexId = "2-7" });
 

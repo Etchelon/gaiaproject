@@ -14,7 +14,8 @@ namespace GaiaProject.Engine.Logic.Utils
 	{
 		public const string GhostPlayer = "GhostPlayer";
 
-		public static List<PointsGain> GetPointsForBuildingStructure(BuildingType type, string playerId, PlanetType? planetType, GaiaProjectGame game)
+		/// <param name="onSharedPlanet">A Lantids mine on an opponent's planet: it counts for no effect about Gaia planets (RB p.20, FAQ)</param>
+		public static List<PointsGain> GetPointsForBuildingStructure(BuildingType type, string playerId, PlanetType? planetType, GaiaProjectGame game, bool onSharedPlanet = false)
 		{
 			Debug.Assert(type != BuildingType.Mine || planetType != null, nameof(planetType) + " != null");
 			return (type switch
@@ -24,13 +25,13 @@ namespace GaiaProject.Engine.Logic.Utils
 					|| t == BuildingType.AcademyLeft
 					|| t == BuildingType.AcademyRight
 					=> new List<PointsGain> { GetPointsForBigBuilding(game) },
-				BuildingType.Mine => GetPointsForBuildingMine(playerId, planetType.Value, game),
+				BuildingType.Mine => GetPointsForBuildingMine(playerId, planetType.Value, game, onSharedPlanet),
 				BuildingType.TradingStation => GetPointsForBuildingTradingStation(playerId, game),
 				_ => new List<PointsGain>()
 			}).Where(g => g != null).ToList();
 		}
 
-		private static List<PointsGain> GetPointsForBuildingMine(string playerId, PlanetType planetType, GaiaProjectGame game)
+		private static List<PointsGain> GetPointsForBuildingMine(string playerId, PlanetType planetType, GaiaProjectGame game, bool onSharedPlanet)
 		{
 			var ret = new List<PointsGain>();
 			// Check if player has advanced tile with points per mine
@@ -50,10 +51,10 @@ namespace GaiaProject.Engine.Logic.Utils
 				ret.Add(new PointsGain(2, "Scoring tile"));
 			}
 
-			var isGaiaPlanet = planetType == PlanetType.Gaia || planetType == PlanetType.Transdim;
+			var isGaiaPlanet = !onSharedPlanet && (planetType == PlanetType.Gaia || planetType == PlanetType.Transdim);
 			if (isGaiaPlanet)
 			{
-				var hasBaseTile = player.State.StandardTechnologyTiles.Any(tt => tt.Id == StandardTechnologyTileType.Passive3PointsPerGaiaPlanet);
+				var hasBaseTile = player.State.StandardTechnologyTiles.Any(tt => tt.Id == StandardTechnologyTileType.Passive3PointsPerGaiaPlanet && !tt.CoveredByAdvancedTile);
 				if (hasBaseTile)
 				{
 					ret.Add(new PointsGain(3, $"Standard tile"));
@@ -232,7 +233,7 @@ namespace GaiaProject.Engine.Logic.Utils
 					: new { PlayerId = p.Id, Count = 0 }
 				)
 				.ToList();
-			if (scoredPlayers.Count < 4)
+			if (scoredPlayers.Count < 3)
 			{
 				playersAndCounts.Add(new { PlayerId = GhostPlayer, Count = GetGhostPlayerCount(scoringType) });
 			}

@@ -71,6 +71,10 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Setup
 			{
 				return (false, "This faction has the colour of the Automa.");
 			}
+			if (OtherFactionOfTheBoardHasBeenPicked(game, action))
+			{
+				return (false, "Another player has already picked the other faction of this faction board.");
+			}
 			return (true, null);
 		}
 
@@ -85,6 +89,13 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Setup
 		{
 			var pickedRaces = game.Players.Select(p => p.RaceId).Where(race => race.HasValue);
 			return pickedRaces.Any(race => race == action.Race);
+		}
+
+		private static bool OtherFactionOfTheBoardHasBeenPicked(GaiaProjectGame game, SelectRaceAction action)
+		{
+			// The two factions of a double-sided board share the board's colour
+			var color = RaceUtils.GetColor(action.Race);
+			return game.Players.Any(p => p.RaceId.HasValue && p.RaceId != action.Race && RaceUtils.GetColor(p.RaceId.Value) == color);
 		}
 
 		private static bool HasTheAutomasColour(GaiaProjectGame game, SelectRaceAction action)

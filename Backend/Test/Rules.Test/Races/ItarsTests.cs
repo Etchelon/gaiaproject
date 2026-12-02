@@ -108,12 +108,14 @@ namespace Rules.Test.Races
 		[Theory]
 		[Trait("Rule", "RACE-ITARS-07")]
 		[InlineData(6, false)]
+		[InlineData(8, false)]
 		[InlineData(5, true)]
 		public void TheTokensTheItarsKeepInTheGaiaAreaMoveToAreaI(int gaiaArea, bool takeTile)
 		{
 			// RB p.10: in the Gaia phase the tokens of a Gaia area move to area I; RB p.21: the Itars' planetary institute only
 			// lets them discard 4 of them for a tile first. The tokens they do not discard, all 6 when they decline, the fifth
-			// when they take a tile, are in area I when the round's actions begin
+			// when they take a tile, are in area I when the round's actions begin. Declining
+			// with 8 tokens, enough for two tiles, moves all 8: the Itars are not asked again
 			var g = ToTheItarsDecision(gaiaArea);
 			var bowl1 = g.Player(Race.Itars).State.Resources.Power.Bowl1;
 
