@@ -23,7 +23,7 @@
 	};
 	$effect(() => {
 		const commands = store.availableCommands;
-		if (hoveredCommand && !commands.some((c) => commandKey(c) === commandKey(hoveredCommand!))) hoverCommand(null);
+		if (hoveredCommand && (isAnnouncing || !commands.some((c) => commandKey(c) === commandKey(hoveredCommand!)))) hoverCommand(null);
 	});
 
 	const selectAction = (action: AvailableActionDto) => {
@@ -36,7 +36,7 @@
 	const useVerticalLayout = $derived(isMobile && store.availableCommands.length > 1);
 	const isActivePlayer = $derived(!!store.currentPlayer && store.game.activePlayer?.id === store.currentPlayer.id);
 	const isAnnouncing = $derived(!!store.announcement && !store.isExecutingAction && !store.isCheckingFederation);
-	// Hidden while a move is announced: the announcement's width varies, so the button would jump when it ends
+	// No button shows while a move is announced: they belong to the prompt that follows it, and the announcement's width varies, so they would jump when it ends
 	const showActionSelector = $derived(isActivePlayer && !store.activeWorkflow && !isAnnouncing);
 	const statusBarMessage = $derived(
 		store.isExecutingAction ? 'Executing...' : store.isCheckingFederation ? 'Checking...' : store.statusMessage
@@ -57,7 +57,7 @@
 		{/if}
 	</div>
 	{#if !store.isSpectator}
-		{#if isIdle}
+		{#if isIdle && !isAnnouncing}
 			<div class="flex min-w-0 flex-wrap justify-center gap-1 md:gap-x-2 md:gap-y-1">
 				{#each store.availableCommands as cmd (`${cmd.nextState}§${cmd.text}`)}
 					<!-- every command looks the same, as on the old site; data-primary marks the one to confirm with -->
