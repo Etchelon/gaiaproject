@@ -222,7 +222,6 @@ namespace Rules.Test.Research
 
 		[Fact]
 		[Trait("Rule", "ACT-POWERQIC-13")]
-		[Trait("Status", "KnownBug")]
 		public void ATerraformingActionCannotBeCombinedWithAnotherAction()
 		{
 			// RB p.23: the terraforming action is a mine and nothing else. Having taken it, the Terrans cannot take the Q.I.C.
