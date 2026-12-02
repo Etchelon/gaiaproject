@@ -552,10 +552,13 @@ namespace GaiaProject.Server.Games.Views
 		/// <summary>
 		/// The planets of the colonize move a player must make (no Transdim planet that is not gaiaformed, and no Gaia planet
 		/// with terraforming steps to use), with the Q.I.C. their range needs, that they could pay for after every conversion.
+		/// The range is the one their Q.I.C. give now, as the engine checks it, unless reachOf names a player whose Q.I.C. are
+		/// counted instead.
 		/// </summary>
-		private static List<(Hex hex, int requiredQics)> PayablePlanetsToColonize(PlayerInGame player, MapService mapService, int powerSpentFirst = 0)
+		private static List<(Hex hex, int requiredQics)> PayablePlanetsToColonize(PlayerInGame player, MapService mapService, int powerSpentFirst = 0,
+			PlayerInGame? reachOf = null)
 		{
-			var colonizableHexesInfo = mapService.GetHexesColonizableBy(player);
+			var colonizableHexesInfo = mapService.GetHexesColonizableBy(reachOf ?? player);
 			IEnumerable<Hex> colonizableHexes = colonizableHexesInfo.Select(o => o.hex);
 			colonizableHexes = colonizableHexes
 				.Except(colonizableHexes.OfType(PlanetType.Transdim).Gaiaformed(false));
@@ -571,7 +574,7 @@ namespace GaiaProject.Server.Games.Views
 
 		/// <summary>
 		/// Whether, after a move that gives these terraforming steps or this range and spends this power, the colonize move it
-		/// calls for would have a planet the player could pay for.
+		/// calls for could have a planet the player could pay for, counting the planets that Q.I.C. from conversions bring in range.
 		/// </summary>
 		private static bool SomePlanetMightBePaid(PlayerInGame player, MapService mapService, int extraSteps, int extraRange, int powerSpentFirst)
 		{
@@ -584,7 +587,7 @@ namespace GaiaProject.Server.Games.Views
 			{
 				boosted.State.RangeBoost = (boosted.State.RangeBoost ?? 0) + extraRange;
 			}
-			return PayablePlanetsToColonize(boosted, mapService, powerSpentFirst).Any();
+			return PayablePlanetsToColonize(boosted, mapService, powerSpentFirst, PayableColonization.WithEveryQicForRange(boosted)).Any();
 		}
 
 		/// <summary>The power tokens a power action takes from area III: half, rounded up, for the Nevlas with their Planetary Institute.</summary>

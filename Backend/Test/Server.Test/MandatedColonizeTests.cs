@@ -77,8 +77,9 @@ namespace Server.Test
 		[Fact]
 		public async Task TheTerraformingActionIsNotOfferedWhenNoPlanetCouldBePaidForAfterItsPowerAndEveryConversion()
 		{
-			// 4 ore: the 3 power left after the action make 2 ore at most (the Nevlas' rate), one short of 7
-			await SetResources(ores: 4, credits: 2, bowl3: 6);
+			// 4 ore and 4 power: the 1 power left after the action makes no ore (3 short of 7 on the Desert) and no Q.I.C. (2
+			// power for the Nevlas) to reach a farther planet
+			await SetResources(ores: 4, credits: 2, bowl3: 4);
 
 			Assert.DoesNotContain(Gain1TerraformingStep, await OfferedPowerActions());
 		}
