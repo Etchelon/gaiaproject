@@ -1,6 +1,6 @@
 # Final scoring cards
 
-Status: approved in chat on 2026-12-02 (short design). Stacked on `feat/what-just-happened` (PR #123).
+Status: design approved by the owner in chat on 2026-12-02; reviewed (Gate 1) and amended the same day. Stacked on `feat/what-just-happened` (PR #123).
 
 ## Why
 
@@ -51,37 +51,54 @@ Auction costs            (only when the game had an auction and someone paid)
 
 ## Requirements
 
-1. Engine (`GameManager.PerformFinalScoring`): each step is one system log whose sub-logs are its rows, in display
-   order. A row is a player's (its `PlayerId` and race) or the neutral player's (no player id). A row's message is
-   its text without the player's name (the website shows the name): for the objectives the place, the count with
-   the objective's noun; for the tracks "N steps above level 2"; for resources "leftover resources"; for the
-   auction "paid in the auction". Each row carries its own points as events so the website draws them with the
-   points icon (the same `PointsGained`/points events the move log uses), signed (+18, -3).
-2. Ties: tied entities share the place (shown as the same ordinal) and the points the engine already splits.
-3. The step's point changes still reach the animations: every point change of final scoring stays recorded as an
-   event on an entry the live update plays (today the "Final Scoring" heading). Which entry carries them is the
-   builder's call, as long as the "Final Scoring" title shows no chips and every point change animates once, not
-   twice.
-4. No auction card when `Options.Auction` is off or every player's auction cost is 0. The other steps always get
-   their card (a step whose rows are all +0 still shows them: "0 steps above level 2" is information).
-5. Server (`LogViews.LogGroups`): a system group carries its sub-logs (today a system group's `SubLogs` is
-   null), the neutral player's row with an empty player name and no race. Follow the `api-contract` skill: the
-   view model, the website's DTO and both sides in one commit.
-6. Website: a system log with sub-logs renders as one card: its message as the heading, then one row per sub-log
-   (the player's name in the player's color, the neutral player as "Neutral player" in a neutral grey, the row
-   text, the points with the points icon). A system log without sub-logs renders as today. The log list, the
-   full-log dialog and the recap all use the same component.
-7. The status bar announcement and the recap line for "Final Scoring" stay its plain message.
+1. **Engine: one card per step.** A new `GaiaProjectGame` method (for example `LogSystemCard(string message,
+   List<GameLog> rows)`) adds one top-level system `GameLog` (no player, no action id) with its `SubLogs` already
+   filled in: `AddGameLog` cannot nest logs without an action id, and `LogForPlayer` cannot build a row without a
+   player. `GameManager.PerformFinalScoring` writes each step through it instead of the step heading plus loose
+   `LogPlayerMessage` entries.
+2. **Rows.** A row is a `GameLog` built directly: a player's carries its `PlayerId` and `Race`; the neutral player's
+   (`PointUtils.GhostPlayer`) has no player id and no race. Two new nullable fields on `GameLog`, written only when
+   set: `Place` (1-based, objectives only) and `Points` (the row's signed points, 0 included: a +0 row and the
+   neutral player's row have no event to draw from). The row's `Message` is the rest of its text, without the name
+   or the place: the objectives "<count> <objective noun>", the tracks "<n> steps above level 2", the resources
+   "leftover resources", the auction "paid in the auction".
+3. **Order and ties.** Objective rows in placement order, the neutral player included whenever the engine scores
+   one (fewer than 4 players, the Automa counting as one). Tied entities share the place and the next place skips
+   (1st, 1st, 3rd: what `PointUtils.CalculatePlayersPlacement` does), with the points the engine already splits.
+   Tracks: every player, the Automa included, in turn order. Resources and auction: the human players only, in
+   turn order.
+4. **Auction card.** Written only when `Options.Auction` is on and at least one player's auction cost is above 0;
+   its rows are the players who paid. Every other step always gets its card.
+5. **Events.** Each step's own point changes (and the resources step's burn events) are recorded on that step's
+   card log, not on the "Final Scoring" title, which carries none and shows as a plain title. The live update
+   already plays each system entry after the last move (`entriesToPlayLive`), so the score counters animate card by
+   card, each change once (rows are not decisions, so their sub-logs never play). The status bar announces the
+   game's end once: the cards' entries do not each raise a 3-second announcement (the builder picks the mechanism,
+   for example announcing only the title, or only the last system entry of a batch).
+6. **Server** (`LogViews.LogGroups`): a system group carries its sub-logs. A sub-log with no `PlayerId` maps to
+   `Player = ""` and `Race = null` without calling `GetPlayer` (which throws on a null id). `GameSubLogViewModel`
+   gains `Place` and `Points` (nullable). Follow the `api-contract` skill: the view model, the website's
+   `GameSubLogDto` (and the comment on `GameLogDto.subLogs`, "null for a system group", which becomes false) in the
+   same commit. No new route: `Game/{id}` and `GameLogs/{id}` keep their authorization; no table changes, so no
+   row level security change.
+7. **Website.** `SystemLog` with sub-logs renders one card: its message as the heading, then one row per sub-log:
+   the place as an ordinal when set, the player's name in the player's color (the neutral player as "Neutral
+   player" in a neutral grey chosen on purpose: `getRaceColors(null)` is black), the row text, and the signed points
+   with the points icon. A system log without sub-logs renders as today. Used by the log list and the full-log
+   dialog. The recap and the status bar keep showing system entries as their plain message through `MoveLine`
+   (unchanged).
+8. **Proof.** Engine tests pin the cards of a 2-player game (the neutral row, a tie, the auction card's absence and
+   presence). The Server.Test recordings are all 2-player games: their regenerated views must contain the neutral
+   row. The running app shows the cards on an ended game.
 
-## Non-goals
+## Accepted consequences
 
-- No change to how points are computed.
-- No migration of finished games: no users yet, so old logs keep their old shape. The Server.Test recordings and
-  snapshots are regenerated by replay, as in #123.
+- The log shows newest first, so the cards read from Auction costs (top) down to the "Final Scoring" title
+  (bottom); rows inside a card stay in placement order.
+- No loading state changes: the full-log dialog keeps its spinner and retry.
 
 ## Left to the builder
 
 - The exact row wording beyond the examples above, and the objective nouns (from the tile's description).
-- How the row's points are carried (a copy of the points event on the row, or another way the website already
   draws), within requirement 3.
 - The card's layout details (spacing, alignment of the columns).
