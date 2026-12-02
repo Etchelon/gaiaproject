@@ -319,6 +319,9 @@ export class GamePageStore {
 
 	/** Shows the entry in the status bar instead of the status message; it replaces the one shown and clears after 3 s */
 	announce = (entry: LogEntry) => {
+		// The viewer's own moves are not announced: they know what they did
+		if (!entry.isSystem && this.currentPlayer && entry.player === this.currentPlayer.username) return;
+
 		clearTimeout(this.#announcementTimer);
 		this.announcement = entry;
 		this.#announcementTimer = setTimeout(() => (this.announcement = null), 3000);

@@ -35,7 +35,9 @@
 
 	const useVerticalLayout = $derived(isMobile && store.availableCommands.length > 1);
 	const isActivePlayer = $derived(!!store.currentPlayer && store.game.activePlayer?.id === store.currentPlayer.id);
-	const showActionSelector = $derived(isActivePlayer && !store.activeWorkflow);
+	const isAnnouncing = $derived(!!store.announcement && !store.isExecutingAction && !store.isCheckingFederation);
+	// Hidden while a move is announced: the announcement's width varies, so the button would jump when it ends
+	const showActionSelector = $derived(isActivePlayer && !store.activeWorkflow && !isAnnouncing);
 	const statusBarMessage = $derived(
 		store.isExecutingAction ? 'Executing...' : store.isCheckingFederation ? 'Checking...' : store.statusMessage
 	);
@@ -48,7 +50,7 @@
 >
 	<!-- on one row the message takes what the commands leave (between a narrow column and its one-line width), so it gives way first; only then do the commands wrap onto a second row -->
 	<div class="gaia-font text-center text-xs text-starlight md:text-sm {useVerticalLayout ? 'flex-initial' : 'max-w-max min-w-36 flex-1'}">
-		{#if store.announcement && isIdle}
+		{#if isAnnouncing && store.announcement}
 			<MoveLine entry={store.announcement} short />
 		{:else}
 			{statusBarMessage}
