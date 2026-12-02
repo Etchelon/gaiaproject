@@ -633,14 +633,6 @@ namespace GaiaProject.Engine.Logic
 								return;
 							}
 
-							if (p.RaceId == Race.Itars && hasBuiltPlanetaryInstitute && powerInGaiaArea >= 4)
-							{
-								var decision = new ItarsBurnPowerForTechnologyTileDecision().ForPlayer(p.Id);
-								++nDecisions;
-								p.Actions.MustTakeDecision(decision);
-								return;
-							}
-
 							powerPools.Bowl1 += powerInGaiaArea;
 							powerPools.GaiaArea = 0;
 							var hasMovedBrainstone = false;
@@ -653,8 +645,28 @@ namespace GaiaProject.Engine.Logic
 							game.LogPowerReturnsInGaiaPhase(p, powerInGaiaArea, hasMovedBrainstone);
 						}
 
+						// FAQ "During the Gaia phase, in what order": the Itars use their planetary institute before any token
+						// leaves a Gaia area. Each tile they take runs this phase again, which asks them again while they can
+						// afford one; once they decline or cannot, the tokens move
 						// The Automa has no Gaia area and no gaiaformers
-						game.Players.Where(p => !p.IsAutoma).OrderBy(p => p.TurnOrder).ToList().ForEach(p =>
+						var players = game.Players.Where(p => !p.IsAutoma).OrderBy(p => p.TurnOrder).ToList();
+						players
+							.Where(p => p.RaceId == Race.Itars
+								&& p.State.Buildings.PlanetaryInstitute
+								&& p.State.Resources.Power.GaiaArea >= 4)
+							.ToList()
+							.ForEach(p =>
+							{
+								p.Actions.MustTakeDecision(new ItarsBurnPowerForTechnologyTileDecision().ForPlayer(p.Id));
+								++nDecisions;
+							});
+						if (nDecisions > 0)
+						{
+							roundsPhase.SubPhase = RoundSubPhase.IncomeDecisions;
+							return;
+						}
+
+						players.ForEach(p =>
 						{
 							var before = p.State.Clone();
 							ReturnFromGaiaArea(p);
