@@ -31,9 +31,12 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			_ctx = new ActionContext(action, game);
 			_targetHex = game.BoardState.Map.Hexes.Single(h => h.Id == action.TargetHexId);
 			_mapService = new MapService(game.BoardState.Map);
-			_isGaiaformedTransdim = _targetHex.PlanetType == PlanetType.Transdim && (_targetHex.WasGaiaformed ?? false);
+			// RB p.11: only the owner of the Gaiaformer on a Gaia planet can build a mine there
+			_isGaiaformedTransdim = _targetHex.PlanetType == PlanetType.Transdim && (_targetHex.WasGaiaformed ?? false)
+				&& _targetHex.Buildings.Any(b => b.Type == BuildingType.Gaiaformer && b.PlayerId == Player.Id);
+			// An opponent's Gaiaformer is no colonized planet the Lantids can share
 			_isLantidsParasiteMine = Player.RaceId == Race.Lantids &&
-									 _targetHex.Buildings.SingleOrDefault(b => b.PlayerId != Player.Id) != null;
+									 _targetHex.Buildings.SingleOrDefault(b => b.PlayerId != Player.Id && b.Type != BuildingType.Gaiaformer) != null;
 			// Calculate requiredQics as a side effect of IsInRange() here.
 			// So that when rolling back the game state (without validation) the value is still calculated
 			_isInRange = IsInRange();
@@ -51,7 +54,7 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 
 			// Check if player is scoring points for the mine
 			Debug.Assert(_targetHex.ActualPlanetType.HasValue, "_targetHex.PlanetType != null");
-			var points = PointUtils.GetPointsForBuildingStructure(BuildingType.Mine, Player.Id, _targetHex.ActualPlanetType.Value, game);
+			var points = PointUtils.GetPointsForBuildingStructure(BuildingType.Mine, Player.Id, _targetHex.ActualPlanetType.Value, game, _isLantidsParasiteMine);
 			effects.AddRange(points);
 			if (nSteps > 0)
 			{

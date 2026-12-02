@@ -41,7 +41,7 @@ namespace GaiaProject.Engine.Logic.Board.Map
 		public static IEnumerable<Hex> Colonizable(this IEnumerable<Hex> hexes, bool alsoWithLantidsMine = false)
 		{
 			static bool PredNormal(Hex h) => !h.Buildings.Any();
-			static bool PredLantids(Hex h) => !h.Buildings.Any() || h.Buildings.Count == 1 && h.Buildings.Single().RaceId != Race.Lantids;
+			static bool PredLantids(Hex h) => !h.Buildings.Any() || h.Buildings.Count == 1 && h.Buildings.Single().RaceId != Race.Lantids && h.Buildings.Single().Type != BuildingType.Gaiaformer;
 			return hexes.Except(hexes.Space()).Where(alsoWithLantidsMine ? (Func<Hex, bool>)PredLantids : PredNormal);
 		}
 
