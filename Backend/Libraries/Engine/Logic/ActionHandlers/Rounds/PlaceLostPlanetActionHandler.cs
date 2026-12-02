@@ -142,6 +142,10 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			{
 				return (false, "You cannot place the Lost Planet in a hex with an Ivits space station");
 			}
+			if (HasSatellite())
+			{
+				return (false, "You cannot place the Lost Planet in a hex with a satellite");
+			}
 			if (!_isInRange)
 			{
 				return (false, "The target hex is out of range");
@@ -159,6 +163,11 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 		private bool HasIvitsSpaceStation()
 		{
 			return _targetHex.Buildings.SingleOrDefault(b => b.Type == BuildingType.IvitsSpaceStation) != null;
+		}
+
+		private bool HasSatellite()
+		{
+			return _targetHex.Buildings.Any(b => b.Type == BuildingType.Satellite);
 		}
 
 		private bool IsInRange()
