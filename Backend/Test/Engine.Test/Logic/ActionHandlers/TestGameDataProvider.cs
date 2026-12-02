@@ -140,6 +140,21 @@ namespace Engine.Test.Logic.ActionHandlers
 			throw new NotImplementedException();
 		}
 
+		public Task<int?> GetLastSeen(string gameId, string userId)
+		{
+			throw new NotImplementedException();
+		}
+
+		public Task SaveLastSeen(string gameId, string userId, int actionId)
+		{
+			throw new NotImplementedException();
+		}
+
+		public Task ClampLastSeen(string gameId, int latestActionId)
+		{
+			throw new NotImplementedException();
+		}
+
 		public Task DeleteGame(string id)
 		{
 			throw new NotImplementedException();

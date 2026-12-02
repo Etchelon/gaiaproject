@@ -212,5 +212,60 @@ namespace Engine.Test.DataAccess
 			Assert.Null(await _provider.GetInitialGameState(id));
 			Assert.Null(await _provider.GetPlayerNotes(p1.ToString(), id));
 		}
+		[Fact]
+		public async Task LastSeenIsSavedAndRead()
+		{
+			var (p1, p2) = await TwoPlayers();
+			var id = await _provider.CreateGame(await NewGame(p1, p2));
+
+			Assert.Null(await _provider.GetLastSeen(id, p1.ToString()));
+			await _provider.SaveLastSeen(id, p1.ToString(), 5);
+			await _provider.SaveLastSeen(id, p1.ToString(), 8);
+
+			Assert.Equal(8, await _provider.GetLastSeen(id, p1.ToString()));
+			Assert.Null(await _provider.GetLastSeen(id, p2.ToString()));
+			var body = await _fixture.Rest.GetStringAsync($"game_last_seen?game_id=eq.{id}&select=user_id");
+			Assert.Equal(1, JsonDocument.Parse(body).RootElement.GetArrayLength());
+		}
+
+		[Fact]
+		public async Task ClampLowersOnlyTheRowsAbove()
+		{
+			var (p1, p2) = await TwoPlayers();
+			var id = await _provider.CreateGame(await NewGame(p1, p2));
+			await _provider.SaveLastSeen(id, p1.ToString(), 5);
+			await _provider.SaveLastSeen(id, p2.ToString(), 9);
+
+			await _provider.ClampLastSeen(id, 7);
+
+			Assert.Equal(5, await _provider.GetLastSeen(id, p1.ToString()));
+			Assert.Equal(7, await _provider.GetLastSeen(id, p2.ToString()));
+		}
+
+		[Fact]
+		public async Task DeletingTheGameDeletesItsRows()
+		{
+			var (p1, p2) = await TwoPlayers();
+			var id = await _provider.CreateGame(await NewGame(p1, p2));
+			await _provider.SaveLastSeen(id, p1.ToString(), 5);
+
+			await _provider.DeleteGame(id);
+
+			Assert.Null(await _provider.GetLastSeen(id, p1.ToString()));
+		}
+
+		[Fact]
+		public async Task EndingTheGameKeepsItsRows()
+		{
+			var (p1, p2) = await TwoPlayers();
+			var game = await NewGame(p1, p2);
+			var id = await _provider.CreateGame(game);
+			await _provider.SaveLastSeen(id, p1.ToString(), 5);
+
+			game.Ended = DateTime.UtcNow;
+			await _provider.SaveGame(game);
+
+			Assert.Equal(5, await _provider.GetLastSeen(id, p1.ToString()));
+		}
 	}
 }

@@ -1,20 +1,10 @@
 <script lang="ts" module>
-	import type { PowerPoolsDto } from '#lib/dto/interfaces.js';
-
 	const MAX_ORES_KNOWLEDGE = 15;
 	const MAX_CREDITS = 30;
 	const MAX_DEPLOYABLE_MINES = 8;
 	const MAX_DEPLOYABLE_TRADING_STATIONS = 4;
 	const MAX_DEPLOYABLE_RESEARCH_LABS = 3;
 	const MAX_RESEARCH_STEPS = 5;
-
-	const getPowerPoolsSummary = (powerPools: PowerPoolsDto): string => {
-		const bowl1 = powerPools.bowl1 + (powerPools.brainstone === 1 ? ' (B)' : '');
-		const bowl2 = powerPools.bowl2 + (powerPools.brainstone === 2 ? ' (B)' : '');
-		const bowl3 = powerPools.bowl3 + (powerPools.brainstone === 3 ? ' (B)' : '');
-		const gaia = `Gaia: ${powerPools.gaiaArea}` + (powerPools.brainstone === 4 ? ' (B)' : '');
-		return `${bowl1}/${bowl2}/${bowl3} (${gaia})`;
-	};
 </script>
 
 <script lang="ts">
@@ -22,8 +12,11 @@
 	import type { PlayerInGameDto } from '#lib/dto/interfaces.js';
 	import { assetUrl, countActivatableActions } from '#lib/utils/miscellanea.js';
 	import { getRaceColors, getRaceImage, getRaceName } from '#lib/utils/race-utils.js';
+	import { animKey } from '../../animation/anim-keys.js';
+	import { animTarget } from '../../animation/anim-target.svelte.js';
 	import Building from '../map/hex/Building.svelte';
 	import ResourceToken from '../ResourceToken.svelte';
+	import TweenedNumber from './TweenedNumber.svelte';
 
 	let { player, isOnline = false }: { player: PlayerInGameDto; isOnline?: boolean } = $props();
 
@@ -34,7 +27,7 @@
 	const showNextRoundTurnOrder = $derived(playerState.hasPassed && playerState.nextRoundTurnOrder !== null);
 </script>
 
-<div class="player-box" class:has-passed={playerState.hasPassed} style:background-color={color}>
+<div class="player-box" {@attach animTarget(animKey.box(player.id))} class:has-passed={playerState.hasPassed} style:background-color={color}>
 	<div class="header" style:color={textColor}>
 		<img class="avatar" src={player.isActive ? assetUrl('PlayerLoader.webp') : assetUrl(`Races/${getRaceImage(player.raceId)}`)} alt="" />
 		<div class="info">
@@ -49,7 +42,7 @@
 				{showNextRoundTurnOrder ? `N: ${playerState.nextRoundTurnOrder}°` : `${playerState.currentRoundTurnOrder}°`}
 			</p>
 			<div class="points">
-				<span class="gaia-font">{playerState.points + ((playerState.auctionPoints ?? 0) > 0 ? ` (-${playerState.auctionPoints})` : '')}</span>
+				<span class="gaia-font"><TweenedNumber value={playerState.points} originKey={`${player.id}:points`} />{#if (playerState.auctionPoints ?? 0) > 0}&nbsp;(-<TweenedNumber value={playerState.auctionPoints ?? 0} />){/if}</span>
 				<img class="vp-img" src={assetUrl('Markers/VP.webp')} alt="" />
 			</div>
 		</div>
@@ -58,70 +51,73 @@
 		<div class="row">
 			<div class="resource-indicator" class:maxed-out={playerState.resources.ores === MAX_ORES_KNOWLEDGE}>
 				<ResourceToken type="Ores" />
-				<span class="gaia-font">{playerState.resources.ores}</span>
+				<span class="gaia-font"><TweenedNumber value={playerState.resources.ores} originKey={`${player.id}:ores`} /></span>
 			</div>
 			<div class="resource-indicator" class:maxed-out={playerState.resources.credits === MAX_CREDITS}>
 				<ResourceToken type="Credits" />
-				<span class="gaia-font">{playerState.resources.credits}</span>
+				<span class="gaia-font"><TweenedNumber value={playerState.resources.credits} originKey={`${player.id}:credits`} /></span>
 			</div>
 			<div class="resource-indicator" class:maxed-out={playerState.resources.knowledge === MAX_ORES_KNOWLEDGE}>
 				<ResourceToken type="Knowledge" />
-				<span class="gaia-font">{playerState.resources.knowledge}</span>
+				<span class="gaia-font"><TweenedNumber value={playerState.resources.knowledge} originKey={`${player.id}:knowledge`} /></span>
 			</div>
 			<div class="resource-indicator">
 				<ResourceToken type="Qic" />
-				<span class="gaia-font">{playerState.resources.qic}</span>
+				<span class="gaia-font"><TweenedNumber value={playerState.resources.qic} originKey={`${player.id}:qic`} /></span>
 			</div>
 		</div>
 		<div class="row">
 			<div class="resource-indicator">
 				<ResourceToken type="Hand" />
-				<span class="gaia-font">{playerState.income.ores}</span>
+				<span class="gaia-font"><TweenedNumber value={playerState.income.ores} /></span>
 			</div>
 			<div class="resource-indicator">
 				<ResourceToken type="Hand" />
-				<span class="gaia-font">{playerState.income.credits}</span>
+				<span class="gaia-font"><TweenedNumber value={playerState.income.credits} /></span>
 			</div>
 			<div class="resource-indicator">
 				<ResourceToken type="Hand" />
-				<span class="gaia-font">{playerState.income.knowledge}</span>
+				<span class="gaia-font"><TweenedNumber value={playerState.income.knowledge} /></span>
 			</div>
 			<div class="resource-indicator">
 				<ResourceToken type="Hand" />
-				<span class="gaia-font">{playerState.income.qic}</span>
+				<span class="gaia-font"><TweenedNumber value={playerState.income.qic} /></span>
 			</div>
 		</div>
 		<div class="row">
 			<div class="resource-indicator">
 				<ResourceToken type="Power" />
-				<span class="gaia-font">{getPowerPoolsSummary(playerState.resources.power)}</span>
+				<span class="gaia-font">
+					<TweenedNumber value={playerState.resources.power.bowl1} />{#if playerState.resources.power.brainstone === 1}{' (B)'}{/if}/<TweenedNumber value={playerState.resources.power.bowl2} />{#if playerState.resources.power.brainstone === 2}{' (B)'}{/if}/<TweenedNumber value={playerState.resources.power.bowl3} />{#if playerState.resources.power.brainstone === 3}{' (B)'}{/if}
+					(Gaia: <TweenedNumber value={playerState.resources.power.gaiaArea} />{#if playerState.resources.power.brainstone === 4}{' (B)'}{/if})
+				</span>
 			</div>
 			<div class="resource-indicator">
 				<ResourceToken type="Hand" />
-				<span class="gaia-font">{`${playerState.income.power} (+${playerState.income.powerTokens})`}</span>
+				<span class="gaia-font"><TweenedNumber value={playerState.income.power} /> (+<TweenedNumber value={playerState.income.powerTokens} />)</span>
 			</div>
 		</div>
 		<hr />
 		<div class="row">
 			<div class="resource-indicator">
 				<ResourceToken type="Terraformation" scale={0.9} />
-				<span class="gaia-font">{`${playerState.terraformingCost}${playerState.tempTerraformingSteps ? ` (+${playerState.tempTerraformingSteps})` : ''}`}</span>
+				<span class="gaia-font"><TweenedNumber value={playerState.terraformingCost} />{#if playerState.tempTerraformingSteps}{' '}(+<TweenedNumber value={playerState.tempTerraformingSteps} />){/if}</span>
 			</div>
 			<div class="resource-indicator">
 				<ResourceToken type="Navigation" scale={0.9} />
-				<span class="gaia-font">{`${playerState.navigationRange}${playerState.rangeBoost ? ` (+${playerState.rangeBoost})` : ''}`}</span>
+				<span class="gaia-font"><TweenedNumber value={playerState.navigationRange} />{#if playerState.rangeBoost}{' '}(+<TweenedNumber value={playerState.rangeBoost} />){/if}</span>
 			</div>
 			<div class="resource-indicator">
 				<ResourceToken type="PlanetTypes" scale={0.8} />
-				<span class="gaia-font">{playerState.knownPlanetTypes}</span>
+				<span class="gaia-font"><TweenedNumber value={playerState.knownPlanetTypes} /></span>
 			</div>
 			<div class="resource-indicator">
 				<ResourceToken imageUrl="GaiaMarker.webp" scale={0.8} />
-				<span class="gaia-font">{playerState.gaiaPlanets}</span>
+				<span class="gaia-font"><TweenedNumber value={playerState.gaiaPlanets} /></span>
 			</div>
 			<div class="resource-indicator">
 				<ResourceToken type="Sectors" scale={0.7} />
-				<span class="gaia-font">{playerState.colonizedSectors}</span>
+				<span class="gaia-font"><TweenedNumber value={playerState.colonizedSectors} /></span>
 			</div>
 		</div>
 		<div class="row-spacer"></div>
@@ -129,16 +125,16 @@
 			{#if player.raceId !== null}
 				<div class="resource-indicator fixed-height">
 					<Building raceId={player.raceId} type={BuildingType.Gaiaformer} noAnimation />
-					<span class="gaia-font">{playerState.usableGaiaformers}/{playerState.unlockedGaiaformers}</span>
+					<span class="gaia-font"><TweenedNumber value={playerState.usableGaiaformers} />/<TweenedNumber value={playerState.unlockedGaiaformers} /></span>
 				</div>
 			{/if}
 			<div class="resource-indicator fixed-height">
 				<ResourceToken type="ActionToken" scale={0.9} />
-				<span class="gaia-font">{specialActions.available}/{specialActions.all}</span>
+				<span class="gaia-font"><TweenedNumber value={specialActions.available} />/<TweenedNumber value={specialActions.all} /></span>
 			</div>
 			<div class="resource-indicator">
 				<ResourceToken type="Federations" scale={0.9} />
-				<span class="gaia-font">{`${playerState.usableFederations}/${playerState.numFederationTokens}`}</span>
+				<span class="gaia-font"><TweenedNumber value={playerState.usableFederations} />/<TweenedNumber value={playerState.numFederationTokens} /></span>
 			</div>
 			<div class="resource-indicator" class:invisible={player.raceId !== Race.Ivits}>
 				<ResourceToken type="RecordToken" scale={0.7} />
@@ -150,26 +146,26 @@
 			<div class="row">
 				<div class="resource-indicator fixed-height" class:maxed-out={playerState.buildings.mines === MAX_DEPLOYABLE_MINES}>
 					<Building raceId={player.raceId} type={BuildingType.Mine} noAnimation />
-					<span class="gaia-font">{playerState.buildings.mines}</span>
+					<span class="gaia-font"><TweenedNumber value={playerState.buildings.mines} /></span>
 					{#if hasLostPlanet}
 						<span class="gaia-font">+LP</span>
 					{/if}
 				</div>
 				<div class="resource-indicator fixed-height" class:maxed-out={playerState.buildings.tradingStations === MAX_DEPLOYABLE_TRADING_STATIONS}>
 					<Building raceId={player.raceId} type={BuildingType.TradingStation} noAnimation />
-					<span class="gaia-font">{playerState.buildings.tradingStations}</span>
+					<span class="gaia-font"><TweenedNumber value={playerState.buildings.tradingStations} /></span>
 				</div>
 				<div class="resource-indicator fixed-height" class:maxed-out={playerState.buildings.researchLabs === MAX_DEPLOYABLE_RESEARCH_LABS}>
 					<Building raceId={player.raceId} type={BuildingType.ResearchLab} noAnimation />
-					<span class="gaia-font">{playerState.buildings.researchLabs}</span>
+					<span class="gaia-font"><TweenedNumber value={playerState.buildings.researchLabs} /></span>
 				</div>
 				<div class="resource-indicator fixed-height" class:maxed-out={playerState.buildings.planetaryInstitute}>
 					<Building raceId={player.raceId} type={BuildingType.PlanetaryInstitute} noAnimation />
-					<span class="gaia-font">{Number(playerState.buildings.planetaryInstitute)}</span>
+					<span class="gaia-font"><TweenedNumber value={Number(playerState.buildings.planetaryInstitute)} /></span>
 				</div>
 				<div class="resource-indicator fixed-height" class:maxed-out={playerState.buildings.academyLeft && playerState.buildings.academyRight}>
 					<Building raceId={player.raceId} type={BuildingType.AcademyLeft} noAnimation />
-					<span class="gaia-font">{Number(playerState.buildings.academyLeft) + Number(playerState.buildings.academyRight)}</span>
+					<span class="gaia-font"><TweenedNumber value={Number(playerState.buildings.academyLeft) + Number(playerState.buildings.academyRight)} /></span>
 				</div>
 			</div>
 		{/if}

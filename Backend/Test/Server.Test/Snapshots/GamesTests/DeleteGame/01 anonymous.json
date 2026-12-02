@@ -1,12 +1,12 @@
 {
   "storage": {
     "recording": "opening-2p",
-    "line": 24,
+    "line": 25,
     "wallClockWritten": true
   },
   "request": {
     "method": "DELETE",
-    "path": "api/GaiaProject/DeleteGame/6b0a16e6fd7a656ee266111f",
+    "path": "api/GaiaProject/DeleteGame/7dbb412cd6229b5ba418e0c6",
     "user": null,
     "body": null
   },

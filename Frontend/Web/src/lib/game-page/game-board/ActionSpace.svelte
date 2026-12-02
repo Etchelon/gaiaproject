@@ -1,7 +1,10 @@
 <script lang="ts">
+	import { ActionSpaceKind } from '#lib/dto/enums.js';
 	import type { ActionSpaceDto, SpecialActionSpaceDto } from '#lib/dto/interfaces.js';
 	import { interactiveElementClass } from '#lib/utils/miscellanea.js';
 	import { InteractiveElementType } from '#lib/utils/types.js';
+	import { animKey } from '../animation/anim-keys.js';
+	import { animTarget } from '../animation/anim-target.svelte.js';
 	import { getGamePageContext } from '../GamePage.context.js';
 	import { interactionState } from '../store/selectors.js';
 	import ActionToken from './ActionToken.svelte';
@@ -24,9 +27,21 @@
 	const actionSpaceClicked = () => {
 		if (clickable) elementSelected(space.type, elementType);
 	};
+	// power and qic actions are told apart by their type, a player's own actions by the player (found by race)
+	const animationKey = $derived.by(() => {
+		if (space.kind === 'power') return animKey.space(ActionSpaceKind.Power, space.type);
+		if (space.kind === 'qic') return animKey.space(ActionSpaceKind.Qic, space.type);
+		const kind =
+			space.kind === 'planetary-institute'
+				? ActionSpaceKind.PlanetaryInstitute
+				: space.kind === 'right-academy'
+					? ActionSpaceKind.RightAcademy
+					: ActionSpaceKind.RaceAction;
+		return animKey.space(kind, store.game.players.find((p) => p.raceId === space.type)?.id ?? '');
+	});
 </script>
 
-<div class="action-space">
+<div class="action-space" {@attach animTarget(animationKey)}>
 	{#if !space.isAvailable}
 		<div class="token">
 			<ActionToken />

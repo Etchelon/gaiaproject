@@ -20,7 +20,7 @@
 	import ResearchBoard from '../game-board/research-board/ResearchBoard.svelte';
 	import ScoringBoard from '../game-board/scoring-board/ScoringBoard.svelte';
 	import { getGamePageContext } from '../GamePage.context.js';
-	import GameLog from '../logs/GameLog.svelte';
+	import LogList from '../logs/LogList.svelte';
 	import PlayerNotes from '../notes/PlayerNotes.svelte';
 	import Spinner from '#lib/ui/Spinner.svelte';
 	import MainView from './MainView.svelte';
@@ -117,11 +117,7 @@
 					</div>
 				{/each}
 			</div>
-			<div class="mt-2 flex w-full flex-col gap-2">
-				{#each game.gameLogs.toReversed() as log}
-					<GameLog {log} {canRollback} doRollback={store.rollbackGameAtAction} />
-				{/each}
-			</div>
+			<LogList {game} {canRollback} />
 		</div>
 	</div>
 </div>

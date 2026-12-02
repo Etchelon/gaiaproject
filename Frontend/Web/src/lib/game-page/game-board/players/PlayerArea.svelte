@@ -22,7 +22,7 @@
 			<div class="flex shrink-0 flex-col" style:width={`calc(100% / ${BOOSTER_TO_BOARD_RATIO})`}>
 				{#if player.state.roundBooster}
 					<div class="mb-2 w-full md:mb-4">
-						<RoundBooster booster={player.state.roundBooster} withPlayerInfo={true} />
+						<RoundBooster booster={player.state.roundBooster} withPlayerInfo={true} playerId={player.id} />
 					</div>
 				{/if}
 				<div class="flex w-full flex-wrap justify-center">

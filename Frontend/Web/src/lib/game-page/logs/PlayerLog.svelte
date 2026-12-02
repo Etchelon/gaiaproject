@@ -6,6 +6,8 @@
 	import { assetUrl } from '#lib/utils/miscellanea.js';
 	import { getRaceColors, getRaceImage } from '#lib/utils/race-utils.js';
 	import { getGamePageContext } from '../GamePage.context.js';
+	import { describe, moverIdOf, playerLookup } from '../moves/event-parts.js';
+	import EntryText from './EntryText.svelte';
 	import PlayerSubLog from './PlayerSubLog.svelte';
 
 	interface Props {
@@ -19,6 +21,12 @@
 
 	const { store } = getGamePageContext();
 	const [playerColor, textColor] = $derived(getRaceColors(log.race));
+	const described = $derived.by(() => {
+		const players = playerLookup(store.game.players);
+		return describe(log.events ?? [], log.message, players, moverIdOf(log.player, players));
+	});
+	// what a move's events say replaces its sub-logs' text; a decision's sub-log keeps its own
+	const subLogs = $derived(described.fromEvents ? (log.subLogs ?? []).filter((s) => s.isDecision) : (log.subLogs ?? []));
 	let isPromptingForRollback = $state(false);
 	const isRollingBack = $derived(store.rollbackProgress === 'loading');
 </script>
@@ -28,8 +36,8 @@
 		<img class="w-full object-cover" src={assetUrl(`Races/${getRaceImage(log.race)}`)} alt="" />
 	</div>
 	<div class="min-w-0 flex-auto">
-		<p class="gaia-font my-1 min-w-0 flex-auto text-sm break-words">{log.message}</p>
-		{#each log.subLogs as subLog, i (i)}
+		<div class="gaia-font my-1 min-w-0 flex-auto text-sm break-words"><EntryText parts={described.parts} /></div>
+		{#each subLogs as subLog, i (i)}
 			<PlayerSubLog {subLog} isAnotherPlayer={log.player !== subLog.player} />
 		{/each}
 	</div>

@@ -13,12 +13,10 @@ namespace GaiaProject.Engine.Logic
 		public GaiaProjectGame ApplyActionEffects(PlayerAction action, GaiaProjectGame game, List<Effect> effects)
 		{
 			var playerId = action.PlayerId;
+			// Every effect belongs to the action, also one built for another player: its events and logs are filed on the move
+			effects.Where(eff => eff.ActionId == null).ToList().ForEach(eff => eff.ActionId = action.Id);
 			var effectsOnPlayer = effects.Where(eff => eff.PlayerId == null).ToList();
-			effectsOnPlayer.ForEach(eff =>
-			{
-				eff.LinkToAction(action);
-				eff.ForPlayer(playerId);
-			});
+			effectsOnPlayer.ForEach(eff => eff.ForPlayer(playerId));
 
 			var newGameState = game.Clone();
 			var player = newGameState.GetPlayer(playerId);
@@ -61,11 +59,7 @@ namespace GaiaProject.Engine.Logic
 			var effectsOnOtherPlayers = effects
 				.Where(eff => eff.PlayerId != playerId)
 				.ToList();
-			effectsOnOtherPlayers.OfType<Gain>().ToList().ForEach(eff =>
-			{
-				eff.LinkToAction(action);
-				eff.ApplyTo(newGameState, action);
-			});
+			effectsOnOtherPlayers.OfType<Gain>().ToList().ForEach(eff => eff.ApplyTo(newGameState, action));
 
 			effects.OfType<TechnologyTrackBonusTakenEffect>().SingleOrDefault()?.ApplyTo(newGameState);
 			effects.OfType<PowerActionUsedEffect>().SingleOrDefault()?.ApplyTo(newGameState);
@@ -74,6 +68,7 @@ namespace GaiaProject.Engine.Logic
 			effects.OfType<FederationTokenTakenEffect>().SingleOrDefault()?.ApplyTo(newGameState);
 			effects.OfType<PendingDecisionEffect>().ToList().ForEach(eff => eff.ApplyTo(newGameState));
 			effects.OfType<ClearTempStatsEffect>().SingleOrDefault()?.ApplyTo(newGameState);
+			effects.OfType<RecordEventEffect>().ToList().ForEach(eff => eff.ApplyTo(newGameState));
 			effects.OfType<LogEffect>().ToList().ForEach(eff => eff.ApplyTo(newGameState));
 			effects.OfType<PlayerPassedEffect>().SingleOrDefault()?.ApplyTo(newGameState);
 			effects.OfType<NextTurnEffect>().SingleOrDefault()?.ApplyTo(newGameState);

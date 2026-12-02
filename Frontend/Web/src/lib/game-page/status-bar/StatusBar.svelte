@@ -5,6 +5,7 @@
 	import { getGamePageContext } from '../GamePage.context.js';
 	import type { Command } from '../workflows/types.js';
 	import { fromAction } from '../workflows/utils.js';
+	import MoveLine from '../logs/MoveLine.svelte';
 
 	/** isMobile: the small layout (the commands go under the message when there are several) */
 	let { isMobile }: { isMobile: boolean } = $props();
@@ -22,7 +23,7 @@
 	};
 	$effect(() => {
 		const commands = store.availableCommands;
-		if (hoveredCommand && !commands.some((c) => commandKey(c) === commandKey(hoveredCommand!))) hoverCommand(null);
+		if (hoveredCommand && (isAnnouncing || !commands.some((c) => commandKey(c) === commandKey(hoveredCommand!)))) hoverCommand(null);
 	});
 
 	const selectAction = (action: AvailableActionDto) => {
@@ -34,7 +35,9 @@
 
 	const useVerticalLayout = $derived(isMobile && store.availableCommands.length > 1);
 	const isActivePlayer = $derived(!!store.currentPlayer && store.game.activePlayer?.id === store.currentPlayer.id);
-	const showActionSelector = $derived(isActivePlayer && !store.activeWorkflow);
+	const isAnnouncing = $derived(!!store.announcement && !store.isExecutingAction && !store.isCheckingFederation);
+	// No button shows while a move is announced: they belong to the prompt that follows it, and the announcement's width varies, so they would jump when it ends
+	const showActionSelector = $derived(isActivePlayer && !store.activeWorkflow && !isAnnouncing);
 	const statusBarMessage = $derived(
 		store.isExecutingAction ? 'Executing...' : store.isCheckingFederation ? 'Checking...' : store.statusMessage
 	);
@@ -47,10 +50,14 @@
 >
 	<!-- on one row the message takes what the commands leave (between a narrow column and its one-line width), so it gives way first; only then do the commands wrap onto a second row -->
 	<div class="gaia-font text-center text-xs text-starlight md:text-sm {useVerticalLayout ? 'flex-initial' : 'max-w-max min-w-36 flex-1'}">
-		{statusBarMessage}
+		{#if isAnnouncing && store.announcement}
+			<MoveLine entry={store.announcement} short />
+		{:else}
+			{statusBarMessage}
+		{/if}
 	</div>
 	{#if !store.isSpectator}
-		{#if isIdle}
+		{#if isIdle && !isAnnouncing}
 			<div class="flex min-w-0 flex-wrap justify-center gap-1 md:gap-x-2 md:gap-y-1">
 				{#each store.availableCommands as cmd (`${cmd.nextState}§${cmd.text}`)}
 					<!-- every command looks the same, as on the old site; data-primary marks the one to confirm with -->

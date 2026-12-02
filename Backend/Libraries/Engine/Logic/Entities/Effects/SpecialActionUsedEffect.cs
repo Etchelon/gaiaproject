@@ -17,9 +17,21 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 			Type = type;
 		}
 
+		private ActionSpaceKind Space => Type switch
+		{
+			SpecialActionType.StandardTechnologyTile => ActionSpaceKind.StandardTile,
+			SpecialActionType.AdvancedTechnologyTile => ActionSpaceKind.AdvancedTile,
+			SpecialActionType.RoundBooster => ActionSpaceKind.RoundBooster,
+			SpecialActionType.PlanetaryInstitute => ActionSpaceKind.PlanetaryInstitute,
+			SpecialActionType.RightAcademy => ActionSpaceKind.RightAcademy,
+			SpecialActionType.RaceAction => ActionSpaceKind.RaceAction,
+			_ => throw new ArgumentOutOfRangeException(nameof(Type), $"Special action of type {Type} not handled."),
+		};
+
 		public override void ApplyTo(GaiaProjectGame game)
 		{
 			var player = game.CurrentPlayer;
+			game.RecordEvent(ActionId, new MoveEvent { Kind = MoveEventKind.ActionSpaceUsed, PlayerId = player.Id, Space = Space, SpaceId = ElementId });
 			switch (Type)
 			{
 				default:

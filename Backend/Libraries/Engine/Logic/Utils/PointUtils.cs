@@ -260,6 +260,14 @@ namespace GaiaProject.Engine.Logic.Utils
 			return players;
 		}
 
+		/// <summary>
+		/// The place of each count, in the order given: tied counts share a place and the next place skips (1st, 1st, 3rd)
+		/// </summary>
+		public static List<int> PlacesByCount(IReadOnlyList<int> counts)
+		{
+			return counts.Select(c => 1 + counts.Count(other => other > c)).ToList();
+		}
+
 		public static void CalculatePlayersPlacement(IEnumerable<PlayerInGame> players_)
 		{
 			var position = 1;

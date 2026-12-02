@@ -338,7 +338,10 @@ try {
   const index = logs.findIndex((l) => l.actionId !== logs[0].actionId);
   const target = logs[index].actionId;
   const lastMessage = logs[0].message;
-  const shownBefore = { a: await A.page.getByText(lastMessage, { exact: true }).count(), b: await B.page.getByText(lastMessage, { exact: true }).count() };
+  // the log shows a move as its events (icons), not as the server's message: the creator's rollback buttons (one per
+  // move) and the other player's whole game view stand for "the move is shown"
+  const rollbackButtons = (p) => p.getByRole("button", { name: "Rollback to this action" }).count();
+  const shownBefore = { a: await rollbackButtons(A.page), b: await board(B.page) };
   check("only the creator's log offers the rollback", (await A.page.getByRole("button", { name: "Rollback to this action" }).count()) > 0 && (await B.page.getByRole("button", { name: "Rollback to this action" }).count()) === 0);
   await A.page.getByRole("button", { name: "Rollback to this action" }).nth(index).click();
   const prompt = dialog(A.page, "Rollback game state?");
@@ -348,7 +351,7 @@ try {
   const rolled = await until(async () => Math.max(...(await game()).gameLogs.map((l) => l.actionId ?? 0)) === target, 10000);
   check("the rollback is handled: the game's last action is " + target, rolled);
   for (const [who, p] of [["creator", A.page], ["other player", B.page]]) {
-    const gone = await until(async () => (await p.getByText(lastMessage, { exact: true }).count()) < shownBefore[who === "creator" ? "a" : "b"], 10000);
+    const gone = await until(async () => (who === "creator" ? (await rollbackButtons(p)) < shownBefore.a : (await board(p)) !== shownBefore.b), 10000);
     const notReloaded = await p.evaluate(() => window.__notReloaded === true);
     check("the " + who + "'s page drops the rolled-back move (\"" + lastMessage + "\") without a reload", gone && notReloaded, JSON.stringify({ gone, notReloaded }));
   }

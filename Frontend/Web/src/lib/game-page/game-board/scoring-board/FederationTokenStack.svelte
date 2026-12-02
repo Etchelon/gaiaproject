@@ -6,6 +6,8 @@
 	import type { FederationTokenStackDto } from '#lib/dto/interfaces.js';
 	import { interactiveElementClass, withAspectRatioW } from '#lib/utils/miscellanea.js';
 	import { InteractiveElementType } from '#lib/utils/types.js';
+	import { animKey } from '../../animation/anim-keys.js';
+	import { animTarget } from '../../animation/anim-target.svelte.js';
 	import { getGamePageContext } from '../../GamePage.context.js';
 	import { interactionState } from '../../store/selectors.js';
 	import FederationToken from '../FederationToken.svelte';
@@ -19,7 +21,7 @@
 	};
 </script>
 
-<div style={withAspectRatioW(1 / HEIGHT_TO_WIDTH_RATIO)}>
+<div style={withAspectRatioW(1 / HEIGHT_TO_WIDTH_RATIO)} {@attach animTarget(animKey.fedstack(stack.type))}>
 	<div class="wh-full absolute top-0 left-0">
 		{#each { length: stack.remaining }, n (n)}
 			<div class="token" style:top={`${n * 12}%`} style:left={`${n * 15}%`}>

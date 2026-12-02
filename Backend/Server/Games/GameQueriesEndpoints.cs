@@ -5,6 +5,7 @@ using GaiaProject.Engine.Model;
 using GaiaProject.Server.Auth;
 using GaiaProject.Server.Games.Views;
 using GaiaProject.ViewModels;
+using GaiaProject.ViewModels.Game;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace GaiaProject.Server.Games;
@@ -19,6 +20,8 @@ public static class GameQueriesEndpoints
 		// Anonymous allowed: a token, when sent, picks the viewer
 		games.MapGet("Game/{id}", Game);
 		games.MapGet("GameBySlug/{slug}", GameBySlug);
+		games.MapGet("GameLogs/{id}", GameLogs);
+		games.MapGet("LastSeen/{gameId}", LastSeen).RequireAuthorization();
 	}
 
 	/// <summary>
@@ -79,6 +82,34 @@ public static class GameQueriesEndpoints
 	{
 		// Slugs are stored lower-case
 		return await StateOf(await gameManager.GetGameBySlug(slug.ToLowerInvariant()), userManager, currentUser);
+	}
+
+	/// <summary>
+	/// Every log group of the game, oldest first, or only those after an action (see GameViews.LogsAfter). Anonymous: the
+	/// log is the same for every viewer.
+	/// </summary>
+	private static async Task<Results<Ok<List<GameLogViewModel>>, NotFound>> GameLogs(string id, GameManager gameManager, int? afterActionId = null)
+	{
+		var game = await gameManager.GetGame(id);
+		if (game == null)
+		{
+			return TypedResults.NotFound();
+		}
+		return TypedResults.Ok(GameViews.LogsAfter(game, afterActionId));
+	}
+
+	/// <summary>
+	/// The last move of the game the signed-in viewer has seen; null for a viewer who is no player or has seen none.
+	/// </summary>
+	private static async Task<Results<Ok<LastSeenViewModel>, NotFound>> LastSeen(string gameId, GameManager gameManager, CurrentUser currentUser)
+	{
+		var game = await gameManager.GetGame(gameId);
+		if (game == null)
+		{
+			return TypedResults.NotFound();
+		}
+		var actionId = game.Players.Any(p => p.Id == currentUser.Id) ? await gameManager.GetLastSeen(gameId, currentUser.Id!) : null;
+		return TypedResults.Ok(new LastSeenViewModel { ActionId = actionId });
 	}
 
 	private static async Task<Results<Ok<GameStateViewModel>, NotFound>> StateOf(GaiaProjectGame? game, UserManager userManager, CurrentUser currentUser)

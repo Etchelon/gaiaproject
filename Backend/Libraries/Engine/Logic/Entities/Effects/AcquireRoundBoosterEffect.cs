@@ -27,6 +27,7 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 				var boosters = game.BoardState.RoundBoosters;
 				var previous = boosters.AvailableRoundBooster.Single(b => b.Id == PreviousBooster);
 				previous.PlayerId = null;
+				game.RecordEvent(ActionId, new MoveEvent { Kind = MoveEventKind.RoundBoosterReturned, PlayerId = PlayerId, Booster = PreviousBooster });
 				// In a solo game a returned booster goes to the end of the row: the Automa picks a booster by its position
 				if (game.Options?.Automa != null)
 				{
@@ -35,6 +36,7 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 			}
 			var booster = game.BoardState.RoundBoosters.AvailableRoundBooster.Single(b => b.Id == Booster);
 			booster.PlayerId = player.Id;
+			game.RecordEvent(ActionId, new MoveEvent { Kind = MoveEventKind.RoundBoosterTaken, PlayerId = PlayerId, Booster = Booster });
 			player.State.RoundBooster = new Model.Players.RoundBooster
 			{
 				Id = Booster,

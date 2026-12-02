@@ -22,5 +22,15 @@ namespace GaiaProject.ViewModels.Game
 		public Race? Race { get; set; }
 
 		public List<GameSubLogViewModel> SubLogs { get; set; }
+
+		/// <summary>
+		/// A decision's log (a charge, a tile choice...): its events are its own, not its move's
+		/// </summary>
+		public bool IsDecision { get; set; }
+
+		/// <summary>
+		/// What the move changed, in the order the engine applied it; empty when nothing was recorded
+		/// </summary>
+		public List<MoveEventViewModel> Events { get; set; }
 	}
 }

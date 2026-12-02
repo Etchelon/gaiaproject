@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using System.Linq;
+using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Model;
 
 namespace GaiaProject.Engine.Logic.Entities.Effects
@@ -11,6 +12,7 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 			var player = game.CurrentPlayer;
 			Debug.Assert(player.Id == PlayerId, "Current player must be the acting one");
 
+			game.RecordEvent(ActionId, new MoveEvent { Kind = MoveEventKind.Passed, PlayerId = PlayerId });
 			var log = "passes";
 			player.Actions.RoundPassed();
 			int nextRoundOrder = 0;

@@ -2,6 +2,8 @@
 	import type { TechnologyTileDto } from '#lib/dto/interfaces.js';
 	import { interactiveElementClass } from '#lib/utils/miscellanea.js';
 	import { InteractiveElementType } from '#lib/utils/types.js';
+	import { animKey } from '../../animation/anim-keys.js';
+	import { animTarget } from '../../animation/anim-target.svelte.js';
 	import { getGamePageContext } from '../../GamePage.context.js';
 	import { interactionState } from '../../store/selectors.js';
 	import ActionToken from '../ActionToken.svelte';
@@ -21,10 +23,10 @@
 	};
 </script>
 
-<div class="player-technology-tile relative w-full" class:interactive={clickable || selected}>
+<div class="player-technology-tile relative w-full" {@attach animTarget(animKey.ownedStandard(playerId, tile.id))} class:interactive={clickable || selected}>
 	<StandardTechnologyTile type={tile.id} />
 	{#if tile.coveredByAdvancedTile !== null}
-		<div class="advanced-tile absolute">
+		<div class="advanced-tile absolute" {@attach animTarget(animKey.ownedAdvanced(playerId, tile.coveredByAdvancedTile))}>
 			<AdvancedTechnologyTile type={tile.coveredByAdvancedTile} />
 			<div class="action-token advanced">
 				{#if tile.used}

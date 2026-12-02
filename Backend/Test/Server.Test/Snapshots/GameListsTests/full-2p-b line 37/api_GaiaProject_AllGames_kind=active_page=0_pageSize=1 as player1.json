@@ -1,0 +1,63 @@
+{
+  "storage": {
+    "recording": "full-2p-b",
+    "line": 37,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/AllGames?kind=active&page=0&pageSize=1",
+    "user": "453d8fdf-92ca-446d-9b6b-6fe1c537e818",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": {
+      "items": [
+        {
+          "players": [
+            {
+              "id": "453d8fdf-92ca-446d-9b6b-6fe1c537e818",
+              "username": "alice58v8rv",
+              "avatarUrl": "https://lorempixel.com/150/150",
+              "raceId": 3,
+              "raceName": "Taklons",
+              "color": "brown",
+              "points": 14,
+              "isActive": false,
+              "placement": null
+            },
+            {
+              "id": "658a46e3-226a-470e-a6de-92899a21603c",
+              "username": "bob58v8rv",
+              "avatarUrl": "https://lorempixel.com/150/150",
+              "raceId": 13,
+              "raceName": "Nevlas",
+              "color": "white",
+              "points": 16,
+              "isActive": true,
+              "placement": null
+            }
+          ],
+          "id": "d8e3f989ac22d2cc86547d02",
+          "name": "Walk game 58v8rv",
+          "slug": "walk-game-58v8rv-002239",
+          "createdBy": {
+            "id": "453d8fdf-92ca-446d-9b6b-6fe1c537e818",
+            "username": "alice58v8rv",
+            "avatar": null,
+            "firstName": "Walk",
+            "lastName": null,
+            "memberSince": "2026-12-01T22:04:15.301034+00:00"
+          },
+          "created": "2026-12-01T22:04:22.227+00:00",
+          "ended": null,
+          "currentPhase": 1
+        }
+      ],
+      "hasMore": false
+    }
+  }
+}

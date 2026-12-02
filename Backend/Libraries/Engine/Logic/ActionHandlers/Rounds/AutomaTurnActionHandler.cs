@@ -36,7 +36,7 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			var effects = new List<Effect> { SetDrawn(draw.Drawn) };
 			effects.AddRange(plan.Steps.Select(step => new RawStateChangeEffect(ctx =>
 			{
-				AutomaStepApplier.Apply(ctx.Game, step);
+				AutomaStepApplier.Apply(ctx.Game, step, ctx.Action.Id);
 				return (ctx.Game, null);
 			})));
 			effects.AddRange(plan.Vp.Select(vp => new PointsGain(vp.Points, vp.Source)));

@@ -22,6 +22,7 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 			var federatedHexes = game.BoardState.Map.Hexes.Where(h => FederatedHexesIds.Contains(h.Id)).ToList();
 			var newFederation = Federation.FromBuildings(PlayerId, counter, federatedHexes);
 			player.State.Federations.Add(newFederation);
+			game.RecordEvent(ActionId, MoveEvent.OfFederation(MoveEventKind.FederationFormed, PlayerId, FederatedHexesIds, game));
 
 			// If the federation has no satellites, mark one of the buildings with the Federation Marker
 			var buildings = federatedHexes

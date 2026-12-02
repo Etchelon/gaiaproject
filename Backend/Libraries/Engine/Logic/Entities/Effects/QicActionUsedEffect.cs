@@ -17,6 +17,7 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 		{
 			var action = game.BoardState.ResearchBoard.QicActions.Single(pa => pa.Type == Id);
 			action.IsAvailable = false;
+			game.RecordEvent(ActionId, new MoveEvent { Kind = MoveEventKind.ActionSpaceUsed, PlayerId = PlayerId, Space = ActionSpaceKind.Qic, SpaceId = (int)Id });
 		}
 	}
 }

@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
+using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Board;
 
@@ -23,8 +24,14 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 			var player = game.GetPlayer(PlayerId);
 			var connectingHex = game.BoardState.Map.Hexes.Single(h => h.Id == ConnectingHexId);
 			var federation = player.State.Federations.Single(fed => fed.Id == FederationId);
+			var hexIdsBefore = federation.HexIds.ToList();
 			federation.Add(PlayerId, connectingHex);
 			AdditionalClusters?.ForEach(cluster => federation.Enlarge(PlayerId, cluster));
+			var addedHexIds = federation.HexIds.Except(hexIdsBefore).ToList();
+			if (addedHexIds.Any())
+			{
+				game.RecordEvent(ActionId, MoveEvent.OfFederation(MoveEventKind.FederationExpanded, PlayerId, addedHexIds, game));
+			}
 		}
 	}
 }

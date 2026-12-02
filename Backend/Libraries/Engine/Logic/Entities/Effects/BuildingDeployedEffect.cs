@@ -12,6 +12,10 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 		public BuildingType BuildingType { get; set; }
 		public string HexId { get; set; }
 		public BuildingType? RemovedBuildingType { get; }
+		/// <summary>
+		/// False on a copy of the game that is only tried out, such as the Automa planner's: nothing is recorded there
+		/// </summary>
+		public bool RecordsEvents { get; init; } = true;
 
 		public BuildingDeployedEffect(BuildingType type, string hexId, BuildingType? removedBuildingType = null)
 		{
@@ -28,6 +32,7 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 			var hexBuildings = targetHex.Buildings.ToList();
 			if (BuildingType == BuildingType.LostPlanet)
 			{
+				Record(game, new MoveEvent { Kind = MoveEventKind.LostPlanetPlaced, PlayerId = PlayerId, HexId = HexId });
 				targetHex.PlanetType = PlanetType.LostPlanet;
 				hexBuildings.Add(Building.Factory.Create(BuildingType.LostPlanet, player, targetHex.Id, PlanetType.LostPlanet));
 				targetHex.Buildings = hexBuildings.ToList();
@@ -39,6 +44,11 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 			if (previousBuilding != null)
 			{
 				hexBuildings.Remove(previousBuilding);
+			}
+			var evt = Event(previousBuilding);
+			if (evt != null)
+			{
+				Record(game, evt);
 			}
 			hexBuildings.Add(Building.Factory.Create(BuildingType, player, targetHex.Id, targetHex.PlanetType));
 
@@ -116,6 +126,40 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 			}
 
 			targetHex.Buildings = hexBuildings.ToList();
+		}
+
+		private void Record(GaiaProjectGame game, MoveEvent evt)
+		{
+			if (RecordsEvents)
+			{
+				game.RecordEvent(ActionId, evt);
+			}
+		}
+
+		/// <summary>
+		/// The event of the deployment; none for a satellite, which its federation's event carries
+		/// </summary>
+		private MoveEvent Event(Building previousBuilding)
+		{
+			var evt = new MoveEvent { PlayerId = PlayerId, HexId = HexId };
+			switch (BuildingType)
+			{
+				case BuildingType.Satellite:
+					return null;
+				case BuildingType.IvitsSpaceStation:
+					evt.Kind = MoveEventKind.SpaceStationPlaced;
+					break;
+				case BuildingType.Gaiaformer:
+					evt.Kind = MoveEventKind.GaiaformerPlaced;
+					break;
+				default:
+					// Also a gaiaformer turning into a mine and the Firaks' downgrade
+					evt.Kind = previousBuilding != null ? MoveEventKind.BuildingUpgraded : MoveEventKind.BuildingPlaced;
+					evt.FromBuilding = previousBuilding?.Type;
+					evt.Building = BuildingType;
+					break;
+			}
+			return evt;
 		}
 	}
 }

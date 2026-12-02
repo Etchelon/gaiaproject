@@ -1,4 +1,5 @@
 import type {
+	ActionSpaceKind,
 	ActionType,
 	AdvancedTechnologyTileType,
 	AutomaDifficulty,
@@ -8,6 +9,8 @@ import type {
 	FinalScoringTileType,
 	GamePhase,
 	MapShape,
+	MoveEventKind,
+	MoveResource,
 	NotificationType,
 	PendingDecisionType,
 	PlanetType,
@@ -381,11 +384,59 @@ export interface GameStateDto extends GameBaseDto {
 	currentRound: number;
 }
 
+/** One change a move made; kind says which of the other members are set (the others are left out). */
+export interface MoveEventDto {
+	kind: MoveEventKind;
+	playerId?: string;
+	hexId?: string;
+	otherHexId?: string;
+	hexIds?: string[];
+	satelliteHexIds?: string[];
+	building?: BuildingType;
+	fromBuilding?: BuildingType;
+	track?: ResearchTrackType;
+	fromLevel?: number;
+	toLevel?: number;
+	/** The value of the standard or advanced tile type */
+	tile?: number;
+	advanced?: boolean;
+	coveredTile?: StandardTechnologyTileType;
+	token?: FederationTokenType;
+	space?: ActionSpaceKind;
+	spaceId?: number;
+	booster?: RoundBoosterType;
+	resource?: MoveResource;
+	/** Signed: a loss is negative */
+	amount?: number;
+	temporary?: boolean;
+	/** Where power, the brainstone or gaiaformers come from; Removed stands for the supply */
+	from?: BrainstoneLocation;
+	/** Where power, the brainstone or gaiaformers go; Removed stands for the supply */
+	to?: BrainstoneLocation;
+	vpPaid?: number;
+	race?: Race;
+	source?: string;
+}
+
 export interface GameSubLogDto {
 	timestamp: string;
 	message: string;
 	player: string;
 	race: Race | null;
+	actionId: number | null;
+	/** A decision's own sub-log: its events are its own, not its move's */
+	isDecision: boolean;
+	/** The server always sends a list, empty when the log recorded none (a system group's too) */
+	events: MoveEventDto[] | null;
+	/** A final scoring row's place on its objective (1-based, tied entities sharing it); null otherwise */
+	place: number | null;
+	/** A final scoring row's points, signed, 0 included; null otherwise */
+	points: number | null;
+}
+
+/** The last move of a game the signed-in viewer has seen (LastSeen/{id}); null for a viewer who is no player or has seen none. */
+export interface LastSeenDto {
+	actionId: number | null;
 }
 
 export interface GameLogDto {
@@ -397,7 +448,12 @@ export interface GameLogDto {
 	turn: number | null;
 	player: string;
 	race: Race | null;
-	subLogs: GameSubLogDto[];
+	/** A card's rows for a system group (a final scoring step; a row with player '' is the neutral player), null for any other system group */
+	subLogs: GameSubLogDto[] | null;
+	/** A decision's log (a charge, a tile choice...): its events are its own, not its move's */
+	isDecision: boolean;
+	/** The server always sends a list, empty when the log recorded none (a system group's too) */
+	events: MoveEventDto[] | null;
 }
 
 export interface CreateGameCommand {

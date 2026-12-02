@@ -7,7 +7,7 @@
   "request": {
     "method": "GET",
     "path": "api/GaiaProject/AllGames?kind=active",
-    "user": "4dfd1b02-7aab-4823-968b-3f28e46227dd",
+    "user": "b34976c7-37af-4590-b39e-0862a3c2dc34",
     "body": null
   },
   "response": {
@@ -19,40 +19,40 @@
         {
           "players": [
             {
-              "id": "4dfd1b02-7aab-4823-968b-3f28e46227dd",
-              "username": "alice3phffy",
+              "id": "b34976c7-37af-4590-b39e-0862a3c2dc34",
+              "username": "bob59156j",
               "avatarUrl": "https://lorempixel.com/150/150",
-              "raceId": 2,
-              "raceName": "Lantids",
+              "raceId": 1,
+              "raceName": "Terrans",
               "color": "blue",
               "points": 10,
               "isActive": true,
               "placement": null
             },
             {
-              "id": "d18ffbd3-b998-4d23-b7b6-aeaf46bc6bf6",
-              "username": "bob3phffy",
+              "id": "1a4b268e-72a9-4b8f-9a92-cbe9cc8cc555",
+              "username": "alice59156j",
               "avatarUrl": "https://lorempixel.com/150/150",
-              "raceId": 11,
-              "raceName": "Geodens",
+              "raceId": 12,
+              "raceName": "BalTaks",
               "color": "orange",
               "points": 10,
               "isActive": false,
               "placement": null
             }
           ],
-          "id": "b07c500da5af3962dfd7f339",
-          "name": "Walk game 3phffy",
-          "slug": "walk-game-3phffy-512811",
+          "id": "f3f7800c02377eef6ad8f7cd",
+          "name": "Walk game 59156j",
+          "slug": "walk-game-59156j-444986",
           "createdBy": {
-            "id": "4dfd1b02-7aab-4823-968b-3f28e46227dd",
-            "username": "alice3phffy",
+            "id": "1a4b268e-72a9-4b8f-9a92-cbe9cc8cc555",
+            "username": "alice59156j",
             "avatar": null,
             "firstName": "Walk",
             "lastName": null,
-            "memberSince": "2026-11-30T20:13:51.881107+00:00"
+            "memberSince": "2026-12-01T22:08:50.570814+00:00"
           },
-          "created": "2026-11-30T20:13:58.819+00:00",
+          "created": "2026-12-01T22:08:57.594+00:00",
           "ended": null,
           "currentPhase": 0
         }

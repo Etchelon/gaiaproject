@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Serialization;
+using GaiaProject.Common.Reflection;
 using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic;
 using GaiaProject.Engine.Logic.Entities.Effects;
 using GaiaProject.Engine.Logic.Entities.Effects.Costs;
 using GaiaProject.Engine.Logic.Entities.Effects.Gains;
@@ -63,11 +65,42 @@ namespace GaiaProject.Engine.Model
 			.Select(p => p.Actions.PendingDecision)
 			.Where(pd => pd != null);
 
+		/// <summary>
+		/// The id of the latest action in the log, a decision's included; null when no action was logged
+		/// </summary>
+		public int? LatestActionId => GameLogs
+			.SelectMany(gl => (gl.SubLogs ?? new List<GameLog>()).Prepend(gl))
+			.Max(gl => gl.ActionId);
+
 		#region Logs (new)
+
+		/// <summary>
+		/// Files an event on the log of the action that caused it: a move's top-level log, or a decision's own sub-log.
+		/// Without an action (upkeep), on the last important system log. Dropped when no log fits.
+		/// </summary>
+		public void RecordEvent(int? actionId, MoveEvent evt)
+		{
+			var log = actionId.HasValue
+				? GameLogs.FirstOrDefault(gl => gl.ActionId == actionId)
+					// FirstOrDefault, never Single: a move's gain and cost sub-logs carry the same id as a decision's
+					?? GameLogs.SelectMany(gl => gl.SubLogs ?? new List<GameLog>()).FirstOrDefault(sl => sl.IsDecision && sl.ActionId == actionId)
+					// An action that is not logged, such as PassTurn
+					?? GameLogs.LastOrDefault(gl => gl.ActionId.HasValue)
+				: GameLogs.LastOrDefault(gl => gl.IsSystem && gl.Important);
+			if (log == null)
+			{
+				return;
+			}
+			(log.Events ??= new List<MoveEvent>()).Add(evt);
+		}
 
 		private void AddGameLog(GameLog log)
 		{
-			var parentLog = GameLogs.SingleOrDefault(gl => gl.ActionId > 0 && gl.ActionId == log.ActionId);
+			// The log of the action itself, or else the move whose sub-log is the decision with that action id
+			var parentLog = log.ActionId > 0
+				? GameLogs.SingleOrDefault(gl => gl.ActionId == log.ActionId)
+					?? GameLogs.FirstOrDefault(gl => gl.SubLogs?.Any(sl => sl.ActionId == log.ActionId) == true)
+				: null;
 			if (parentLog != null)
 			{
 				(parentLog.SubLogs ?? (parentLog.SubLogs = new List<GameLog>())).Add(log);
@@ -101,10 +134,27 @@ namespace GaiaProject.Engine.Model
 			AddGameLog(log);
 		}
 
+		/// <summary>
+		/// A system card (a final scoring step): a top-level system log, not important, whose rows are its sub-logs.
+		/// Returned so the caller adds the rows and the events once the step is scored.
+		/// </summary>
+		public GameLog LogSystemCard(string message)
+		{
+			var card = new GameLog
+			{
+				Timestamp = DateTime.Now,
+				Message = message,
+				SubLogs = new List<GameLog>(),
+			};
+			GameLogs.Add(card);
+			return card;
+		}
+
 		public void LogAction(PlayerAction action)
 		{
 			var message = action.ToString();
 			var log = LogForPlayer(action.PlayerId, message, action.Id);
+			log.IsDecision = action.Type.HasAttributeOfType<DecisionAttribute>();
 
 			if (action.SpawnedFromActionId.HasValue)
 			{

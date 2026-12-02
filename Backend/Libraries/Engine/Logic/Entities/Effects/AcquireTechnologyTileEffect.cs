@@ -26,6 +26,14 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 		{
 			string log;
 			var player = game.GetPlayer(PlayerId);
+			game.RecordEvent(ActionId, new MoveEvent
+			{
+				Kind = MoveEventKind.TechnologyTileTaken,
+				PlayerId = PlayerId,
+				Tile = TileId,
+				Advanced = Advanced,
+				CoveredTile = CoveredStandardTile,
+			});
 			if (Advanced)
 			{
 				var newTile = new AdvancedTechnologyTile

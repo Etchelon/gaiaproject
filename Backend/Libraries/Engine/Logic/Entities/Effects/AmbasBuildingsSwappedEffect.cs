@@ -31,6 +31,14 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 			planetaryInstitute.Type = BuildingType.Mine;
 			planetaryInstitute.PowerValue = 1;
 
+			game.RecordEvent(ActionId, new MoveEvent
+			{
+				Kind = MoveEventKind.BuildingsSwapped,
+				PlayerId = PlayerId,
+				HexId = HexWithPlanetaryInstitute,
+				OtherHexId = HexWithMine,
+			});
+
 			// If any of the buildings is in a federation, adjust its power value
 			var federations = player.State.Federations;
 			var planetaryInstitutesFederation = federations.SingleOrDefault(fed => fed.HexIds.Contains(HexWithPlanetaryInstitute));

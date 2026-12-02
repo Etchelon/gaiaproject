@@ -7,7 +7,7 @@
     "method": "POST",
     "path": "api/GaiaProject/CreateGame",
     "user": "00000000-0000-4000-8000-00000000c0de",
-    "body": "{\"playerIds\":[\"18cd95b7-7f1e-4e3a-b884-a7e7523dfc45\"],\"options\":{\"factionSelectionMode\":1,\"turnOrderSelectionMode\":0,\"auction\":false,\"rotateSectorsInSetup\":false,\"mapShape\":1,\"startingVPs\":10,\"gameName\":\"differential\"}}"
+    "body": "{\"playerIds\":[\"01c9989d-22cd-4460-ad74-abda11083855\"],\"options\":{\"factionSelectionMode\":1,\"turnOrderSelectionMode\":0,\"auction\":false,\"rotateSectorsInSetup\":false,\"mapShape\":1,\"startingVPs\":10,\"gameName\":\"differential\"}}"
   },
   "response": {
     "status": 400,

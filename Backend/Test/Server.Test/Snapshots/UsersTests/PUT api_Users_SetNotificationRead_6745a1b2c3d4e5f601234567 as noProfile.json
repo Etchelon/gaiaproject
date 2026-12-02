@@ -6,7 +6,7 @@
   "request": {
     "method": "PUT",
     "path": "api/Users/SetNotificationRead/6745a1b2c3d4e5f601234567",
-    "user": "4dfd1b02-7aab-4823-968b-3f28e46227dd",
+    "user": "b34976c7-37af-4590-b39e-0862a3c2dc34",
     "body": null
   },
   "response": {

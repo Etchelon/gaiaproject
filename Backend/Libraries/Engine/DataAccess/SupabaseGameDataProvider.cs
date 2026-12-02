@@ -129,9 +129,29 @@ namespace GaiaProject.Engine.DataAccess
 			await _client.From<GameNotesRow>().Upsert(new GameNotesRow { GameId = gameId, UserId = playerId, Notes = notes }, NoReturn);
 		}
 
+		public async Task<int?> GetLastSeen(string gameId, string userId)
+		{
+			var row = await _client.From<GameLastSeenRow>().Where(r => r.GameId == gameId && r.UserId == userId).Single();
+			return row?.ActionId;
+		}
+
+		public async Task SaveLastSeen(string gameId, string userId, int actionId)
+		{
+			await _client.From<GameLastSeenRow>().Upsert(
+				new GameLastSeenRow { GameId = gameId, UserId = userId, ActionId = actionId, UpdatedAt = DateTime.UtcNow }, NoReturn);
+		}
+
+		public async Task ClampLastSeen(string gameId, int latestActionId)
+		{
+			await _client.From<GameLastSeenRow>()
+				.Where(r => r.GameId == gameId && r.ActionId > latestActionId)
+				.Set(r => r.ActionId, latestActionId)
+				.Update(NoReturn);
+		}
+
 		public async Task DeleteGame(string id)
 		{
-			// initial_game_states and game_notes follow by cascade
+			// initial_game_states, game_notes and game_last_seen follow by cascade
 			await _client.From<GameRow>().Where(r => r.Id == id).Delete(NoReturn);
 		}
 

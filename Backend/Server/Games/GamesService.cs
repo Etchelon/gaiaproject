@@ -1,5 +1,6 @@
 using GaiaProject.Engine.Commands;
 using GaiaProject.Engine.Logic;
+using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Actions;
 
 namespace GaiaProject.Server.Games;
@@ -28,6 +29,27 @@ public sealed class GamesService(GameManager gameManager)
 
 	public async Task Rollback(string gameId, int actionId)
 	{
-		await gameManager.GetGameAtAction(gameId, actionId, persist: true);
+		var rolledBack = await gameManager.GetGameAtAction(gameId, actionId, persist: true);
+		// No player has seen moves that no longer exist
+		await gameManager.ClampLastSeen(gameId, rolledBack.LatestActionId ?? 0);
+	}
+
+	/// <summary>
+	/// Remembers the last move the player has seen: never above the game's latest action, never lower than what is
+	/// stored. A game without an id (never stored) remembers nothing.
+	/// </summary>
+	public async Task MarkSeen(GaiaProjectGame game, string userId, int actionId)
+	{
+		if (game.Id == null)
+		{
+			return;
+		}
+		var seen = Math.Min(actionId, game.LatestActionId ?? 0);
+		var stored = await gameManager.GetLastSeen(game.Id, userId);
+		if (stored >= seen)
+		{
+			return;
+		}
+		await gameManager.SaveLastSeen(game.Id, userId, seen);
 	}
 }

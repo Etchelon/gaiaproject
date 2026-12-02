@@ -12,6 +12,7 @@
 	import Page from '#lib/components/Page.svelte';
 	import type { GameStateDto } from '#lib/dto/interfaces.js';
 	import { ActiveView, isDialogView } from '#lib/utils/types.js';
+	import AnimationLayer from './animation/AnimationLayer.svelte';
 	import DesktopView from './desktop/DesktopView.svelte';
 	import { GameFetchQueue } from './GameFetchQueue.js';
 	import { setGamePageContext } from './GamePage.context.js';
@@ -22,6 +23,7 @@
 	import SortIncomesDialog from './dialogs/sort-incomes/SortIncomesDialog.svelte';
 	import TerransDecideIncomeDialog from './dialogs/terrans-decide-income/TerransDecideIncomeDialog.svelte';
 	import MobileView from './mobile/MobileView.svelte';
+	import RecapDialog from './recap/RecapDialog.svelte';
 	import StatusBar from './status-bar/StatusBar.svelte';
 	import { GamePageStore } from './store/GamePage.store.svelte.js';
 
@@ -110,10 +112,15 @@
 				void live.connect();
 			}
 		);
-		// the tab back in the foreground: a channel lost meanwhile is made again; a subscribed one is kept (no fetch)
+		// the tab back in the foreground: a channel lost meanwhile is made again; a subscribed one is kept (no fetch); what
+		// the player missed while away plays again or opens the recap (a player only: see store.seen)
 		const onVisibilityChange = () => {
-			if (document.visibilityState === 'visible') void live?.connect();
+			if (document.visibilityState !== 'visible') return;
+			void live?.connect();
+			void store.comeBack();
 		};
+		// untracked: the check reads the store's state, which must not re-run this effect
+		if (document.visibilityState === 'visible') untrack(() => void store.comeBack());
 		document.addEventListener('visibilitychange', onVisibilityChange);
 		return () => {
 			left = true;
@@ -154,6 +161,9 @@
 		<div class:mobile-only={isMobile === undefined}>{@render layout(true)}</div>
 	{/if}
 </Page>
+
+<AnimationLayer />
+<RecapDialog />
 
 {#if !store.isSpectator && store.currentPlayer && isDialogView(store.activeView)}
 	{#if store.activeView === ActiveView.RaceSelectionDialog}

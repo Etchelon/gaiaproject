@@ -1,7 +1,9 @@
 ﻿using System.Linq;
+using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Actions;
+using GaiaProject.Engine.Model.Players;
 
 namespace GaiaProject.Engine.Logic.Entities.Effects.Gains
 {
@@ -36,9 +38,41 @@ namespace GaiaProject.Engine.Logic.Entities.Effects.Gains
 		{
 			var nullAction = new NullAction { PlayerId = PlayerId };
 			var ctx = new ActionContext(nullAction, game);
+			var player = game.Players.Single(p => p.Id == PlayerId);
+			var before = player.State.Clone();
 			var playerState = ResourceUtils.ApplyGain(this, ctx);
-			game.Players.Single(p => p.Id == PlayerId).State = playerState;
+			player.State = playerState;
+			RecordEvents(game, before, playerState);
 			game.LogGain(this);
+		}
+
+		private void RecordEvents(GaiaProjectGame game, PlayerState before, PlayerState after)
+		{
+			switch (this)
+			{
+				case PowerGain powerGain:
+					game.RecordEvent(ActionId, new MoveEvent { Kind = MoveEventKind.PowerCharged, PlayerId = PlayerId, Amount = powerGain.Power, VpPaid = powerGain.SpentPoints });
+					break;
+				case ResourcesGain { PowerTokens: > 0 } resourcesGain:
+					game.RecordEvent(ActionId, new MoveEvent
+					{
+						Kind = MoveEventKind.PowerMoved,
+						PlayerId = PlayerId,
+						Amount = resourcesGain.PowerTokens,
+						From = PowerPools.BrainstoneLocation.Removed,
+						To = PowerPools.BrainstoneLocation.Bowl1,
+					});
+					break;
+			}
+			var source = this switch
+			{
+				ResourcesGain resourcesGain => resourcesGain.Source,
+				PointsGain pointsGain => pointsGain.Source,
+				_ => null,
+			};
+			// The points paid for a charge are the charge's VpPaid
+			var includePoints = this is not PowerGain { SpentPoints: not null };
+			MoveEventDiff.Between(PlayerId, before, after, source, includePoints).ForEach(evt => game.RecordEvent(ActionId, evt));
 		}
 	}
 }

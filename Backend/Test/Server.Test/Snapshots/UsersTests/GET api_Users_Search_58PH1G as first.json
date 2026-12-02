@@ -1,0 +1,27 @@
+{
+  "storage": {
+    "built": "no games; the profiles of the two players of opening-2p",
+    "wallClockWritten": false
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/Users/Search/58PH1G",
+    "user": "01c9989d-22cd-4460-ad74-abda11083855",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "strict",
+    "body": [
+      {
+        "id": "07756c07-2d8d-4723-b63b-10335d97bbac",
+        "username": "bob58ph1g",
+        "avatar": null,
+        "firstName": "Walk",
+        "lastName": null,
+        "memberSince": "2026-12-01T21:59:53.322846+00:00"
+      }
+    ]
+  }
+}

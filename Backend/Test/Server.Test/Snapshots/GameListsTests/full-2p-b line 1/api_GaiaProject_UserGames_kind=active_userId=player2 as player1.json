@@ -6,8 +6,8 @@
   },
   "request": {
     "method": "GET",
-    "path": "api/GaiaProject/UserGames?kind=active&userId=ad550387-2c6d-4e7d-a066-e5ba3c3e8f1b",
-    "user": "90cfa29e-dbc1-4ec1-a060-46129601bd50",
+    "path": "api/GaiaProject/UserGames?kind=active&userId=658a46e3-226a-470e-a6de-92899a21603c",
+    "user": "453d8fdf-92ca-446d-9b6b-6fe1c537e818",
     "body": null
   },
   "response": {
@@ -18,40 +18,40 @@
       {
         "players": [
           {
-            "id": "90cfa29e-dbc1-4ec1-a060-46129601bd50",
-            "username": "alice3pc6wz",
-            "avatarUrl": "https://lorempixel.com/150/150",
-            "raceId": 5,
-            "raceName": "Gleens",
-            "color": "yellow",
-            "points": 10,
-            "isActive": true,
-            "placement": null
-          },
-          {
-            "id": "ad550387-2c6d-4e7d-a066-e5ba3c3e8f1b",
-            "username": "bob3pc6wz",
+            "id": "453d8fdf-92ca-446d-9b6b-6fe1c537e818",
+            "username": "alice58v8rv",
             "avatarUrl": "https://lorempixel.com/150/150",
             "raceId": 3,
             "raceName": "Taklons",
             "color": "brown",
             "points": 10,
+            "isActive": true,
+            "placement": null
+          },
+          {
+            "id": "658a46e3-226a-470e-a6de-92899a21603c",
+            "username": "bob58v8rv",
+            "avatarUrl": "https://lorempixel.com/150/150",
+            "raceId": 13,
+            "raceName": "Nevlas",
+            "color": "white",
+            "points": 10,
             "isActive": false,
             "placement": null
           }
         ],
-        "id": "bfce7d60374af030dabeee07",
-        "name": "Walk game 3pc6wz",
-        "slug": "walk-game-3pc6wz-874992",
+        "id": "d8e3f989ac22d2cc86547d02",
+        "name": "Walk game 58v8rv",
+        "slug": "walk-game-58v8rv-002239",
         "createdBy": {
-          "id": "90cfa29e-dbc1-4ec1-a060-46129601bd50",
-          "username": "alice3pc6wz",
+          "id": "453d8fdf-92ca-446d-9b6b-6fe1c537e818",
+          "username": "alice58v8rv",
           "avatar": null,
           "firstName": "Walk",
           "lastName": null,
-          "memberSince": "2026-11-30T20:09:47.710449+00:00"
+          "memberSince": "2026-12-01T22:04:15.301034+00:00"
         },
-        "created": "2026-11-30T20:09:54.614+00:00",
+        "created": "2026-12-01T22:04:22.227+00:00",
         "ended": null,
         "currentPhase": 0
       }
