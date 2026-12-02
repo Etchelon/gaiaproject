@@ -39,6 +39,10 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 
 		protected override (bool isValid, string errorMessage) Validate(GaiaProjectGame game, ResearchTechnologyAction action)
 		{
+			if (Player.Actions.PendingDecision is FreeTechnologyStepDecision { ResearchableTechnologies: { } allowed } && !allowed.Contains(action.TrackId))
+			{
+				return (false, $"You can only advance in the lowest-level tracks, not in track {action.TrackId}");
+			}
 			if (!CanAdvanceInTrack(action.TrackId, out var reason))
 			{
 				return (false, $"You cannot advance any further in track {action.TrackId} because {reason}");

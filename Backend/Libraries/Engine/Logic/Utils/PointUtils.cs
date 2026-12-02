@@ -54,7 +54,7 @@ namespace GaiaProject.Engine.Logic.Utils
 			var isGaiaPlanet = !onSharedPlanet && (planetType == PlanetType.Gaia || planetType == PlanetType.Transdim);
 			if (isGaiaPlanet)
 			{
-				var hasBaseTile = player.State.StandardTechnologyTiles.Any(tt => tt.Id == StandardTechnologyTileType.Passive3PointsPerGaiaPlanet);
+				var hasBaseTile = player.State.StandardTechnologyTiles.Any(tt => tt.Id == StandardTechnologyTileType.Passive3PointsPerGaiaPlanet && !tt.CoveredByAdvancedTile);
 				if (hasBaseTile)
 				{
 					ret.Add(new PointsGain(3, $"Standard tile"));

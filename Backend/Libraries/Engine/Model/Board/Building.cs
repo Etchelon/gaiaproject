@@ -60,7 +60,7 @@ namespace GaiaProject.Engine.Model.Board
 					case BuildingType.PlanetaryInstitute:
 					case BuildingType.AcademyLeft:
 					case BuildingType.AcademyRight:
-						var hasStandardTile = player.State.StandardTechnologyTiles.Any(st => st.Id == StandardTechnologyTileType.PassiveBigBuildingsWorth4Power);
+						var hasStandardTile = player.State.StandardTechnologyTiles.Any(st => st.Id == StandardTechnologyTileType.PassiveBigBuildingsWorth4Power && !st.CoveredByAdvancedTile);
 						value = hasStandardTile ? 4 : 3;
 						break;
 				}

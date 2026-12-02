@@ -156,7 +156,6 @@ namespace Rules.Test.Races
 
 		[Fact]
 		[Trait("Rule", "RACE-BESCODS-05")]
-		[Trait("Status", "KnownBug")]
 		public void TheBescodsFreeAdvanceIsOnlyForTheirLowestToken()
 		{
 			// RB p.21: the free advance is of the lowest-level token. Terraforming at 0 is the lowest; Economy, at 1, is not
