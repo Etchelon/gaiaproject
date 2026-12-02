@@ -276,7 +276,8 @@ export class GamePageStore {
 
 	/**
 	 * A new view of the game (never an equal one: see GameFetchQueue), shown at once. With the tab visible, the moves it
-	 * brings play on the board (nothing waits for them) and are reported as seen; a rollback, or a view that arrives in a
+	 * brings play on the board (nothing waits for them, and a view with none lets the playing move finish) and are
+	 * reported as seen; a rollback, or a view that arrives in a
 	 * hidden tab, shows the board as it is, with no glow and no outline. While the page checks what the player missed or
 	 * shows the recap (seen.busy) nothing plays and nothing is reported, and the recap's glow stays.
 	 */
@@ -287,8 +288,10 @@ export class GamePageStore {
 		const entries = diff?.kind === 'new' && !busy ? entriesToPlayLive(diff.entries, game.players.some((p) => p.automa)) : [];
 		// read before the new view is drawn: the pieces the moves take from the board are gone from it
 		const sources = this.animation.sourcesOf(entries);
-		if (diff?.kind === 'new' || (diff === null && busy)) this.animation.finishNow();
-		else {
+		if (diff?.kind === 'new' || (diff === null && busy)) {
+			// a view that brings no move to play (the end of a turn, which logs nothing) leaves the running one alone
+			if (busy || entries.length > 0) this.animation.finishNow();
+		} else {
 			this.animation.clear();
 			this.dismissAnnouncement();
 		}
