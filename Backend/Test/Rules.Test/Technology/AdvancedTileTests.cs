@@ -33,7 +33,6 @@ namespace Rules.Test.Technology
 
 		[Fact]
 		[Trait("Rule", "TILE-ADV-02")]
-		[Trait("Status", "KnownBug")]
 		public void AnAdvancedTileIsRefusedBelowLevelFourOfItsArea()
 		{
 			// RB p.13: the player's token must stand at level 4 or 5 of the tile's area. The Terrans stand at level 3 of
@@ -105,7 +104,6 @@ namespace Rules.Test.Technology
 
 		[Fact]
 		[Trait("Rule", "TILE-ADV-05")]
-		[Trait("Status", "KnownBug")]
 		public void ACoveredSpecialActionTileCannotBeUsed()
 		{
 			// RB p.13: a covered standard tile has no effect. The Terrans' 4 power action tile lies under an advanced tile
@@ -116,7 +114,6 @@ namespace Rules.Test.Technology
 
 		[Fact]
 		[Trait("Rule", "TILE-ADV-05")]
-		[Trait("Status", "KnownBug")]
 		public void ACoveredGaiaPlanetTileGivesNoVp()
 		{
 			// RB p.13: a covered standard tile has no effect. The Terrans' tile of 3 VP per Gaia planet mine (RB p.24) lies under
@@ -167,7 +164,6 @@ namespace Rules.Test.Technology
 
 		[Fact]
 		[Trait("Rule", "TILE-ADV-25")]
-		[Trait("Status", "KnownBug")]
 		public void AnAcademyBuiltAfterTheFourPowerTileIsCoveredIsWorthThree()
 		{
 			// RB p.24: with an advanced tile on the 4-power tile the institute and the academies are worth 3 again; RB p.14: an

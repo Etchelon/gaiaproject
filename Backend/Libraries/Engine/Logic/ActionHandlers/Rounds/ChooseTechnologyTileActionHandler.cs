@@ -195,6 +195,11 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 				return (false, "You already have this tile");
 			}
 
+			if (action.Advanced && !IsAtLevelFourOrFive((AdvancedTechnologyTileType)action.TileId, out var levelReason))
+			{
+				return (false, levelReason);
+			}
+
 			if (action.Advanced && !CanCoverTile(action.CoveredTileId!.Value, out var reason))
 			{
 				return (false, $"You cannot cover tile {action.CoveredTileId} because {reason}");
@@ -217,6 +222,20 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 				.Select(t => t.AdvancedTileType)
 				.ToList();
 			return availableTiles.Any(t => t == (AdvancedTechnologyTileType)action.TileId);
+		}
+
+		private bool IsAtLevelFourOrFive(AdvancedTechnologyTileType tile, out string reason)
+		{
+			var track = Game.BoardState.ResearchBoard.Tracks.Single(t => t.AdvancedTileType == tile);
+			var steps = Player.State.ResearchAdvancements.Single(adv => adv.Track == track.Id).Steps;
+			if (steps < 4)
+			{
+				reason = $"your token in track {track.Id} is at level {steps}: an advanced tile needs level 4 or 5";
+				return false;
+			}
+
+			reason = null;
+			return true;
 		}
 
 		private bool AlreadyHasTile(ChooseTechnologyTileAction action)
