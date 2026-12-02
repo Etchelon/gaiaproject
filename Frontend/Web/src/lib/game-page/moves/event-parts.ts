@@ -221,7 +221,7 @@ export interface DescribedEvents {
 /**
  * What a log entry says, from its events. moverId: the player whose move it is; null for a system entry, which lists the
  * message and then every player's group with the player's name (the mover's group comes first and needs no name).
- * short: the mover's main clause only (the first that is not bookkeeping, or else the first).
+ * short: the mover's main clause only (a tile taken, else the first that is not bookkeeping, else the first).
  */
 export function describe(
 	events: MoveEventDto[],
@@ -247,7 +247,8 @@ export function describe(
 			.filter((c): c is { kind: MoveEventKind; clause: EntryPart[] } => c.clause !== null);
 		const clauses = [...said.map((c) => c.clause), ...resourceClauses(playerEvents)];
 		if (clauses.length === 0) continue;
-		const main = said.find((c) => !BOOKKEEPING.has(c.kind))?.clause ?? clauses[0];
+		// a tile taken is the move it comes with (its research step follows from it, though the engine records it first)
+		const main = (said.find((c) => c.kind === MoveEventKind.TechnologyTileTaken) ?? said.find((c) => !BOOKKEEPING.has(c.kind)))?.clause ?? clauses[0];
 		described.push({ playerId, clauses: options.short ? [main] : clauses });
 	}
 	if (described.length === 0) return { parts: [text(message)], fromEvents: false };
