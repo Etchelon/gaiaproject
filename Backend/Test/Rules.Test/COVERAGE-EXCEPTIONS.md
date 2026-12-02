@@ -63,7 +63,6 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/Board/Map/HexesExtensions.cs | EmptyOrWithSatellites | dead | No caller |
 | Logic/Board/Map/HexesExtensions.cs | Gaia | not a rule | Called only by the server's view of what the active player may do (`ActivePlayerResolver`): what the website offers, not a rule |
 | Logic/Board/Map/HexesExtensions.cs | InSector | dead | No caller |
-| Logic/Board/Map/HexesExtensions.cs | Space | not a rule | Used only by `Colonizable` and the server's `ActivePlayerResolver`: what the website offers, not a rule |
 | Logic/Board/Map/HexesExtensions.cs | Transdim | dead | No caller |
 | Logic/Board/Map/HexesExtensions.cs | WithConcretePlanet | dead | No caller |
 | Logic/Board/Map/HexesExtensions.cs | WithIvitsSpaceStation | not a rule | Defensive: the null branch of `FirstOrDefault()?` is for a hex with no building, and `Federation.Enlarge` passes only hexes with one |

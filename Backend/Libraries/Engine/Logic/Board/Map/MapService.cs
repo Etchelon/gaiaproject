@@ -285,7 +285,8 @@ namespace GaiaProject.Engine.Logic.Board.Map
 			var playerHexesWithStructure = allPlayerHexes
 				.Except(playerHexesWithNewGaiaformer)
 				.Except(playerHexesWithGaiaformer)
-				.Except(allPlayerHexes.WithSatellites())
+				// RB p.11, p.20: an own satellite is no starting point for range, a space station is even beside satellites
+				.Where(h => h.Buildings.Any(b => b.PlayerId == player.Id && b.Type != BuildingType.Satellite))
 				.ToArray();
 			var hexesInRangeWithoutBoost = playerHexesWithStructure
 				.SelectMany(h => FindHexesWithinDistance(h, playersRange))

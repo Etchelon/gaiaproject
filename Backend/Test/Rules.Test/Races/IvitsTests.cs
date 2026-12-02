@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using System.Linq;
 using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic.Board.Map;
 using GaiaProject.Engine.Model.Actions;
 using GaiaProject.Engine.Model.Board;
 using GaiaProject.Engine.Model.Players;
@@ -507,6 +509,13 @@ namespace Rules.Test.Races
 				state.Resources.Ores = 15;
 				state.Resources.Credits = 15;
 			});
+
+			List<string> offered = null;
+			g.EditGame(game => offered = new MapService(game.BoardState.Map)
+				.GetHexesColonizableBy(game.Players.Single(p => p.RaceId == Race.Ivits))
+				.Select(h => h.hex.Id)
+				.ToList());
+			g.Expect("2-7 among the planets the website offers", true, offered.Contains("2-7"));
 
 			g.Play(Race.Ivits, new ColonizePlanetAction { TargetHexId = "2-7" });
 

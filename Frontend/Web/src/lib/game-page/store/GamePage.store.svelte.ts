@@ -17,10 +17,6 @@ import { fromAction, fromDecision } from '../workflows/utils.js';
 export type ConnectionState = 'disconnected' | 'connecting' | 'connected' | 'disconnecting';
 
 /**
- * The game page's state: the view of the game it shows (replaced only by gameUpdated, never by an equal view), what the
- * page says around it, the move being built (activeWorkflow) and the player's own action and rollback.
- */
-/**
  * The move the page starts by itself on the viewer's turn: the only action offered, or the mine (or Gaia project) a
  * terraform action or booster still owes when the server offers Conversions beside it.
  */
@@ -31,6 +27,10 @@ const singleMove = (actions: AvailableActionDto[]): AvailableActionDto | null =>
 	return owed ? moves[0] : null;
 };
 
+/**
+ * The game page's state: the view of the game it shows (replaced only by gameUpdated, never by an equal view), what the
+ * page says around it, the move being built (activeWorkflow) and the player's own action and rollback.
+ */
 export class GamePageStore {
 	game = $state.raw<GameStateDto>(null!);
 	currentUserId = $state<Nullable<string>>(null);
