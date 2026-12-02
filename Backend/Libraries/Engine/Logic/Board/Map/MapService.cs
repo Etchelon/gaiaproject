@@ -193,7 +193,8 @@ namespace GaiaProject.Engine.Logic.Board.Map
 		/// <param name="hex"></param>
 		/// <param name="playerId"></param>
 		/// <returns></returns>
-		public List<Hex> GetBuildingCluster(Hex hex, string playerId)
+		/// <param name="excludedHexIds">Hexes the cluster does not enter, nor go beyond</param>
+		public List<Hex> GetBuildingCluster(Hex hex, string playerId, ISet<string> excludedHexIds = null)
 		{
 			if (!hex.Buildings.Any(b => b.PlayerId == playerId))
 			{
@@ -203,15 +204,17 @@ namespace GaiaProject.Engine.Logic.Board.Map
 			var adjacentBuildings = GetAdjacentHexes(hex)
 				.WithPlayer(playerId)
 				.WithFederatableBuildings()
+				.Where(h => excludedHexIds?.Contains(h.Id) != true)
 				.ToArray();
 			while (adjacentBuildings.Any())
 			{
 				cluster.AddRange(adjacentBuildings);
 				adjacentBuildings = adjacentBuildings
 					.SelectMany(h => GetAdjacentHexes(h))
-					.Where(h => cluster.All(hc => hc.Id != h.Id))
+					.Where(h => cluster.All(hc => hc.Id != h.Id) && excludedHexIds?.Contains(h.Id) != true)
 					.WithPlayer(playerId)
 					.WithFederatableBuildings()
+					.DistinctBy(h => h.Id)
 					.ToArray();
 			}
 			return cluster;
@@ -318,10 +321,11 @@ namespace GaiaProject.Engine.Logic.Board.Map
 		{
 			var availableQics = player.State.Resources.Qic;
 			var playerHexes = GetPlayersHexes(player.Id);
+			// RB p.11: range is counted from the player's planets; a satellite, standing in empty space, is no starting point
+			var startingHexes = playerHexes.Except(playerHexes.WithSatellites()).ToList();
 			var playersRange = player.State.NavigationRange;
-			var hexesReachableWithoutBoost = playerHexes
+			var hexesReachableWithoutBoost = startingHexes
 				.SelectMany(h => FindHexesWithinDistance(h, playersRange))
-				.Except(playerHexes.WithSatellites())
 				.ExceptBy(playerHexes.Select(h => h.Id), h => h.Id)
 				.DistinctBy(h => h.Id)
 				.ToList();
@@ -333,7 +337,7 @@ namespace GaiaProject.Engine.Logic.Board.Map
 				rangeBoost += RangeBoostFromQic;
 				var actualRange = playersRange + rangeBoost;
 				--availableQics;
-				var additionalHexes = playerHexes
+				var additionalHexes = startingHexes
 					.SelectMany(h => FindHexesWithinDistance(h, actualRange))
 					.ExceptBy(playerHexes.Select(h => h.Id), h => h.Id)
 					.DistinctBy(h => h.Id)

@@ -41,7 +41,6 @@ namespace Rules.Test.Research
 
 		[Fact]
 		[Trait("Rule", "RESEARCH-11")]
-		[Trait("Status", "KnownBug")]
 		public void TheLostPlanetCannotGoOnASatellite()
 		{
 			// RB p.22: only a space with no satellite. A Taklons satellite stands on 3-17

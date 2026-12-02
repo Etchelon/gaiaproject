@@ -51,7 +51,6 @@ namespace Rules.Test.Construction
 
 		[Fact]
 		[Trait("Rule", "ACT-MINE-21")]
-		[Trait("Status", "KnownBug")]
 		public void OnlyTheOwnerOfTheGaiaformerCanBuildAMineUnderIt()
 		{
 			// RB p.11: only the faction owning the Gaiaformer on a Gaia planet can colonize it. The Taklons, who play first in

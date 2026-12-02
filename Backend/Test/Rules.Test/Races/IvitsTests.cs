@@ -389,7 +389,6 @@ namespace Rules.Test.Races
 
 		[Fact]
 		[Trait("Rule", "RACE-IVITS-13")]
-		[Trait("Status", "KnownBug")]
 		public void TheIvitsHaveSixSpaceStations()
 		{
 			// RB p.6: the Ivits take six space stations. With six on the board a seventh is refused
