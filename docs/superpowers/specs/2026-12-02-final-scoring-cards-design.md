@@ -72,9 +72,10 @@ Auction costs            (only when the game had an auction and someone paid)
 5. **Events.** Each step's own point changes (and the resources step's burn events) are recorded on that step's
    card log, not on the "Final Scoring" title, which carries none and shows as a plain title. The live update
    already plays each system entry after the last move (`entriesToPlayLive`), so the score counters animate card by
-   card, each change once (rows are not decisions, so their sub-logs never play). The status bar announces the
-   game's end once: the cards' entries do not each raise a 3-second announcement (the builder picks the mechanism,
-   for example announcing only the title, or only the last system entry of a batch).
+   card, each change once (rows are not decisions, so their sub-logs never play). Each card is announced in the status bar as it plays
+   (its heading, e.g. "Objective 1: ..."), each announcement replacing the previous one, the last one staying for
+   the usual 3 seconds: the existing `onEntry: announce` flow, unchanged. The title, which carries no events, is
+   not played and not announced.
 6. **Server** (`LogViews.LogGroups`): a system group carries its sub-logs. A sub-log with no `PlayerId` maps to
    `Player = ""` and `Race = null` without calling `GetPlayer` (which throws on a null id). `GameSubLogViewModel`
    gains `Place` and `Points` (nullable). Follow the `api-contract` skill: the view model, the website's
