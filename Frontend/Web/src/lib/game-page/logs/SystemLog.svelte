@@ -26,7 +26,7 @@
 				{/if}
 				{#if row.player === ''}
 					<!-- the neutral player: a grey of its own, as getRaceColors(null) is black -->
-					<span class="shrink-0 rounded bg-gray-400 px-1.5 text-white">Neutral player</span>
+					<span class="shrink-0 rounded bg-gray-500 px-1.5 text-white">Neutral player</span>
 				{:else}
 					{@const [color, contrast] = getRaceColors(row.race)}
 					<span class="shrink-0 rounded px-1.5" style:background-color={color} style:color={contrast}>{row.player}</span>

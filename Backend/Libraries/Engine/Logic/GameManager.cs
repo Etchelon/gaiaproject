@@ -938,7 +938,7 @@ namespace GaiaProject.Engine.Logic
 				FinalScoringTileType.GaiaPlanets => one ? "Gaia planet" : "Gaia planets",
 				FinalScoringTileType.Sectors => one ? "colonized sector" : "colonized sectors",
 				FinalScoringTileType.Satellites => one ? "satellite" : "satellites",
-				// A tile without its own wording: its description, never a failed last move
+				// A tile without its own wording: its description
 				_ => type.ToDescription(),
 			};
 		}
