@@ -20,23 +20,23 @@
 
 {#if subLogs}
 	<!-- a card (a final scoring step): its title, then a row per scored player; its events are for the animation only -->
-	<div class="bg-white px-4 py-2 text-black">
+	<div class="bg-white px-2 pt-2 pb-2 text-black">
 		<div class="gaia-font my-1 text-center text-sm break-words text-gray-900">{message}</div>
 		{#each rows ?? [] as row, i (i)}
-			<!-- first line: the place, the race and the name; second line: the points, then what earned them -->
-			<div class="gaia-font my-2 text-xs text-gray-900">
+			<!-- a row per player, in the player's colors like the move log; first line: place, race, name; second: the points, then what earned them -->
+			{@const [color, contrast] = row.player === '' ? ['#6b7280', '#fff'] : getRaceColors(row.race)}
+			<div class="gaia-font mt-1.5 px-3 py-1.5 text-xs" style:background-color={color} style:color={contrast}>
 				<div class="flex items-center gap-2">
 					{#if row.place !== null}
 						<span class="shrink-0 font-bold">{ordinal(row.place)}</span>
 					{/if}
 					{#if row.player === ''}
-						<!-- the neutral player: no race, and a grey of its own, as getRaceColors(null) is black -->
-						<span class="size-6 shrink-0 rounded-full bg-gray-500" aria-hidden="true"></span>
-						<span class="min-w-0 truncate rounded bg-gray-500 px-1.5 text-white">Neutral player</span>
+						<!-- the neutral player has no race: a plain disc instead of the race picture -->
+						<span class="size-6 shrink-0 rounded-full bg-white/30" aria-hidden="true"></span>
+						<span class="min-w-0 truncate">Neutral player</span>
 					{:else}
-						{@const [color, contrast] = getRaceColors(row.race)}
 						<img class="size-6 shrink-0 rounded-full object-cover" src={assetUrl(`Races/${getRaceImage(row.race)}`)} alt="" />
-						<span class="min-w-0 truncate rounded px-1.5" style:background-color={color} style:color={contrast}>{row.player}</span>
+						<span class="min-w-0 truncate">{row.player}</span>
 					{/if}
 				</div>
 				<div class="mt-0.5 flex flex-wrap items-center gap-x-1.5">
