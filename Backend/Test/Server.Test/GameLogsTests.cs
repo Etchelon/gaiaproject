@@ -116,6 +116,58 @@ namespace Server.Test
 			Assert.Equal(["Income Phase", "upgrades a mine"], afterDecision.Select(g => (string)g["message"]!));
 		}
 
+		/// <summary>
+		/// A stored final scoring card: a system log whose sub-logs are its rows, one for a player and one for the neutral
+		/// player (no player id, no race). The group is a system group with its rows, place and points included.
+		/// </summary>
+		[Fact]
+		public async Task ASystemCardCarriesItsRows()
+		{
+			var recording = Recording.Load("opening-2p");
+			var created = recording.Created;
+			var player = recording.Players[0];
+			var other = recording.Players[1];
+			var game = GameDocumentSerializer.FromJson<GaiaProjectGame>((string)created["gameDocument"]!);
+			var username = game.GetPlayer(player)!.Username;
+			var start = new System.DateTime(2026, 12, 1, 10, 0, 0, System.DateTimeKind.Utc);
+			game.GameLogs =
+			[
+				new GameLog
+				{
+					Timestamp = start,
+					Message = "Objective 1: buildings on the map",
+					SubLogs =
+					[
+						new GameLog { Timestamp = start, Message = "has 12 buildings on the map", PlayerId = player, Race = Race.Terrans, Place = 1, Points = 18 },
+						new GameLog { Timestamp = start, Message = "has 11 buildings on the map", Race = Race.Gleens, Place = 2, Points = 12 },
+						new GameLog { Timestamp = start, Message = "0 steps above level 2", PlayerId = other, Race = Race.Xenos, Points = 0 },
+					],
+				},
+			];
+			var storage = new InMemoryGameData();
+			storage.Add(recording.GameId, GameDocumentSerializer.ToJson(game), (string)created["initialStateDocument"]!);
+			using var server = new SnapshotServer(storage, GamesTests.Users(recording));
+
+			var card = Assert.Single(await GroupsOf(server, $"{Games}/GameLogs/{recording.GameId}"));
+
+			Assert.True((bool)card["isSystem"]!);
+			Assert.Equal("Objective 1: buildings on the map", (string)card["message"]!);
+			var rows = ((JArray)card["subLogs"]!).Cast<JObject>().ToList();
+			Assert.Equal(3, rows.Count);
+			Assert.Equal(username, (string)rows[0]["player"]!);
+			Assert.Equal((int)Race.Terrans, (int)rows[0]["race"]!);
+			Assert.Equal("has 12 buildings on the map", (string)rows[0]["message"]!);
+			Assert.Equal(1, (int)rows[0]["place"]!);
+			Assert.Equal(18, (int)rows[0]["points"]!);
+			Assert.Equal("", (string)rows[1]["player"]!);
+			Assert.Equal(JTokenType.Null, rows[1]["race"]!.Type);
+			Assert.Equal(2, (int)rows[1]["place"]!);
+			Assert.Equal(12, (int)rows[1]["points"]!);
+			Assert.Equal(game.GetPlayer(other)!.Username, (string)rows[2]["player"]!);
+			Assert.Equal(JTokenType.Null, rows[2]["place"]!.Type);
+			Assert.Equal(0, (int)rows[2]["points"]!);
+		}
+
 		[Fact]
 		public async Task EventsAreInTheView()
 		{

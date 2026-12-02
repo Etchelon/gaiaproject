@@ -12,8 +12,10 @@ try {
   const index = withAction.findIndex(l => l.actionId !== withAction[0].actionId);
   if (index < 0) throw new Error('not enough actions to roll back: '+JSON.stringify(withAction.map(l => l.actionId)));
   const target = withAction[index].actionId, last = withAction[0].message;
-  const shown = await p.getByText(last, {exact:true}).count();
-  await p.getByRole('button', {name:'Rollback to this action'}).nth(index).click();
+  // the log draws a move from its events (icons), not its message: count the moves' rollback buttons instead
+  const rollbackButtons = p.getByRole('button', {name:'Rollback to this action'});
+  const shown = await rollbackButtons.count();
+  await rollbackButtons.nth(index).click();
   const prompt = p.getByRole('dialog', {name:'Rollback game state?'});
   await prompt.waitFor({timeout:5000});
   await p.screenshot({path:W+'/p1-rollback-prompt.png'});
@@ -21,7 +23,7 @@ try {
   await prompt.waitFor({state:'hidden', timeout:10000});
   if (!await until(async () => Math.max(...(await game()).gameLogs.map(l => l.actionId ?? 0)) === target, 10000))
     throw new Error('rollback to action '+target+': the game\'s last action is still '+Math.max(...(await game()).gameLogs.map(l => l.actionId ?? 0)));
-  const gone = await until(async () => (await p.getByText(last, {exact:true}).count()) < shown, 10000);
+  const gone = await until(async () => (await rollbackButtons.count()) < shown, 10000);
   const notReloaded = await p.evaluate(() => window.__notReloaded === true);
   if (!gone || !notReloaded) throw new Error('after the rollback the page '+(gone ? 'reloaded' : 'still shows "'+last+'"'));
   await p.screenshot({path:W+'/p1-rollback-done.png'});

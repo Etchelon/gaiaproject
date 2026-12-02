@@ -44,6 +44,19 @@ public static partial class GameViews
 	{
 		string FormatDate(DateTime date) => date.ToString("dd/MM/yyyy hh:mm");
 		string GetPlayerUsername(string id) => game.GetPlayer(id)?.Username ?? "ERROR";
+		// A row without a player (the neutral player of a final scoring card) has no name and no race
+		GameSubLogViewModel SubLog(GameLog sl) => new()
+		{
+			Message = sl.Message,
+			Timestamp = FormatDate(sl.Timestamp),
+			Player = sl.PlayerId == null ? "" : GetPlayerUsername(sl.PlayerId),
+			Race = sl.PlayerId == null ? null : sl.Race,
+			ActionId = sl.ActionId,
+			IsDecision = sl.IsDecision,
+			Events = MoveEvents(sl.Events),
+			Place = sl.Place,
+			Points = sl.Points,
+		};
 
 		var logs = game.GameLogs;
 		var ordered = logs.OrderBy(l => l.Timestamp).ToList();
@@ -72,6 +85,8 @@ public static partial class GameViews
 						Important = first.Important,
 						Message = first.Message,
 						Timestamp = FormatDate(first.Timestamp),
+						// a card's rows (a final scoring step); null for any other system log
+						SubLogs = first.SubLogs?.Select(SubLog).ToList(),
 						Events = MoveEvents(first.Events),
 					};
 				}
@@ -94,17 +109,7 @@ public static partial class GameViews
 					ActionId = first.ActionId,
 					Player = GetPlayerUsername(first.PlayerId),
 					Race = first.Race,
-					SubLogs = subLogs.Select(sl => new GameSubLogViewModel
-					{
-						Message = sl.Message,
-						Timestamp = FormatDate(sl.Timestamp),
-						Player = GetPlayerUsername(sl.PlayerId),
-						Race = sl.Race,
-						ActionId = sl.ActionId,
-						IsDecision = sl.IsDecision,
-						Events = MoveEvents(sl.Events),
-					})
-					.ToList(),
+					SubLogs = subLogs.Select(SubLog).ToList(),
 					IsDecision = first.IsDecision,
 					Events = MoveEvents(first.Events),
 				};

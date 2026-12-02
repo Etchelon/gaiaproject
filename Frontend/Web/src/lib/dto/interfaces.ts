@@ -428,6 +428,10 @@ export interface GameSubLogDto {
 	isDecision: boolean;
 	/** The server always sends a list, empty when the log recorded none (a system group's too) */
 	events: MoveEventDto[] | null;
+	/** A final scoring row's place on its objective (1-based, tied entities sharing it); null otherwise */
+	place: number | null;
+	/** A final scoring row's points, signed, 0 included; null otherwise */
+	points: number | null;
 }
 
 /** The last move of a game the signed-in viewer has seen (LastSeen/{id}); null for a viewer who is no player or has seen none. */
@@ -444,7 +448,7 @@ export interface GameLogDto {
 	turn: number | null;
 	player: string;
 	race: Race | null;
-	/** null for a system group */
+	/** A card's rows for a system group (a final scoring step; a row with player '' is the neutral player), null for any other system group */
 	subLogs: GameSubLogDto[] | null;
 	/** A decision's log (a charge, a tile choice...): its events are its own, not its move's */
 	isDecision: boolean;

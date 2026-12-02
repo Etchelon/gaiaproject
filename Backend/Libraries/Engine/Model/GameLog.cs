@@ -39,6 +39,18 @@ namespace GaiaProject.Engine.Model
 		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public List<MoveEvent> Events { get; set; }
 
+		/// <summary>
+		/// A final scoring row's place on its objective (1-based, tied entities sharing it)
+		/// </summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public int? Place { get; set; }
+
+		/// <summary>
+		/// A final scoring row's points, signed, 0 included
+		/// </summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public int? Points { get; set; }
+
 		public bool IsSystem => PlayerId == null;
 
 		public virtual GameLog Clone()
@@ -55,6 +67,8 @@ namespace GaiaProject.Engine.Model
 				SubLogs = SubLogs?.Select(o => o.Clone()).ToList(),
 				IsDecision = IsDecision,
 				Events = Events?.Select(e => e.Clone()).ToList(),
+				Place = Place,
+				Points = Points,
 			};
 		}
 	}
