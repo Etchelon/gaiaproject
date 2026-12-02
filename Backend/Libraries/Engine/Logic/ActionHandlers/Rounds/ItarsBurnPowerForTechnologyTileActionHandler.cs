@@ -18,7 +18,9 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			{
 				return new List<Effect>
 				{
-					new PowerReturnsFromGaiaAreaEffect(4)
+					// Declining returns every token still in the Gaia area (RB p.10), not just 4: otherwise, with 8 or more,
+					// the Gaia phase would ask the Itars again
+					new PowerReturnsFromGaiaAreaEffect(Player.State.Resources.Power.GaiaArea)
 				};
 			}
 
