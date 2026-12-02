@@ -43,6 +43,8 @@ export class GamePageStore {
 	/** the status bar's buttons: the commands of the move being built */
 	availableCommands = $derived(this.activeWorkflow?.state.commands ?? []);
 	availableActions = $state.raw<AvailableActionDto[]>([]);
+	/** the view whose owed mine the viewer aborted: until a new view, the page lists the actions instead of opening it again */
+	#abortedMoveOf: GameStateDto | null = null;
 	actionProgress = $state<LoadingStatus>('idle');
 	rollbackProgress = $state<LoadingStatus>('idle');
 	isCheckingFederation = $state(false);
@@ -165,7 +167,7 @@ export class GamePageStore {
 		if (activePlayer.pendingDecision) {
 			workflow = fromDecision(this.currentPlayer!.id, this.game, activePlayer.pendingDecision);
 		} else {
-			const move = singleMove(activePlayer.availableActions ?? []);
+			const move = this.#abortedMoveOf === this.game ? null : singleMove(activePlayer.availableActions ?? []);
 			if (move) {
 				// Aborting the move goes back to every action offered, Conversions included
 				this.availableActions = activePlayer.availableActions!;
@@ -195,6 +197,8 @@ export class GamePageStore {
 		workflow.onSwitchToAction = (actionType) => {
 			this.closeWorkflow();
 			if (actionType === null) {
+				// a dropped move makes the page show the view again: an owed mine offered beside Conversions must not reopen
+				if (this.availableActions.length > 1) this.#abortedMoveOf = this.game;
 				this.setWaitingForAction();
 				return;
 			}
