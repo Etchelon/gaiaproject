@@ -64,7 +64,6 @@ namespace Rules.Test.Power
 
 		[Fact]
 		[Trait("Rule", "FREE-03")]
-		[Trait("Status", "KnownBug")]
 		public void FreeActionsCannotBeTakenWhileAnsweringAPowerOffer()
 		{
 			// RB p.16: charging power is a passive action, in which free actions are not allowed. The Geodens upgrade their
@@ -86,7 +85,6 @@ namespace Rules.Test.Power
 
 		[Fact]
 		[Trait("Rule", "FREE-03")]
-		[Trait("Status", "KnownBug")]
 		public void FreeActionsCannotBeTakenInTheIncomePhase()
 		{
 			// RB p.16: no free actions in another phase. In round 2's income the Terrans order a power charge (tech tile, RB

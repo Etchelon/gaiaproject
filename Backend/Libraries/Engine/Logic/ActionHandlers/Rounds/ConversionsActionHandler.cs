@@ -47,7 +47,7 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			void SpendCredits(int amount)
 			{
 				spentCredits += amount;
-				resources.Credits -= 1;
+				resources.Credits -= amount;
 				if (resources.Credits < 0)
 				{
 					throw new InvalidActionException("Illegal conversion cannot decrease credits below 0.");
@@ -168,13 +168,16 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 						}
 						break;
 					case Conversion.PowerToQic:
+						SpendPower(4);
 						if (isGleensWithoutQicAcademy)
 						{
-							throw new InvalidActionException("You cannot obtain QIC by conversion if you haven't build the corresponding academy");
+							// RB p.20: before their Q.I.C. academy the Gleens gain ore for any Q.I.C. they would gain
+							EarnOre();
 						}
-
-						SpendPower(4);
-						EarnQic();
+						else
+						{
+							EarnQic();
+						}
 						break;
 					case Conversion.PowerToOre:
 						SpendPower(3);
@@ -281,7 +284,27 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 
 		protected override (bool isValid, string errorMessage) Validate(GaiaProjectGame game, ConversionsAction action)
 		{
+			if (game.Rounds.SubPhase != RoundSubPhase.Actions)
+			{
+				return (false, "Free actions can only be taken during the actions phase");
+			}
+			var pendingDecision = Player.Actions.PendingDecision?.Type;
+			if (pendingDecision == PendingDecisionType.ChargePower || pendingDecision == PendingDecisionType.SortIncomes)
+			{
+				return (false, "You cannot take free actions while answering a power offer or sorting your incomes");
+			}
+
 			var playersRace = Player.RaceId!.Value;
+			var institute = Player.State.Buildings.PlanetaryInstitute;
+			var needsInstitute = action.Conversions
+				.Where(c => c is Conversion.HadschHallas4CreditsToQic or Conversion.HadschHallas3CreditsToOre or Conversion.HadschHallas4CreditsToKnowledge
+					or Conversion.Nevlas2PowerToQic or Conversion.Nevlas3PowerTo2Ores or Conversion.Nevlas2PowerToKnowledge
+					or Conversion.Nevlas2PowerToOreAndCredit or Conversion.NevlasPowerTo2Credits)
+				.ToArray();
+			if (!institute && needsInstitute.Any() && (playersRace == Race.HadschHallas || playersRace == Race.Nevlas))
+			{
+				return (false, $"You need the planetary institute for the following conversions: {string.Join(", ", needsInstitute)}");
+			}
 			var illegalConversions = action.Conversions
 				.Where(c => c.HasAttributeOfType<RaceActionAttribute>()
 					&& c.GetAttributeOfType<RaceActionAttribute>().Race != playersRace)

@@ -62,7 +62,6 @@ namespace Rules.Test.Races
 		[Trait("Rule", "RACE-HADSCHHALLAS-04")]
 		[Trait("Rule", "RACE-HADSCHHALLAS-05")]
 		[Trait("Rule", "RACE-HADSCHHALLAS-06")]
-		[Trait("Status", "KnownBug")]
 		[InlineData(Conversion.HadschHallas4CreditsToQic)]
 		[InlineData(Conversion.HadschHallas3CreditsToOre)]
 		[InlineData(Conversion.HadschHallas4CreditsToKnowledge)]
@@ -86,7 +85,6 @@ namespace Rules.Test.Races
 
 		[Fact]
 		[Trait("Rule", "RACE-HADSCHHALLAS-04")]
-		[Trait("Status", "KnownBug")]
 		public void WithThePlanetaryInstituteThreeCreditsDoNotBuyAQic()
 		{
 			// RB p.16: a free action is paid in full; RB p.20: the Q.I.C. costs the Hadsch Hallas 4 credits, and they have 3
