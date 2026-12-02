@@ -56,56 +56,11 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			var points = PointUtils.GetPointsForBuildingStructure(BuildingType.Mine, Player.Id, PlanetType.LostPlanet, game);
 			effects.AddRange(points);
 
-			// Check if the new mine is enlarging an existing Federation
-			var hexesWithPlayerFederations = Player.State.Federations.SelectMany(f => f.HexIds);
-			var adjacentHexes = _mapService.GetAdjacentHexes(_targetHex.Id);
-			var touchedHexesWithFederation = adjacentHexes
-				.Select(h => h.Id)
-				.Intersect(hexesWithPlayerFederations)
-				.ToList();
-			if (touchedHexesWithFederation.Any())
+			// Check if the new planet is enlarging an existing Federation
+			var federationGrowth = FederationGrowthUtils.GetFederationGrowth(_targetHex, Player, _mapService);
+			if (federationGrowth != null)
 			{
-				var clusters = adjacentHexes
-					.Select(h => _mapService.GetBuildingCluster(h, Player.Id))
-					.NotEmpty()
-					.Distinct()
-					.ToList();
-				var clustersAndFederations = clusters
-					.Select(c =>
-					{
-						var firstHexId = c.First().Id;
-						return new
-						{
-							FederationId = Player.State.Federations.SingleOrDefault(fed => fed.HexIds.Contains(firstHexId))?.Id,
-							Cluster = c
-						};
-					})
-					.DistinctBy(o => o.FederationId)
-					.ToList();
-
-				var nFederationsToEnlarge = clustersAndFederations.Count(o => o.FederationId != null);
-				var nIsolatedClusters = clustersAndFederations.Count - nFederationsToEnlarge;
-				if (nFederationsToEnlarge > 1)
-				{
-					effects.Add(
-						new MergeFederationsEffect(
-							_targetHex,
-							clustersAndFederations.Where(o => o.FederationId != null).Select(o => o.FederationId).ToList(),
-							clustersAndFederations.Where(o => o.FederationId == null).Select(o => o.Cluster).ToList()
-						)
-					);
-				}
-				else
-				{
-					var federationToEnlarge = clustersAndFederations.Single(o => o.FederationId != null);
-					effects.Add(
-						new EnlargeFederationEffect(
-							federationToEnlarge.FederationId,
-							_targetHex.Id,
-							clustersAndFederations.Where(o => o.FederationId == null).Select(o => o.Cluster).ToList()
-						)
-					);
-				}
+				effects.Add(federationGrowth);
 			}
 
 			// Check if other players need to charge power
