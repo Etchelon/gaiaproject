@@ -318,10 +318,11 @@ namespace GaiaProject.Engine.Logic.Board.Map
 		{
 			var availableQics = player.State.Resources.Qic;
 			var playerHexes = GetPlayersHexes(player.Id);
+			// RB p.11: range is counted from the player's planets; a satellite, standing in empty space, is no starting point
+			var startingHexes = playerHexes.Except(playerHexes.WithSatellites()).ToList();
 			var playersRange = player.State.NavigationRange;
-			var hexesReachableWithoutBoost = playerHexes
+			var hexesReachableWithoutBoost = startingHexes
 				.SelectMany(h => FindHexesWithinDistance(h, playersRange))
-				.Except(playerHexes.WithSatellites())
 				.ExceptBy(playerHexes.Select(h => h.Id), h => h.Id)
 				.DistinctBy(h => h.Id)
 				.ToList();
@@ -333,7 +334,7 @@ namespace GaiaProject.Engine.Logic.Board.Map
 				rangeBoost += RangeBoostFromQic;
 				var actualRange = playersRange + rangeBoost;
 				--availableQics;
-				var additionalHexes = playerHexes
+				var additionalHexes = startingHexes
 					.SelectMany(h => FindHexesWithinDistance(h, actualRange))
 					.ExceptBy(playerHexes.Select(h => h.Id), h => h.Id)
 					.DistinctBy(h => h.Id)
