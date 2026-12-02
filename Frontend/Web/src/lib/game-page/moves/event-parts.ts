@@ -54,7 +54,7 @@ const RESOURCE_ICONS = new Map<MoveResource, EntryIcon>([
 ]);
 
 const text = (value: string): EntryPart => ({ text: value });
-const sign = (amount: number) => (amount < 0 ? '−' : '+') + Math.abs(amount);
+export const sign = (amount: number) => (amount < 0 ? '−' : '+') + Math.abs(amount);
 
 function spaceName(event: MoveEventDto): string {
 	const id = event.spaceId ?? -1;

@@ -24,5 +24,15 @@ namespace GaiaProject.ViewModels.Game
 		/// What this sub-log's move changed, in the order the engine applied it; empty when nothing was recorded
 		/// </summary>
 		public List<MoveEventViewModel> Events { get; set; }
+
+		/// <summary>
+		/// A final scoring row's place on its objective (1-based, tied entities sharing it); null otherwise
+		/// </summary>
+		public int? Place { get; set; }
+
+		/// <summary>
+		/// A final scoring row's points, signed, 0 included; null otherwise
+		/// </summary>
+		public int? Points { get; set; }
 	}
 }
