@@ -232,7 +232,7 @@ namespace GaiaProject.Engine.Logic.Utils
 					: new { PlayerId = p.Id, Count = 0 }
 				)
 				.ToList();
-			if (scoredPlayers.Count < 4)
+			if (scoredPlayers.Count < 3)
 			{
 				playersAndCounts.Add(new { PlayerId = GhostPlayer, Count = GetGhostPlayerCount(scoringType) });
 			}

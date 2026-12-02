@@ -155,7 +155,6 @@ namespace Rules.Test.Setup
 
 		[Fact]
 		[Trait("Rule", "SETUP-35")]
-		[Trait("Status", "KnownBug")]
 		public void ThreePlayerGameHasNoNeutralPlayer()
 		{
 			// RB p.7: the neutral player is added only with 1 or 2 players; RB p.18: the first rank scores 18 VP. With 3
