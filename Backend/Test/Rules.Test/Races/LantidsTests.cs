@@ -222,7 +222,6 @@ namespace Rules.Test.Races
 
 		[Fact]
 		[Trait("Rule", "RACE-LANTIDS-09")]
-		[Trait("Status", "KnownBug")]
 		public void AMineOnAnOpponentsGaiaPlanetScoresNothingForGaiaPlanets()
 		{
 			// RB p.20, FAQ "If an effect allows players to gain points for colonizing Gaia planets": it does not count for effects
