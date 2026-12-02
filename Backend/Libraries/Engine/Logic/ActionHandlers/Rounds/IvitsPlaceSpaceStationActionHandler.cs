@@ -6,6 +6,7 @@ using GaiaProject.Engine.Logic.Board.Map;
 using GaiaProject.Engine.Logic.Entities;
 using GaiaProject.Engine.Logic.Entities.Effects;
 using GaiaProject.Engine.Logic.Entities.Effects.Costs;
+using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Actions;
 using GaiaProject.Engine.Model.Board;
@@ -82,6 +83,10 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			if (!IsActionAvailable())
 			{
 				return (false, "You have already placed a Space Station in this round");
+			}
+			if (!BuildingUtils.HasSpareBuildingsOfType(BuildingType.IvitsSpaceStation, Player))
+			{
+				return (false, "You have no space stations left");
 			}
 			if (!IsHexAvailable(out var reason))
 			{
