@@ -71,7 +71,6 @@ namespace Rules.Test.Races
 		[Fact]
 		[Trait("Rule", "RACE-TERRANS-07")]
 		[Trait("Rule", "RACE-ITARS-06")]
-		[Trait("Status", "KnownBug")]
 		public void TheItarsUseTheirPlanetaryInstituteBeforeTheTerransConvert()
 		{
 			// FAQ "During the Gaia phase, in what order": before the tokens leave the Gaia areas the Itars may discard 4 of theirs
@@ -91,6 +90,40 @@ namespace Rules.Test.Races
 			g.Play(Race.Itars, new ItarsBurnPowerForTechnologyTileAction { Accepted = false });
 
 			g.Expect("Terrans decision after the Itars", PendingDecisionType.TerransDecideIncome, g.Player(Race.Terrans).Actions.PendingDecision?.Type);
+		}
+
+		[Theory]
+		[Trait("Rule", "RACE-TERRANS-07")]
+		[Trait("Rule", "RACE-ITARS-06")]
+		[InlineData(false, true)]
+		[InlineData(true, false)]
+		[InlineData(true, true)]
+		public void TheTerransConvertAfterTheItarsWhoeverPlaysFirst(bool itarsFirst, bool itarsTakeTile)
+		{
+			// FAQ "During the Gaia phase, in what order": the Itars decide before any token leaves a Gaia area, whether they
+			// play before or after the Terrans, and the Terrans convert all 4 of their tokens once the Itars have taken their
+			// tile (RB p.21) or declined. Both have their planetary institute and 4 tokens in the Gaia area
+			var first = itarsFirst ? Race.Itars : Race.Terrans;
+			var second = itarsFirst ? Race.Terrans : Race.Itars;
+			var g = RuleGame.Start(first, second).SkipSetupWithDefaults()
+				.PlaceBuilding(Race.Terrans, "3-16", BuildingType.PlanetaryInstitute)
+				.PlaceBuilding(Race.Itars, "5outlined-0", BuildingType.PlanetaryInstitute)
+				.Edit(Race.Terrans, state => SetPower(state, 0, 0, 0, gaiaArea: 4))
+				.Edit(Race.Itars, state => SetPower(state, 0, 0, 0, gaiaArea: 4));
+			g.Play(first, Pass(RoundBoosterType.TerraformActionGainCredits));
+			g.Play(second, Pass(RoundBoosterType.GainCreditsGainQic));
+
+			PlayToGaiaPhaseDecision<ItarsBurnPowerForTechnologyTileDecision>(g, Race.Itars);
+			g.Expect("Terrans tokens in the Gaia area while the Itars decide", 4, g.Player(Race.Terrans).State.Resources.Power.GaiaArea);
+			g.Play(Race.Itars, new ItarsBurnPowerForTechnologyTileAction { Accepted = itarsTakeTile });
+			if (itarsTakeTile)
+			{
+				ChooseTileBelow(g, Race.Itars, ResearchTrackType.Economy);
+			}
+
+			var decision = g.Player(Race.Terrans).Actions.PendingDecision as TerransDecideIncomeDecision;
+			g.Expect("Terrans power to convert after the Itars", 4, decision?.Power);
+			g.Expect("Itars tokens in the Gaia area after their decision", 0, g.Player(Race.Itars).State.Resources.Power.GaiaArea);
 		}
 
 	}
