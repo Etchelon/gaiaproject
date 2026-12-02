@@ -134,6 +134,22 @@ namespace GaiaProject.Engine.Model
 			AddGameLog(log);
 		}
 
+		/// <summary>
+		/// A system card (a final scoring step): a top-level system log, not important, whose rows are its sub-logs.
+		/// Returned so the caller adds the rows and the events once the step is scored.
+		/// </summary>
+		public GameLog LogSystemCard(string message)
+		{
+			var card = new GameLog
+			{
+				Timestamp = DateTime.Now,
+				Message = message,
+				SubLogs = new List<GameLog>(),
+			};
+			GameLogs.Add(card);
+			return card;
+		}
+
 		public void LogAction(PlayerAction action)
 		{
 			var message = action.ToString();

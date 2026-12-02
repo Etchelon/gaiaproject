@@ -86,8 +86,12 @@ namespace Engine.Test.Logic.MoveEvents
 
 			var game = await new ScriptedPerson(_store, id, Race.Terrans).PlayToTheEnd();
 
-			var scoring = game.GameLogs.Single(l => l.Message == "Final Scoring");
-			var points = scoring.Events.Where(e => e.Kind == MoveEventKind.ResourceChanged && e.Resource == MoveResource.Points).ToList();
+			// Each step's card carries its own events: the cards follow the title
+			var title = game.GameLogs.FindIndex(l => l.Message == "Final Scoring");
+			var points = game.GameLogs.Skip(title + 1)
+				.SelectMany(card => card.Events ?? new List<MoveEvent>())
+				.Where(e => e.Kind == MoveEventKind.ResourceChanged && e.Resource == MoveResource.Points)
+				.ToList();
 			Assert.Contains(points, e => e.PlayerId == SoloStore.PersonId);
 			Assert.Contains(points, e => e.PlayerId == PlayerInGame.AutomaId);
 			Assert.All(points, e => Assert.False(string.IsNullOrEmpty(e.Source)));
@@ -107,7 +111,7 @@ namespace Engine.Test.Logic.MoveEvents
 
 			var game = await person.PlayToTheEnd();
 
-			var scoring = game.GameLogs.Single(l => l.Message == "Final Scoring");
+			var scoring = game.GameLogs.Single(l => l.Message == "Remaining resources");
 			var burns = scoring.Events.Where(e => e.Kind == MoveEventKind.PowerMoved && e.PlayerId == SoloStore.PersonId && e.Source == "burn").ToList();
 			var toBowl3 = Assert.Single(burns, e => e.To == PowerPools.BrainstoneLocation.Bowl3);
 			var removed = Assert.Single(burns, e => e.To == PowerPools.BrainstoneLocation.Removed);

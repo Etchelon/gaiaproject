@@ -811,48 +811,55 @@ namespace GaiaProject.Engine.Logic
 		{
 			game.LogSystemMessage("Final Scoring", true);
 
-			// Each step is logged with its message, which is also the source of the points it gives
-			void ScoringStep(string message, Action score)
+			// Each step is one card, written before it scores; its message is also the source of the points it gives.
+			// The step adds its rows; the events, the burns as well, go on the card, never on the title.
+			void ScoringStep(string message, Action<GameLog> score)
 			{
-				game.LogSystemMessage(message);
+				var card = game.LogSystemCard(message);
 				var before = game.Players.ToDictionary(p => p.Id, p => p.State.Clone());
-				score();
+				score(card);
 				game.Players.OrderBy(p => p.TurnOrder).ToList().ForEach(p =>
-					MoveEventDiff.Between(p.Id, before[p.Id], p.State, message).ForEach(evt => game.RecordEvent(null, evt)));
+					MoveEventDiff.Between(p.Id, before[p.Id], p.State, message).ForEach(evt => AddCardEvent(card, evt)));
 			}
 
 			var (firstScoringPlayers, secondScoringPlayers) = PointUtils.ProcessFinalScorings(game);
-			void ScoreObjective(List<FinalScoringState.PlayerState> scoringPlayers)
+			// Every scored entity by place, the neutral player included (after the players it ties with)
+			void ScoreObjective(GameLog card, FinalScoringTileType type, List<FinalScoringState.PlayerState> scoringPlayers)
 			{
-				scoringPlayers.OrderByDescending(ps => ps.Points).ToList().ForEach(ps =>
-				{
-					if (ps.PlayerId == PointUtils.GhostPlayer)
+				var places = PointUtils.PlacesByCount(scoringPlayers.Select(ps => ps.Count).ToList());
+				scoringPlayers
+					.Select((ps, i) => (Scored: ps, Place: places[i], Player: ps.PlayerId == PointUtils.GhostPlayer ? null : game.GetPlayer(ps.PlayerId)))
+					.OrderBy(o => o.Place)
+					.ThenBy(o => o.Player?.TurnOrder ?? int.MaxValue)
+					.ToList()
+					.ForEach(o =>
 					{
-						return;
-					}
-					var player = game.GetPlayer(ps.PlayerId);
-					player.State.Points += ps.Points;
-					game.LogPlayerMessage(player, $"gains {ps.Points}");
-				});
+						if (o.Player != null)
+						{
+							o.Player.State.Points += o.Scored.Points;
+						}
+						card.SubLogs.Add(CardRow(o.Player, $"{o.Scored.Count} {ObjectiveNoun(type, o.Scored.Count)}", o.Scored.Points, o.Place));
+					});
 			}
-			ScoringStep($"Objective 1: {game.BoardState.ScoringBoard.FinalScoring1.Id.ToDescription()}", () => ScoreObjective(firstScoringPlayers));
-			ScoringStep($"Objective 2: {game.BoardState.ScoringBoard.FinalScoring2.Id.ToDescription()}", () => ScoreObjective(secondScoringPlayers));
+			var scoringBoard = game.BoardState.ScoringBoard;
+			ScoringStep($"Objective 1: {scoringBoard.FinalScoring1.Id.ToDescription()}", card => ScoreObjective(card, scoringBoard.FinalScoring1.Id, firstScoringPlayers));
+			ScoringStep($"Objective 2: {scoringBoard.FinalScoring2.Id.ToDescription()}", card => ScoreObjective(card, scoringBoard.FinalScoring2.Id, secondScoringPlayers));
 
 			const int threshold = 2;
 			const int pointsPerStep = 4;
 			const int creditsPerPoint = 3;
-			ScoringStep("Technology Tracks", () => game.Players.OrderBy(p => p.TurnOrder).ToList().ForEach(p =>
+			ScoringStep("Technology Tracks", card => game.Players.OrderBy(p => p.TurnOrder).ToList().ForEach(p =>
 			{
 				var nStepsAbove2 = p.State.ResearchAdvancements
 					.Select(adv => Math.Max(0, adv.Steps - threshold))
 					.Sum();
 				var points = nStepsAbove2 * pointsPerStep;
 				p.State.Points += points;
-				game.LogPlayerMessage(p, $"gains {points} points for {nStepsAbove2} steps above level 2");
+				card.SubLogs.Add(CardRow(p, $"{nStepsAbove2} steps above level 2", points));
 			}));
 
 			// The Automa has no resources to score
-			ScoringStep("Remaining resources", () => game.Players.Where(p => !p.IsAutoma).OrderBy(p => p.TurnOrder).ToList().ForEach(p =>
+			ScoringStep("Remaining resources", card => game.Players.Where(p => !p.IsAutoma).OrderBy(p => p.TurnOrder).ToList().ForEach(p =>
 			{
 				var resources = p.State.Resources;
 				var powerPools = resources.Power;
@@ -866,8 +873,8 @@ namespace GaiaProject.Engine.Logic
 				// The same events as a burn in a conversion: as many tokens step up to bowl 3 as leave the board
 				if (burned > 0)
 				{
-					game.RecordEvent(null, new MoveEvent { Kind = MoveEventKind.PowerMoved, PlayerId = p.Id, Amount = burned, From = PowerPools.BrainstoneLocation.Bowl2, To = PowerPools.BrainstoneLocation.Bowl3, Source = "burn" });
-					game.RecordEvent(null, new MoveEvent { Kind = MoveEventKind.PowerMoved, PlayerId = p.Id, Amount = burned, From = PowerPools.BrainstoneLocation.Bowl2, To = PowerPools.BrainstoneLocation.Removed, Source = "burn" });
+					AddCardEvent(card, new MoveEvent { Kind = MoveEventKind.PowerMoved, PlayerId = p.Id, Amount = burned, From = PowerPools.BrainstoneLocation.Bowl2, To = PowerPools.BrainstoneLocation.Bowl3, Source = "burn" });
+					AddCardEvent(card, new MoveEvent { Kind = MoveEventKind.PowerMoved, PlayerId = p.Id, Amount = burned, From = PowerPools.BrainstoneLocation.Bowl2, To = PowerPools.BrainstoneLocation.Removed, Source = "burn" });
 				}
 				// If, after burning, brainstone is in Bowl2 with another power, move it to bowl 3
 				if (p.RaceId == Race.Taklons && powerPools.Brainstone == PowerPools.BrainstoneLocation.Bowl2 && powerPools.Bowl2 == 1)
@@ -879,29 +886,60 @@ namespace GaiaProject.Engine.Logic
 									  powerPools.Bowl3;
 				var points = (int)Math.Floor((double)leftOverCredits / creditsPerPoint);
 				p.State.Points += points;
-				game.LogPlayerMessage(p, $"gains {points} points for leftover resources");
+				card.SubLogs.Add(CardRow(p, "leftover resources", points));
 			}));
 
-			ScoringStep("Auction costs", () =>
+			// Only when the game had an auction and someone paid for it
+			var payers = game.Options.Auction
+				? game.Players.Where(p => !p.IsAutoma && p.State.AuctionPoints > 0).OrderBy(p => p.TurnOrder).ToList()
+				: new List<PlayerInGame>();
+			if (payers.Count > 0)
 			{
-				if (!game.Options.Auction)
-				{
-					return;
-				}
-				game.Players.Where(p => !p.IsAutoma).OrderBy(p => p.TurnOrder).ToList().ForEach(p =>
+				ScoringStep("Auction costs", card => payers.ForEach(p =>
 				{
 					var auctionPoints = p.State.AuctionPoints.Value;
-					if (auctionPoints == 0)
-					{
-						return;
-					}
 					p.State.Points -= auctionPoints;
-					game.LogPlayerMessage(p, $"loses {auctionPoints} points paid in the auction");
-				});
-			});
+					card.SubLogs.Add(CardRow(p, "paid in the auction", -auctionPoints));
+				}));
+			}
 
 			PointUtils.CalculatePlayersPlacement(game.Players);
 			game.Ended = DateTime.Now;
+		}
+
+		private static void AddCardEvent(GameLog card, MoveEvent evt)
+		{
+			(card.Events ??= new List<MoveEvent>()).Add(evt);
+		}
+
+		// A final scoring row; the neutral player (no player) has no id and no race
+		private static GameLog CardRow(PlayerInGame player, string message, int points, int? place = null)
+		{
+			return new GameLog
+			{
+				Timestamp = DateTime.Now,
+				Message = message,
+				PlayerId = player?.Id,
+				Race = player?.RaceId,
+				Points = points,
+				Place = place,
+			};
+		}
+
+		// What an objective counts, worded for the count
+		private static string ObjectiveNoun(FinalScoringTileType type, int count)
+		{
+			var one = count == 1;
+			return type switch
+			{
+				FinalScoringTileType.BuildingsInAFederation => one ? "building in a federation" : "buildings in federations",
+				FinalScoringTileType.BuildingsOnTheMap => one ? "building on the map" : "buildings on the map",
+				FinalScoringTileType.KnownPlanetTypes => one ? "planet type" : "planet types",
+				FinalScoringTileType.GaiaPlanets => one ? "Gaia planet" : "Gaia planets",
+				FinalScoringTileType.Sectors => one ? "colonized sector" : "colonized sectors",
+				FinalScoringTileType.Satellites => one ? "satellite" : "satellites",
+				_ => throw new ArgumentOutOfRangeException(nameof(type)),
+			};
 		}
 
 		private bool IsGameActive(GaiaProjectGame game)
