@@ -4,6 +4,7 @@ import type { ActionDto, AvailableActionDto, GameStateDto, MapDto, PlayerInGameD
 import { checkFederation, performAction, rollbackGame, type FederationCheckAnswer } from '#lib/remote/game.remote.js';
 import { by, partition } from '#lib/utils/collections.js';
 import { isLastRound, type Nullable } from '#lib/utils/miscellanea.js';
+import { ActionType } from '#lib/dto/enums.js';
 import { ActiveView, type LoadingStatus } from '#lib/utils/types.js';
 import { MovePlayer } from '../animation/MovePlayer.svelte.js';
 import { diffLogs, entriesToPlayLive, latestActionId, type LogEntry } from '../moves/log-entries.js';
@@ -19,6 +20,17 @@ export type ConnectionState = 'disconnected' | 'connecting' | 'connected' | 'dis
  * The game page's state: the view of the game it shows (replaced only by gameUpdated, never by an equal view), what the
  * page says around it, the move being built (activeWorkflow) and the player's own action and rollback.
  */
+/**
+ * The move the page starts by itself on the viewer's turn: the only action offered, or the mine (or Gaia project) a
+ * terraform action or booster still owes when the server offers Conversions beside it.
+ */
+const singleMove = (actions: AvailableActionDto[]): AvailableActionDto | null => {
+	if (actions.length === 1) return actions[0];
+	const moves = actions.filter((a) => a.type !== ActionType.Conversions);
+	const owed = moves.length === 1 && actions.length === 2 && [ActionType.ColonizePlanet, ActionType.StartGaiaProject].includes(moves[0].type);
+	return owed ? moves[0] : null;
+};
+
 export class GamePageStore {
 	game = $state.raw<GameStateDto>(null!);
 	currentUserId = $state<Nullable<string>>(null);
@@ -152,8 +164,13 @@ export class GamePageStore {
 		let workflow: ActionWorkflow | null = null;
 		if (activePlayer.pendingDecision) {
 			workflow = fromDecision(this.currentPlayer!.id, this.game, activePlayer.pendingDecision);
-		} else if (activePlayer.availableActions?.length === 1) {
-			workflow = fromAction(this.currentPlayer!.id, this.game, activePlayer.availableActions[0], this);
+		} else {
+			const move = singleMove(activePlayer.availableActions ?? []);
+			if (move) {
+				// Aborting the move goes back to every action offered, Conversions included
+				this.availableActions = activePlayer.availableActions!;
+				workflow = fromAction(this.currentPlayer!.id, this.game, move, this);
+			}
 		}
 
 		if (!workflow) {
