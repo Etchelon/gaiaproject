@@ -31,12 +31,8 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			_ctx = new ActionContext(action, game);
 			_targetHex = game.BoardState.Map.Hexes.Single(h => h.Id == action.TargetHexId);
 			_mapService = new MapService(game.BoardState.Map);
-			// RB p.11: only the owner of the Gaiaformer on a Gaia planet can build a mine there
-			_isGaiaformedTransdim = _targetHex.PlanetType == PlanetType.Transdim && (_targetHex.WasGaiaformed ?? false)
-				&& _targetHex.Buildings.Any(b => b.Type == BuildingType.Gaiaformer && b.PlayerId == Player.Id);
-			// An opponent's Gaiaformer is no colonized planet the Lantids can share
-			_isLantidsParasiteMine = Player.RaceId == Race.Lantids &&
-									 _targetHex.Buildings.Where(b => b.Type != BuildingType.Gaiaformer).Any(b => b.PlayerId != Player.Id);
+			_isGaiaformedTransdim = ColonizationUtils.IsGaiaformedTransdim(Player, _targetHex);
+			_isLantidsParasiteMine = ColonizationUtils.IsLantidsParasiteMine(Player, _targetHex);
 			// Calculate requiredQics as a side effect of IsInRange() here.
 			// So that when rolling back the game state (without validation) the value is still calculated
 			_isInRange = IsInRange();
@@ -184,40 +180,14 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 
 		private bool CanPayCosts(out string reason)
 		{
-			var rangeBoostCost = new ResourcesCost(new Resources { Qic = this._requiredQics });
-			var colonizationCost = _isGaiaformedTransdim || _isLantidsParasiteMine
-				? new ResourcesCost(new Resources())
-				: TerraformationUtils.GetActualTerraformationCost(Player, _targetHex.PlanetType!.Value, out _);
-			var effectiveCost = rangeBoostCost + colonizationCost;
-			if (!ResourceUtils.CanPayCost(effectiveCost, _ctx, out reason))
-			{
-				return false;
-			}
-			var tempCtx = _ctx.Clone();
-			var stateAfterTerraformation = ResourceUtils.ApplyCost(colonizationCost, tempCtx);
-			tempCtx.SetPlayerState(stateAfterTerraformation);
-			var buildMineCost = ResourcesCost.BuildingCost(BuildingType.Mine);
-			if (!ResourceUtils.CanPayCost(buildMineCost, tempCtx, out reason))
-			{
-				return false;
-			}
-			return true;
+			return ColonizationUtils.CanPayColonizationCost(_ctx, _targetHex, this._requiredQics, out reason);
 		}
 
 		#endregion
 
 		private ResourcesCost GetActionCost(out int nSteps)
 		{
-			nSteps = 0;
-			var buildingCost = ResourcesCost.BuildingCost(BuildingType.Mine);
-			var ret = _isGaiaformedTransdim || _isLantidsParasiteMine
-				? buildingCost
-				: TerraformationUtils.GetActualTerraformationCost(Player, _targetHex.PlanetType!.Value, out nSteps) + buildingCost;
-			if (this._requiredQics > 0)
-			{
-				ret += new ResourcesCost(new Resources { Qic = this._requiredQics });
-			}
-			return ret;
+			return ColonizationUtils.GetColonizationCost(Player, _targetHex, this._requiredQics, out nSteps);
 		}
 	}
 }

@@ -373,6 +373,11 @@ namespace GaiaProject.Engine.Logic
 					}
 				}
 
+				if (doValidation)
+				{
+					CheckTheTurnAllowsTheAction(game, action);
+				}
+
 				HydrateActionId(action, game);
 				var handler = GetActionHandler(action);
 				handler.ToggleActionValidation(doValidation);
@@ -393,6 +398,41 @@ namespace GaiaProject.Engine.Logic
 			{
 				this._logger.LogError(ex, "Error trying to execute action {ActionId} in game {Id}", action.Id, game.Id);
 				throw;
+			}
+		}
+
+		/// <summary>
+		/// A turn is a single action, with free actions before or after it (RB p.10, p.16). Once the turn's action is taken,
+		/// only free actions and ending the turn are accepted; while an action waits for the mine (or Gaia project) it calls
+		/// for, such as a terraforming power or Q.I.C. action or a booster's action (RB p.23), only that move and free actions
+		/// are. Decisions other than ending the turn are judged by their own handlers.
+		/// </summary>
+		private static void CheckTheTurnAllowsTheAction(GaiaProjectGame game, PlayerAction action)
+		{
+			if (game.CurrentPhaseId != GamePhase.Rounds)
+			{
+				return;
+			}
+
+			var actions = game.GetPlayer(action.PlayerId).Actions;
+			var isFree = action.Type.HasAttributeOfType<FreeActionAttribute>();
+			var decision = actions.PendingDecision;
+			if (decision != null)
+			{
+				if (decision.Type == PendingDecisionType.PerformConversionOrPassTurn && !isFree)
+				{
+					throw new InvalidActionException("You have already taken this turn's action: only free actions and ending the turn are left");
+				}
+				return;
+			}
+
+			var mandatory = actions.PossibleActions;
+			if (mandatory.Any() && !mandatory.Contains(action.Type) && action.Type != ActionType.Conversions)
+			{
+				var what = mandatory.Contains(ActionType.StartGaiaProject)
+					? "build the mine or start the Gaia project"
+					: "build the mine";
+				throw new InvalidActionException($"Your action is not over: you must {what} it calls for, with only free actions besides");
 			}
 		}
 

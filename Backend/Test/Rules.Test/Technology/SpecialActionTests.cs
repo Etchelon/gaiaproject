@@ -65,7 +65,6 @@ namespace Rules.Test.Technology
 
 		[Fact]
 		[Trait("Rule", "ACT-SPECIAL-03")]
-		[Trait("Status", "KnownBug")]
 		public void ASpecialActionCannotBeCombinedWithAPowerAction()
 		{
 			// RB p.16: a special action is not combined with another special, power or Q.I.C. action. After it the Terrans
@@ -78,7 +77,6 @@ namespace Rules.Test.Technology
 
 		[Fact]
 		[Trait("Rule", "ACT-SPECIAL-04")]
-		[Trait("Status", "KnownBug")]
 		public void ASpecialActionIsTheTurnsAction()
 		{
 			// RB p.10, p.16: a turn is one action, a special action being one. After a mine on the Terra planet 4-15 the Terrans

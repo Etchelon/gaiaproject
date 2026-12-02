@@ -103,9 +103,13 @@ namespace GaiaProject.Server.Games.Views
 
 		private string GetReason(PlayerInGame player, List<AvailableActionViewModel> availableActions)
 		{
-			var description = availableActions.Count > 1
+			// The conversions offered beside a move the player must make do not make it a choice
+			var choices = player.Actions.PossibleActions.Any()
+				? availableActions.Where(a => a.Type != ActionType.Conversions).ToList()
+				: availableActions;
+			var description = choices.Count != 1
 				? "should take an action"
-				: availableActions.Single().Description;
+				: choices.Single().Description;
 			var raceName = player.RaceId.HasValue
 				? Enum.GetName(typeof(Race), player.RaceId.Value)
 				: null;
@@ -232,6 +236,11 @@ namespace GaiaProject.Server.Games.Views
 				{
 					availablePowerActions = availablePowerActions.Where(o => !PowerActionsForColonization.Contains(o.Type));
 				}
+				// Nor are they offered when no planet could be paid for with their steps, after their power and every conversion
+				availablePowerActions = availablePowerActions
+					.Where(o => !PowerActionsForColonization.Contains(o.Type)
+						|| SomePlanetMightBePaid(player, mapService, o.Type == PowerActionType.Gain2TerraformingSteps ? 2 : 1, 0, PowerTokensSpentOn(o.Type, player)))
+					.ToList();
 
 				var usablePowerActions = availablePowerActions
 					.Select(pa =>
@@ -313,13 +322,16 @@ namespace GaiaProject.Server.Games.Views
 				}
 
 				var canUseOwnRoundBooster = player.State.RoundBooster.HasAction && !player.State.RoundBooster.Used;
+				// The boosters' mines are offered only when some planet could be paid for with their step or range, after every
+				// conversion
 				if (player.State.RoundBooster.Id == RoundBoosterType.TerraformActionGainCredits)
 				{
-					canUseOwnRoundBooster = canUseOwnRoundBooster && hasAvailableMines;
+					canUseOwnRoundBooster = canUseOwnRoundBooster && hasAvailableMines && SomePlanetMightBePaid(player, mapService, 1, 0, 0);
 				}
 				if (player.State.RoundBooster.Id == RoundBoosterType.BoostRangeGainPower)
 				{
-					canUseOwnRoundBooster = canUseOwnRoundBooster && (hasAvailableMines || hasAvailableGaiaformers);
+					canUseOwnRoundBooster = canUseOwnRoundBooster
+						&& ((hasAvailableMines && SomePlanetMightBePaid(player, mapService, 0, 3, 0)) || hasAvailableGaiaformers);
 				}
 
 				if (canUseOwnRoundBooster)
@@ -409,7 +421,7 @@ namespace GaiaProject.Server.Games.Views
 				return availableActions;
 			}
 
-			return player.Actions.PossibleActions.Select(type =>
+			var mandatedActions = player.Actions.PossibleActions.Select(type =>
 			{
 				switch (type)
 				{
@@ -423,28 +435,15 @@ namespace GaiaProject.Server.Games.Views
 							);
 
 							Debug.Assert(player.RaceId != null, "player.RaceId != null");
-							var playersPlanetType = RaceUtils.GetRacePlanetType(player.RaceId.Value);
-							var colonizableHexesInfo = mapService.GetHexesColonizableBy(player);
-							IEnumerable<Hex> colonizableHexes = colonizableHexesInfo.Select(o => o.hex);
-							colonizableHexes = colonizableHexes
-								.Except(colonizableHexes.OfType(PlanetType.Transdim).Gaiaformed(false));
-							if (player.State.TempTerraformationSteps.HasValue)
-							{
-								colonizableHexes = colonizableHexes.Except(colonizableHexes.Gaia());
-							}
-
 							return new AvailableActionViewModel
 							{
 								Type = ActionType.ColonizePlanet,
 								Description = "should colonize a planet",
 								InteractionState = new InteractionStateViewModel
 								{
-									ClickableHexes = colonizableHexes.Select(h =>
-									{
-										var id = h.Id;
-										var requiredQics = colonizableHexesInfo.Single(o => o.hex.Id == id).requiredQics;
-										return new InteractionStateViewModel.ColonizableHexViewModel { Id = id, RequiredQics = requiredQics };
-									}).ToList()
+									ClickableHexes = PayablePlanetsToColonize(player, mapService)
+										.Select(o => new InteractionStateViewModel.ColonizableHexViewModel { Id = o.hex.Id, RequiredQics = o.requiredQics })
+										.ToList()
 								}
 							};
 						}
@@ -538,6 +537,65 @@ namespace GaiaProject.Server.Games.Views
 			})
 			.OfType<AvailableActionViewModel>()
 			.ToList();
+			// Conversions are free actions (RB p.16): a player who must build the mine of their action may raise its cost first
+			if (game.CurrentPhaseId == GamePhase.Rounds)
+			{
+				mandatedActions.Add(new AvailableActionViewModel
+				{
+					Type = ActionType.Conversions,
+					Description = "Conversions",
+				});
+			}
+			return mandatedActions;
+		}
+
+		/// <summary>
+		/// The planets of the colonize move a player must make (no Transdim planet that is not gaiaformed, and no Gaia planet
+		/// with terraforming steps to use), with the Q.I.C. their range needs, that they could pay for after every conversion.
+		/// The range is the one their Q.I.C. give now, as the engine checks it, unless reachOf names a player whose Q.I.C. are
+		/// counted instead.
+		/// </summary>
+		private static List<(Hex hex, int requiredQics)> PayablePlanetsToColonize(PlayerInGame player, MapService mapService, int powerSpentFirst = 0,
+			PlayerInGame? reachOf = null)
+		{
+			var colonizableHexesInfo = mapService.GetHexesColonizableBy(reachOf ?? player);
+			IEnumerable<Hex> colonizableHexes = colonizableHexesInfo.Select(o => o.hex);
+			colonizableHexes = colonizableHexes
+				.Except(colonizableHexes.OfType(PlanetType.Transdim).Gaiaformed(false));
+			if (player.State.TempTerraformationSteps.HasValue)
+			{
+				colonizableHexes = colonizableHexes.Except(colonizableHexes.Gaia());
+			}
+			return colonizableHexes
+				.Select(h => colonizableHexesInfo.Single(o => o.hex.Id == h.Id))
+				.Where(o => PayableColonization.MightPay(player, ColonizationUtils.GetColonizationCost(player, o.hex, o.requiredQics, out _), powerSpentFirst))
+				.ToList();
+		}
+
+		/// <summary>
+		/// Whether, after a move that gives these terraforming steps or this range and spends this power, the colonize move it
+		/// calls for could have a planet the player could pay for, counting the planets that Q.I.C. from conversions bring in range.
+		/// </summary>
+		private static bool SomePlanetMightBePaid(PlayerInGame player, MapService mapService, int extraSteps, int extraRange, int powerSpentFirst)
+		{
+			var boosted = player.Clone();
+			if (extraSteps > 0)
+			{
+				boosted.State.TempTerraformationSteps = (boosted.State.TempTerraformationSteps ?? 0) + extraSteps;
+			}
+			if (extraRange > 0)
+			{
+				boosted.State.RangeBoost = (boosted.State.RangeBoost ?? 0) + extraRange;
+			}
+			return PayablePlanetsToColonize(boosted, mapService, powerSpentFirst, PayableColonization.WithEveryQicForRange(boosted)).Any();
+		}
+
+		/// <summary>The power tokens a power action takes from area III: half, rounded up, for the Nevlas with their Planetary Institute.</summary>
+		private static int PowerTokensSpentOn(PowerActionType type, PlayerInGame player)
+		{
+			var cost = type.GetAttributeOfType<ActionCostAttribute>().Cost;
+			var isNevlasWithPlanetaryInstitute = player.RaceId == Race.Nevlas && player.State.Buildings.PlanetaryInstitute;
+			return isNevlasWithPlanetaryInstitute ? (int)Math.Ceiling((double)cost / 2) : cost;
 		}
 
 		private PendingDecisionViewModel GetPendingDecision(PlayerInGame player, PendingDecision decision, GaiaProjectGame game)
