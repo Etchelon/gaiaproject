@@ -20,6 +20,7 @@ import { PlanetaryInstituteActionWorkflow } from './rounds-phase/planetary-insti
 import { PowerOrQicActionWorkflow } from './rounds-phase/power-or-qic-action.workflow.js';
 import { RescoreFederationTokenWorkflow } from './rounds-phase/rescore-federation-token.workflow.js';
 import { ResearchTechnologyWorkflow } from './rounds-phase/research-technology.workflow.js';
+import { ShipActionWorkflow } from './rounds-phase/ship-action.workflow.js';
 import { type SortIncomesDecisionDto, SortIncomesWorkflow } from './rounds-phase/sort-incomes.workflow.js';
 import { StartGaiaProjectWorkflow } from './rounds-phase/start-gaia-project.workflow.js';
 import { type TaklonsLeechDecisionDto, TaklonsLeechWorkflow } from './rounds-phase/taklons-leech.workflow.js';
@@ -112,6 +113,8 @@ function fromRoundsAction(playerId: string, game: GameStateDto, action: Availabl
 			return new PowerOrQicActionWorkflow(action.interactionState, true);
 		case ActionType.Qic:
 			return new PowerOrQicActionWorkflow(action.interactionState, false);
+		case ActionType.ShipAction:
+			return new ShipActionWorkflow(action.interactionState);
 		case ActionType.UseTechnologyTile:
 			return new UseTechnologyTileWorkflow(action.interactionState);
 		case ActionType.UseRoundBooster:

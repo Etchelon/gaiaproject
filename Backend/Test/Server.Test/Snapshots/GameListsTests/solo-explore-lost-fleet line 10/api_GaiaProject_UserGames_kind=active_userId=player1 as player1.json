@@ -6,8 +6,8 @@
   },
   "request": {
     "method": "GET",
-    "path": "api/GaiaProject/UserGames?kind=active&userId=e7640f98-235d-44d1-87ab-743f006d52ea",
-    "user": "e7640f98-235d-44d1-87ab-743f006d52ea",
+    "path": "api/GaiaProject/UserGames?kind=active&userId=f6893be0-a4dc-4247-8053-c496cedd756f",
+    "user": "f6893be0-a4dc-4247-8053-c496cedd756f",
     "body": null
   },
   "response": {
@@ -18,13 +18,13 @@
       {
         "players": [
           {
-            "id": "e7640f98-235d-44d1-87ab-743f006d52ea",
-            "username": "solo6qpr49",
+            "id": "f6893be0-a4dc-4247-8053-c496cedd756f",
+            "username": "solo6w4z07",
             "avatarUrl": "https://lorempixel.com/150/150",
             "raceId": 1,
             "raceName": "Terrans",
             "color": "blue",
-            "points": 0,
+            "points": 5,
             "isActive": true,
             "placement": null
           },
@@ -35,23 +35,23 @@
             "raceId": 11,
             "raceName": "Geodens",
             "color": "orange",
-            "points": 15,
+            "points": 13,
             "isActive": false,
             "placement": null
           }
         ],
-        "id": "080990d22b760d32cb8a094f",
-        "name": "Solo walk 6qpr49",
-        "slug": "solo-walk-6qpr49-968039",
+        "id": "f787b9a9abc03a4fb6aaa537",
+        "name": "Solo walk 6w4z07",
+        "slug": "solo-walk-6w4z07-627383",
         "createdBy": {
-          "id": "e7640f98-235d-44d1-87ab-743f006d52ea",
-          "username": "solo6qpr49",
+          "id": "f6893be0-a4dc-4247-8053-c496cedd756f",
+          "username": "solo6w4z07",
           "avatar": null,
           "firstName": "Walk",
           "lastName": null,
-          "memberSince": "2026-12-02T23:11:38.555267+00:00"
+          "memberSince": "2026-12-03T01:43:26.5168+00:00"
         },
-        "created": "2026-12-02T23:11:39.951+00:00",
+        "created": "2026-12-03T01:43:27.873+00:00",
         "ended": null,
         "currentPhase": 1,
         "expansion": 1

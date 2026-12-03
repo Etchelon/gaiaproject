@@ -84,6 +84,16 @@ export class UpgradeExistingStructureWorkflow extends ActionWorkflow {
 		const hex = getHex(hexId, this._game);
 		this._selectedHexId = hexId;
 		this._sourceBuilding = hex.building.type;
+		// The upgrade a spaceship's action owes produces one building, which the server names
+		const upgradeTarget = this.interactionState?.upgradeTarget;
+		if (upgradeTarget != null) {
+			this._targetBuilding = upgradeTarget;
+			this.advanceState(
+				WaitingForConfirmation,
+				`Upgrade ${localizeBuilding(this._sourceBuilding)} to ${localizeBuilding(upgradeTarget)}?`
+			);
+			return;
+		}
 		const playerBuildings = this._player.state.buildings;
 		const isBescods = this._player.raceId === Race.Bescods;
 		const possibleTargets: BuildingType[] = [];

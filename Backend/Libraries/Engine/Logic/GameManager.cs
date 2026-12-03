@@ -467,11 +467,13 @@ namespace GaiaProject.Engine.Logic
 			var mandatory = actions.PossibleActions;
 			if (mandatory.Any() && !mandatory.Contains(action.Type) && action.Type != ActionType.Conversions)
 			{
-				var what = mandatory.Contains(ActionType.ExploreSpaceship)
-					? "build the mine, start the Gaia project or explore the spaceship"
-					: mandatory.Contains(ActionType.StartGaiaProject)
-						? "build the mine or start the Gaia project"
-						: "build the mine";
+				var what = mandatory.Contains(ActionType.UpgradeExistingStructure)
+					? "make the upgrade"
+					: mandatory.Contains(ActionType.ExploreSpaceship)
+						? "build the mine, start the Gaia project or explore the spaceship"
+						: mandatory.Contains(ActionType.StartGaiaProject)
+							? mandatory.Contains(ActionType.ColonizePlanet) ? "build the mine or start the Gaia project" : "start the Gaia project"
+							: "build the mine";
 				throw new InvalidActionException($"Your action is not over: you must {what} it calls for, with only free actions besides");
 			}
 		}
@@ -812,6 +814,11 @@ namespace GaiaProject.Engine.Logic
 						foreach (var qicAction in game.BoardState.ResearchBoard.QicActions)
 						{
 							qicAction.IsAvailable = true;
+						}
+						// LF p.12: the action tokens leave the spaceships too
+						foreach (var ship in game.BoardState.LostFleet?.Ships ?? new List<ShipState>())
+						{
+							ship.UsedActions.Clear();
 						}
 
 						++roundsPhase.CurrentRound;

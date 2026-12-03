@@ -11,9 +11,11 @@ using GaiaProject.Engine.Logic;
 using GaiaProject.Engine.Logic.Board.Map;
 using GaiaProject.Engine.Logic.Entities;
 using GaiaProject.Engine.Logic.Entities.Effects.Costs;
+using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Actions;
+using GaiaProject.Engine.Model.Board;
 using GaiaProject.Engine.Model.Players;
 using GaiaProject.Server.Games.Views;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -199,6 +201,67 @@ namespace Server.Test
 			var refused = await PlayOnACopy(data, gameId, new ColonizePlanetAction { TargetHexId = reachedAsteroids[0] });
 			Assert.False(refused.Handled);
 			Assert.Contains("terraforming", refused.ErrorMessage);
+		}
+
+		[Fact]
+		public async Task AMineAfterFreeTerraformingStepsIsNeverOnAGaiaPlanet()
+		{
+			// Owner ruling 2026-12-03: a Gaia planet takes no terraforming, so the mine after free steps (the power actions,
+			// booster 4, the T F Mars' credit action) cannot go there, printed or turned Gaia. A Transdim planet in reach is
+			// turned Gaia under a Gaiaformer of the Terrans, so both kinds are in their plain offer
+			var (data, gameId) = await LostFleetGame();
+			var game = await data.GetGame(gameId);
+			var terrans = game.GetPlayer("P1");
+			var resources = terrans.State.Resources;
+			(resources.Qic, resources.Ores, resources.Credits) = (5, 15, 30);
+			(resources.Power.Bowl1, resources.Power.Bowl2, resources.Power.Bowl3) = (0, 0, 12);
+			terrans.State.RoundBooster = new RoundBooster { Id = RoundBoosterType.TerraformActionGainCredits, Used = false };
+			var tfMars = game.BoardState.LostFleet!.Ships.Single(s => s.Id == Spaceship.TFMars);
+			tfMars.Shuttles.Add(new ShuttleOnShip { PlayerId = "P1", Space = LostFleetRules.LowestFreeSpace(tfMars) });
+			var turned = new MapService(game.BoardState.Map).GetHexesReachableBy(terrans).Select(o => o.hex)
+				.First(h => h.PlanetType == PlanetType.Transdim && !h.Buildings.Any());
+			turned.WasGaiaformed = true;
+			turned.Buildings.Add(Building.Factory.Create(BuildingType.Gaiaformer, terrans, turned.Id, turned.PlanetType));
+			terrans.State = GaiaformingUtils.SendGaiaformerToHex(terrans, turned.Id);
+			await data.SaveGame(game);
+
+			game = await data.GetGame(gameId);
+			var gaiaPlanets = OfferedForAMine(game)
+				.Where(id => game.BoardState.Map.Hexes.Single(h => h.Id == id).ActualPlanetType == PlanetType.Gaia)
+				.ToList();
+			Assert.Contains(turned.Id, gaiaPlanets);
+			Assert.Contains(gaiaPlanets, HexesOf(game, PlanetType.Gaia).Contains);
+
+			var sources = new (string Name, PlayerAction Action)[]
+			{
+				("the 3-power action", new PowerAction { ActionId = PowerActionType.Gain1TerraformingStep }),
+				("the 5-power action", new PowerAction { ActionId = PowerActionType.Gain2TerraformingSteps }),
+				("booster 4", new UseRoundBoosterAction()),
+				("the T F Mars' step", new ShipActionAction { Ship = Spaceship.TFMars, Space = 3 }),
+			};
+			foreach (var (name, action) in sources)
+			{
+				var afterSource = new InMemoryGameData();
+				afterSource.CopyFrom(data);
+				action.PlayerId = "P1";
+				var played = await Manager(afterSource).HandleAction(gameId, action);
+				Assert.True(played.Handled, $"{name}: {played.ErrorMessage}");
+
+				var offered = OfferedForAMine(await afterSource.GetGame(gameId));
+				Assert.NotEmpty(offered);
+				Assert.Empty(offered.Intersect(gaiaPlanets));
+				foreach (var hexId in offered)
+				{
+					var result = await PlayOnACopy(afterSource, gameId, new ColonizePlanetAction { TargetHexId = hexId });
+					Assert.True(result.Handled, $"{name}: the mine on {hexId} was refused: {result.ErrorMessage}");
+				}
+				foreach (var hexId in gaiaPlanets)
+				{
+					var refused = await PlayOnACopy(afterSource, gameId, new ColonizePlanetAction { TargetHexId = hexId });
+					Assert.False(refused.Handled, $"{name}: the mine on the Gaia planet {hexId} was accepted");
+					Assert.Contains("A Gaia planet takes no terraforming", refused.ErrorMessage);
+				}
+			}
 		}
 
 		/// <summary>A race's starting state with the resources given and nothing else: no Q.I.C., power only where given.</summary>

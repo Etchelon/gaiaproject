@@ -34,6 +34,7 @@ namespace GaiaProject.Engine.Logic
 			effectsOnPlayer.OfType<PowerReturnsFromGaiaAreaEffect>().ToList().ForEach(gain => gain.ApplyTo(newGameState));
 			effectsOnPlayer.OfType<HexColonizedEffect>().SingleOrDefault()?.ApplyTo(newGameState);
 			effectsOnPlayer.OfType<BuildingDeployedEffect>().ToList().ForEach(eff => eff.ApplyTo(newGameState));
+			effectsOnPlayer.OfType<PlanetTurnedGaiaEffect>().SingleOrDefault()?.ApplyTo(newGameState);
 			effectsOnPlayer.OfType<ShuttlePlacedEffect>().SingleOrDefault()?.ApplyTo(newGameState);
 			effectsOnPlayer.OfType<GaiaformerRetiredEffect>().SingleOrDefault()?.ApplyTo(newGameState);
 			effectsOnPlayer.OfType<AmbasBuildingsSwappedEffect>().SingleOrDefault()?.ApplyTo(newGameState);
@@ -65,6 +66,8 @@ namespace GaiaProject.Engine.Logic
 			effects.OfType<TechnologyTrackBonusTakenEffect>().SingleOrDefault()?.ApplyTo(newGameState);
 			effects.OfType<PowerActionUsedEffect>().SingleOrDefault()?.ApplyTo(newGameState);
 			effects.OfType<QicActionUsedEffect>().SingleOrDefault()?.ApplyTo(newGameState);
+			effects.OfType<ShipActionUsedEffect>().SingleOrDefault()?.ApplyTo(newGameState);
+			effects.OfType<ShipActionMarkEffect>().SingleOrDefault()?.ApplyTo(newGameState);
 			effects.OfType<SpecialActionUsedEffect>().SingleOrDefault()?.ApplyTo(newGameState);
 			effects.OfType<FederationTokenTakenEffect>().SingleOrDefault()?.ApplyTo(newGameState);
 			effects.OfType<PendingDecisionEffect>().ToList().ForEach(eff => eff.ApplyTo(newGameState));

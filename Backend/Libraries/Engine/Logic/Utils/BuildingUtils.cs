@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Model;
+using GaiaProject.Engine.Model.Board;
 
 namespace GaiaProject.Engine.Logic.Utils
 {
@@ -31,6 +32,14 @@ namespace GaiaProject.Engine.Logic.Utils
 				BuildingType.IvitsSpaceStation => playersBuildings.IvitsSpaceStations < NumIvitsSpaceStations,
 				_ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
 			};
+		}
+
+		/// <summary>
+		/// A hex where the Lantids share a planet another player colonized: their mine there can never be upgraded (RB p.20).
+		/// </summary>
+		public static bool IsLantidsMineOnAnotherPlayersPlanet(PlayerInGame player, Hex hex)
+		{
+			return player.RaceId == Race.Lantids && hex.Buildings.Count == 2;
 		}
 
 		public static bool CanUpgradeTo(BuildingType sourceBuildingType, BuildingType targetBuildingType, Race race)

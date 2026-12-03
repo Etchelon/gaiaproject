@@ -6,6 +6,7 @@ using GaiaProject.Engine.Logic.Board.Map;
 using GaiaProject.Engine.Logic.Entities;
 using GaiaProject.Engine.Logic.Entities.Effects;
 using GaiaProject.Engine.Logic.Entities.Effects.Costs;
+using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Actions;
@@ -21,6 +22,8 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 		private MapService _mapService;
 		private bool _isInRange;
 		private int _requiredQics = 0;
+		// The T F Mars' power action (LF p.14) owes this Gaia project: no tokens move, and the planet turns at once
+		private bool _isInstant;
 
 		protected override void InitializeImpl(GaiaProjectGame game, StartGaiaProjectAction action)
 		{
@@ -28,17 +31,26 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			_targetHex = game.BoardState.Map.Hexes.First(h => h.Id == action.HexId);
 			_mapService = new MapService(game.BoardState.Map);
 			_isInRange = IsInRange();
+			_isInstant = Player.State?.PendingShipEffect == ShipActionEffect.InstantGaiaProject;
 		}
 
 		protected override List<Effect> HandleImpl(GaiaProjectGame game, StartGaiaProjectAction action)
 		{
 			var effects = new List<Effect>
 			{
-				GetActionCost(),
 				new BuildingDeployedEffect(BuildingType.Gaiaformer, _targetHex.Id),
+				// Clears the mark of the spaceship action too
 				new ClearTempStatsEffect(),
 				new PendingDecisionEffect(new PerformConversionOrPassTurnDecision()),
 			};
+			if (_isInstant)
+			{
+				effects.Add(new PlanetTurnedGaiaEffect(_targetHex.Id));
+			}
+			else
+			{
+				effects.Insert(0, GetActionCost());
+			}
 			if (this._requiredQics > 0)
 			{
 				effects.Insert(0, new ResourcesCost(new Resources { Qic = this._requiredQics }));
@@ -64,7 +76,7 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			{
 				return (false, "The selected hex is not in range");
 			}
-			if (!HasEnoughPowerTokens(out _))
+			if (!_isInstant && !HasEnoughPowerTokens(out _))
 			{
 				return (false, "You do not have the required power tokens");
 			}

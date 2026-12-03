@@ -1,4 +1,4 @@
-import { AdvancedTechnologyTileType, GamePhase, RoundBoosterType, StandardTechnologyTileType } from '#lib/dto/enums.js';
+import { AdvancedTechnologyTileType, GamePhase, RoundBoosterType, type Spaceship, StandardTechnologyTileType } from '#lib/dto/enums.js';
 import type { GameStateDto, HexDto, PlayerInfoDto, PlayerInGameDto } from '#lib/dto/interfaces.js';
 
 export type Nullable<T> = T | null;
@@ -16,6 +16,9 @@ export const DEFAULT_AVATAR = '/assets/person.webp';
 const LAST_ROUND = 6;
 /** The index of a sector's central hex. */
 export const CENTRAL_HEX_INDEX = 9;
+
+/** A spaceship's action space among the clickable elements: ship * 10 + space (1 to 3, from left to right on its board) */
+export const shipActionId = (ship: Spaceship, space: number) => ship * 10 + space;
 
 export const assetUrl = (relativeUrl: string) => `/assets/Resources/${relativeUrl}`;
 

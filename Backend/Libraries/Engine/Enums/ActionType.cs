@@ -165,7 +165,11 @@ namespace GaiaProject.Engine.Enums
 		// The Lost Fleet
 		[AvailableInPhase(GamePhase.Rounds)]
 		[Description("explore a spaceship")]
-		ExploreSpaceship
+		ExploreSpaceship,
+
+		[AvailableInPhase(GamePhase.Rounds)]
+		[Description("use a spaceship's action")]
+		ShipAction
 	}
 
 	public static partial class EnumFormatters

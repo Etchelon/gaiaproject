@@ -1,6 +1,7 @@
 using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Model.Actions;
+using GaiaProject.Engine.Model.Players;
 using Rules.Test.Scenario;
 using static Rules.Test.Scenario.RuleSteps;
 using Xunit;
@@ -15,6 +16,9 @@ namespace Rules.Test.Construction
 	{
 		/// <summary>A Transdim planet 3 spaces from the Terrans' 1-7 and 4 from the Taklons' 1-6.</summary>
 		private const string Transdim = "3-0";
+
+		/// <summary>A printed Gaia planet 2 spaces from the Terrans' 3-16.</summary>
+		private const string GaiaPlanet = "3-6";
 
 		[Theory]
 		[Trait("Rule", "ACT-MINE-09")]
@@ -136,6 +140,70 @@ namespace Rules.Test.Construction
 			});
 
 			g.Refuses(Race.Terrans, new ColonizePlanetAction { TargetHexId = "3-6" }, "qic");
+		}
+
+		[Theory]
+		[Trait("Rule", "ACT-POWERQIC-22")]
+		[InlineData(PowerActionType.Gain1TerraformingStep)]
+		[InlineData(PowerActionType.Gain2TerraformingSteps)]
+		public void TheMineOfATerraformingPowerActionCannotGoOnAGaiaPlanet(PowerActionType type)
+		{
+			// Owner ruling 2026-12-03: free terraforming steps are for a planet that needs terraforming, and a Gaia planet takes
+			// none (RB p.11). The Gaia planet 3-6, 2 spaces from the Terrans' 3-16, takes their mine in an ordinary turn with 1
+			// Q.I.C. for the range and 1 for the planet; after the power action the same mine is refused
+			var ordinary = WithGaiaPlanetInReach();
+			ordinary.Play(Race.Terrans, new ColonizePlanetAction { TargetHexId = GaiaPlanet });
+			ordinary.Expect("structure on 3-6 in an ordinary turn", BuildingType.Mine, ordinary.Hex(GaiaPlanet).Buildings.Single().Type);
+
+			var g = WithGaiaPlanetInReach();
+			g.Play(Race.Terrans, new PowerAction { ActionId = type });
+			var refusal = g.Refuses(Race.Terrans, new ColonizePlanetAction { TargetHexId = GaiaPlanet }, "A Gaia planet takes no terraforming");
+
+			g.Expect("refused without an exception", true, refusal.Clean);
+			g.Expect("structures on 3-6", 0, g.Hex(GaiaPlanet).Buildings.Count);
+		}
+
+		[Fact]
+		[Trait("Rule", "ACT-POWERQIC-22")]
+		public void TheMineOfBoosterFoursActionCannotGoOnAGaiaPlanet()
+		{
+			// Owner ruling 2026-12-03, as for the power action: booster 4's free step (RB p.23) cannot end on the Gaia planet 3-6
+			var g = WithGaiaPlanetInReach().Edit(Race.Terrans, state =>
+				state.RoundBooster = new RoundBooster { Id = RoundBoosterType.TerraformActionGainCredits, Used = false });
+			g.Play(Race.Terrans, new UseRoundBoosterAction());
+
+			var refusal = g.Refuses(Race.Terrans, new ColonizePlanetAction { TargetHexId = GaiaPlanet }, "A Gaia planet takes no terraforming");
+
+			g.Expect("refused without an exception", true, refusal.Clean);
+		}
+
+		[Fact]
+		[Trait("Rule", "ACT-POWERQIC-22")]
+		public void TheMineOfATerraformingActionCannotGoOnATransdimPlanetTurnedGaia()
+		{
+			// Owner ruling 2026-12-03; RB p.10: a Gaia planet made by a Gaia project is a Gaia planet for every rule. The Terrans'
+			// own Gaiaformer stands on it, so the mine would be accepted in an ordinary turn (ACT-MINE-22)
+			var g = WithGaiaformedPlanet();
+			g.Play(Race.Taklons, Pass(FreeBooster(g)));
+			g.Edit(Race.Terrans, state => SetPower(state, 0, 0, 12));
+			g.Play(Race.Terrans, new PowerAction { ActionId = PowerActionType.Gain1TerraformingStep });
+
+			var refusal = g.Refuses(Race.Terrans, new ColonizePlanetAction { TargetHexId = Transdim }, "A Gaia planet takes no terraforming");
+
+			g.Expect("refused without an exception", true, refusal.Clean);
+			g.Expect("structure on the planet", BuildingType.Gaiaformer, g.Hex(Transdim).Buildings.Single().Type);
+		}
+
+		/// <summary>The Terrans, first in round 1, with 2 Q.I.C., power in area III and plenty of ore and credits.</summary>
+		private static RuleGame WithGaiaPlanetInReach()
+		{
+			return RuleGame.Start(Race.Terrans, Race.Taklons).SkipSetupWithDefaults().Edit(Race.Terrans, state =>
+			{
+				SetPower(state, 0, 0, 12);
+				state.Resources.Ores = 15;
+				state.Resources.Credits = 15;
+				state.Resources.Qic = 2;
+			});
 		}
 
 		private static RuleGame WithGaiaformedPlanet()

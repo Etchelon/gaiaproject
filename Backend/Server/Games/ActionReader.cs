@@ -332,6 +332,15 @@ internal static class ActionReader
 						Ship = actionVm.Ship
 					};
 				}
+			case ActionType.ShipAction:
+				{
+					var actionVm = action.Deserialize<ShipActionViewModel>(Options)!;
+					return new ShipActionAction
+					{
+						Ship = actionVm.Ship,
+						Space = actionVm.Space
+					};
+				}
 		}
 	}
 }

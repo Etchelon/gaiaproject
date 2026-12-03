@@ -362,11 +362,11 @@ namespace Rules.Test.LostFleet
 		}
 
 		[Fact]
-		[Trait("Kind", "Other")]
+		[Trait("Rule", "LF-PLANET-12")]
 		public void AMineThatFollowsFreeTerraformingStepsCannotGoOnAsteroids()
 		{
-			// The author's call: asteroids take no terraforming, so the mine of a terraforming action cannot go there, exactly as
-			// it cannot go on a Gaia planet. The Terrans' Gaiaformer is available and the mine is in range, so only the steps
+			// Owner ruling 2026-12-03: asteroids take no terraforming, so the mine of a terraforming action cannot go there, exactly
+			// as it cannot go on a Gaia planet. The Terrans' Gaiaformer is available and the mine is in range, so only the steps
 			// are the reason for the refusal
 			var g = Start().Edit(Race.Terrans, state => state.TempTerraformationSteps = 1);
 

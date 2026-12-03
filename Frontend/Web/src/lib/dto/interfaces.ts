@@ -101,6 +101,12 @@ export interface InteractionStateDto {
 	canPerformConversions?: boolean;
 	/** what exploring a spaceship costs the player, only on that action ("5 VP", "5 VP and 1 power token"...) */
 	exploreCost?: string;
+	/** the spaceships' action spaces the player can use, only on that action */
+	clickableShipActions?: UsableShipActionDto[];
+	/** the one building an upgrade owed by a spaceship's action produces, only on that upgrade */
+	upgradeTarget?: BuildingType;
+	/** true on the mine owed by the Eclipse's credit action, free and with no Gaiaformer (LF p.14); absent otherwise */
+	freeAsteroidMine?: boolean;
 }
 
 export interface ColonizableHexDto {
@@ -111,6 +117,16 @@ export interface ColonizableHexDto {
 export interface UsablePowerActionDto {
 	type: PowerActionType;
 	powerToBurn: number | null;
+}
+
+export interface UsableShipActionDto {
+	ship: Spaceship;
+	/** 1 to 3, from left to right on the ship's board */
+	space: number;
+	/** the cost printed above the space ("3 Q.I.C.", "3 power and 2 ore"...) */
+	cost: string;
+	/** the power tokens burnt before the power of the cost is spent, absent when none */
+	powerToBurn?: number;
 }
 
 export interface ResearcheableTechnologyDto {
@@ -236,6 +252,8 @@ export interface BoardStateDto {
 export interface ShipDto {
 	id: Spaceship;
 	shuttles: ShuttleDto[];
+	/** The action spaces (1 to 3) covered by an action token this round; absent when none is. */
+	usedActions?: number[];
 }
 
 export interface ShuttleDto {

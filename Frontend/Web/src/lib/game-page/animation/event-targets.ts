@@ -38,6 +38,8 @@ function spaceKey(event: MoveEventDto, playerId: string): string | null {
 	switch (event.space) {
 		case ActionSpaceKind.Power:
 		case ActionSpaceKind.Qic:
+		// a ship's space: ship * 10 + space, drawn on the Ships view (found only while that view is shown)
+		case ActionSpaceKind.Ship:
 			return animKey.space(event.space, id);
 		case ActionSpaceKind.StandardTile:
 			return animKey.ownedStandard(playerId, id as StandardTechnologyTileType);

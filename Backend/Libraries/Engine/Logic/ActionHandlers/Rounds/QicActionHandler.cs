@@ -35,22 +35,13 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 					break;
 				case QicActionType.RescoreFederationBonus:
 					{
-						var tokens = Player.State.FederationTokens;
-						if (tokens.Count == 0)
+						if (Player.State.FederationTokens.Count == 0)
 						{
 							throw new InvalidActionException("You do not have any federation to score");
 						}
-						if (tokens.Count == 1 || tokens.DistinctBy(t => t.Type).Count() == 1)
-						{
-							var gain = FederationTokenUtils.GetFederationTokenGain(tokens.First().Type, game, true);
-							effects.AddRange(gain.Gains);
-						}
-						else
-						{
-							actualDecision = new SelectFederationTokenToScoreDecision(
-								tokens.Select(f => f.Type).Distinct().ToList()
-							);
-						}
+						var (gains, choice) = FederationTokenUtils.RescoreOwnToken(Player, game);
+						effects.AddRange(gains);
+						actualDecision = choice ?? actualDecision;
 						break;
 					}
 				case QicActionType.GainPointsPerPlanetTypes:

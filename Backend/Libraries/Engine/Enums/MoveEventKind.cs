@@ -64,5 +64,7 @@ namespace GaiaProject.Engine.Enums
 		AdvancedTile,
 		PlanetaryInstitute,
 		RightAcademy,
+		/// <summary>A spaceship's action space: SpaceId is the ship times 10 plus the space (1 to 3)</summary>
+		Ship,
 	}
 }

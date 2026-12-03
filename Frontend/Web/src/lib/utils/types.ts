@@ -53,5 +53,7 @@ export enum InteractiveElementType {
 	OwnFederationToken,
 	PlanetaryInstitute,
 	RightAcademy,
-	RaceAction
+	RaceAction,
+	/** a spaceship's action space: its id is ship * 10 + space */
+	ShipAction
 }

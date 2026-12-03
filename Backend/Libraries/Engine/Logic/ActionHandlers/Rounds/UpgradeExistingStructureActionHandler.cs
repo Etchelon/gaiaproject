@@ -6,6 +6,7 @@ using GaiaProject.Engine.Logic.Abstractions;
 using GaiaProject.Engine.Logic.Board.Map;
 using GaiaProject.Engine.Logic.Entities.Effects;
 using GaiaProject.Engine.Logic.Entities.Effects.Costs;
+using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Actions;
@@ -20,22 +21,33 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 		private ActionContext _ctx;
 		private Hex _targetHex;
 		private MapService _mapService;
+		// The upgrade a spaceship action owes and has paid (LF p.13), from its mark on the player; null otherwise
+		private (BuildingType From, BuildingType To)? _shipUpgrade;
 
 		protected override void InitializeImpl(GaiaProjectGame game, UpgradeExistingStructureAction action)
 		{
 			_ctx = new ActionContext(action, game);
 			_targetHex = Game.BoardState.Map.Hexes.Single(h => h.Id == action.TargetHexId);
 			_mapService = new MapService(Game.BoardState.Map);
+			_shipUpgrade = ShipActions.Upgrade(Player.State?.PendingShipEffect);
 		}
 
 		protected override List<Effect> HandleImpl(GaiaProjectGame game, UpgradeExistingStructureAction action)
 		{
 			var effects = new List<Effect>
 			{
-				GetActionCost(action.TargetBuildingType),
 				new BuildingDeployedEffect(action.TargetBuildingType, _targetHex.Id),
 				new IncomeVariationEffect(IncomeSource.Buildings)
 			};
+			if (_shipUpgrade.HasValue)
+			{
+				// The spaceship action paid for this upgrade; its mark leaves with it
+				effects.Add(new ClearTempStatsEffect());
+			}
+			else
+			{
+				effects.Insert(0, GetActionCost(action.TargetBuildingType));
+			}
 
 			// Check if player is scoring points for the mine
 			var points = PointUtils.GetPointsForBuildingStructure(action.TargetBuildingType, Player.Id, _targetHex.PlanetType!.Value, game);
@@ -108,6 +120,12 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			{
 				return (false, "You do not have any building to upgrade in the selected hex");
 			}
+			if (_shipUpgrade.HasValue && !IsTheShipUpgrade(action))
+			{
+				return (false, _shipUpgrade.Value.To == BuildingType.TradingStation
+					? "Your spaceship action upgrades a mine to a trading station."
+					: "Your spaceship action upgrades a trading station to a research lab.");
+			}
 			if (!CanUpgradeSelectedBuilding(action, out var reason))
 			{
 				return (false, $"You can not upgrade the selected building because {reason}");
@@ -131,7 +149,7 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 		{
 			var targetBuildingType = action.TargetBuildingType;
 			var sourceBuilding = _targetHex.Buildings.Single(b => b.PlayerId == Player.Id);
-			if (Player.RaceId == Race.Lantids && _targetHex.Buildings.Count == 2)
+			if (BuildingUtils.IsLantidsMineOnAnotherPlayersPlanet(Player, _targetHex))
 			{
 				Debug.Assert(sourceBuilding.Type == BuildingType.Mine, "Lantids cannot have anything else than a mine on a planet with another player");
 				reason = "you cannot upgrade a parasite symbiontic mine";
@@ -143,14 +161,21 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 				return false;
 			}
 
+			// An upgrade a spaceship action owes is already paid
 			var upgradeCost = GetActionCost(targetBuildingType);
-			if (!ResourceUtils.CanPayCost(upgradeCost, _ctx, out reason))
+			if (!_shipUpgrade.HasValue && !ResourceUtils.CanPayCost(upgradeCost, _ctx, out reason))
 			{
 				return false;
 			}
 
 			reason = null;
 			return true;
+		}
+
+		private bool IsTheShipUpgrade(UpgradeExistingStructureAction action)
+		{
+			var sourceBuilding = _targetHex.Buildings.Single(b => b.PlayerId == Player.Id);
+			return sourceBuilding.Type == _shipUpgrade!.Value.From && action.TargetBuildingType == _shipUpgrade.Value.To;
 		}
 
 		private bool HasSpareBuildings(BuildingType type)

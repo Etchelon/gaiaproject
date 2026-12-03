@@ -6,6 +6,7 @@ using System.Text;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Entities.Effects.Costs;
 using GaiaProject.Engine.Logic.Entities.Effects.Gains;
+using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Players;
 
 namespace GaiaProject.Engine.Logic.Utils
@@ -15,7 +16,7 @@ namespace GaiaProject.Engine.Logic.Utils
 		const int MaxCredits = 30;
 		const int MaxOres = 15;
 		const int MaxKnowledge = 15;
-		const int BrainstonePowerValue = 3;
+		public const int BrainstonePowerValue = 3;
 
 		/// <summary>
 		/// Returns the starting resources for the specified race
@@ -40,6 +41,16 @@ namespace GaiaProject.Engine.Logic.Utils
 		}
 
 		#region Costs
+
+		/// <summary>
+		/// The power tokens a power cost spends from area III: the Nevlas with their planetary institute spend half, rounded
+		/// up, as each of their tokens there is worth 2 (RB p.20).
+		/// </summary>
+		public static int PowerTokensToSpend(int power, PlayerInGame player)
+		{
+			var isNevlasWithPlanetaryInstitute = player.RaceId == Race.Nevlas && player.State.Buildings.PlanetaryInstitute;
+			return isNevlasWithPlanetaryInstitute ? (int)Math.Ceiling((double)power / 2) : power;
+		}
 
 		/// <summary>
 		/// Checks whether a player can pay a certain cost
@@ -94,10 +105,7 @@ namespace GaiaProject.Engine.Logic.Utils
 			}
 			if (cost.Power > 0)
 			{
-				var isNevlasWithPlanetaryInstitute = player.RaceId.Value == Race.Nevlas && player.State.Buildings.PlanetaryInstitute;
-				var requiredPower = isNevlasWithPlanetaryInstitute
-					? (int)Math.Ceiling((double)cost.Power / 2)
-					: cost.Power;
+				var requiredPower = PowerTokensToSpend(cost.Power, player);
 				int availablePower = playersResources.Power.Bowl3;
 
 				var hasBrainstoneInBowl3 = player.RaceId == Race.Taklons && playersResources.Power.Brainstone == PowerPools.BrainstoneLocation.Bowl3;
@@ -126,10 +134,7 @@ namespace GaiaProject.Engine.Logic.Utils
 
 			var player = ctx.Player;
 			var playersResources = ctx.PlayerState.Resources;
-			var isNevlasWithPlanetaryInstitute = player.RaceId.Value == Race.Nevlas && player.State.Buildings.PlanetaryInstitute;
-			var requiredPower = isNevlasWithPlanetaryInstitute
-				? (int)Math.Ceiling((double)power / 2)
-				: power;
+			var requiredPower = PowerTokensToSpend(power, player);
 			int availablePower = playersResources.Power.Bowl3;
 			int potentialPowerFromBurning = (int)Math.Floor((double)playersResources.Power.Bowl2 / 2);
 

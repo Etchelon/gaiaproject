@@ -26,6 +26,7 @@ public static partial class GameViews
 				{
 					Id = ship.Id,
 					Shuttles = ship.Shuttles.Select(s => new ShuttleViewModel { PlayerId = s.PlayerId, Space = s.Space }).ToList(),
+					UsedActions = ship.UsedActions is { Count: > 0 } used ? used.OrderBy(space => space).ToList() : null,
 				})
 				.ToList(),
 		};

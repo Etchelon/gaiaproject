@@ -11,7 +11,12 @@
 // asteroids and on protoplanets. WALK_EXPECT_ASTEROID=1: the walk fails when the player has no mine on asteroids.
 // WALK_PREFER takes a comma-separated list: WALK_PREFER=ships chooses "Explore" whenever it is offered, before the other
 // actions, and clicks a ship's hex; at the end the walk prints the player's shuttles on ships. WALK_EXPECT_SHUTTLE=1: the
-// walk fails when the player has no shuttle on a ship.
+// walk fails when the player has no shuttle on a ship. WALK_PREFER=ship-actions chooses "Spaceship action" whenever it is
+// offered, before exploring and the other actions, clicks an offered space on the Ships view (the first of
+// WALK_SHIP_SPACES=<ship>-<space>,... that is offered, else the first offered; the ship is its Spaceship number, e.g. 2-3
+// for the T F Mars' credit action), confirms, then makes the move the space owes; at the end the walk prints the ship
+// actions it used and how many of them it followed with an owed move. WALK_EXPECT_SHIP_ACTION=1 and
+// WALK_EXPECT_SHIP_FOLLOW_UP=1: the walk fails when that number is 0.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -24,14 +29,25 @@ const setup = process.env.WALK_SETUP ? JSON.parse(fs.readFileSync(process.env.WA
 const automaFaction = process.env.WALK_AUTOMA_FACTION ? Number(process.env.WALK_AUTOMA_FACTION) : null;
 const startHexes = (process.env.WALK_START_HEXES ?? "").split(",").map((h) => h.trim()).filter(Boolean);
 const preferences = (process.env.WALK_PREFER ?? "").split(",").map((w) => w.trim()).filter(Boolean);
-const PREFERENCES = ["new-planets", "ships"];
+const PREFERENCES = ["new-planets", "ships", "ship-actions"];
 const preferNewPlanets = preferences.includes("new-planets");
 const preferShips = preferences.includes("ships");
+const preferShipActions = preferences.includes("ship-actions");
+// the spaces WALK_PREFER=ship-actions aims at first, as <ship>-<space>: the ship's Spaceship number, the space 1 to 3
+const shipSpaces = (process.env.WALK_SHIP_SPACES ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 const expectAsteroid = process.env.WALK_EXPECT_ASTEROID === "1";
 const expectShuttle = process.env.WALK_EXPECT_SHUTTLE === "1";
+const expectShipAction = process.env.WALK_EXPECT_SHIP_ACTION === "1";
+const expectShipFollowUp = process.env.WALK_EXPECT_SHIP_FOLLOW_UP === "1";
+const countShipActions = preferShipActions || expectShipAction || expectShipFollowUp;
 const unknown = preferences.filter((w) => !PREFERENCES.includes(w));
 if (unknown.length) {
-  console.error("walk:solo: WALK_PREFER knows only " + PREFERENCES.map((w) => JSON.stringify(w)).join(" and ") + ", not " + JSON.stringify(unknown.join(",")));
+  console.error("walk:solo: WALK_PREFER knows only " + PREFERENCES.map((w) => JSON.stringify(w)).join(", ") + ", not " + JSON.stringify(unknown.join(",")));
+  process.exit(2);
+}
+const badSpaces = shipSpaces.filter((s) => !/^[0-3]-[1-3]$/.test(s));
+if (badSpaces.length) {
+  console.error("walk:solo: WALK_SHIP_SPACES takes <ship>-<space> (ship 0 to 3, space 1 to 3), not " + JSON.stringify(badSpaces.join(",")));
   process.exit(2);
 }
 // the same hard limits as the two-player walk: a wall-clock limit (WALK_TIMEOUT_MIN) and a cap on the turns of a full game
@@ -238,11 +254,35 @@ let forcePass = null, guard = 0, attempt = 0, lastN = 1, chosen = null, noProg =
 
 // the action that sends a shuttle to a ship, as the actions sheet names it
 const isExplore = (t) => /^explore\b/i.test(t ?? "");
+// the action that uses a ship's action space, and the moves the server mandates ("should upgrade a building", ...), as
+// the actions sheet names them
+const isShipAction = (t) => /^spaceship action$/i.test(t ?? "");
+const isOwed = (t) => /^should\b/i.test(t ?? "");
+// WALK_PREFER=ship-actions: the ship action spaces seen used after the player's own moves (round:ship-space; the Automa
+// uses none), the owed moves made after them, and whether the player's last move was a ship action
+const shipUses = new Set();
+let followUps = 0, afterShipAction = false;
 
 // WALK_START_HEXES and WALK_PREFER: which of the clickables to aim at, read by the hex id the clickable shape of a hex
 // carries, with the reason; null to click as usual
 async function aim(g, inRounds) {
-  if (!startHexes.length && !preferNewPlanets && !preferShips) return null;
+  if (!startHexes.length && !preferNewPlanets && !preferShips && !preferShipActions) return null;
+  if (inRounds && preferShipActions && isShipAction(chosen)) {
+    // a space's click layer sits in its .action-space, the three of a ship in order, the ships in the game's order
+    const spaces = await clickables().evaluateAll((els, order) =>
+      els.map((e) => {
+        const space = e.closest(".action-space");
+        const ship = space?.closest(".ship");
+        if (!space || !ship) return null;
+        const shipIndex = [...ship.parentElement.children].filter((c) => c.classList.contains("ship")).indexOf(ship);
+        return order[shipIndex] + "-" + ([...ship.querySelectorAll(".action-space")].indexOf(space) + 1);
+      }),
+      (g.boardState.ships ?? []).map((ship) => ship.id)
+    );
+    const wanted = shipSpaces.find((s) => spaces.includes(s));
+    const index = wanted ? spaces.indexOf(wanted) : spaces.findIndex((s) => s !== null);
+    return index >= 0 ? { index, why: "ship action " + spaces[index] + (wanted ? "" : " (the first offered)") } : null;
+  }
   const ids = await clickables().evaluateAll((els) => els.map((e) => e.getAttribute("data-hex-id")));
   if (!inRounds) {
     // a starting hex already built on is not offered again, so the first one offered is the next in order
@@ -332,9 +372,17 @@ async function play() {
       const texts = (await items.allInnerTexts()).map((s) => s.trim());
       logs.push("   available actions: " + JSON.stringify(texts));
       let idx = -1;
-      // WALK_PREFER=ships: exploring comes before every other action, in a full game too unless the player passes now
+      // WALK_PREFER=ships: exploring comes before every other action, in a full game too unless the player passes now;
+      // WALK_PREFER=ship-actions puts a ship's action before it, and right after one the move it owes before anything
+      const owed = afterShipAction ? texts.findIndex((t) => isOwed(t)) : -1;
+      const shipAction = texts.findIndex((t) => isShipAction(t) && !excluded.has(t) && !avoid.has(t));
       const explore = texts.findIndex((t) => isExplore(t) && !excluded.has(t) && !avoid.has(t));
-      if (preferShips && explore >= 0 && !(FULL && forcePass === g.currentRound)) {
+      if (owed >= 0) {
+        idx = owed;
+      } else if (preferShipActions && shipAction >= 0 && !(FULL && forcePass === g.currentRound)) {
+        idx = shipAction;
+        if (FULL) moves[g.currentRound] = (moves[g.currentRound] ?? 0) + 1;
+      } else if (preferShips && explore >= 0 && !(FULL && forcePass === g.currentRound)) {
         idx = explore;
         if (FULL) moves[g.currentRound] = (moves[g.currentRound] ?? 0) + 1;
       } else if (!FULL) {
@@ -450,6 +498,16 @@ async function play() {
       continue;
     }
     noProg = 0;
+    if (inRounds && countShipActions) {
+      const now = await game();
+      for (const ship of now.boardState.ships ?? []) for (const space of ship.usedActions ?? []) shipUses.add(now.currentRound + ":" + ship.id + "-" + space);
+      // the move a space owes is the next one made on the page, whether the page went to it at once (the T F Mars'
+      // terraforming step) or the actions sheet offered it ("should upgrade a building"); "End turn" is no owed move
+      const followedUp = afterShipAction && k === "click";
+      if (followedUp) followUps++;
+      afterShipAction = isShipAction(chosen);
+      if (afterShipAction || followedUp) logs.push("   ship actions used so far: " + JSON.stringify([...shipUses]) + ", owed moves made " + followUps);
+    }
     chosen = null;
     attempt = 0;
     guard = 0;
@@ -478,6 +536,7 @@ if (ended) console.log("walk:solo: " + ended);
 if (gameId) console.log("walk:solo: game " + gameId);
 if (newPlanets) console.log("walk:solo: new planets: " + newPlanets.asteroids + " asteroid mines, " + newPlanets.protoplanets + " protoplanet mines");
 if (shuttles !== null) console.log("walk:solo: ships: " + shuttles + " explored");
+if (countShipActions) console.log("walk:solo: ship actions: " + shipUses.size + " used, " + followUps + " with a follow-up move");
 if (process.exitCode) {
   console.error("walk:solo: failed (an ERROR line or a page error above)");
   process.exit(1);
@@ -492,5 +551,13 @@ if (expectAsteroid && !newPlanets?.asteroids) {
 }
 if (expectShuttle && !shuttles) {
   console.error("walk:solo: WALK_EXPECT_SHUTTLE=1, but the player has no shuttle on a ship");
+  process.exit(1);
+}
+if (expectShipAction && !shipUses.size) {
+  console.error("walk:solo: WALK_EXPECT_SHIP_ACTION=1, but the player used no ship's action");
+  process.exit(1);
+}
+if (expectShipFollowUp && !followUps) {
+  console.error("walk:solo: WALK_EXPECT_SHIP_FOLLOW_UP=1, but the player made no move a ship's action owed");
   process.exit(1);
 }

@@ -2,6 +2,7 @@ using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Entities;
 using GaiaProject.Engine.Logic.Entities.Effects.Costs;
+using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Board;
 
@@ -27,12 +28,29 @@ namespace GaiaProject.Engine.Logic.Utils
 		}
 
 		/// <summary>
-		/// A mine on asteroids uses up an available Gaiaformer (LF p.10), except the Lantids' mine on asteroids another player
-		/// colonized, which is the base game's mine beside another player's.
+		/// The player owes the mine of the Eclipse's credit action (LF p.14): on asteroids, free, and with no Gaiaformer.
+		/// </summary>
+		public static bool OwesTheEclipsesMine(PlayerInGame player)
+		{
+			return player.State?.PendingShipEffect == ShipActionEffect.AsteroidMine;
+		}
+
+		/// <summary>
+		/// A mine on asteroids costs nothing but the Q.I.C. for its range (LF p.10), except the Lantids' mine on asteroids
+		/// another player colonized, which is the base game's mine beside another player's; the Eclipse's mine is free even
+		/// then (LF p.14; the author's call 3).
+		/// </summary>
+		public static bool IsAFreeMine(PlayerInGame player, Hex hex)
+		{
+			return hex.PlanetType == PlanetType.Asteroids && (!IsLantidsParasiteMine(player, hex) || OwesTheEclipsesMine(player));
+		}
+
+		/// <summary>
+		/// A free mine on asteroids uses up an available Gaiaformer (LF p.10), except the Eclipse's, which needs none (LF p.14).
 		/// </summary>
 		public static bool RetiresAGaiaformer(PlayerInGame player, Hex hex)
 		{
-			return hex.PlanetType == PlanetType.Asteroids && !IsLantidsParasiteMine(player, hex);
+			return IsAFreeMine(player, hex) && !OwesTheEclipsesMine(player);
 		}
 
 		/// <summary>The terraforming the player pays for a mine on the hex, net of their temporary steps.</summary>
@@ -91,7 +109,7 @@ namespace GaiaProject.Engine.Logic.Utils
 		/// <summary>The mine's own 1 ore and 2 credits, which a mine on asteroids does not pay (LF p.10).</summary>
 		private static ResourcesCost MineCost(PlayerInGame player, Hex hex)
 		{
-			return RetiresAGaiaformer(player, hex) ? new ResourcesCost(new Resources()) : ResourcesCost.BuildingCost(BuildingType.Mine);
+			return IsAFreeMine(player, hex) ? new ResourcesCost(new Resources()) : ResourcesCost.BuildingCost(BuildingType.Mine);
 		}
 	}
 }

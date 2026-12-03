@@ -116,13 +116,7 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 		private (int actualCost, int tokensCost) GetActionCost(PowerActionType actionId)
 		{
 			var rawCost = actionId.GetAttributeOfType<ActionCostAttribute>().Cost;
-			var isNevlasWithPlanetaryInstitute = Player.RaceId == Race.Nevlas && Player.State.Buildings.PlanetaryInstitute;
-			if (isNevlasWithPlanetaryInstitute)
-			{
-				var tokensCost = (int)Math.Ceiling((double)rawCost / 2);
-				return (rawCost, tokensCost);
-			}
-			return (rawCost, rawCost);
+			return (rawCost, ResourceUtils.PowerTokensToSpend(rawCost, Player));
 		}
 	}
 }

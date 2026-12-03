@@ -19,10 +19,12 @@ namespace GaiaProject.Engine.Model.Board
 	{
 		public Spaceship Id { get; set; }
 		public List<ShuttleOnShip> Shuttles { get; set; } = new();
+		/// <summary>The action spaces (1 to 3) covered by an action token this round (LF p.10).</summary>
+		public List<int> UsedActions { get; set; } = new();
 
 		public ShipState Clone()
 		{
-			return new ShipState { Id = Id, Shuttles = Shuttles.Select(s => s.Clone()).ToList() };
+			return new ShipState { Id = Id, Shuttles = Shuttles.Select(s => s.Clone()).ToList(), UsedActions = UsedActions.ToList() };
 		}
 	}
 

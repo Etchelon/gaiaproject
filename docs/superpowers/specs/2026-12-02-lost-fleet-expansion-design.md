@@ -528,10 +528,11 @@ message, and the new-game page says so before the launch (author's call). The te
 known board from a dictated map (slice 2 adds the map to the dictated setup).
 
 Slice 4 is built in parts, each its own plan and branch (author's call): 4a the ships' state, shuttles and the
-explore action with the Ships view; 4b the ships' action spaces, the Q.I.C. actions leaving the research board, the
-colonization overlay and the Automa's ship tiles (together, so that the Automa never loses its Q.I.C. options); 4c
-the ships' standard tech tiles and federation tokens; 4d the extra advanced tile, the economy tile and the scoring
-board extension; 4e the Twilight's artifacts.
+explore action with the Ships view; 4b the ships' twelve action spaces for the players; 4c the Q.I.C. actions
+leaving the research board, the colonization overlay and the Automa's ship tiles (together, so that the Automa
+never loses its Q.I.C. options; until then a Lost Fleet game keeps the research board's Q.I.C. actions beside the
+ships'); 4d the ships' standard tech tiles and federation tokens; 4e the extra advanced tile, the economy tile and
+the scoring board extension; 4f the Twilight's artifacts.
 
 The Automa must not break on the way: slice 2 keeps it starting and playing on the new map, slice 4 gives it its
 ship tiles, because that is when the Q.I.C. actions it counts on leave the board.
@@ -570,7 +571,7 @@ randomizer site, the publisher's page and Board Game Arena, with the owner's sca
 - New members of the document and of the views are left out for a base game.
 - Four sets in the catalog, so that ship-only pieces never enter a general draw.
 - The asteroid minimum (tile 16) holds at every player count.
-- In a solo game the person has 2 shuttles.
+- In a solo game the person has 2 shuttles. Confirmed by the owner, 2026-12-03.
 - A player may take several artifacts.
 - The Automa's colour counts as a base faction's on the terraforming board.
 - Boards are shown with today's pictures; no slice waits for scans.
@@ -589,12 +590,14 @@ randomizer site, the publisher's page and Board Game Arena, with the owner's sca
   coordinates, proven equal to the old placing by `scripts/hex-position-proof.mjs`.
 - A map is dictated whole or not at all.
 - The Lantids' mine beside another player's on asteroids or a protoplanet is built as on any other planet: the
-  mine's cost, no terraforming, no Gaiaformer, no 6 VP, no new planet type (the rulebook is silent). **For the
-  owner to confirm.**
+  mine's cost, no terraforming, no Gaiaformer, no 6 VP, no new planet type (the rulebook is silent). Confirmed by the
+  owner, 2026-12-03.
 - Retiring a Gaiaformer does not change the cost of a Gaia project, which follows the research level.
 - A mine that follows free terraforming steps cannot be an asteroid mine (the Lantids' mine beside another
-  player's on asteroids included): asteroids take no terraforming. The rulebook does not say so; for a Gaia planet
-  the base game only leaves such a mine out of what the page offers. **For the owner to confirm.**
+  player's on asteroids included): asteroids take no terraforming. Nor can it be on a Gaia planet, printed or made by a
+  Gaia project, which takes no terraforming either: the engine refuses it, in a base game too (owner ruling,
+  2026-12-03; before, the base game only left it out of what the page offered). The rulebook does not say so.
+  Confirmed by the owner, 2026-12-03.
 - The robot's protoplanet mine waits for the larger maps; slice 3 requires its asteroid mine.
 - The layout of the 2-player map follows the picture of LF p.4 (the sectors slid the way it shows); its mirror
   image would be as legal by the text.

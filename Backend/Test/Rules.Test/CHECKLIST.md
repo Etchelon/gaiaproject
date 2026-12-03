@@ -272,6 +272,7 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | ACT-POWERQIC-19 | Spend 2 Q.I.C.: gain 3 VP plus 1 VP for each planet type colonized | RB p.23 | tested |
 | ACT-POWERQIC-20 | For planet types, Gaia planets and the Lost Planet each count as their own type; Gaiaformers on Gaia or Transdim planets count for nothing | RB p.23; RB p.24 | tested |
 | ACT-POWERQIC-21 | A player short of power in area III for a power action may burn power first to make up the cost | RB p.16; RB p.23 | tested |
+| ACT-POWERQIC-22 | The mine of a terraforming action (a power action or booster 4's special action) cannot go on a Gaia planet, printed or made by a Gaia project: a Gaia planet takes no terraforming. The printed rulebook does not forbid it; this row deliberately follows the owner's ruling over it | RB p.11; RB p.23; owner ruling 2026-12-03 | tested |
 
 ## Special actions
 
@@ -615,6 +616,7 @@ Sources: `LF p.N` is the rulebook of the expansion (English, v1.0, 2024); `LF ar
 | LF-PLANET-09 | The Automa counts asteroids as 2 terraforming steps and protoplanets as 3 when it chooses where to build a mine | LF p.12 | tested |
 | LF-PLANET-10 | A starting structure on a protoplanet gives no VP | LF p.10 | not-implemented |
 | LF-PLANET-11 | A faction that starts on asteroids uses up no Gaiaformer for its starting structure | LF p.7 | not-implemented |
+| LF-PLANET-12 | The mine of a terraforming action cannot go on asteroids: asteroids take no terraforming | LF p.10; owner ruling 2026-12-03 | tested |
 
 ### Ships
 
@@ -634,3 +636,21 @@ Sources: `LF p.N` is the rulebook of the expansion (English, v1.0, 2024); `LF ar
 | LF-SHIP-12 | The Gleens' special action lets them explore a spaceship with 2 more range | LF p.11 | not-implemented |
 | LF-SHIP-13 | The Moweyds start with a shuttle on the T F Mars | LF p.13 | not-implemented |
 | LF-SHIP-14 | The Automa explores a spaceship through its spaceship tiles, at no cost | LF p.11 | not-implemented |
+| LF-SHIP-15 | A player with an Exploration Shuttle on a spaceship can use its action spaces; without a shuttle there they cannot | LF p.10 | tested |
+| LF-SHIP-16 | A spaceship's action space is covered by an action token when used and cannot be used again by anyone that round; the tokens leave at the end of the round | LF p.10; LF p.12 | tested |
+| LF-SHIP-17 | The cost printed above a spaceship's action space is paid: Q.I.C., power with ore or knowledge, knowledge, or credits | LF p.10; LF art Boards/Ships | tested |
+| LF-SHIP-18 | Twilight, Q.I.C. action (3 Q.I.C.): score one of your federation tokens again, with all its immediate effects | LF p.13; LF art Boards/Ships/Twilight.webp | tested |
+| LF-SHIP-19 | Rebellion, Q.I.C. action (3 Q.I.C.): gain a tech tile | LF p.13; LF art Boards/Ships/Rebellion.webp | tested |
+| LF-SHIP-20 | Rebellion, knowledge action (2 knowledge): gain 2 credits and 1 Q.I.C. | LF art Boards/Ships/Rebellion.webp | tested |
+| LF-SHIP-21 | T F Mars, Q.I.C. action (2 Q.I.C.): gain 2 VP and 1 VP for each of your standard tech tiles, covered or not | LF p.13; LF art Boards/Ships/TFMars.webp | tested |
+| LF-SHIP-22 | Eclipse, Q.I.C. action (2 Q.I.C.): gain 2 VP and 1 VP for each planet type you have colonized | LF p.13; LF art Boards/Ships/Eclipse.webp | tested |
+| LF-SHIP-23 | Eclipse, power action (3 power and 2 knowledge): advance 1 level in a research area of your choice, with the usual rules for level 5 | LF p.14; LF art Boards/Ships/Eclipse.webp | tested |
+| LF-SHIP-24 | Twilight, power action (3 power and 2 ore): upgrade a trading station to a research lab at no further cost | LF p.13; LF art Boards/Ships/Twilight.webp | tested |
+| LF-SHIP-25 | Twilight, knowledge action (1 knowledge): +3 range for a mine, a Gaia project or the exploration of a spaceship | LF p.14; LF art Boards/Ships/Twilight.webp | tested |
+| LF-SHIP-26 | Rebellion, power action (3 power and 1 ore): upgrade a mine to a trading station at no further cost | LF p.13; LF art Boards/Ships/Rebellion.webp | tested |
+| LF-SHIP-27 | T F Mars, credit action (3 credits): 1 free terraforming step for a mine | LF p.14; LF art Boards/Ships/TFMars.webp | tested |
+| LF-SHIP-28 | T F Mars, power action (2 power): start a Gaia project without moving power tokens to the Gaia area; the transdim planet becomes a Gaia planet at once and can take a mine later in the same round | LF p.14; LF art Boards/Ships/TFMars.webp | tested |
+| LF-SHIP-29 | Eclipse, credit action (6 credits): build a mine on asteroids in range at no extra cost, without needing or discarding a Gaiaformer | LF p.14; LF art Boards/Ships/Eclipse.webp | tested |
+| LF-SHIP-30 | In a Lost Fleet game the Q.I.C. actions of the research board are covered and cannot be used | LF p.10 | not-implemented |
+| LF-SHIP-31 | In the solo game a spaceship action the person uses is marked on the Automa's spaceship tile | LF p.11 | not-implemented |
+| LF-SHIP-32 | The mine after the T F Mars' terraforming step cannot go on asteroids nor on a Gaia planet, printed or made by a Gaia project | LF p.14; owner ruling 2026-12-03 | tested |

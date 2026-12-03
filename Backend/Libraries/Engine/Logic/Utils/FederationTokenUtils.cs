@@ -4,12 +4,28 @@ using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Entities.Effects.Gains;
 using GaiaProject.Engine.Model;
+using GaiaProject.Engine.Model.Decisions;
 using GaiaProject.Engine.Model.Players;
 
 namespace GaiaProject.Engine.Logic.Utils
 {
 	public static class FederationTokenUtils
 	{
+		/// <summary>
+		/// Scores one of the player's own federation tokens again, as the base Q.I.C. action and the Twilight's action do
+		/// (RB p.23, LF p.13): with one token, or tokens of a single type, its gains at once and no choice; otherwise the
+		/// choice of the token to score. The player must own a token. No move event: the base action never recorded one.
+		/// </summary>
+		internal static (List<Gain> gains, PendingDecision choice) RescoreOwnToken(PlayerInGame player, GaiaProjectGame game)
+		{
+			var tokens = player.State.FederationTokens;
+			if (tokens.Count == 1 || tokens.DistinctBy(t => t.Type).Count() == 1)
+			{
+				return (GetFederationTokenGain(tokens.First().Type, game, true).Gains.ToList(), null);
+			}
+			return (new List<Gain>(), new SelectFederationTokenToScoreDecision(tokens.Select(f => f.Type).Distinct().ToList()));
+		}
+
 		internal static FederationTokenGain GetFederationTokenGain(FederationTokenType token, GaiaProjectGame game, bool fromQicAction = false)
 		{
 			var ret = new FederationTokenGain(token);

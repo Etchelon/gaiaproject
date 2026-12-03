@@ -10,6 +10,7 @@ import {
 	Spaceship,
 	StandardTechnologyTileType
 } from '#lib/dto/enums.js';
+import { shipActionId } from './miscellanea.js';
 import { ActiveView } from './types.js';
 
 type LocalizableEnum =
@@ -141,6 +142,22 @@ const spaceships = new Map<Spaceship, string>([
 	[Spaceship.Eclipse, 'Eclipse']
 ]);
 
+/** What each spaceship's action space does (LF p.13, p.14), keyed by ship and space as shipActionId */
+const shipActions = new Map<number, string>([
+	[shipActionId(Spaceship.Twilight, 1), 'score a federation token again'],
+	[shipActionId(Spaceship.Twilight, 2), 'upgrade a trading station to a research lab for free'],
+	[shipActionId(Spaceship.Twilight, 3), '+3 range'],
+	[shipActionId(Spaceship.Rebellion, 1), 'gain a tech tile'],
+	[shipActionId(Spaceship.Rebellion, 2), 'upgrade a mine to a trading station for free'],
+	[shipActionId(Spaceship.Rebellion, 3), 'gain 2 credits and 1 Q.I.C.'],
+	[shipActionId(Spaceship.TFMars, 1), '2 VP and 1 VP per standard tech tile'],
+	[shipActionId(Spaceship.TFMars, 2), 'a Gaia project that turns the planet at once'],
+	[shipActionId(Spaceship.TFMars, 3), '1 free terraforming step'],
+	[shipActionId(Spaceship.Eclipse, 1), '2 VP and 1 VP per planet type'],
+	[shipActionId(Spaceship.Eclipse, 2), 'advance 1 research level'],
+	[shipActionId(Spaceship.Eclipse, 3), 'a free mine on asteroids']
+]);
+
 const activeViews = new Map<ActiveView, string>([
 	[ActiveView.ConversionDialog, 'Conversions'],
 	[ActiveView.SortIncomesDialog, 'Sort Power Incomes'],
@@ -172,3 +189,5 @@ export function localizeEnum(value: number, enumName: LocalizableEnum): string {
 }
 
 export const localizeRoundBooster = (value: number) => localizeEnum(value, 'RoundBoosterType');
+
+export const localizeShipAction = (ship: Spaceship, space: number) => shipActions.get(shipActionId(ship, space)) ?? 'NOT LOCALIZED';

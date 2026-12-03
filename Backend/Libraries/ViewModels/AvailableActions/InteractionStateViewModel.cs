@@ -18,6 +18,18 @@ namespace GaiaProject.ViewModels.AvailableActions
 			public int? PowerToBurn { get; set; }
 		}
 
+		public class UsableShipActionViewModel
+		{
+			public Spaceship Ship { get; set; }
+			/// <summary>1 to 3, from left to right on the ship's board.</summary>
+			public int Space { get; set; }
+			/// <summary>The cost printed above the space, as ShipActions.Describe words it.</summary>
+			public string Cost { get; set; }
+			/// <summary>The power tokens burnt before the power of the cost is spent, as for a power action.</summary>
+			[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+			public int? PowerToBurn { get; set; }
+		}
+
 		public class ResearcheableTechnologyViewModel
 		{
 			public ResearchTrackType Track { get; set; }
@@ -44,5 +56,16 @@ namespace GaiaProject.ViewModels.AvailableActions
 		/// <summary>What exploring a spaceship costs the player, as LostFleetRules.Describe words it; only on that action.</summary>
 		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public string ExploreCost { get; set; }
+		/// <summary>The spaceships' action spaces the player can use; only on that action.</summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public List<UsableShipActionViewModel> ClickableShipActions { get; set; }
+		/// <summary>The one building an upgrade owed by a spaceship's action produces; only on that upgrade.</summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public BuildingType? UpgradeTarget { get; set; }
+		/// <summary>
+		/// True on the mine owed by the Eclipse's credit action, free and with no Gaiaformer (LF p.14); left out otherwise.
+		/// </summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public bool? FreeAsteroidMine { get; set; }
 	}
 }

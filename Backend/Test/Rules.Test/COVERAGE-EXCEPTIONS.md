@@ -31,7 +31,6 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Enums/TerraformationCost.cs | ToDescription | not a rule | Display text of the enum value for logs and messages; the uncovered half is the fallback to the value name, or values never shown |
 | Enums/TurnOrderSelectionMode.cs | ToDescription | not a rule | Display text of the enum value for logs and messages; the uncovered half is the fallback to the value name, or values never shown |
 | Logic/ActionContext.cs | PlayerState | not a rule | Defensive: the null branch is for an action whose player is not in the game; every move comes from a seated player |
-| Logic/ActionEffectsApplier.cs | ApplyActionEffects | dead | The `RawStateChangeEffect` step (lines 45-50) runs for no effect: no handler creates one |
 | Logic/ActionHandlers/Rounds/AcceptOrDeclineLastStepActionHandler.cs | Validate | not a rule | Defensive: the answer comes only with the decision, which the engine asks only at level 4 (TILE-STD-15 tests both answers); an answer without it, or an acceptance below level 4, cannot happen in a valid game |
 | Logic/ActionHandlers/Rounds/ChargePowerActionHandler.cs | Validate | not a rule | Defensive: `GameManager.HandleAction` refuses moves of a player who is not active before this handler runs (POWER-16 tests that refusal), and only a player asked about an offer answers it |
 | Logic/ActionHandlers/Rounds/ChooseTechnologyTileActionHandler.cs | HandleImpl | not a rule | PENDING OWNER: lines 113-121 raise the recorded power value of formed federations when the 4-power tile is taken; they run in a valid game (a federation formed before the tile), but only the Ivits' expansions read that value and RB p.24 leaves formed federations as they were, so whether the value should change is open (LATER.md line 35). Lines 163-166 are dead: a step below level 5 never asks a decision (only Navigation level 5 does, through the accept-or-decline path) |
@@ -44,11 +43,15 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/ActionHandlers/Rounds/PassTurnActionHandler.cs | Validate | not a rule | Defensive: `GameManager.HandleAction` refuses moves of a player who is not active before this check |
 | Logic/ActionHandlers/Rounds/PowerActionHandler.cs | HandleImpl | dead | The `default` throws of lines 52 and 66: every power action has a case. The engine's own burn (lines 37-47) is tested as ACT-POWERQIC-21 |
 | Logic/ActionHandlers/Rounds/QicActionHandler.cs | HandleImpl | dead | The `default` throw: every Q.I.C. action has a case |
+| Logic/ActionHandlers/Rounds/ShipActionHandler.cs | HandleImpl | dead | The `default` throw: every spaceship action effect has a case |
+| Logic/ActionHandlers/Rounds/ShipActionHandler.cs | WhyTheEffectCannotBeCarriedOut | dead | The `default` throw: every spaceship action effect has a case |
 | Logic/ActionHandlers/Rounds/SortIncomesActionHandler.cs | HandleImpl | dead | The `default` throw: an income to sort is always a power or power token income |
 | Logic/ActionHandlers/Rounds/SortIncomesActionHandler.cs | Validate | not a rule | Defensive: the answer comes only with the decision and lists the incomes the decision offered (INCOME-11 tests the order chosen) |
+| Logic/ActionHandlers/Rounds/StartGaiaProjectActionHandler.cs | InitializeImpl | not a rule | Defensive: the null-conditional on the player's state, which a player in a started game always has |
 | Logic/ActionHandlers/Rounds/TaklonsLeechActionHandler.cs | Validate | not a rule | Defensive, as in `ChargePowerActionHandler.Validate`: moves of a player who is not active are refused before, and only the Taklons asked answer |
 | Logic/ActionHandlers/Rounds/TerransDecideIncomeActionHandler.cs | Validate | not a rule | Defensive: the decision is asked only of the Terrans with their planetary institute (RACE-TERRANS-06) |
 | Logic/ActionHandlers/Rounds/UpgradeExistingStructureActionHandler.cs | HandleImpl | dead | Lines 90-93 and the false branch of line 77: the inner `if (action.AndPass)` repeats the outer one, so its `else` never runs |
+| Logic/ActionHandlers/Rounds/UpgradeExistingStructureActionHandler.cs | InitializeImpl | not a rule | Defensive: the null-conditional on the player's state, which a player in a started game always has |
 | Logic/ActionHandlers/Rounds/UseRoundBoosterActionHandler.cs | HandleImpl | dead | The `default` throw: only boosters with an action reach this handler |
 | Logic/ActionHandlers/Rounds/UseTechnologyTileActionHandler.cs | HandleImpl | dead | The `default` throws: only tiles with an action reach this handler |
 | Logic/ActionHandlers/Setup/BidForRaceActionHandler.cs | HandleImpl | not a rule | Defensive: the short-circuit of line 65 meets the bidder only when every other player already holds a race, and then the auction has ended |
@@ -127,9 +130,7 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/Entities/Effects/IvitsFederationExpandedEffect.cs | ApplyTo | dead | Line 25: the guard for a hex already in the federation, and the own-structure test of the building count. A rule scenario never reaches them: `FederationFinder.BuildLooseGroups` (line 265) leaves federated hexes out of the groups and `Judge` step 3 refuses a space with the player's own satellite or space station. The guard is tested directly in Engine.Test/Logic/FederationRules/IvitsFederationExpandedEffectTests |
 | Logic/Entities/Effects/LogEffect.cs | ApplyTo | not a rule | Logging: the branch for a log line of no player |
 | Logic/Entities/Effects/PowerReturnsFromGaiaAreaEffect.cs | ApplyTo | dead | Only the Itars' handler creates it, always with 4 tokens after checking the Gaia area holds them, so the zero branches and the Taklons' brainstone branch never run |
-| Logic/Entities/Effects/RawStateChangeEffect.cs | .ctor | dead | Nothing creates a `RawStateChangeEffect` |
-| Logic/Entities/Effects/RawStateChangeEffect.cs | ApplyTo | dead | Nothing creates a `RawStateChangeEffect` |
-| Logic/Entities/Effects/RawStateChangeEffect.cs | ChangeFn | dead | Nothing creates a `RawStateChangeEffect` |
+| Logic/Entities/Effects/RawStateChangeEffect.cs | ApplyTo | dead | The applier applies this effect through `ChangeFn` (ActionEffectsApplier.cs line 44); `ApplyTo` throws and is never called |
 | Logic/Entities/Effects/SpecialActionUsedEffect.cs | ApplyTo | dead | The `default` throw: every special action type has a case |
 | Logic/Entities/Effects/TechnologyTrackBonusTakenEffect.cs | ApplyTo | dead | The `default` throw: only areas with a level-5 reward reach it |
 | Logic/FederationRules/FederationFinder.cs | .ctor | not a rule | Lines 17, 19 and 29 are the declarations of the three records: the suggestion records are built only by `Suggest` (below), and the compiler-made copy and setter of `FederationSelection` are never called, the handler reads its values |
@@ -187,8 +188,14 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/LostFleet/LostFleetRules.cs | BrainstoneToGaiaArea | not a rule | Compiler-generated plumbing of the record ExplorationCost: its init accessor and copy constructor, which nothing calls (the cost is built once and read) |
 | Logic/LostFleet/LostFleetRules.cs | Points | not a rule | Compiler-generated plumbing of the record ExplorationCost: its init accessor and copy constructor, which nothing calls (the cost is built once and read) |
 | Logic/LostFleet/LostFleetRules.cs | PowerTokensDiscarded | not a rule | Compiler-generated plumbing of the record ExplorationCost: its init accessor and copy constructor, which nothing calls (the cost is built once and read) |
+| Logic/LostFleet/ShipActions.cs | .ctor | not a rule | Compiler-generated plumbing of the record ShipActionSpace: its init accessor and copy constructor, which nothing calls (the twelve spaces are built once and read) |
+| Logic/LostFleet/ShipActions.cs | Cost | not a rule | Compiler-generated plumbing of the record ShipActionSpace: its init accessor and copy constructor, which nothing calls (the twelve spaces are built once and read) |
+| Logic/LostFleet/ShipActions.cs | Effect | not a rule | Compiler-generated plumbing of the record ShipActionSpace: its init accessor and copy constructor, which nothing calls (the twelve spaces are built once and read) |
+| Logic/LostFleet/ShipActions.cs | Ship | not a rule | Compiler-generated plumbing of the record ShipActionSpace: its init accessor and copy constructor, which nothing calls (the twelve spaces are built once and read) |
+| Logic/LostFleet/ShipActions.cs | Space | not a rule | Compiler-generated plumbing of the record ShipActionSpace: its init accessor and copy constructor, which nothing calls (the twelve spaces are built once and read) |
 | Logic/PlanetaryInstituteActionAttribute.cs | Race | dead | The attribute is checked for presence only; its race is never read |
 | Logic/Utils/BuildingUtils.cs | HasSpareBuildingsOfType | dead | Asked only for mines and the upgrade targets: the Gaiaformer, satellite, Lost Planet, space station and `default` arms never run |
+| Logic/Utils/ColonizationUtils.cs | OwesTheEclipsesMine | not a rule | Defensive: the null-conditional on the player's state, which a player in a started game always has |
 | Logic/Utils/Factory.cs | InitialSetupPhase | dead | Line 68 is an unused local |
 | Logic/Utils/FederationTokenUtils.cs | GetFederationBonuses | dead | The `default` throw: every federation token type has a case |
 | Logic/Utils/FederationTokenUtils.cs | SpendFederationToken | dead | No caller |
@@ -219,7 +226,6 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/Utils/ResourceUtils.cs | ApplyCost | dead | The `default` throw: every cost type applied has a case |
 | Logic/Utils/ResourceUtils.cs | ApplyGain | not a rule | PENDING OWNER: lines 360-364 give the Taklons' brainstone back with the first power token gained after it was discarded, which the rulebook does not settle (LATER.md line 37). Dead or defensive otherwise: the `default` throw (334), a return after a charge already spent (437-438), a terraforming cost below 1 (473-474) and null defaults (373, 529) |
 | Logic/Utils/ResourceUtils.cs | CanPayCost | dead | The Gaia project and federation token cost arms (lines 57-58, 207-231) are never asked (the token arm would even call itself); no resource cost carries power (lines 95-114); the brainstone outside the bowls (lines 197-202) is never part of a cost |
-| Logic/Utils/ResourceUtils.cs | CanPayPowerCost | not a rule | Defensive: lines 122-124 return for a cost of 0, which no power action has (RB p.23). The burn computed below them is tested as ACT-POWERQIC-21 |
 | Logic/Utils/ResourceUtils.cs | GetBaseResources | dead | No caller |
 | Logic/Utils/TerraformationUtils.cs | GetActualTerraformationCost | dead | The `default` throw: every terraforming cost has a case (the Transdim mine fails before, LATER.md) |
 | Logic/Utils/TurnOrderUtils.cs | GetNextPlayer | dead | No caller passes `onlyActive: false` or `backwards: true`; lines 47-49 are defensive |

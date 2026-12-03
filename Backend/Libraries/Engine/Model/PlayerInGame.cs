@@ -42,6 +42,7 @@ namespace GaiaProject.Engine.Model
 			}
 			State.TempTerraformationSteps = null;
 			State.RangeBoost = null;
+			State.PendingShipEffect = null;
 		}
 
 		public PlayerInGame Clone()

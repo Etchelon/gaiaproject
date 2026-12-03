@@ -144,6 +144,7 @@ export enum ActionType {
 	AutomaSetup,
 	AutomaTurn,
 	ExploreSpaceship,
+	ShipAction,
 }
 
 export enum PendingDecisionType {
@@ -327,6 +328,7 @@ export enum ActionSpaceKind {
 	AdvancedTile,
 	PlanetaryInstitute,
 	RightAcademy,
+	Ship,
 }
 
 export enum Expansion {

@@ -44,6 +44,7 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			{
 				GetActionCost(out var nSteps),
 				new IncomeVariationEffect(IncomeSource.Buildings),
+				// Clears the mark of a spaceship action too
 				new ClearTempStatsEffect(),
 				new BuildingDeployedEffect(BuildingType.Mine, _targetHex.Id)
 			};
@@ -128,10 +129,23 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			{
 				return (false, reason);
 			}
-			// Asteroids take no terraforming: a mine that follows free steps cannot go there, as it cannot go on a Gaia planet
-			if (_targetHex.PlanetType == PlanetType.Asteroids && Player.State.TempTerraformationSteps.HasValue)
+			// The Eclipse's credit action (LF p.14) was paid for a mine on asteroids
+			if (ColonizationUtils.OwesTheEclipsesMine(Player) && _targetHex.PlanetType != PlanetType.Asteroids)
 			{
-				return (false, "Asteroids take no terraforming: the mine of a terraforming action cannot go there.");
+				return (false, "Your spaceship action builds a mine on asteroids.");
+			}
+			// Free terraforming steps (a power action, booster 4, the T F Mars' credit action) are for a planet that needs
+			// terraforming: neither asteroids nor a Gaia planet, printed or turned Gaia, take any (owner ruling 2026-12-03)
+			if (Player.State.TempTerraformationSteps.HasValue)
+			{
+				if (_targetHex.PlanetType == PlanetType.Asteroids)
+				{
+					return (false, "Asteroids take no terraforming: the mine of a terraforming action cannot go there.");
+				}
+				if (_targetHex.ActualPlanetType == PlanetType.Gaia)
+				{
+					return (false, "A Gaia planet takes no terraforming: the mine of a terraforming action cannot go there.");
+				}
 			}
 			if (!IsHexAvailable(out reason))
 			{

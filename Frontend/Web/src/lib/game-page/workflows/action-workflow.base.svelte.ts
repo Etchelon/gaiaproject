@@ -1,6 +1,6 @@
 import type { ActionType } from '#lib/dto/enums.js';
 import type { ActionDto, InteractionStateDto } from '#lib/dto/interfaces.js';
-import type { Identifier, Nullable } from '#lib/utils/miscellanea.js';
+import { type Identifier, type Nullable, shipActionId } from '#lib/utils/miscellanea.js';
 import { InteractiveElementState, InteractiveElementType } from '#lib/utils/types.js';
 import type { GamePageStore } from '../store/GamePage.store.svelte.js';
 import type { Command, InteractiveElement, WorkflowState } from './types.js';
@@ -113,6 +113,17 @@ export abstract class ActionWorkflow {
 			})
 		);
 		enabled(InteractiveElementType.QicAction, is?.clickableQicActions);
+		ret.push(
+			...(is?.clickableShipActions ?? []).map((sa) => {
+				const el: InteractiveElement = {
+					id: shipActionId(sa.ship, sa.space),
+					type: InteractiveElementType.ShipAction,
+					state: InteractiveElementState.Enabled
+				};
+				if (sa.powerToBurn) el.notes = `Burn ${sa.powerToBurn}`;
+				return el;
+			})
+		);
 		enabled(
 			InteractiveElementType.ResearchStep,
 			is?.clickableResearchTracks?.map((rt) => rt.track)

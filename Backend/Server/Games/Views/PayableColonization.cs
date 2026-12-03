@@ -21,11 +21,16 @@ namespace GaiaProject.Server.Games.Views
 
 		/// <param name="powerSpentFirst">Power tokens the move that comes first spends from area III (a power action).</param>
 		/// <param name="retiresAGaiaformer">A mine on asteroids, which retires one of the available Gaiaformers.</param>
-		public static bool MightPay(PlayerInGame player, ResourcesCost cost, int powerSpentFirst = 0, bool retiresAGaiaformer = false)
+		/// <param name="creditsSpentFirst">Credits the move that comes first spends (a spaceship's action).</param>
+		/// <param name="knowledgeSpentFirst">Knowledge the move that comes first spends (a spaceship's action).</param>
+		public static bool MightPay(PlayerInGame player, ResourcesCost cost, int powerSpentFirst = 0, bool retiresAGaiaformer = false,
+			int creditsSpentFirst = 0, int knowledgeSpentFirst = 0)
 		{
 			var race = player.RaceId;
 			var resources = player.State.Resources;
 			double power = Math.Max(0, PowerAfterBurning(player) - powerSpentFirst);
+			var credits = Math.Max(0, resources.Credits - creditsSpentFirst);
+			var knowledge = Math.Max(0, resources.Knowledge - knowledgeSpentFirst);
 
 			// The Bal T'aks turn gaiaformers into Q.I.C., all but the one the asteroids retire
 			var qic = resources.Qic + (race == Race.BalTaks ? Math.Max(0, AvailableGaiaformers(player) - (retiresAGaiaformer ? 1 : 0)) : 0);
@@ -33,14 +38,14 @@ namespace GaiaProject.Server.Games.Views
 			var spareQic = Math.Max(0, qic - cost.Qic);
 			var needOres = Math.Max(0, cost.Ores - resources.Ores);
 			var spareOres = Math.Max(0, resources.Ores - cost.Ores);
-			var needCredits = Math.Max(0, cost.Credits - resources.Credits);
-			var spareCredits = Math.Max(0, resources.Credits - cost.Credits);
+			var needCredits = Math.Max(0, cost.Credits - credits);
+			var spareCredits = Math.Max(0, credits - cost.Credits);
 
 			// Spare Q.I.C. become ore; what is left of them (through ore), spare ore and knowledge become credits
 			var qicToOres = Math.Min(spareQic, needOres);
 			needOres -= qicToOres;
 			spareQic -= qicToOres;
-			var toCredits = spareQic + spareOres + resources.Knowledge;
+			var toCredits = spareQic + spareOres + knowledge;
 			var madeCredits = Math.Min(toCredits, needCredits);
 			needCredits -= madeCredits;
 			// With their planetary institute the Hadsch Hallas buy ore and Q.I.C. with credits at the rates of power: their

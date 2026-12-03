@@ -6,7 +6,7 @@ import type {
 	StandardTechnologyTileType
 } from '#lib/dto/enums.js';
 import type { MapDto, MoveEventDto, PlayerInGameDto } from '#lib/dto/interfaces.js';
-import { localizeEnum } from '#lib/utils/localization.js';
+import { localizeEnum, localizeShipAction } from '#lib/utils/localization.js';
 
 export type EntryIcon =
 	| 'credits'
@@ -79,6 +79,11 @@ function spaceName(event: MoveEventDto): string {
 			return 'Planetary institute';
 		case ActionSpaceKind.RightAcademy:
 			return 'Academy';
+		case ActionSpaceKind.Ship: {
+			// the id is ship * 10 + space, as the workflow's element id
+			const ship = Math.floor(id / 10) as Spaceship;
+			return `Used the ${localizeEnum(ship, 'Spaceship')}'s action: ${localizeShipAction(ship, id % 10)}`;
+		}
 		default:
 			return 'Race action';
 	}

@@ -81,7 +81,10 @@ export class ColonizePlanetWorkflow extends ActionWorkflow {
 		}
 		switch (hex.planetType) {
 			case PlanetType.Asteroids:
-				return 'Build a mine on the asteroids? One of your Gaiaformers is retired for the rest of the game.';
+				// LF p.14: the Eclipse's mine is free and needs no Gaiaformer
+				return this.interactionState?.freeAsteroidMine
+					? "Build the Eclipse's free mine on the asteroids? No Gaiaformer is needed."
+					: 'Build a mine on the asteroids? One of your Gaiaformers is retired for the rest of the game.';
 			case PlanetType.Protoplanet:
 				return 'Build a mine on the protoplanet? It takes 3 terraforming steps and gives 6 VP.';
 			default:

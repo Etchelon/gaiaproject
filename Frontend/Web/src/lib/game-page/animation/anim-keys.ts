@@ -14,7 +14,10 @@ import type {
  */
 export const animKey = {
 	hex: (hexId: string) => `hex:${hexId}`,
-	/** power and qic actions: the action's type; race, planetary institute and right academy actions: the player's id */
+	/**
+	 * power and qic actions: the action's type; a ship's action: ship * 10 + space; race, planetary institute and right
+	 * academy actions: the player's id
+	 */
 	space: (kind: ActionSpaceKind, id: string | number) => `space:${kind}:${id}`,
 	/** a player's marker on a research track */
 	research: (track: ResearchTrackType, race: Race) => `research:${track}:${race}`,

@@ -2,6 +2,7 @@
 using System.Linq;
 using System.Text.Json.Serialization;
 using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic.LostFleet;
 
 namespace GaiaProject.Engine.Model.Players
 {
@@ -34,6 +35,14 @@ namespace GaiaProject.Engine.Model.Players
 		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public RoundBooster RoundBooster { get; set; }
 
+		/// <summary>
+		/// The effect of a spaceship action that the move following it carries out, already paid (LF p.13, p.14): the move's
+		/// handler reads it to accept only that move and to charge nothing for it. Cleared with the other temporary effects
+		/// when that move is made.
+		/// </summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public ShipActionEffect? PendingShipEffect { get; set; }
+
 		public PlayerState Clone()
 		{
 			return new PlayerState
@@ -57,6 +66,7 @@ namespace GaiaProject.Engine.Model.Players
 				StandardTechnologyTiles = StandardTechnologyTiles.Select(stt => stt.Clone()).ToList(),
 				AdvancedTechnologyTiles = AdvancedTechnologyTiles.Select(att => att.Clone()).ToList(),
 				RoundBooster = RoundBooster?.Clone(),
+				PendingShipEffect = PendingShipEffect,
 				Federations = Federations?.Select(fed => fed.Clone()).ToList(),
 				FederationTokens = FederationTokens.Select(fed => fed.Clone()).ToList()
 			};

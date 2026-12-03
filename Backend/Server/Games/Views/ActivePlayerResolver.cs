@@ -310,6 +310,12 @@ namespace GaiaProject.Server.Games.Views
 					});
 				}
 
+				var shipAction = GetShipAction(player, game, mapService, hasAvailableMines, hasAvailableGaiaformers, colonizableNonTransdimPlanets.Any());
+				if (shipAction != null)
+				{
+					availableActions.Add(shipAction);
+				}
+
 				var usableOwnStandardTiles = player.State.StandardTechnologyTiles
 					.Where(st => st.HasAction && !st.CoveredByAdvancedTile && !st.Used)
 					.Select(st => st.Id)
@@ -442,30 +448,58 @@ namespace GaiaProject.Server.Games.Views
 						throw new ArgumentOutOfRangeException(nameof(type), $"Action type {type} not handled.");
 					case ActionType.ColonizePlanet:
 						{
+							var owesTheEclipsesMine = ColonizationUtils.OwesTheEclipsesMine(player);
 							Debug.Assert(
-								player.State.TempTerraformationSteps.HasValue || player.State.RangeBoost.HasValue,
-								"A player is mandated to colonize a planet only after obtaining temp boost or terraforming steps from either a Round Booster or a Power Action"
+								player.State.TempTerraformationSteps.HasValue || player.State.RangeBoost.HasValue || owesTheEclipsesMine,
+								"A player is mandated to colonize a planet only after obtaining temp boost or terraforming steps from either a Round Booster or a Power Action, or the Eclipse's mine"
 							);
 
 							Debug.Assert(player.RaceId != null, "player.RaceId != null");
+							// LF p.14: the Eclipse's mine goes on asteroids in reach, and is free with no Gaiaformer
+							var planets = owesTheEclipsesMine
+								? ShipActionHandler.AsteroidsInReach(game, player)
+								: PayablePlanetsToColonize(player, mapService);
 							return new AvailableActionViewModel
 							{
 								Type = ActionType.ColonizePlanet,
 								Description = "should colonize a planet",
 								InteractionState = new InteractionStateViewModel
 								{
-									ClickableHexes = PayablePlanetsToColonize(player, mapService)
+									ClickableHexes = planets
 										.Select(o => new InteractionStateViewModel.ColonizableHexViewModel { Id = o.hex.Id, RequiredQics = o.requiredQics })
-										.ToList()
+										.ToList(),
+									FreeAsteroidMine = owesTheEclipsesMine ? true : null,
 								}
 							};
 						}
 					case ActionType.StartGaiaProject:
 						{
-							Debug.Assert(player.State.RangeBoost.HasValue,
-								"A player is mandated to colonize a planet OR start a gaia project only after obtaining temp boost"
+							var isInstant = player.State.PendingShipEffect == ShipActionEffect.InstantGaiaProject;
+							Debug.Assert(player.State.RangeBoost.HasValue || isInstant,
+								"A player is mandated to colonize a planet OR start a gaia project only after obtaining temp boost, or to start a gaia project by the T F Mars' action"
 							);
-							return GetStartGaiaProjectAction(player, game, mapService);
+							return isInstant ? GetInstantGaiaProjectAction(player, game) : GetStartGaiaProjectAction(player, game, mapService);
+						}
+					case ActionType.UpgradeExistingStructure:
+						{
+							var upgrade = ShipActions.Upgrade(player.State.PendingShipEffect);
+							Debug.Assert(upgrade.HasValue, "A player is mandated to upgrade a building only by a spaceship's action");
+							if (!upgrade.HasValue)
+							{
+								return null;
+							}
+							return new AvailableActionViewModel
+							{
+								Type = ActionType.UpgradeExistingStructure,
+								Description = "should upgrade a building",
+								InteractionState = new InteractionStateViewModel
+								{
+									ClickableHexes = ShipActionHandler.BuildingsToUpgrade(game, player, upgrade.Value.From)
+										.Select(h => new InteractionStateViewModel.ColonizableHexViewModel { Id = h.Id })
+										.ToList(),
+									UpgradeTarget = upgrade.Value.To,
+								}
+							};
 						}
 					case ActionType.ExploreSpaceship:
 						{
@@ -566,7 +600,7 @@ namespace GaiaProject.Server.Games.Views
 		/// counted instead.
 		/// </summary>
 		private static List<(Hex hex, int requiredQics)> PayablePlanetsToColonize(PlayerInGame player, MapService mapService, int powerSpentFirst = 0,
-			PlayerInGame? reachOf = null)
+			PlayerInGame? reachOf = null, int creditsSpentFirst = 0, int knowledgeSpentFirst = 0)
 		{
 			var colonizableHexesInfo = mapService.GetHexesColonizableBy(reachOf ?? player);
 			IEnumerable<Hex> colonizableHexes = colonizableHexesInfo.Select(o => o.hex);
@@ -580,7 +614,7 @@ namespace GaiaProject.Server.Games.Views
 				.Where(h => !LacksTheGaiaformerToRetire(player, h))
 				.Select(h => colonizableHexesInfo.Single(o => o.hex.Id == h.Id))
 				.Where(o => PayableColonization.MightPay(player, ColonizationUtils.GetColonizationCost(player, o.hex, o.requiredQics, out _), powerSpentFirst,
-					ColonizationUtils.RetiresAGaiaformer(player, o.hex)))
+					ColonizationUtils.RetiresAGaiaformer(player, o.hex), creditsSpentFirst, knowledgeSpentFirst))
 				.ToList();
 		}
 
@@ -591,10 +625,12 @@ namespace GaiaProject.Server.Games.Views
 		}
 
 		/// <summary>
-		/// Whether, after a move that gives these terraforming steps or this range and spends this power, the colonize move it
-		/// calls for could have a planet the player could pay for, counting the planets that Q.I.C. from conversions bring in range.
+		/// Whether, after a move that gives these terraforming steps or this range and spends this power (these credits and this
+		/// knowledge), the colonize move it calls for could have a planet the player could pay for, counting the planets that
+		/// Q.I.C. from conversions bring in range.
 		/// </summary>
-		private static bool SomePlanetMightBePaid(PlayerInGame player, MapService mapService, int extraSteps, int extraRange, int powerSpentFirst)
+		private static bool SomePlanetMightBePaid(PlayerInGame player, MapService mapService, int extraSteps, int extraRange, int powerSpentFirst,
+			int creditsSpentFirst = 0, int knowledgeSpentFirst = 0)
 		{
 			var boosted = player.Clone();
 			if (extraSteps > 0)
@@ -605,7 +641,8 @@ namespace GaiaProject.Server.Games.Views
 			{
 				boosted.State.RangeBoost = (boosted.State.RangeBoost ?? 0) + extraRange;
 			}
-			return PayablePlanetsToColonize(boosted, mapService, powerSpentFirst, PayableColonization.WithEveryQicForRange(boosted)).Any();
+			return PayablePlanetsToColonize(boosted, mapService, powerSpentFirst, PayableColonization.WithEveryQicForRange(boosted),
+				creditsSpentFirst, knowledgeSpentFirst).Any();
 		}
 
 		/// <summary>
@@ -762,6 +799,97 @@ namespace GaiaProject.Server.Games.Views
 			}
 
 			return null;
+		}
+
+		/// <summary>
+		/// The Gaia project the T F Mars' action owes (LF p.14): no power tokens move, so none are asked for; the free Transdim
+		/// planets in reach, for a player with an available Gaiaformer, as the handler checks them.
+		/// </summary>
+		private static AvailableActionViewModel GetInstantGaiaProjectAction(PlayerInGame player, GaiaProjectGame game)
+		{
+			var planets = GaiaformingUtils.HasAvailableGaiaformer(player.State)
+				? ShipActionHandler.TransdimPlanetsInReach(game, player)
+				: new List<(Hex hex, int requiredQics)>();
+			return new AvailableActionViewModel
+			{
+				Type = ActionType.StartGaiaProject,
+				Description = "should start a Gaia project",
+				InteractionState = new InteractionStateViewModel
+				{
+					ClickableHexes = planets
+						.Select(o => new InteractionStateViewModel.ColonizableHexViewModel { Id = o.hex.Id, RequiredQics = o.requiredQics })
+						.ToList()
+				}
+			};
+		}
+
+		/// <summary>
+		/// The spaceships' action spaces the player can use (the handler's own checks), with their cost and the power to burn
+		/// first. The spaces whose owed move would have no target are left out as the moves alike are: the Twilight's +3 range
+		/// as the range booster, the T F Mars' terraforming step as the 1-step power action, both judged on what the player
+		/// holds after the space's cost. Null when there is none, as in a game without ships.
+		/// </summary>
+		private static AvailableActionViewModel? GetShipAction(PlayerInGame player, GaiaProjectGame game, MapService mapService,
+			bool hasAvailableMines, bool hasAvailableGaiaformers, bool hasColonizablePlanets)
+		{
+			var usable = ShipActionHandler.UsableSpaces(game, player)
+				.Where(o =>
+				{
+					var cost = o.Space.Cost;
+					var powerSpentFirst = ResourceUtils.PowerTokensToSpend(cost.Power, player);
+					return o.Space.Effect switch
+					{
+						ShipActionEffect.RangeBoost =>
+							(hasAvailableMines && SomePlanetMightBePaid(player, mapService, 0, 3, powerSpentFirst, cost.Credits, cost.Knowledge))
+							|| (hasAvailableGaiaformers
+								&& SomeGaiaProjectMightStart(player, game, 3, powerSpentFirst, cost.Credits, cost.Knowledge))
+							|| SomeShipMightBeExplored(player, game, 3),
+						ShipActionEffect.TerraformingStep =>
+							hasAvailableMines && hasColonizablePlanets
+							&& SomePlanetMightBePaid(player, mapService, 1, 0, powerSpentFirst, cost.Credits, cost.Knowledge),
+						_ => true,
+					};
+				})
+				.ToList();
+			if (!usable.Any())
+			{
+				return null;
+			}
+
+			return new AvailableActionViewModel
+			{
+				Type = ActionType.ShipAction,
+				Description = "Spaceship action",
+				InteractionState = new InteractionStateViewModel
+				{
+					ClickableShipActions = usable.Select(o => new InteractionStateViewModel.UsableShipActionViewModel
+					{
+						Ship = o.Space.Ship,
+						Space = o.Space.Space,
+						Cost = ShipActions.Describe(o.Space.Cost),
+						PowerToBurn = o.PowerToBurn,
+					})
+					.ToList(),
+				}
+			};
+		}
+
+		/// <summary>
+		/// Whether a Gaia project could start with this much more range, after a move that spends this power (these credits and
+		/// this knowledge): the power tokens it moves, and a free Transdim planet the range reaches with every Q.I.C. the
+		/// player's conversions could give, whose Q.I.C. for the range the player might really pay, as for a mine. Unlike the
+		/// range booster's offer, which takes an available Gaiaformer as enough, so that a spaceship's range is never offered
+		/// with no target.
+		/// </summary>
+		private static bool SomeGaiaProjectMightStart(PlayerInGame player, GaiaProjectGame game, int extraRange, int powerSpentFirst,
+			int creditsSpentFirst, int knowledgeSpentFirst)
+		{
+			var boosted = player.Clone();
+			boosted.State.RangeBoost = (boosted.State.RangeBoost ?? 0) + extraRange;
+			return GaiaformingUtils.CanStartGaiaProject(player, game)
+				&& ShipActionHandler.TransdimPlanetsInReach(game, PayableColonization.WithEveryQicForRange(boosted))
+					.Any(o => PayableColonization.MightPay(player, new ResourcesCost(new Resources { Qic = o.requiredQics }), powerSpentFirst,
+						creditsSpentFirst: creditsSpentFirst, knowledgeSpentFirst: knowledgeSpentFirst));
 		}
 
 		/// <summary>
