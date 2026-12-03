@@ -1,8 +1,13 @@
+using System;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
+using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic.Board.Map;
 using Server.Test.Fakes;
 using Xunit;
 
@@ -55,6 +60,29 @@ namespace Server.Test
 			Assert.Equal(0, await gameData.CountAllGames(true));
 		}
 
+		[Fact]
+		public async Task InDevelopment_TheRobotsLostFleetSetupLaysItsMap()
+		{
+			// The setup the browser robot sends, factions included: they can be dictated only when dealt at random
+			var setup = File.ReadAllText(Path.Combine(RepositoryRoot(), "scripts", "fixtures", "setups", "lost-fleet-2p.json")).Trim();
+			var (gameData, response, _, body) = await Send("Development", $"\"setup\":{setup}", """
+				,"expansion":1
+				""", factionSelectionMode: 0);
+
+			Assert.True(response == HttpStatusCode.OK, body);
+			var map = (await gameData.GetAllGames(true, 0, 10)).Single().BoardState.Map;
+			Assert.Equal(MapShape.LostFleet2P, map.Shape);
+			// Each dictated face lies on the three spaces of its notch, N1 to N6
+			var faces = JsonDocument.Parse(setup).RootElement.GetProperty("map").GetProperty("deepSpace").EnumerateArray().Select(f => f.GetString()).ToList();
+			var notches = MapService.ShapeDataOf(MapShape.LostFleet2P).Notches;
+			Assert.Equal(notches.Count, faces.Count);
+			for (var n = 0; n < notches.Count; n++)
+			{
+				var spaces = notches[n].Select(p => (p.Row, p.Column)).Order();
+				Assert.Equal(spaces, map.Hexes.Where(h => h.TileKind == TileKind.DeepSpace && h.SectorId == faces[n]).Select(h => (h.Row, h.Column)).Order());
+			}
+		}
+
 		[Theory]
 		[InlineData("""
 			"setup":{"finalScoringTiles":[1,0]}
@@ -87,14 +115,14 @@ namespace Server.Test
 		}
 
 		/// <summary>The extra options are appended to the command's options as written.</summary>
-		private static async Task<(InMemoryGameData gameData, HttpStatusCode status, string? contentType, string body)> Send(string environment, string? setup, string extraOptions)
+		private static async Task<(InMemoryGameData gameData, HttpStatusCode status, string? contentType, string body)> Send(string environment, string? setup, string extraOptions, int factionSelectionMode = 1)
 		{
 			var recording = Recording.Load("opening-2p");
 			var (creator, other) = GamesTests.CreatorAndOther(recording);
 			var gameData = new InMemoryGameData();
 			using var app = new ReplayApplication(gameData, GamesTests.Users(recording), environment);
 			using var client = app.CreateClient();
-			var command = $$$"""{"playerIds":["{{{other}}}"],"options":{"factionSelectionMode":1,"turnOrderSelectionMode":0,"auction":false,"rotateSectorsInSetup":false,"mapShape":1,"startingVPs":10,"gameName":"dictated"{{{extraOptions}}}}{{{(setup == null ? "" : "," + setup)}}}}""";
+			var command = $$$"""{"playerIds":["{{{other}}}"],"options":{"factionSelectionMode":{{{factionSelectionMode}}},"turnOrderSelectionMode":0,"auction":false,"rotateSectorsInSetup":false,"mapShape":1,"startingVPs":10,"gameName":"dictated"{{{extraOptions}}}}{{{(setup == null ? "" : "," + setup)}}}}""";
 			using var request = new HttpRequestMessage(HttpMethod.Post, "api/GaiaProject/CreateGame")
 			{
 				Content = new StringContent(command, Encoding.UTF8, "application/json"),
@@ -102,6 +130,17 @@ namespace Server.Test
 			request.Headers.Add(TestAuthHandler.UserHeader, creator);
 			using var response = await client.SendAsync(request);
 			return (gameData, response.StatusCode, response.Content.Headers.ContentType?.MediaType, await response.Content.ReadAsStringAsync());
+		}
+
+		/// <summary>The folder that holds Backend/Backend.sln, found up from the build output.</summary>
+		private static string RepositoryRoot()
+		{
+			var folder = new DirectoryInfo(AppContext.BaseDirectory);
+			while (folder != null && !File.Exists(Path.Combine(folder.FullName, "Backend", "Backend.sln")))
+			{
+				folder = folder.Parent;
+			}
+			return folder?.FullName ?? throw new InvalidOperationException($"no Backend/Backend.sln above {AppContext.BaseDirectory}");
 		}
 	}
 }

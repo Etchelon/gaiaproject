@@ -577,3 +577,25 @@ Sources: `LF p.N` is the rulebook of the expansion (English, v1.0, 2024); `LF ar
 |----|------|--------|--------|
 | LF-OPT-01 | A game is created either as a base game or with The Lost Fleet; a game that says nothing is a base game, and the choice stays with the game | game option | tested |
 | LF-OPT-02 | A base game is set up from the components of the base game only, and a faction that is not in the game's set cannot be chosen | game option | tested |
+
+### Map
+
+| Id | Rule | Source | Status |
+|----|------|--------|--------|
+| LF-MAP-01 | With 2 players the board uses sectors 01 to 07, with 05, 06 and 07 on their outlined side, and one of the sectors 01 to 04, drawn at random, lies in the centre | LF p.4 | tested |
+| LF-MAP-02 | The six outer sectors are slid one space along the centre sector, so that each borders it along two spaces; this leaves six holes of one space each around the centre sector | LF p.4 | tested |
+| LF-MAP-03 | The six interspace tiles of the player count are placed in the holes at random: with 2 players the Eclipse, the T F Mars and the Twilight, two asteroid tiles and one protoplanet tile | LF p.4; LF p.5; LF art Sectors/Interspace | tested |
+| LF-MAP-04 | Spaceship tiles alternate with the other interspace tiles, so that each spaceship is 5 spaces away from each other spaceship | LF p.4 | tested |
+| LF-MAP-05 | The deep space sector tiles 11 to 16 are placed in the gaps along the outer edge of the board, each with a random side up | LF p.4 | tested |
+| LF-MAP-06 | Each side of a deep space sector tile shows its own planets: protoplanets, asteroids and transdim planets on three spaces | LF art Sectors/DeepSpace | tested |
+| LF-MAP-07 | On the assembled board two planets of the same standard type are never directly adjacent | RB p.19; LF p.4 | tested |
+| LF-MAP-08 | The solo game uses the 2-player layout with the solo interspace tiles: the Eclipse, the T F Mars and the Rebellion, two asteroid tiles and one protoplanet tile; the Twilight is not used | LF p.11 | tested |
+| LF-MAP-09 | In the solo game the board lies so that a straight line of 5 spaces runs along its top | LF p.11 | tested |
+| LF-MAP-10 | With 3 players the board uses sectors 01 to 10 without 08, eight interspace tiles and eight deep space sector tiles | LF p.4 | not-implemented |
+| LF-MAP-11 | With 4 players the board uses all ten sectors with two of the sectors 01 to 04 in the centre, ten interspace tiles and eight deep space sector tiles | LF p.5 | not-implemented |
+| LF-MAP-12 | When the final scoring tile for the most asteroids is in play and fewer than 6 asteroids are on the board, deep space sector tile 16 is turned over | LF p.4 | not-implemented |
+| LF-MAP-13 | The last player may rotate the space sector tiles before factions are chosen, but not the deep space sector tiles or the interspace tiles | LF p.4 | tested |
+| LF-MAP-14 | A space with a spaceship is not empty space: no satellite, no lost planet and no space station can be placed on it | LF p.10 | tested |
+| LF-MAP-15 | The empty spaces of deep space sector tiles are empty space like any other | LF p.10 | tested |
+| LF-MAP-16 | A blank interspace tile is empty space like any other | LF p.10 | not-implemented |
+| LF-MAP-17 | The base game's tiles that count sectors count space sectors only: a planet on a deep space sector tile or on an interspace tile adds no sector to them | LF p.13; LF p.14 | tested |

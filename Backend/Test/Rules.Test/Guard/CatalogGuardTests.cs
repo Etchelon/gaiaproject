@@ -95,7 +95,7 @@ namespace Rules.Test.Guard
 		}
 
 		/// <summary>The folder that holds Backend/Backend.sln, found up from the build output.</summary>
-		private static string RepositoryRoot()
+		internal static string RepositoryRoot()
 		{
 			var folder = new DirectoryInfo(AppContext.BaseDirectory);
 			while (folder != null && !File.Exists(Path.Combine(folder.FullName, "Backend", "Backend.sln")))

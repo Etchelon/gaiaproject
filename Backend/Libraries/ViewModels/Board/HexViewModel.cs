@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Text.Json.Serialization;
 using GaiaProject.Engine.Enums;
 
 namespace GaiaProject.ViewModels.Board
@@ -15,5 +16,9 @@ namespace GaiaProject.ViewModels.Board
         public BuildingViewModel LantidsParasiteBuilding { get; set; }
         public BuildingViewModel IvitsSpaceStation { get; set; }
         public List<BuildingViewModel> Satellites { get; set; }
+
+        /// <summary>Null without a ship.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Spaceship? Spaceship { get; set; }
     }
 }

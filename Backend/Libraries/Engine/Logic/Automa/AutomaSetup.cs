@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic.Board.Map;
 using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Board;
@@ -12,13 +13,16 @@ namespace GaiaProject.Engine.Logic.Automa
 	/// </summary>
 	public static class AutomaSetup
 	{
-		// Sector position (8, 5) of the two-player layout plus the offset (4, 2) of its centre hex, Index 9
-		private const int CentreRow = 12;
-		private const int CentreColumn = 7;
+		// The middle space of a sector, whatever its rotation
+		private const int MiddleIndex = 9;
 		private const int BoosterSetupCard = 3;
 
-		public static Hex CentreHex(Map map) =>
-			map.Hexes.Single(h => h.Row == CentreRow && h.Column == CentreColumn);
+		/// <summary>The middle space of the board's centre sector, the one the Automa measures its starting mines from.</summary>
+		public static Hex CentreHex(Map map)
+		{
+			var centreSector = MapService.CentreSectorOf(map.Shape);
+			return map.Hexes.Single(h => h.TileKind == TileKind.SpaceSector && h.SectorNumber == centreSector && h.Index == MiddleIndex);
+		}
 
 		public static Hex ChooseStartingMine(GaiaProjectGame game)
 		{

@@ -50,8 +50,24 @@ namespace GaiaProject.Engine.Logic.Board
 
 		private void RandomizeMap()
 		{
-			var mapService = new MapService(_nPlayers, _mapShape);
+			var mapService = new MapService(_nPlayers, MapShapeOfTheGame(), _setup?.Map);
 			Board.Map = mapService.Map;
+		}
+
+		/// <summary>A Lost Fleet game has its own board; the solo one (LF p.11) has the 2-player spaces with other interspace tiles.</summary>
+		private MapShape MapShapeOfTheGame()
+		{
+			if (_expansion != Expansion.LostFleet)
+			{
+				return _mapShape;
+			}
+			if (_soloAgainstAutoma)
+			{
+				return MapShape.LostFleet1P;
+			}
+			return _nPlayers == 2
+				? MapShape.LostFleet2P
+				: throw new InvalidOperationException($"The Lost Fleet has no board for {_nPlayers} seats yet.");
 		}
 
 		private void RandomizeRounds()

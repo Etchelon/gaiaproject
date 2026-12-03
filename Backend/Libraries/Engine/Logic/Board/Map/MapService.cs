@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using GaiaProject.Common.Extensions;
 using GaiaProject.Common.Utils;
+using GaiaProject.Engine.Commands;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Board;
@@ -35,11 +36,31 @@ namespace GaiaProject.Engine.Logic.Board.Map
 			public List<PlanetInSector> Planets { get; set; }
 		}
 
+		/// <summary>The tiles that fill the holes round the centre sector of a Lost Fleet board.</summary>
+		public class InterspaceData
+		{
+			/// <summary>Names of Spaceship members: the file's reader does not turn names into enums.</summary>
+			public List<string> Ships { get; set; }
+			public int Asteroids { get; set; }
+			public int Protoplanets { get; set; }
+			public int Empty { get; set; }
+		}
+
 		public class MapShapeData
 		{
 			public MapShape ShapeId { get; set; }
 			public List<string> UsedSectors { get; set; }
 			public List<ElementPosition> SectorPositions { get; set; }
+			/// <summary>The number of the sector in the middle of the board, where the Automa measures from.</summary>
+			public int? CentreSector { get; set; }
+			/// <summary>The sectors that may lie in the centre; null when any may.</summary>
+			public List<string> CentreCandidates { get; set; }
+			/// <summary>One interspace space each, clockwise from the top right of the centre sector.</summary>
+			public List<ElementPosition> Holes { get; set; }
+			/// <summary>Three spaces each, in clockwise order, clockwise round the outer edge from the top right.</summary>
+			public List<List<ElementPosition>> Notches { get; set; }
+			public List<string> DeepSpaceTiles { get; set; }
+			public InterspaceData Interspace { get; set; }
 		}
 
 		public class MapData
@@ -47,6 +68,8 @@ namespace GaiaProject.Engine.Logic.Board.Map
 			public List<ElementPosition> HexPositions { get; set; }
 			public List<SectorData> Sectors { get; set; }
 			public List<MapShapeData> MapShapes { get; set; }
+			/// <summary>Each side of a deep space tile ("11a"), its planets by tile hex.</summary>
+			public List<SectorData> DeepSpaceFaces { get; set; }
 		}
 
 		#endregion
@@ -73,18 +96,59 @@ namespace GaiaProject.Engine.Logic.Board.Map
 
 		private MapService()
 		{
+			_mapData = LoadMapData();
+		}
+
+		private static MapData LoadMapData()
+		{
 			var executablePath = Common.Filesystem.Utils.GetExecutingDirectoryName();
 			var path = Path.Combine(executablePath, "Logic/Board/Map/MapData.json");
 			var mapDataFile = File.ReadAllText(path, Encoding.UTF8);
-			_mapData = JsonSerializer.Deserialize<MapData>(mapDataFile, MapDataJson);
+			return JsonSerializer.Deserialize<MapData>(mapDataFile, MapDataJson);
 		}
 
-		public MapService(int nPlayers, MapShape mapShape) : this()
+		/// <summary>The SectorNumber of the sector in the middle of a board of this shape.</summary>
+		public static int CentreSectorOf(MapShape shape)
+		{
+			var shapeData = LoadMapData().MapShapes.FirstOrDefault(s => s.ShapeId == shape);
+			return shapeData?.CentreSector ?? throw new InvalidOperationException($"The map shape {shape} has no centre sector.");
+		}
+
+		/// <summary>A new map: the dictated one when there is one, otherwise drawn at random.</summary>
+		public MapService(int nPlayers, MapShape mapShape, DictatedMap dictatedMap = null) : this(mapShape)
 		{
 			_nPlayers = nPlayers;
 			_isIntroductoryGame = mapShape == MapShape.IntroductoryGame2P || mapShape == MapShape.IntroductoryGame34P;
+			if (dictatedMap != null)
+			{
+				CreateDictatedMap(dictatedMap);
+			}
+			else
+			{
+				CreateMap();
+			}
+		}
+
+		private MapService(MapShape mapShape) : this()
+		{
 			_mapShapeData = _mapData.MapShapes.First(s => s.ShapeId == mapShape);
-			CreateMap();
+		}
+
+		/// <summary>
+		/// The standard planet type that the sectors of a dictated map put on two neighbouring spaces, null when they put
+		/// none: a dictated map is never repaired, so the setup's validator refuses it beforehand.
+		/// </summary>
+		public static PlanetType? FindTwinPlanets(MapShape mapShape, DictatedMap dictatedMap)
+		{
+			var service = new MapService(mapShape);
+			service.AssembleDictatedSectors(dictatedMap);
+			return service.FirstTwinPlanets();
+		}
+
+		/// <summary>The pieces of a board of this shape, as MapData.json holds them.</summary>
+		public static MapShapeData ShapeDataOf(MapShape shape)
+		{
+			return LoadMapData().MapShapes.First(s => s.ShapeId == shape);
 		}
 
 		public MapService(Model.Board.Map map, bool clone = false) : this()
@@ -101,24 +165,15 @@ namespace GaiaProject.Engine.Logic.Board.Map
 		{
 			//var sectorData = _mapData.Sectors.Where(s => _mapShapeData.UsedSectors.Contains(s.Id)).ToList();
 			var sectorData = _mapShapeData.UsedSectors
-				.Select(sectorId => _mapData.Sectors.First(s => s.Id == sectorId))
+				.Select(SectorById)
 				.ToList();
 		CREATION:
 			if (!_isIntroductoryGame)
 			{
 				sectorData.Shuffle();
+				PutACandidateInTheCentre(sectorData);
 			}
-			int sectorNumber = 0;
-			var sectorsAndPositions = sectorData.Zip(_mapShapeData.SectorPositions, (sector, position) => new { Sector = sector, Position = position });
-			var hexes = sectorsAndPositions.SelectMany(
-				o => CreateHexes(o.Sector, o.Position, sectorNumber++, _isIntroductoryGame ? 0 : (byte?)null)
-			).ToList();
-			Map = new Model.Board.Map
-			{
-				Shape = _mapShapeData.ShapeId,
-				ActualPlayerCount = _nPlayers,
-				Hexes = hexes
-			};
+			AssembleSectors(sectorData, _ => _isIntroductoryGame ? 0 : null);
 			var (isValid, invalidHexIds) = FindInvalidHexes();
 			var count = 0;
 			while (!isValid)
@@ -131,11 +186,77 @@ namespace GaiaProject.Engine.Logic.Board.Map
 				FixInvalidHexes(invalidHexIds);
 				(isValid, invalidHexIds) = FindInvalidHexes();
 			}
+			if (_mapShapeData.Notches != null)
+			{
+				Map.Hexes.AddRange(LostFleetMapBuilder.CreateHexes(_mapShapeData, _mapData.DeepSpaceFaces));
+			}
 		}
 
+		/// <summary>The sectors, deep space and interspace tiles as the map names them.</summary>
+		private void CreateDictatedMap(DictatedMap dictatedMap)
+		{
+			AssembleDictatedSectors(dictatedMap);
+			var twins = FirstTwinPlanets();
+			if (twins.HasValue)
+			{
+				throw new InvalidOperationException(DictatedSetupValidator.TwinPlanetsReason(twins.Value));
+			}
+			Map.Hexes.AddRange(LostFleetMapBuilder.CreateHexes(_mapShapeData, _mapData.DeepSpaceFaces, dictatedMap));
+		}
+
+		private void AssembleDictatedSectors(DictatedMap dictatedMap)
+		{
+			AssembleSectors(dictatedMap.Sectors.Select(SectorById).ToList(), sectorNumber => dictatedMap.SectorRotations[sectorNumber]);
+		}
+
+		/// <summary>The map of the space sectors, one on each position in order; a null rotation is drawn at random.</summary>
+		private void AssembleSectors(List<SectorData> sectorData, Func<int, int?> rotationOf)
+		{
+			var hexes = sectorData
+				.Zip(_mapShapeData.SectorPositions, (sector, position) => (Sector: sector, Position: position))
+				.SelectMany((o, sectorNumber) => CreateHexes(o.Sector, o.Position, sectorNumber, rotationOf(sectorNumber)))
+				.ToList();
+			Map = new Model.Board.Map
+			{
+				Shape = _mapShapeData.ShapeId,
+				ActualPlayerCount = _nPlayers,
+				Hexes = hexes
+			};
+		}
+
+		private SectorData SectorById(string sectorId)
+		{
+			return _mapData.Sectors.First(s => s.Id == sectorId);
+		}
+
+		private PlanetType? FirstTwinPlanets()
+		{
+			var (isValid, invalidHexIds) = FindInvalidHexes();
+			return isValid ? null : GetHex(invalidHexIds[0]).PlanetType;
+		}
+
+		/// <summary>
+		/// LF p.4: one of the candidates, drawn at random, lies in the centre. The list is shuffled already, so its first
+		/// candidate is a random one, and the other sectors stay in random order.
+		/// </summary>
+		private void PutACandidateInTheCentre(List<SectorData> sectorData)
+		{
+			if (_mapShapeData.CentreCandidates == null)
+			{
+				return;
+			}
+			var centre = sectorData.First(s => _mapShapeData.CentreCandidates.Contains(s.Id));
+			sectorData.Remove(centre);
+			sectorData.Insert(_mapShapeData.CentreSector!.Value, centre);
+		}
+
+		/// <summary>
+		/// Two neighbouring planets of the same standard type, on space sectors only: the planets of deep space and
+		/// interspace tiles are not standard, and those tiles are never turned to repair the map.
+		/// </summary>
 		public (bool isValid, List<string> invalidHexIds) FindInvalidHexes()
 		{
-			foreach (var hex in Map.Hexes)
+			foreach (var hex in Map.Hexes.Where(h => h.TileKind == TileKind.SpaceSector))
 			{
 				var adjacentHexes = FindHexesWithin1(hex.Row, hex.Column);
 				if (!hex.PlanetType.HasValue || hex.PlanetType == PlanetType.Gaia || hex.PlanetType == PlanetType.Transdim)
@@ -143,7 +264,7 @@ namespace GaiaProject.Engine.Logic.Board.Map
 					continue;
 				}
 				var withSameBasePlanet = adjacentHexes
-					.Where(h => h.PlanetType.HasValue && h.PlanetType == hex.PlanetType)
+					.Where(h => h.TileKind == TileKind.SpaceSector && h.PlanetType.HasValue && h.PlanetType == hex.PlanetType)
 					.Select(h => h.Id)
 					.ToList();
 				if (withSameBasePlanet.Any())
@@ -175,6 +296,10 @@ namespace GaiaProject.Engine.Logic.Board.Map
 			var firstHexInSector = Map.Hexes
 				.Where(h => h.SectorId == sectorId)
 				.MinBy(h => h.Index);
+			if (firstHexInSector.TileKind != TileKind.SpaceSector)
+			{
+				throw new InvalidOperationException("Only space sectors can be rotated.");
+			}
 			var sectorNumber = firstHexInSector.SectorNumber;
 			var currentRotation = firstHexInSector.SectorRotation;
 			var newRotationTmp = (currentRotation + (clockwise ? -1 : 1) * steps) % MaxRotationSteps;

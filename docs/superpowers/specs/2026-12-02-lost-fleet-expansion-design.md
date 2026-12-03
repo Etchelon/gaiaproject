@@ -522,6 +522,10 @@ Each slice is one plan and one draft pull request into `epic/implement-lost-flee
 | 8 | Automa, the rest | tiebreaks, difficulty | the full solo game |
 | 9 | Larger maps | the 3- and 4-player layouts, the robot's full games | everything |
 
+Until slice 9 a Lost Fleet game is created solo or with 2 players only: the server refuses 3 or 4 seats with a
+message, and the new-game page says so before the launch (author's call). The tests of a Lost Fleet game get a
+known board from a dictated map (slice 2 adds the map to the dictated setup).
+
 The Automa must not break on the way: slice 2 keeps it starting and playing on the new map, slice 4 gives it its
 ship tiles, because that is when the Q.I.C. actions it counts on leave the board.
 
@@ -572,3 +576,10 @@ randomizer site, the publisher's page and Board Game Arena, with the owner's sca
   slice 1 on, since nothing reaches `main` before the end.
 - The other implementation is used to cross-check values only.
 - The robot dictates a setup by calling the server itself; the website carries no code for it.
+- Lost Fleet games for 3 or 4 seats are refused until their layouts exist (slice 9).
+- The website keeps the placing code of the four base map shapes as it is (their tiles have small gaps no formula
+  gives) and places the Lost Fleet shapes from the coordinates; inside a tile every hex is placed from its
+  coordinates, proven equal to the old placing by `scripts/hex-position-proof.mjs`.
+- A map is dictated whole or not at all.
+- The layout of the 2-player map follows the picture of LF p.4 (the sectors slid the way it shows); its mirror
+  image would be as legal by the text.

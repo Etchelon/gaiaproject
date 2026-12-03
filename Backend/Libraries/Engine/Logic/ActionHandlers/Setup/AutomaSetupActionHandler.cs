@@ -25,7 +25,7 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Setup
 		private List<Effect> PlaceStartingMine(GaiaProjectGame game, AutomaSetupAction action)
 		{
 			var hex = AutomaSetup.ChooseStartingMine(game);
-			action.Summary = $"places a starting mine in sector {hex.SectorNumber + 1}";
+			action.Summary = $"places a starting mine in {hex.TileWords()}";
 			var ret = new List<Effect>
 			{
 				new HexColonizedEffect(hex.PlanetType, hex.SectorId),

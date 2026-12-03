@@ -1,4 +1,4 @@
-import { ActionType } from '#lib/dto/enums.js';
+import { ActionType, TileKind } from '#lib/dto/enums.js';
 import type { ActionDto, MapDto } from '#lib/dto/interfaces.js';
 import { CENTRAL_HEX_INDEX, type Identifier, type Nullable } from '#lib/utils/miscellanea.js';
 import { ActiveView, InteractiveElementState, InteractiveElementType } from '#lib/utils/types.js';
@@ -29,10 +29,13 @@ export class AdjustSectorsWorkflow extends ActionWorkflow {
 
 	constructor(private readonly _initialMap: MapDto) {
 		super(null);
-		this._centralHexesBySector = this._initialMap.sectors.map((s) => ({
-			sectorId: s.id,
-			hexId: s.hexes.find((h) => h.index === CENTRAL_HEX_INDEX)!.id
-		}));
+		// Only space sectors turn: the Lost Fleet's deep-space and interspace tiles lie as they were dealt
+		this._centralHexesBySector = this._initialMap.sectors
+			.filter((s) => (s.tileKind ?? TileKind.SpaceSector) === TileKind.SpaceSector)
+			.map((s) => ({
+				sectorId: s.id,
+				hexId: s.hexes.find((h) => h.index === CENTRAL_HEX_INDEX)!.id
+			}));
 		this._initialRotations = new Map(this._initialMap.sectors.map((s) => [s.id, s.rotation]));
 		this.init();
 	}

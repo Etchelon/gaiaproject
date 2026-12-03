@@ -138,8 +138,8 @@ namespace GaiaProject.Engine.Logic.Automa
 
 			private string Describe(AutomaStep step) => step switch
 			{
-				BuildMineStep mine => $"builds a mine in sector {HexAt(mine.HexId).SectorNumber + 1}",
-				UpgradeStep upgrade => $"upgrades {upgrade.From.ToDescription()} to {upgrade.To.ToDescription()} in sector {HexAt(upgrade.HexId).SectorNumber + 1}",
+				BuildMineStep mine => $"builds a mine in {HexAt(mine.HexId).TileWords()}",
+				UpgradeStep upgrade => $"upgrades {upgrade.From.ToDescription()} to {upgrade.To.ToDescription()} in {HexAt(upgrade.HexId).TileWords()}",
 				PowerQicStep { Power: { } power } => $"takes the power action \"{power.ToDescription()}\"",
 				PowerQicStep { Qic: { } qic } => $"takes the Q.I.C. action \"{qic.ToDescription()}\"",
 				ResearchStep { TakesAdvancedTile: true } research => $"stays at level 4 in {research.Track.ToDescription()}",

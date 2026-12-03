@@ -152,6 +152,14 @@ first such request after the stack is up. With the stack up the line is
   per player a round, then a pass; about 15 minutes), with one rollback
   mid-game, and prints `walk: ENDED after round 6: <scores>`; its turns are
   logged live to `.walk/full.log`. The recording `full-2p-basic` came from it.
+- `pnpm walk:solo` (`scripts/walk/solo.mjs`) plays a solo game in one headless browser: one player signs in,
+  creates a game against the Automa on the form (Automa faction Random, factions Random), plays the setup and 8
+  turns of the rounds (`STEPS`), the server playing the Automa's turns, and prints `walk:solo: 8 steps` and
+  `walk:solo: game <id>` (also in `.walk/game-id.txt`). It takes the walk's variables (`WALK_API_URL`,
+  `WALK_APP_URL`, `WALK_EXPANSION=lost-fleet`, `WALK_TIMEOUT_MIN`); its turns are logged live to `.walk/solo.log`.
+  `WALK_FULL=1 pnpm walk:solo` plays on until the game is over (a few minutes) and prints
+  `walk:solo: ENDED after round 6: <scores>`. The recording `opening-solo-lost-fleet` came from
+  `WALK_EXPANSION=lost-fleet pnpm walk:solo`, `opening-2p-lost-fleet` from `WALK_EXPANSION=lost-fleet pnpm walk`.
 - `pnpm container:smoke`, from the repository root, builds the server image
   (`docker build Backend`, tagged `gaiaproject-server:smoke`) and runs it against the local stack: it needs
   Docker and the running Supabase stack, uses port 5081 (and 9090 inside one

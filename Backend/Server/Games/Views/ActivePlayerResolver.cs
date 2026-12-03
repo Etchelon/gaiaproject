@@ -362,7 +362,7 @@ namespace GaiaProject.Server.Games.Views
 						Race.Ambas => mapService.GetPlayersHexes(player.Id, false, true).WithBuildingType(BuildingType.Mine).Select(h => new InteractionStateViewModel.ColonizableHexViewModel { Id = h.Id }).ToList(),
 						Race.Firaks => mapService.GetPlayersHexes(player.Id, false, true).WithBuildingType(BuildingType.ResearchLab).Select(h => new InteractionStateViewModel.ColonizableHexViewModel { Id = h.Id }).ToList(),
 						Race.Ivits => mapService.GetHexesReachableBy(player)
-							.Where(o => !o.hex.PlanetType.HasValue && BuildingUtils.HasSpareBuildingsOfType(BuildingType.IvitsSpaceStation, player))
+							.Where(o => o.hex.IsSpace && BuildingUtils.HasSpareBuildingsOfType(BuildingType.IvitsSpaceStation, player))
 							.Select(o => new InteractionStateViewModel.ColonizableHexViewModel { Id = o.hex.Id, RequiredQics = o.requiredQics })
 							.ToList(),
 						_ => new List<InteractionStateViewModel.ColonizableHexViewModel>()

@@ -1,4 +1,5 @@
-﻿using GaiaProject.Engine.Enums;
+﻿using System.Linq;
+using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Model;
 
 namespace GaiaProject.Engine.Logic.Entities.Effects
@@ -17,7 +18,7 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 		public override void ApplyTo(GaiaProjectGame game)
 		{
 			var player = game.GetPlayer(PlayerId);
-			if (!player.State.ColonizedSectors.Contains(Sector))
+			if (IsSpaceSector(game) && !player.State.ColonizedSectors.Contains(Sector))
 			{
 				player.State.ColonizedSectors.Add(Sector);
 			}
@@ -33,6 +34,15 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 			{
 				player.State.KnownPlanetTypes.Add(Type.Value);
 			}
+		}
+
+		/// <summary>
+		/// The base game's sectors are space sectors only: a deep space or interspace tile adds none (LF p.13; the owner's
+		/// ruling for the base game's tiles).
+		/// </summary>
+		private bool IsSpaceSector(GaiaProjectGame game)
+		{
+			return !game.BoardState.Map.Hexes.Any(h => h.SectorId == Sector && h.TileKind != TileKind.SpaceSector);
 		}
 	}
 }

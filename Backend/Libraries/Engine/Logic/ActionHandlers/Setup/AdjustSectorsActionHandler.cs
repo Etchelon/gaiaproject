@@ -15,10 +15,17 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Setup
 	{
 		private MapService _mapService;
 		private Map _newMapState;
+		private bool _onlySpaceSectors;
 
 		protected override void InitializeImpl(GaiaProjectGame game, AdjustSectorsAction action)
 		{
 			_mapService = new MapService(game.BoardState.Map, true);
+			// LF p.4: only space sectors turn. Checked before turning, so that Validate refuses any other tile cleanly
+			_onlySpaceSectors = action.Adjustments.All(adj => IsSpaceSector(game.BoardState.Map, adj.SectorId));
+			if (!_onlySpaceSectors)
+			{
+				return;
+			}
 			action.Adjustments.ForEach(adj =>
 			{
 				var clockwise = adj.Rotation < 0;
@@ -40,12 +47,23 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Setup
 
 		protected override (bool isValid, string errorMessage) Validate(GaiaProjectGame game, AdjustSectorsAction action)
 		{
+			if (!_onlySpaceSectors)
+			{
+				return (false, "Only space sectors can be rotated.");
+			}
 			var (isValid, invalidHexes) = _mapService.FindInvalidHexes();
 			if (!isValid)
 			{
 				return (false, $"The map as you adjusted it is invalid. The following hexes are now adjacent: {string.Join(", ", invalidHexes)}");
 			}
 			return (true, null);
+		}
+
+		/// <summary>A sector of the map whose hexes are all of a space sector: an unknown sector is none.</summary>
+		private static bool IsSpaceSector(Map map, string sectorId)
+		{
+			var hexes = map.Hexes.Where(h => h.SectorId == sectorId).ToList();
+			return hexes.Count > 0 && hexes.All(h => h.TileKind == TileKind.SpaceSector);
 		}
 	}
 }

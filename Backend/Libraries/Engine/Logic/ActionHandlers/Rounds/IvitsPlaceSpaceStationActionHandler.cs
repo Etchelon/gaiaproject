@@ -114,6 +114,11 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 				reason = "The target hex is actually a planet, not a space area";
 				return false;
 			}
+			if (_targetHex.Spaceship.HasValue)
+			{
+				reason = "A spaceship is on this space.";
+				return false;
+			}
 
 			var isOccupiedByLostPlanet = _targetHex.ActualPlanetType == PlanetType.LostPlanet;
 			if (isOccupiedByLostPlanet)

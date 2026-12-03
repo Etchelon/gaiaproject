@@ -20,5 +20,28 @@ namespace GaiaProject.Engine.Commands
 		public StandardTechnologyTileType[] StandardTiles { get; set; }
 		/// <summary>Six: above the research areas in the order of ResearchTrackType.</summary>
 		public AdvancedTechnologyTileType[] AdvancedTiles { get; set; }
+		/// <summary>
+		/// The whole map of a Lost Fleet game: all five lists of it or no map at all. (The design lets any piece be dictated;
+		/// a map dictated in part is not needed by the tests or the robot, and is left out on purpose.)
+		/// </summary>
+		public DictatedMap Map { get; set; }
+	}
+
+	/// <summary>A Lost Fleet map as it is laid, never repaired: it must be legal as it stands.</summary>
+	public class DictatedMap
+	{
+		/// <summary>Seven space sector ids: the centre first, then the outer positions clockwise from the top.</summary>
+		public string[] Sectors { get; set; }
+		/// <summary>Seven rotations, 0 to 5, one per sector.</summary>
+		public int[] SectorRotations { get; set; }
+		/// <summary>Six deep space faces ("11a".."16b"), one per notch N1..N6.</summary>
+		public string[] DeepSpace { get; set; }
+		/// <summary>Six turns, 0 to 2, one per notch.</summary>
+		public int[] DeepSpaceTurns { get; set; }
+		/// <summary>
+		/// Six interspace tiles, one per hole H1..H6: "Twilight", "Rebellion", "TFMars", "Eclipse", "Asteroids", "Protoplanet"
+		/// or "Empty".
+		/// </summary>
+		public string[] Interspace { get; set; }
 	}
 }

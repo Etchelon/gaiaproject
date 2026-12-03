@@ -2,47 +2,16 @@
 	import { hexHeight, hexSide } from '../shape-utils.js';
 
 	interface HexSizingProps {
-		index: number;
 		width: number;
 		height: number;
 		side: number;
 	}
 
-	const getRowAndColumn = (index: number) => {
-		const normalizedTo5 = (index - 3) % 5;
-		const row =
-			3 <= index && index <= 15
-				? 2 + (normalizedTo5 / 2 <= 1 ? 0 : 1) + 2 * Math.trunc((index - 3) / 5)
-				: index === 0
-					? 0
-					: index === 18
-						? 8
-						: index === 1 || index === 2
-							? 1
-							: index === 16 || index === 17
-								? 7
-								: 0;
-		const column =
-			3 <= index && index <= 15
-				? normalizedTo5 < 3
-					? 2 * (normalizedTo5 % 3)
-					: 3 - 2 * (normalizedTo5 % 2)
-				: index === 0 || index === 18
-					? 2
-					: index === 1 || index === 16
-						? 1
-						: index === 2 || index === 17
-							? 3
-							: 0;
-		return { row, column };
-	};
-
-	const getX = (index: number, width: number, side: number) => {
-		const { row, column } = getRowAndColumn(index);
-		return row % 2 === 0 ? (column / 2) * (width + side) : (width + side) / 2 + ((column - 1) / 2) * (side + width);
-	};
-
-	const getY = (index: number, height: number) => (height / 2) * getRowAndColumn(index).row;
+	// A hex's place inside its tile, from its row and column relative to the tile's smallest ones: half a hex down per
+	// row, three quarters of a hex across per column. scripts/hex-position-proof.mjs shows a space sector's hexes stay
+	// where the old table by index put them.
+	const getX = (columnInTile: number, width: number, side: number) => (columnInTile * (width + side)) / 2;
+	const getY = (rowInTile: number, height: number) => (rowInTile * height) / 2;
 
 	const hexCorners = ({ width, height, side }: HexSizingProps) =>
 		[
@@ -71,7 +40,15 @@
 	import Satellite from './Satellite.svelte';
 	import Selector from './Selector.svelte';
 
-	let { hex, width = 100 }: { hex: HexDto; width?: number } = $props();
+	interface Props {
+		hex: HexDto;
+		/** The smallest row and column of the hex's tile. */
+		tileRow: number;
+		tileColumn: number;
+		width?: number;
+	}
+
+	let { hex, tileRow, tileColumn, width = 100 }: Props = $props();
 
 	const { store, elementSelected, elementHovered } = getGamePageContext();
 	const { clickable, selected, notes, colors, dimmed } = $derived(interactionState(store, InteractiveElementType.Hex, hex.id));
@@ -101,7 +78,7 @@
 		}
 	});
 
-	const hexSizing = $derived<HexSizingProps>({ width, height: hexHeight(width), index: hex.index, side: hexSide(width) });
+	const hexSizing = $derived<HexSizingProps>({ width, height: hexHeight(width), side: hexSide(width) });
 	const hasGaiaMarker = $derived(hex.planetType === PlanetType.Transdim && hex.wasGaiaformed);
 	const hasBuilding = $derived(hex.building !== null && hex.building !== undefined);
 	const hasLantidsMine = $derived(hex.lantidsParasiteBuilding !== null && hex.lantidsParasiteBuilding !== undefined);
@@ -112,8 +89,8 @@
 	{@attach animTarget(animKey.hex(hex.id))}
 	style:width={`${width}px`}
 	style:height={`${hexSizing.height}px`}
-	style:top={`${getY(hex.index, hexSizing.height)}px`}
-	style:left={`${getX(hex.index, width, hexSizing.side)}px`}
+	style:top={`${getY(hex.row - tileRow, hexSizing.height)}px`}
+	style:left={`${getX(hex.column - tileColumn, width, hexSizing.side)}px`}
 >
 	{#if hasGaiaMarker}
 		<img class="gaia-marker" src={assetUrl('/GaiaMarker.webp')} alt="" />

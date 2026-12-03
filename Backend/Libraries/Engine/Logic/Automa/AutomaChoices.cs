@@ -56,6 +56,8 @@ namespace GaiaProject.Engine.Logic.Automa
 			var reach = range ?? support.Range;
 			IReadOnlyList<Hex> candidates = game.BoardState.Map.Hexes
 				.Where(h => h.PlanetType.HasValue && h.Buildings.Count == 0)
+				// Until the new planets are playable (the Lost Fleet's planets slice)
+				.Where(h => h.PlanetType is not (PlanetType.Asteroids or PlanetType.Protoplanet))
 				.Where(h => automaPlanets.Any(a => AutomaSelection.Distance(a, h) <= reach))
 				.ToList();
 			if (candidates.Count == 0)
@@ -165,7 +167,8 @@ namespace GaiaProject.Engine.Logic.Automa
 			};
 			return tile switch
 			{
-				FinalScoringTileType.Sectors => AutomaSelection.Prefer(candidates, h => automaPlanets.All(a => a.SectorId != h.SectorId)),
+				// The base game's sectors are space sectors only: a deep space or interspace tile adds none
+				FinalScoringTileType.Sectors => AutomaSelection.Prefer(candidates, h => h.TileKind == TileKind.SpaceSector && automaPlanets.All(a => a.SectorId != h.SectorId)),
 				FinalScoringTileType.KnownPlanetTypes => AutomaSelection.Prefer(candidates, h => !automa.State.KnownPlanetTypes.Contains(AsColonized(h.PlanetType!.Value))),
 				FinalScoringTileType.GaiaPlanets => AutomaSelection.Prefer(candidates, h => h.PlanetType is PlanetType.Gaia or PlanetType.Transdim),
 				_ => candidates

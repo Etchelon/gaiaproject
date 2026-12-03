@@ -14,7 +14,9 @@ namespace GaiaProject.Engine.Enums
 		Ice,
 		Gaia,
 		Transdim,
-		LostPlanet
+		LostPlanet,
+		Asteroids,
+		Protoplanet
 	}
 
 	public static partial class EnumFormatters

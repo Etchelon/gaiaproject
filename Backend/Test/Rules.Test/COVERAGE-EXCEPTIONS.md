@@ -38,7 +38,7 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/ActionHandlers/Rounds/ConversionsActionHandler.cs | HandleImpl | not a rule | PENDING OWNER: the Taklons' brainstone coming back with an ore turned into a token after it was discarded, which the rulebook does not settle (LATER.md line 37); the `default` throw, dead since every conversion has a case |
 | Logic/ActionHandlers/Rounds/ItarsBurnPowerForTechnologyTileActionHandler.cs | Validate | not a rule | Defensive: the decision is asked only with 4 tokens in the Gaia area (RACE-ITARS-04, RACE-ITARS-05) |
 | Logic/ActionHandlers/Rounds/IvitsPlaceSpaceStationActionHandler.cs | HandleImpl | not a rule | Only lines 62-75 are uncovered (a station away from the federation is tested by RACE-IVITS-14). PENDING OWNER: a space station placed next to the Ivits' federation is added to it. RB p.20 connects stations like planets but calls them no colonized planet, and RB p.14 enlarges a federation only with colonized planets: the rulebook does not settle it, and connecting the station in the next expansion gives the same power value (LATER.md line 36) |
-| Logic/ActionHandlers/Rounds/IvitsPlaceSpaceStationActionHandler.cs | IsHexAvailable | dead | The Lost Planet check (lines 113-117) follows the planet check, which already refuses a Lost Planet hex (RACE-IVITS-11 tests the refusal of a planet) |
+| Logic/ActionHandlers/Rounds/IvitsPlaceSpaceStationActionHandler.cs | IsHexAvailable | dead | The Lost Planet check (lines 123-127) follows the planet check, which already refuses a Lost Planet hex (RACE-IVITS-11 tests the refusal of a planet) |
 | Logic/ActionHandlers/Rounds/PassActionHandler.cs | HandleImpl | not a rule | PENDING OWNER: the Bal T'aks' Gaiaformers turned into Q.I.C. when they pass, a convenience giving what the free action of RB p.21 gives (LATER.md line 30) |
 | Logic/ActionHandlers/Rounds/PassActionHandler.cs | Validate | not a rule | Defensive: a player who passed is never the active player again that round, so `GameManager.HandleAction` refuses their move first |
 | Logic/ActionHandlers/Rounds/PassTurnActionHandler.cs | Validate | not a rule | Defensive: `GameManager.HandleAction` refuses moves of a player who is not active before this check |
@@ -55,6 +55,7 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/ActionHandlers/Setup/BidForRaceActionHandler.cs | Validate | dead | Lines 88-89: `HasEnoughPoints` always returns true (its check is commented out; no rule caps a bid, LATER.md line 39). Lines 80-85 are defensive: a player holding a race is never active again in the auction |
 | Logic/ActionHandlers/Setup/PlaceInitialStructureActionHandler.cs | DetermineNextPlayer | dead | The branch of line 58 for an Ivits planetary institute already placed: the Ivits place it last (RACE-IVITS-04), so it is never counted placed while a next player is sought |
 | Logic/ActionHandlers/Setup/SelectRaceActionHandler.cs | Validate | not a rule | Defensive: a player who chose a race is not asked again (VAR-04) |
+| Logic/Board/BoardRandomizer.cs | MapShapeOfTheGame | not a rule | The refusal of a Lost Fleet game with a player count that has no board yet (LF-MAP-10 and LF-MAP-11, not-implemented) |
 | Logic/Board/Map/HexesExtensions.cs | NotEmpty | not a rule | Called only by `IvitsPlaceSpaceStationActionHandler` lines 62-75, a station placed next to the Ivits' federation (PENDING OWNER, LATER.md line 36) |
 | Logic/Board/Map/HexesExtensions.cs | Colonizable | not a rule | Used only by `MapService.GetColonizableHexesOfType` and `GetHexesColonizableBy`. Called only by the server's view of what the active player may do (`ActivePlayerResolver`): what the website offers, not a rule |
 | Logic/Board/Map/HexesExtensions.cs | Distinct | not a rule | Defensive: the callers always pass at least one cluster |
@@ -62,18 +63,23 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/Board/Map/HexesExtensions.cs | EmptyOrWithSatellites | dead | No caller |
 | Logic/Board/Map/HexesExtensions.cs | Gaia | not a rule | Called only by the server's view of what the active player may do (`ActivePlayerResolver`): what the website offers, not a rule |
 | Logic/Board/Map/HexesExtensions.cs | InSector | dead | No caller |
+| Logic/Board/Map/HexesExtensions.cs | Space | not a rule | Called only by the server's view of what the active player may do (`ActivePlayerResolver`): what the website offers, not a rule |
 | Logic/Board/Map/HexesExtensions.cs | Transdim | dead | No caller |
 | Logic/Board/Map/HexesExtensions.cs | WithConcretePlanet | dead | No caller |
 | Logic/Board/Map/HexesExtensions.cs | WithIvitsSpaceStation | not a rule | Defensive: the null branch of `FirstOrDefault()?` is for a hex with no building, and `Federation.Enlarge` passes only hexes with one |
 | Logic/Board/Map/HexesExtensions.cs | WithLantidsMine | not a rule | Used only by `MapService.GetPlayersHexes` with `includeWithLantidsMine: false`, which only the server's `ActivePlayerResolver` asks for: what the website offers, not a rule |
 | Logic/Board/Map/HexesExtensions.cs | WithSatellites | dead | No caller passes `includeIvitsSpaceStations: true` |
+| Logic/Board/Map/LostFleetMapBuilder.cs | EnsureTheSetFillsTheHoles | not a rule | Defensive: the throw for a shape whose interspace set does not fill its holes; every shape in MapData.json has a set that does |
+| Logic/Board/Map/LostFleetMapBuilder.cs | InterspaceTile | not a rule | The blank interspace tile (`Empty`) is in no set of this slice (LF-MAP-16, not-implemented), so no random map has it; a dictated setup could name it only for a set that holds one, and none does yet |
+| Logic/Board/Map/MapService.cs | CentreSectorOf | not a rule | Only the throw is uncovered: the arm for a shape with no centre sector, unreachable because every board shape the Automa plays on has one |
+| Logic/Board/Map/MapService.cs | CreateDictatedMap | not a rule | Defensive: the twin planets refusal; `DictatedSetupValidator` refuses such a map beforehand and its own tests cover that |
 | Logic/Board/Map/MapService.cs | CreateMap | not a rule | The restart after 10 failed attempts to fix a random board; the rule tests play fixed boards and SETUP-06 tests the result |
 | Logic/Board/Map/MapService.cs | FindHexesWithinDistance | not a rule | Defensive: no caller passes a negative distance or 0 (ranges start at 1, RB p.11) |
 | Logic/Board/Map/MapService.cs | FixInvalidHexes | not a rule | A `Debug.Assert`, logging for developers |
 | Logic/Board/Map/MapService.cs | GetBuildingCluster | dead | The overload taking a hex id has no caller |
 | Logic/Board/Map/MapService.cs | GetColonizableHexesOfType | not a rule | Called only by the server's view of what the active player may do (`ActivePlayerResolver`): what the website offers, not a rule |
-| Logic/Board/Map/MapService.cs | GetHexesColonizableBy | not a rule | Called only by the server's view of what the active player may do (`ActivePlayerResolver`): what the website offers, not a rule |
 | Logic/Board/Map/MapService.cs | GetPlayersHexes | not a rule | The `includeWithLantidsMine: false` branch is asked only by the server's `ActivePlayerResolver`: what the website offers, not a rule |
+| Logic/Board/Map/MapService.cs | RotateSector | not a rule | Defensive: the refusal to turn a sector that is not a space sector; `AdjustSectorsActionHandler` refuses it beforehand (LF-MAP-13) |
 | Logic/Catalog/GameCatalog.cs | SetOf | dead | The null arm of the attribute lookup: the catalog reads only members the enum declares, and each has a field |
 | Logic/Catalog/GameCatalog.cs | SetsInPlay | dead | The unknown-expansion arm: the catalog reads it only for the values the Expansion enum declares; an unknown expansion is refused earlier, by `Members<T>.InPlay` |
 | Logic/Entities/ActionEffects.cs | .ctor | dead | Nothing creates an `ActionEffects` |

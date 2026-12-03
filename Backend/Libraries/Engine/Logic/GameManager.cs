@@ -204,6 +204,12 @@ namespace GaiaProject.Engine.Logic
 				valid = false;
 				errorMessage = "Unknown expansion.";
 			}
+			// Only the boards for the solo game and for 2 players exist so far
+			if (command.Options?.Expansion == Expansion.LostFleet && playerNo is 2 or 3)
+			{
+				valid = false;
+				errorMessage = "The Lost Fleet is playable solo or with 2 players for now.";
+			}
 			// The engine's own reason comes first; a dictated setup is judged only on a command otherwise legal
 			if (valid)
 			{
@@ -651,7 +657,7 @@ namespace GaiaProject.Engine.Logic
 								h.WasGaiaformed = true;
 								game.RecordEvent(null, new MoveEvent { Kind = MoveEventKind.PlanetTurnedGaia, PlayerId = h.Buildings.First().PlayerId, HexId = h.Id });
 								game.LogSystemMessage(
-									$"Transdim planet in hex {h.Index} (sector {h.SectorNumber + 1}) becomes a Gaia planet");
+									$"Transdim planet in hex {h.Index} ({h.TileWords()}) becomes a Gaia planet");
 							});
 
 						// Return power from Gaia Area

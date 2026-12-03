@@ -1,10 +1,16 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text.Json;
 using GaiaProject.Engine.Commands;
+using GaiaProject.Engine.DataAccess;
 using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic.Board.Map;
 using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
+using GaiaProject.Engine.Model.Board;
+using Rules.Test.Guard;
 using Rules.Test.Scenario;
 using Xunit;
 
@@ -19,6 +25,20 @@ namespace Rules.Test.Variants
 		private const int Games = 20;
 
 		private static GameOptions Options() => new() { GameName = "Dictated", FactionSelectionMode = RaceSelectionMode.Random, TurnOrderSelectionMode = TurnOrderSelectionMode.Random };
+
+		private static GameOptions LostFleetOptions()
+		{
+			var options = Options();
+			options.Expansion = Expansion.LostFleet;
+			return options;
+		}
+
+		private static GameOptions SoloLostFleetOptions()
+		{
+			var options = LostFleetOptions();
+			options.Automa = new AutomaOptions();
+			return options;
+		}
 
 		private static RuleGame Create(DictatedSetup setup, GameOptions? options = null, int players = 2) =>
 			RuleGame.Create(new CreateGameCommand { PlayerIds = Enumerable.Range(2, players - 1).Select(RuleGame.SeatId).ToArray(), Options = options ?? Options(), Setup = setup }, RuleGame.SeatId(1));
@@ -136,6 +156,159 @@ namespace Rules.Test.Variants
 		{
 			Assert.False(string.IsNullOrEmpty(name));
 			Assert.Contains(reason, Assert.ThrowsAny<Exception>(() => Create(setup, options)).Message);
+		}
+
+		[Fact]
+		[Trait("Kind", "Other")]
+		public void ADictatedMapIsBuiltAsNamed()
+		{
+			var dictated = Boards.LostFleet(2);
+			var map = Create(new DictatedSetup { Map = dictated }, LostFleetOptions()).Game.BoardState.Map;
+
+			for (var k = 0; k < dictated.Sectors.Length; k++)
+			{
+				var sector = map.Hexes.Where(h => h.TileKind == TileKind.SpaceSector && h.SectorNumber == k).ToList();
+				Assert.Equal(19, sector.Count);
+				Assert.All(sector, h => Assert.Equal((dictated.Sectors[k], dictated.SectorRotations[k]), (h.SectorId, h.SectorRotation)));
+			}
+			// The tile in notch n is numbered 6 + n, the tile in hole h 12 + h
+			for (var n = 0; n < dictated.DeepSpace.Length; n++)
+			{
+				var tile = map.Hexes.Where(h => h.TileKind == TileKind.DeepSpace && h.SectorNumber == 7 + n).ToList();
+				Assert.Equal(3, tile.Count);
+				Assert.All(tile, h => Assert.Equal((dictated.DeepSpace[n], dictated.DeepSpaceTurns[n]), (h.SectorId, h.SectorRotation)));
+			}
+			// 12b has asteroids on its tile hex 0 and lies in N2 in turn 1: they are on N2's hex 1, (14, 14)
+			Assert.Equal(("12b", PlanetType.Asteroids), map.Hexes.Where(h => (h.Row, h.Column) == (14, 14)).Select(h => (h.SectorId, h.PlanetType!.Value)).Single());
+			for (var h = 0; h < dictated.Interspace.Length; h++)
+			{
+				var hole = map.Hexes.Single(x => x.TileKind == TileKind.Interspace && x.SectorNumber == 13 + h);
+				Assert.Equal(dictated.Interspace[h], hole.Spaceship?.ToString() ?? hole.PlanetType?.ToString() ?? "Empty");
+			}
+
+			var again = Create(new DictatedSetup { Map = Boards.LostFleet(2) }, LostFleetOptions()).Game.BoardState.Map;
+			Assert.Equal(GameDocumentSerializer.ToJson(map), GameDocumentSerializer.ToJson(again));
+		}
+
+		[Fact]
+		[Trait("Kind", "Other")]
+		public void ASoloDictatedMapIsBuiltAsNamed()
+		{
+			var dictated = Boards.LostFleet(1);
+			var map = Create(new DictatedSetup { Map = dictated }, SoloLostFleetOptions(), players: 1).Game.BoardState.Map;
+
+			Assert.Equal(MapShape.LostFleet1P, map.Shape);
+			// The Rebellion lies on its hole, H1 at (9, 9), and the Twilight is not on the board
+			var hole = Array.IndexOf(dictated.Interspace, nameof(Spaceship.Rebellion));
+			var rebellion = map.Hexes.Single(h => h.Spaceship == Spaceship.Rebellion);
+			Assert.Equal(($"I{hole + 1}", 9, 9), (rebellion.SectorId, rebellion.Row, rebellion.Column));
+			Assert.DoesNotContain(map.Hexes, h => h.Spaceship == Spaceship.Twilight);
+			// As on the 2-player board, the tile in notch n is numbered 6 + n, the tile in hole h 12 + h
+			Assert.Equal(Enumerable.Range(7, 6), map.Hexes.Where(h => h.TileKind == TileKind.DeepSpace).Select(h => h.SectorNumber).Distinct().Order());
+			Assert.Equal(Enumerable.Range(13, 6), map.Hexes.Where(h => h.TileKind == TileKind.Interspace).Select(h => h.SectorNumber).Order());
+		}
+
+		[Fact]
+		[Trait("Kind", "Other")]
+		public void ASoloDictatedMapWithTheTwilightIsRefused()
+		{
+			var map = Boards.LostFleet(1);
+			map.Interspace[Array.IndexOf(map.Interspace, nameof(Spaceship.Rebellion))] = nameof(Spaceship.Twilight);
+
+			var refusal = Assert.ThrowsAny<Exception>(() => Create(new DictatedSetup { Map = map }, SoloLostFleetOptions(), players: 1));
+
+			Assert.Contains("The dictated interspace tiles must be", refusal.Message);
+		}
+
+		[Fact]
+		[Trait("Kind", "Other")]
+		public void TheTwoPlayerMapInASoloGameIsRefused()
+		{
+			// Its set holds the Twilight, which the solo game does not use
+			var refusal = Assert.ThrowsAny<Exception>(() => Create(new DictatedSetup { Map = Boards.LostFleet(2) }, SoloLostFleetOptions(), players: 1));
+
+			Assert.Contains("The dictated interspace tiles must be", refusal.Message);
+		}
+
+		[Fact]
+		[Trait("Kind", "Other")]
+		public void TheRobotsTwoPlayerSetupLaysTheBoardOfTheRuleTests()
+		{
+			// The browser robot creates its 2-player Lost Fleet games with this file: its map must stay Boards.LostFleet(2)
+			var path = Path.Combine(CatalogGuardTests.RepositoryRoot(), "scripts", "fixtures", "setups", "lost-fleet-2p.json");
+			var setup = JsonSerializer.Deserialize<DictatedSetup>(File.ReadAllText(path), new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+			var expected = Boards.LostFleet(2);
+
+			Assert.Equal(expected.Sectors, setup.Map.Sectors);
+			Assert.Equal(expected.SectorRotations, setup.Map.SectorRotations);
+			Assert.Equal(expected.DeepSpace, setup.Map.DeepSpace);
+			Assert.Equal(expected.DeepSpaceTurns, setup.Map.DeepSpaceTurns);
+			Assert.Equal(expected.Interspace, setup.Map.Interspace);
+		}
+
+		public static IEnumerable<object[]> IllegalMaps()
+		{
+			static void Swap<T>(T[] list, int i, int j) => (list[i], list[j]) = (list[j], list[i]);
+			return new[]
+			{
+				new object[] { "six sectors", (Action<DictatedMap>)(m => m.Sectors = m.Sectors.Take(6).ToArray()), "exactly 7 sectors" },
+				new object[] { "5outlined in the centre", (Action<DictatedMap>)(m => Swap(m.Sectors, 0, 4)), "with one of 1, 2, 3, 4 in the centre" },
+				new object[] { "a sector twice", (Action<DictatedMap>)(m => m.Sectors[6] = m.Sectors[5]), "The dictated sectors must be 1, 2, 3, 4, 5outlined, 6outlined, 7outlined" },
+				new object[] { "rotation 6", (Action<DictatedMap>)(m => m.SectorRotations[3] = 6), "6 is not a rotation of a sector (0 to 5)" },
+				new object[] { "tile 17", (Action<DictatedMap>)(m => m.DeepSpace[2] = "17a"), "the tiles 11 to 16, each once, with side a or b" },
+				new object[] { "both sides of tile 11", (Action<DictatedMap>)(m => m.DeepSpace[1] = m.DeepSpace[0][..^1] + "b"), "the tiles 11 to 16, each once" },
+				new object[] { "turn 3", (Action<DictatedMap>)(m => m.DeepSpaceTurns[4] = 3), "3 is not a turn of a deep space tile (0 to 2)" },
+				new object[] { "ships on neighbouring holes", (Action<DictatedMap>)(m => Swap(m.Interspace, 0, 1)), "with a ship on every second hole" },
+				new object[] { "the Rebellion in a 2-player game", (Action<DictatedMap>)(m => m.Interspace[Array.IndexOf(m.Interspace, "Twilight")] = "Rebellion"), "The dictated interspace tiles must be" },
+				new object[] { "five interspace tiles", (Action<DictatedMap>)(m => m.Interspace = m.Interspace.Take(5).ToArray()), "exactly 6 interspace tiles" },
+				new object[] { "no turns", (Action<DictatedMap>)(m => m.DeepSpaceTurns = null!), "A dictated map names exactly 6" },
+			};
+		}
+
+		[Theory]
+		[Trait("Kind", "Other")]
+		[MemberData(nameof(IllegalMaps))]
+		public void AnIllegalDictatedMapIsRefusedWithItsReason(string name, Action<DictatedMap> spoil, string reason)
+		{
+			Assert.False(string.IsNullOrEmpty(name));
+			var map = Boards.LostFleet(2);
+			spoil(map);
+			Assert.Contains(reason, Assert.ThrowsAny<Exception>(() => Create(new DictatedSetup { Map = map }, LostFleetOptions())).Message);
+		}
+
+		// Not a case of the theory above, whose games are all Lost Fleet games
+		[Fact]
+		[Trait("Kind", "Other")]
+		public void ADictatedMapInABaseGameIsRefused()
+		{
+			Assert.Contains("A dictated map needs a Lost Fleet game.", Assert.ThrowsAny<Exception>(() => Create(new DictatedSetup { Map = Boards.LostFleet(2) })).Message);
+		}
+
+		[Fact]
+		[Trait("Kind", "Other")]
+		public void ADictatedMapWithEqualNeighbouringPlanetsIsRefused()
+		{
+			var dictated = Boards.LostFleet(2);
+			var map = Create(new DictatedSetup { Map = dictated }, LostFleetOptions()).Game.BoardState.Map;
+
+			// The first turn of an outer sector that the engine's own check finds faulty
+			for (var k = 1; k < dictated.Sectors.Length; k++)
+			{
+				for (var steps = 1; steps < MapService.MaxRotationSteps; steps++)
+				{
+					var service = new MapService(map, clone: true);
+					service.RotateSector(dictated.Sectors[k], steps, clockwise: false);
+					if (service.FindInvalidHexes().isValid)
+					{
+						continue;
+					}
+					dictated.SectorRotations[k] = service.GetHex($"{dictated.Sectors[k]}-0").SectorRotation;
+					var refusal = Assert.ThrowsAny<Exception>(() => Create(new DictatedSetup { Map = dictated }, LostFleetOptions()));
+					Assert.Contains("planets side by side", refusal.Message);
+					return;
+				}
+			}
+			Assert.Fail("No turn of an outer sector puts two equal planets side by side: the test proves nothing");
 		}
 
 		[Fact]

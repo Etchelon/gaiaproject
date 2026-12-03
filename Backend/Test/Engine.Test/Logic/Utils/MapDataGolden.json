@@ -489,7 +489,13 @@
           "Row": 16,
           "Column": 7
         }
-      ]
+      ],
+      "CentreSector": 3,
+      "CentreCandidates": null,
+      "Holes": null,
+      "Notches": null,
+      "DeepSpaceTiles": null,
+      "Interspace": null
     },
     {
       "ShapeId": 2,
@@ -531,7 +537,13 @@
           "Row": 16,
           "Column": 7
         }
-      ]
+      ],
+      "CentreSector": 3,
+      "CentreCandidates": null,
+      "Holes": null,
+      "Notches": null,
+      "DeepSpaceTiles": null,
+      "Interspace": null
     },
     {
       "ShapeId": 3,
@@ -578,7 +590,13 @@
           "Row": 17,
           "Column": 10
         }
-      ]
+      ],
+      "CentreSector": null,
+      "CentreCandidates": null,
+      "Holes": null,
+      "Notches": null,
+      "DeepSpaceTiles": null,
+      "Interspace": null
     },
     {
       "ShapeId": 4,
@@ -635,7 +653,13 @@
           "Row": 17,
           "Column": 12
         }
-      ]
+      ],
+      "CentreSector": null,
+      "CentreCandidates": null,
+      "Holes": null,
+      "Notches": null,
+      "DeepSpaceTiles": null,
+      "Interspace": null
     },
     {
       "ShapeId": 5,
@@ -677,7 +701,13 @@
           "Row": 16,
           "Column": 7
         }
-      ]
+      ],
+      "CentreSector": 3,
+      "CentreCandidates": null,
+      "Holes": null,
+      "Notches": null,
+      "DeepSpaceTiles": null,
+      "Interspace": null
     },
     {
       "ShapeId": 6,
@@ -733,6 +763,540 @@
         {
           "Row": 17,
           "Column": 12
+        }
+      ],
+      "CentreSector": null,
+      "CentreCandidates": null,
+      "Holes": null,
+      "Notches": null,
+      "DeepSpaceTiles": null,
+      "Interspace": null
+    },
+    {
+      "ShapeId": 7,
+      "UsedSectors": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5outlined",
+        "6outlined",
+        "7outlined"
+      ],
+      "SectorPositions": [
+        {
+          "Row": 9,
+          "Column": 5
+        },
+        {
+          "Row": 0,
+          "Column": 6
+        },
+        {
+          "Row": 6,
+          "Column": 10
+        },
+        {
+          "Row": 15,
+          "Column": 9
+        },
+        {
+          "Row": 18,
+          "Column": 4
+        },
+        {
+          "Row": 12,
+          "Column": 0
+        },
+        {
+          "Row": 3,
+          "Column": 1
+        }
+      ],
+      "CentreSector": 0,
+      "CentreCandidates": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "Holes": [
+        {
+          "Row": 9,
+          "Column": 9
+        },
+        {
+          "Row": 14,
+          "Column": 10
+        },
+        {
+          "Row": 18,
+          "Column": 8
+        },
+        {
+          "Row": 17,
+          "Column": 5
+        },
+        {
+          "Row": 12,
+          "Column": 4
+        },
+        {
+          "Row": 8,
+          "Column": 6
+        }
+      ],
+      "Notches": [
+        [
+          {
+            "Row": 3,
+            "Column": 11
+          },
+          {
+            "Row": 4,
+            "Column": 12
+          },
+          {
+            "Row": 5,
+            "Column": 11
+          }
+        ],
+        [
+          {
+            "Row": 15,
+            "Column": 13
+          },
+          {
+            "Row": 14,
+            "Column": 14
+          },
+          {
+            "Row": 16,
+            "Column": 14
+          }
+        ],
+        [
+          {
+            "Row": 23,
+            "Column": 9
+          },
+          {
+            "Row": 24,
+            "Column": 10
+          },
+          {
+            "Row": 25,
+            "Column": 9
+          }
+        ],
+        [
+          {
+            "Row": 22,
+            "Column": 2
+          },
+          {
+            "Row": 21,
+            "Column": 3
+          },
+          {
+            "Row": 23,
+            "Column": 3
+          }
+        ],
+        [
+          {
+            "Row": 10,
+            "Column": 0
+          },
+          {
+            "Row": 11,
+            "Column": 1
+          },
+          {
+            "Row": 12,
+            "Column": 0
+          }
+        ],
+        [
+          {
+            "Row": 2,
+            "Column": 4
+          },
+          {
+            "Row": 1,
+            "Column": 5
+          },
+          {
+            "Row": 3,
+            "Column": 5
+          }
+        ]
+      ],
+      "DeepSpaceTiles": [
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16"
+      ],
+      "Interspace": {
+        "Ships": [
+          "Eclipse",
+          "TFMars",
+          "Rebellion"
+        ],
+        "Asteroids": 2,
+        "Protoplanets": 1,
+        "Empty": 0
+      }
+    },
+    {
+      "ShapeId": 8,
+      "UsedSectors": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5outlined",
+        "6outlined",
+        "7outlined"
+      ],
+      "SectorPositions": [
+        {
+          "Row": 9,
+          "Column": 5
+        },
+        {
+          "Row": 0,
+          "Column": 6
+        },
+        {
+          "Row": 6,
+          "Column": 10
+        },
+        {
+          "Row": 15,
+          "Column": 9
+        },
+        {
+          "Row": 18,
+          "Column": 4
+        },
+        {
+          "Row": 12,
+          "Column": 0
+        },
+        {
+          "Row": 3,
+          "Column": 1
+        }
+      ],
+      "CentreSector": 0,
+      "CentreCandidates": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "Holes": [
+        {
+          "Row": 9,
+          "Column": 9
+        },
+        {
+          "Row": 14,
+          "Column": 10
+        },
+        {
+          "Row": 18,
+          "Column": 8
+        },
+        {
+          "Row": 17,
+          "Column": 5
+        },
+        {
+          "Row": 12,
+          "Column": 4
+        },
+        {
+          "Row": 8,
+          "Column": 6
+        }
+      ],
+      "Notches": [
+        [
+          {
+            "Row": 3,
+            "Column": 11
+          },
+          {
+            "Row": 4,
+            "Column": 12
+          },
+          {
+            "Row": 5,
+            "Column": 11
+          }
+        ],
+        [
+          {
+            "Row": 15,
+            "Column": 13
+          },
+          {
+            "Row": 14,
+            "Column": 14
+          },
+          {
+            "Row": 16,
+            "Column": 14
+          }
+        ],
+        [
+          {
+            "Row": 23,
+            "Column": 9
+          },
+          {
+            "Row": 24,
+            "Column": 10
+          },
+          {
+            "Row": 25,
+            "Column": 9
+          }
+        ],
+        [
+          {
+            "Row": 22,
+            "Column": 2
+          },
+          {
+            "Row": 21,
+            "Column": 3
+          },
+          {
+            "Row": 23,
+            "Column": 3
+          }
+        ],
+        [
+          {
+            "Row": 10,
+            "Column": 0
+          },
+          {
+            "Row": 11,
+            "Column": 1
+          },
+          {
+            "Row": 12,
+            "Column": 0
+          }
+        ],
+        [
+          {
+            "Row": 2,
+            "Column": 4
+          },
+          {
+            "Row": 1,
+            "Column": 5
+          },
+          {
+            "Row": 3,
+            "Column": 5
+          }
+        ]
+      ],
+      "DeepSpaceTiles": [
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16"
+      ],
+      "Interspace": {
+        "Ships": [
+          "Eclipse",
+          "TFMars",
+          "Twilight"
+        ],
+        "Asteroids": 2,
+        "Protoplanets": 1,
+        "Empty": 0
+      }
+    }
+  ],
+  "DeepSpaceFaces": [
+    {
+      "Id": "11a",
+      "Planets": [
+        {
+          "HexIndex": 0,
+          "PlanetType": 11
+        },
+        {
+          "HexIndex": 1,
+          "PlanetType": 10
+        }
+      ]
+    },
+    {
+      "Id": "11b",
+      "Planets": [
+        {
+          "HexIndex": 1,
+          "PlanetType": 10
+        }
+      ]
+    },
+    {
+      "Id": "12a",
+      "Planets": [
+        {
+          "HexIndex": 0,
+          "PlanetType": 8
+        },
+        {
+          "HexIndex": 1,
+          "PlanetType": 11
+        }
+      ]
+    },
+    {
+      "Id": "12b",
+      "Planets": [
+        {
+          "HexIndex": 0,
+          "PlanetType": 10
+        }
+      ]
+    },
+    {
+      "Id": "13a",
+      "Planets": [
+        {
+          "HexIndex": 0,
+          "PlanetType": 8
+        },
+        {
+          "HexIndex": 2,
+          "PlanetType": 10
+        }
+      ]
+    },
+    {
+      "Id": "13b",
+      "Planets": [
+        {
+          "HexIndex": 2,
+          "PlanetType": 10
+        }
+      ]
+    },
+    {
+      "Id": "14a",
+      "Planets": [
+        {
+          "HexIndex": 0,
+          "PlanetType": 11
+        },
+        {
+          "HexIndex": 2,
+          "PlanetType": 10
+        }
+      ]
+    },
+    {
+      "Id": "14b",
+      "Planets": [
+        {
+          "HexIndex": 2,
+          "PlanetType": 10
+        }
+      ]
+    },
+    {
+      "Id": "15a",
+      "Planets": [
+        {
+          "HexIndex": 0,
+          "PlanetType": 11
+        }
+      ]
+    },
+    {
+      "Id": "15b",
+      "Planets": [
+        {
+          "HexIndex": 0,
+          "PlanetType": 11
+        },
+        {
+          "HexIndex": 2,
+          "PlanetType": 10
+        }
+      ]
+    },
+    {
+      "Id": "16a",
+      "Planets": [
+        {
+          "HexIndex": 2,
+          "PlanetType": 11
+        }
+      ]
+    },
+    {
+      "Id": "16b",
+      "Planets": [
+        {
+          "HexIndex": 0,
+          "PlanetType": 10
+        },
+        {
+          "HexIndex": 2,
+          "PlanetType": 10
+        }
+      ]
+    },
+    {
+      "Id": "17a",
+      "Planets": [
+        {
+          "HexIndex": 0,
+          "PlanetType": 8
+        }
+      ]
+    },
+    {
+      "Id": "17b",
+      "Planets": [
+        {
+          "HexIndex": 1,
+          "PlanetType": 10
+        }
+      ]
+    },
+    {
+      "Id": "18a",
+      "Planets": [
+        {
+          "HexIndex": 0,
+          "PlanetType": 11
+        }
+      ]
+    },
+    {
+      "Id": "18b",
+      "Planets": [
+        {
+          "HexIndex": 1,
+          "PlanetType": 10
         }
       ]
     }

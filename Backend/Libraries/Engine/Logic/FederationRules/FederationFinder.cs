@@ -103,7 +103,7 @@ namespace GaiaProject.Engine.Logic.FederationRules
 
 			var unusableHexes = _looseGroups.Where((g, i) => _usableIndexOf[i] < 0).SelectMany(g => g.HexIds).ToHashSet();
 			SatelliteHexes = _hexes.Values
-				.Where(h => h.PlanetType == null
+				.Where(h => h.IsSpace
 					&& !HoldsOwnSatellite(h)
 					&& (_isIvits || !NextToFederation(h.Id))
 					&& !_neighbours[h.Id].Any(unusableHexes.Contains))
@@ -163,6 +163,7 @@ namespace GaiaProject.Engine.Logic.FederationRules
 			{
 				var error = !_hexes.TryGetValue(id, out var hex) ? $"The hex {id} doesn't exist."
 					: hex.PlanetType != null ? $"A satellite cannot go on {id}: it is a planet."
+					: hex.Spaceship != null ? "A spaceship is on this space."
 					: !seen.Add(id) ? $"The satellite on {id} is selected twice."
 					: HoldsOwnSatellite(hex) ? $"You already have a satellite or a space station on {id}."
 					: null;

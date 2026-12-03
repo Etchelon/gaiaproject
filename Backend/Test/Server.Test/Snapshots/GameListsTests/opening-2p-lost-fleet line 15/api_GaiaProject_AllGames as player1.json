@@ -1,0 +1,18 @@
+{
+  "storage": {
+    "recording": "opening-2p-lost-fleet",
+    "line": 15,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/AllGames",
+    "user": "ce1e09a0-44fe-44cb-8e29-311cb9ae6ff8",
+    "body": null
+  },
+  "response": {
+    "status": 400,
+    "contentType": "application/problem+json; charset=utf-8",
+    "bodyNotStored": "a framework problem carries a trace id that changes per request"
+  }
+}

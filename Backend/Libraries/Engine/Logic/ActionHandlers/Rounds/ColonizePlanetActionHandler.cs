@@ -112,7 +112,12 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 
 		protected override (bool isValid, string errorMessage) Validate(GaiaProjectGame game, ColonizePlanetAction action)
 		{
-			if (!IsHexAvailable(out var reason))
+			// Before anything else reads the planet type of the hex
+			if (!HoldsAPlanetToColonize(out var reason))
+			{
+				return (false, reason);
+			}
+			if (!IsHexAvailable(out reason))
 			{
 				return (false, reason);
 			}
@@ -132,6 +137,16 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 		}
 
 		#region Validation
+
+		private bool HoldsAPlanetToColonize(out string reason)
+		{
+			reason = _targetHex.Spaceship.HasValue ? "A spaceship is on this space."
+				: !_targetHex.PlanetType.HasValue ? "There is no planet on this space."
+				// Until the new planets are playable (the Lost Fleet's planets slice)
+				: _targetHex.PlanetType is PlanetType.Asteroids or PlanetType.Protoplanet ? "Asteroids and protoplanets cannot be colonized yet."
+				: null;
+			return reason == null;
+		}
 
 		private bool IsHexAvailable(out string reason)
 		{

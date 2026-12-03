@@ -87,6 +87,29 @@ namespace Server.Test
 			}
 		}
 
+		/// <summary>A base game's map is sent as before the Lost Fleet: no sector names a tile kind, no hex a ship.</summary>
+		[Fact]
+		public async Task ABaseGamesMapNamesNoTileKindAndNoShip()
+		{
+			var recording = Recording.Load("opening-2p");
+			var created = recording.Created;
+			var gameData = new InMemoryGameData();
+			gameData.Add(recording.GameId, (string)created["gameDocument"]!, (string)created["initialStateDocument"]!);
+			using var server = new SnapshotServer(gameData, new InMemoryUserData((JArray)created["players"]!));
+			var (_, asUser) = SnapshotServer.Viewers(recording.Players, anonymous: true).First();
+
+			using var response = await server.Send(HttpMethod.Get, $"api/GaiaProject/Game/{recording.GameId}", asUser);
+			Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+			var view = JObject.Parse(await response.Content.ReadAsStringAsync());
+
+			var sectors = view.SelectTokens("$..boardState.map.sectors[*]").Cast<JObject>().ToList();
+			Assert.NotEmpty(sectors);
+			Assert.All(sectors, s => Assert.False(s.ContainsKey("tileKind")));
+			var hexes = sectors.SelectMany(s => s["hexes"]!).Cast<JObject>().ToList();
+			Assert.NotEmpty(hexes);
+			Assert.All(hexes, h => Assert.False(h.ContainsKey("spaceship")));
+		}
+
 		/// <summary>The stored document once the whole recording has been walked on the server.</summary>
 		private static async Task<string> LastDocument(Recording recording)
 		{

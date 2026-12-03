@@ -83,6 +83,35 @@ namespace Rules.Test.Scenario
 		}
 
 		/// <summary>
+		/// A 2-player Lost Fleet game on the board of Boards.LostFleet, made by GameManager.CreateGame with these races in
+		/// this turn order, in the initial placement of the setup.
+		/// </summary>
+		public static RuleGame StartLostFleet(params Race[] racesInTurnOrder)
+		{
+			if (racesInTurnOrder.Length != 2)
+			{
+				throw new ArgumentException("The Lost Fleet board of the rule tests is for 2 players", nameof(racesInTurnOrder));
+			}
+			var options = new GameOptions
+			{
+				GameName = "Rule test",
+				Expansion = Expansion.LostFleet,
+				TurnOrderSelectionMode = TurnOrderSelectionMode.Assigned,
+				FactionSelectionMode = RaceSelectionMode.Random,
+				Auction = false,
+				RotateSectorsInSetup = false,
+				StartingVPs = 10,
+			};
+			var command = new CreateGameCommand
+			{
+				PlayerIds = new[] { SeatId(2) },
+				Options = options,
+				Setup = new DictatedSetup { Factions = racesInTurnOrder, Map = Boards.LostFleet(2) },
+			};
+			return Create(command, SeatId(1));
+		}
+
+		/// <summary>
 		/// A game on the introductory board whose players have no race and no player state yet: the options decide the
 		/// first setup step (race selection, auction or map assembly), whose own effects make the player states.
 		/// </summary>

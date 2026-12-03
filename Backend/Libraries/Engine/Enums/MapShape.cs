@@ -12,6 +12,10 @@ namespace GaiaProject.Engine.Enums
 		Standard4P,
 		IntroductoryGame2P,
 		IntroductoryGame34P,
+		LostFleet1P,
+		LostFleet2P,
+		LostFleet3P,
+		LostFleet4P,
 	}
 
 	public static partial class EnumFormatters

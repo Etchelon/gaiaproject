@@ -6,6 +6,10 @@ export enum MapShape {
 	Standard4P,
 	IntroductoryGame2P,
 	IntroductoryGame34P,
+	LostFleet1P,
+	LostFleet2P,
+	LostFleet3P,
+	LostFleet4P,
 }
 
 export enum TurnOrderSelectionMode {
@@ -202,6 +206,8 @@ export enum PlanetType {
 	Gaia,
 	Transdim,
 	LostPlanet,
+	Asteroids,
+	Protoplanet,
 }
 
 export enum RoundScoringTileType {
@@ -323,4 +329,17 @@ export enum ActionSpaceKind {
 export enum Expansion {
 	None,
 	LostFleet,
+}
+
+export enum TileKind {
+	SpaceSector,
+	DeepSpace,
+	Interspace,
+}
+
+export enum Spaceship {
+	Twilight,
+	Rebellion,
+	TFMars,
+	Eclipse,
 }

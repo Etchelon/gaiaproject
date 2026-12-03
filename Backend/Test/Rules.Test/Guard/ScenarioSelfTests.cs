@@ -191,6 +191,32 @@ namespace Rules.Test.Guard
 		}
 
 		[Fact]
+		public void StartLostFleetGivesAKnownBoardInTheInitialPlacement()
+		{
+			var g = RuleGame.StartLostFleet(Race.Terrans, Race.Xenos);
+
+			Assert.Equal(Expansion.LostFleet, g.Game.Options.Expansion);
+			Assert.Equal(MapShape.LostFleet2P, g.Game.BoardState.Map.Shape);
+			Assert.Equal(SetupSubPhase.InitialPlacement, g.Game.Setup.SubPhase);
+			Assert.Equal(Race.Terrans, g.ActiveRace);
+			var again = RuleGame.StartLostFleet(Race.Terrans, Race.Xenos);
+			Assert.Equal(GameDocumentSerializer.ToJson(g.Game.BoardState.Map), GameDocumentSerializer.ToJson(again.Game.BoardState.Map));
+		}
+
+		[Fact]
+		public void AKnownLostFleetBoardCanSkipItsSetup()
+		{
+			var g = RuleGame.StartLostFleet(Race.Terrans, Race.Xenos).SkipSetupWithDefaults();
+
+			Assert.Equal(GamePhase.Rounds, g.Game.CurrentPhaseId);
+			Assert.Equal(1, g.Game.Rounds.CurrentRound);
+			Assert.Equal(RoundSubPhase.Actions, g.Game.Rounds.SubPhase);
+			Assert.Equal(2, g.Player(Race.Terrans).State.Buildings.Mines);
+			// The Xenos place a third mine after the others' two
+			Assert.Equal(3, g.Player(Race.Xenos).State.Buildings.Mines);
+		}
+
+		[Fact]
 		public void CreateForPlayersInvitesTheOthers()
 		{
 			var players = RuleGame.Create(3, new GameOptions { GameName = "Created" }).Game.Players;

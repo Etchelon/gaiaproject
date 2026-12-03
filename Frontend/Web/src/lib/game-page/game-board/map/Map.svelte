@@ -1,6 +1,7 @@
 <script lang="ts" module>
-	import type { MapShape } from '#lib/dto/enums.js';
-	import { hexWidth as hexWidthFromHeight } from './shape-utils.js';
+	import { MapShape } from '#lib/dto/enums.js';
+	import type { MapDto } from '#lib/dto/interfaces.js';
+	import { hexSide, hexWidth as hexWidthFromHeight } from './shape-utils.js';
 
 	const tileSpacings = {
 		verticalSpacing: 5,
@@ -13,6 +14,10 @@
 		switch (shape) {
 			default:
 				throw new Error(`Shape ${shape} not handled`);
+			// The Lost Fleet's tiles lie against each other: their places come from the coordinates alone
+			case MapShape.LostFleet1P:
+			case MapShape.LostFleet2P:
+				return 0;
 			case 1:
 			case 2:
 				return (sectorNumber < 2 ? sectorNumber + 1 : sectorNumber < 5 ? (sectorNumber - 2) * 1.25 : sectorNumber - 5 + 1) * tileSpacings.horizontalSpacing;
@@ -27,6 +32,9 @@
 		switch (shape) {
 			default:
 				throw new Error(`Shape ${shape} not handled`);
+			case MapShape.LostFleet1P:
+			case MapShape.LostFleet2P:
+				return 0;
 			case 1:
 			case 2:
 				return (sectorNumber < 2 ? 0 : sectorNumber < 5 ? 1 : 2) * tileSpacings.verticalSpacing;
@@ -84,16 +92,31 @@
 		return { hexWidth, hexHeight, mapWidth, mapHeight };
 	};
 
+	const isDrawnFromCoordinates = (shape: MapShape) => shape === MapShape.LostFleet1P || shape === MapShape.LostFleet2P;
+
+	// The map is as tall as its largest row plus a hex (half a hex per row) and as wide as its largest column plus a hex
+	// (three quarters of a hex per column).
+	const calculateDimensionsFromCoordinates = (parentHeight: number, map: MapDto): HexDimensions => {
+		const mapHeight = parentHeight;
+		const hexHeight = mapHeight / ((map.rows + 2) / 2);
+		const hexWidth = hexWidthFromHeight(hexHeight);
+		const mapWidth = (map.columns * (hexWidth + hexSide(hexWidth))) / 2 + hexWidth;
+		return { hexWidth, hexHeight, mapWidth, mapHeight };
+	};
+
 	//#endregion
 </script>
 
 <script lang="ts">
-	import type { MapDto } from '#lib/dto/interfaces.js';
 	import Sector from './Sector.svelte';
 
 	let { map, height }: { map: MapDto; height: number } = $props();
 
-	const dimensions = $derived(calculateDimensionsFromHeight(height - 4, map.shape));
+	const dimensions = $derived(
+		isDrawnFromCoordinates(map.shape)
+			? calculateDimensionsFromCoordinates(height - 4, map)
+			: calculateDimensionsFromHeight(height - 4, map.shape)
+	);
 </script>
 
 <div class="map" style:width={`${dimensions.mapWidth}px`} style:height={`${dimensions.mapHeight}px`}>

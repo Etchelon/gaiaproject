@@ -93,6 +93,10 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			{
 				return (false, "The selected hex is not a space hex");
 			}
+			if (_targetHex.Spaceship.HasValue)
+			{
+				return (false, "A spaceship is on this space.");
+			}
 			if (HasIvitsSpaceStation())
 			{
 				return (false, "You cannot place the Lost Planet in a hex with an Ivits space station");

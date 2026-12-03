@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GaiaProject.Engine.Commands;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Board.Map;
 using GaiaProject.Engine.Model.Board;
@@ -87,6 +88,62 @@ namespace Rules.Test.Scenario
 			};
 			board.Federations = Federations(board.ResearchBoard);
 			return board;
+		}
+
+		/// <summary>
+		/// A Lost Fleet map, the same every time, for a game created with a dictated setup (2 players, or 1 for the solo
+		/// set of interspace tiles). Every sector lies unrotated, so the hex ids of DefaultStartingHexes hold the planets
+		/// they hold on the introductory map. In the app's coordinates (rows down, columns across; a digit is a space of
+		/// that sector, 1 in the centre, 5 to 7 the outlined ones; a to f the deep space tiles in the notches N1 to N6;
+		/// T, M and E the Twilight, the TF Mars and the Eclipse, the Rebellion taking the Twilight's place in the solo set; * asteroids,
+		/// o a protoplanet):
+		/// <code>
+		///                   2
+		///             f   2   2
+		///           f   2   2   2
+		///         7   f   2   2   a
+		///       7   7   2   2   2   a
+		///     7   7   7   2   2   a
+		///       7   7   2   2   2   3
+		///     7   7   7   2   2   3   3
+		///       7   7   *   2   3   3   3
+		///     7   7   7   1   T   3   3
+		///   e   7   7   1   1   3   3   3
+		///     e   7   1   1   1   3   3
+		///   e   6   E   1   1   3   3   3
+		///     6   6   1   1   1   3   3
+		///   6   6   6   1   1   *   3   b
+		///     6   6   1   1   1   4   b
+		///   6   6   6   1   1   4   4   b
+		///     6   6   o   1   4   4   4
+		///   6   6   6   5   M   4   4
+		///     6   6   5   5   4   4   4
+		///       6   5   5   5   4   4
+		///         d   5   5   4   4   4
+		///       d   5   5   5   4   4
+		///         d   5   5   c   4
+		///           5   5   5   c
+		///             5   5   c
+		///               5
+		/// </code>
+		/// The deep space tiles, N1 to N6: 11a in turn 0, 12b in turn 1, 13a in turn 2, 14b in turn 0, 15a in turn 1, 16b
+		/// in turn 2.
+		/// </summary>
+		public static DictatedMap LostFleet(int players)
+		{
+			if (players is not (1 or 2))
+			{
+				throw new ArgumentException("The Lost Fleet has boards for the solo game and for 2 players", nameof(players));
+			}
+			return new DictatedMap
+			{
+				Sectors = new[] { "1", "2", "3", "4", "5outlined", "6outlined", "7outlined" },
+				SectorRotations = new int[7],
+				DeepSpace = new[] { "11a", "12b", "13a", "14b", "15a", "16b" },
+				DeepSpaceTurns = new[] { 0, 1, 2, 0, 1, 2 },
+				// Ships on H1, H3 and H5, the other tiles between them (LF p.4)
+				Interspace = new[] { players == 1 ? "Rebellion" : "Twilight", "Asteroids", "TFMars", "Protoplanet", "Eclipse", "Asteroids" },
+			};
 		}
 
 		/// <summary>The home-planet hexes of a type, in the order the default setup takes them.</summary>

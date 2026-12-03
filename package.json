@@ -17,6 +17,7 @@
     "rules:coverage": "node scripts/rules-coverage.mjs",
     "rules:coverage:test": "node --test scripts/rules-coverage.test.mjs",
     "walk:full": "WALK_FULL=1 node scripts/walk/walk.mjs",
+    "walk:solo": "node scripts/walk/solo.mjs",
     "container:smoke": "node scripts/container-smoke.mjs",
     "recording:add": "node scripts/recording-add.mjs",
     "supabase:push": "node scripts/supabase-push.mjs",

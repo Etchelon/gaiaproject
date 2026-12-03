@@ -42,7 +42,13 @@ namespace GaiaProject.Engine.Logic.Board.Map
 		{
 			static bool PredNormal(Hex h) => !h.Buildings.Any();
 			static bool PredLantids(Hex h) => !h.Buildings.Any() || h.Buildings.Count == 1 && h.Buildings.Single().RaceId != Race.Lantids && h.Buildings.Single().Type != BuildingType.Gaiaformer;
-			return hexes.Except(hexes.Space()).Where(alsoWithLantidsMine ? (Func<Hex, bool>)PredLantids : PredNormal);
+			// A planet, not merely a hex that is no empty space: a spaceship's hex holds no planet either
+			return hexes
+				.Where(h => h.PlanetType.HasValue)
+				// Until the new planets are playable (the Lost Fleet's planets slice)
+				.Where(h => h.PlanetType is not (PlanetType.Asteroids or PlanetType.Protoplanet))
+				.Distinct()
+				.Where(alsoWithLantidsMine ? (Func<Hex, bool>)PredLantids : PredNormal);
 		}
 
 		public static IEnumerable<Hex> WithPlayer(this IEnumerable<Hex> hexes, string playerId)
@@ -75,9 +81,10 @@ namespace GaiaProject.Engine.Logic.Board.Map
 			return hexes.Where(h => h.ActualPlanetType.HasValue && h.ActualPlanetType != PlanetType.Transdim);
 		}
 
+		/// <summary>Empty space: no planet and no spaceship.</summary>
 		public static IEnumerable<Hex> Space(this IEnumerable<Hex> hexes)
 		{
-			return hexes.Where(h => !h.PlanetType.HasValue);
+			return hexes.Where(h => h.IsSpace);
 		}
 
 		public static IEnumerable<Hex> Gaia(this IEnumerable<Hex> hexes)

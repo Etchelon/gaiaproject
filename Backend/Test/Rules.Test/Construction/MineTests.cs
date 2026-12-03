@@ -131,6 +131,20 @@ namespace Rules.Test.Construction
 		}
 
 		[Fact]
+		[Trait("Rule", "ACT-MINE-07")]
+		public void MineIsRefusedOnAnEmptySpace()
+		{
+			// RB p.11: a mine goes on a planet. The empty space 3-14 touches the Terrans' 3-16, so it is in range 1
+			var g = RuleGame.Start(Race.Terrans, Race.Taklons)
+				.SkipSetupWithDefaults();
+			g.Expect("planet on 3-14", (PlanetType?)null, g.Hex("3-14").PlanetType);
+
+			var refusal = g.Refuses(Race.Terrans, new ColonizePlanetAction { TargetHexId = "3-14" }, "no planet");
+
+			g.Expect("refused without an exception", true, refusal.Clean);
+		}
+
+		[Fact]
 		[Trait("Rule", "ACT-MINE-08")]
 		public void MineIsRefusedOnATransdimPlanet()
 		{

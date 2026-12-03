@@ -56,6 +56,7 @@ public static partial class GameViews
 						Row = g.Select(hex => hex.Row).Min(),
 						Column = g.Select(hex => hex.Column).Min(),
 						Hexes = g.Select(hex => Hex(hex, game, users)).ToList(),
+						TileKind = firstHex.TileKind == TileKind.SpaceSector ? null : firstHex.TileKind,
 					};
 				})
 				.ToList(),
@@ -77,6 +78,7 @@ public static partial class GameViews
 			LantidsParasiteBuilding = LantidsParasiteBuilding(hex, game, users),
 			IvitsSpaceStation = IvitsSpaceStation(hex, game, users),
 			Satellites = Satellites(hex, game, users),
+			Spaceship = hex.Spaceship,
 		};
 	}
 

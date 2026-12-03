@@ -23,7 +23,9 @@ import type {
 	RoundBoosterType,
 	RoundScoringTileType,
 	SortableIncomeType,
+	Spaceship,
 	StandardTechnologyTileType,
+	TileKind,
 	TurnOrderSelectionMode,
 } from "./enums";
 
@@ -508,6 +510,7 @@ export interface HexDto {
 	lantidsParasiteBuilding: BuildingDto;
 	ivitsSpaceStation: BuildingDto;
 	satellites: BuildingDto[];
+	spaceship?: Spaceship;
 }
 
 export interface SectorDto {
@@ -517,6 +520,7 @@ export interface SectorDto {
 	row: number;
 	column: number;
 	hexes: HexDto[];
+	tileKind?: TileKind;
 }
 
 export interface MapDto {
