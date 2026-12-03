@@ -7,6 +7,7 @@ import {
 	Race,
 	ResearchTrackType,
 	RoundBoosterType,
+	Spaceship,
 	StandardTechnologyTileType
 } from '#lib/dto/enums.js';
 import { ActiveView } from './types.js';
@@ -21,6 +22,7 @@ type LocalizableEnum =
 	| 'PowerActionType'
 	| 'QicActionType'
 	| 'RoundBoosterType'
+	| 'Spaceship'
 	| 'ActiveView';
 
 const advancedTiles = new Map<AdvancedTechnologyTileType, string>([
@@ -132,6 +134,13 @@ const roundBoosters = new Map<RoundBoosterType, string>([
 	[RoundBoosterType.PassPointsPerGaiaPlanetsGainCredits, 'Pass: 1VP x Gaia; +4 Credits']
 ]);
 
+const spaceships = new Map<Spaceship, string>([
+	[Spaceship.Twilight, 'Twilight'],
+	[Spaceship.Rebellion, 'Rebellion'],
+	[Spaceship.TFMars, 'T F Mars'],
+	[Spaceship.Eclipse, 'Eclipse']
+]);
+
 const activeViews = new Map<ActiveView, string>([
 	[ActiveView.ConversionDialog, 'Conversions'],
 	[ActiveView.SortIncomesDialog, 'Sort Power Incomes'],
@@ -153,6 +162,7 @@ const dictionaries = new Map<LocalizableEnum, Map<number, string>>([
 	['PowerActionType', powerActions],
 	['QicActionType', qicActions],
 	['RoundBoosterType', roundBoosters],
+	['Spaceship', spaceships],
 	['ActiveView', activeViews]
 ]);
 

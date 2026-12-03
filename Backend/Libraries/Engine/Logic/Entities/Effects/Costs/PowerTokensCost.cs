@@ -106,6 +106,12 @@ namespace GaiaProject.Engine.Logic.Entities.Effects.Costs
 			return ret;
 		}
 
+		/// <summary>The Taklons' brainstone alone moves to the Gaia area: what their Exploration board asks (LF p.9).</summary>
+		public static PowerTokensCost BrainstoneToGaiaArea()
+		{
+			return new PowerTokensCost(0, 0, 0, 0, brainstone: true) { MoveToGaiaArea = true };
+		}
+
 		public static PowerTokensCost RemoveFromGaiaArea(int total)
 		{
 			return new PowerTokensCost(0, 0, 0, total);

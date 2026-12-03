@@ -1,0 +1,90 @@
+using System.Linq;
+using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Model;
+using GaiaProject.Engine.Model.Board;
+
+namespace GaiaProject.Engine.Logic.LostFleet
+{
+	/// <summary>What the Lost Fleet's spaceship boards and Exploration Shuttles ask of the state (LF p.8, p.9, p.11).</summary>
+	public static class LostFleetRules
+	{
+		public const int ShuttleSpaces = 4;
+
+		private const int ShuttlesOfAPlayer = 3;
+		private const int ShuttlesOfAPlayerWithTwoPlayers = 2;
+
+		/// <summary>
+		/// 3; a person has 2 in a game of 2 players, the Automa counted (the solo game uses the 2-player setup); the Automa has 3.
+		/// 0 when the board has no LostFleet (a base game, and a Lost Fleet game stored before the ships existed).
+		/// </summary>
+		public static int Shuttles(GaiaProjectGame game, PlayerInGame player)
+		{
+			if (game.BoardState.LostFleet == null)
+			{
+				return 0;
+			}
+			return !player.IsAutoma && game.Players.Count == 2 ? ShuttlesOfAPlayerWithTwoPlayers : ShuttlesOfAPlayer;
+		}
+
+		/// <summary>Shuttles minus those on ships.</summary>
+		public static int ShuttlesLeft(GaiaProjectGame game, PlayerInGame player)
+		{
+			var onShips = game.BoardState.LostFleet?.Ships.Sum(s => s.Shuttles.Count(sh => sh.PlayerId == player.Id)) ?? 0;
+			return Shuttles(game, player) - onShips;
+		}
+
+		/// <summary>Null when the ship is not in play.</summary>
+		public static ShipState Ship(GaiaProjectGame game, Spaceship ship)
+		{
+			return game.BoardState.LostFleet?.Ships.SingleOrDefault(s => s.Id == ship);
+		}
+
+		/// <summary>The free shuttle space with the lowest number, where the next shuttle goes (LF p.9); 0 when the ship is full.</summary>
+		public static int LowestFreeSpace(ShipState ship)
+		{
+			return Enumerable.Range(1, ShuttleSpaces).FirstOrDefault(space => ship.Shuttles.All(s => s.Space != space));
+		}
+
+		/// <summary>
+		/// What a faction's Exploration board asks for a shuttle (LF p.9): 5 VP; the Bal T'aks 7 VP; the Taklons 5 VP and
+		/// their brainstone to the Gaia area; the Nevlas and the Itars 5 VP and 1 power token.
+		/// </summary>
+		public static ExplorationCost ExplorationCost(Race race)
+		{
+			return race switch
+			{
+				Race.BalTaks => new ExplorationCost(7, false, 0),
+				Race.Taklons => new ExplorationCost(5, true, 0),
+				Race.Nevlas or Race.Itars => new ExplorationCost(5, false, 1),
+				_ => new ExplorationCost(5, false, 0),
+			};
+		}
+
+		/// <summary>The cost as the website shows it: "5 VP", "7 VP", "5 VP and the brainstone to the Gaia area", "5 VP and 1 power token".</summary>
+		public static string Describe(ExplorationCost cost)
+		{
+			var points = $"{cost.Points} VP";
+			if (cost.BrainstoneToGaiaArea)
+			{
+				return $"{points} and the brainstone to the Gaia area";
+			}
+			return cost.PowerTokensDiscarded > 0 ? $"{points} and {cost.PowerTokensDiscarded} power token" : points;
+		}
+
+		/// <summary>The power charged by a shuttle arriving on a space: 0, 2, 2, 3 for the spaces 1 to 4 (the same on every ship).</summary>
+		public static int PowerOfSpace(int space)
+		{
+			return space switch
+			{
+				1 => 0,
+				2 => 2,
+				3 => 2,
+				4 => 3,
+				_ => throw new System.ArgumentOutOfRangeException(nameof(space), space, "A ship has the shuttle spaces 1 to 4"),
+			};
+		}
+	}
+
+	/// <summary>The cost of an Exploration Shuttle on a faction's Exploration board (LF p.9).</summary>
+	public record ExplorationCost(int Points, bool BrainstoneToGaiaArea, int PowerTokensDiscarded);
+}

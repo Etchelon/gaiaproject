@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Serialization;
 
 namespace GaiaProject.ViewModels.Players
 {
@@ -34,5 +35,8 @@ namespace GaiaProject.ViewModels.Players
 		public int ColonizedSectors { get; set; }
 		public int GaiaPlanets { get; set; }
 		public string AdditionalInfo { get; set; }
+		/// <summary>The Exploration Shuttles not on a ship yet; null when the board has no Lost Fleet.</summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public int? ShuttlesLeft { get; set; }
 	}
 }

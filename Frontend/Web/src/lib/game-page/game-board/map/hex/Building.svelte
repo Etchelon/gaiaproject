@@ -39,7 +39,8 @@
 		}
 	}
 
-	function getBuildingColor(raceId: Race): string {
+	/** The colour of a race's pieces, as their pictures' folders and files name it */
+	export function getBuildingColor(raceId: Race): string {
 		switch (raceId) {
 			default:
 				return '';

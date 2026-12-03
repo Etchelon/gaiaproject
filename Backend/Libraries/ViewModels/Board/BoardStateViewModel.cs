@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 
 namespace GaiaProject.ViewModels.Board
 {
@@ -9,5 +10,8 @@ namespace GaiaProject.ViewModels.Board
         public ResearchBoardViewModel ResearchBoard { get; set; }
         public List<RoundBoosterTileViewModel> AvailableRoundBoosters { get; set; }
         public List<FederationTokenStackViewModel> AvailableFederations { get; set; }
+        /// <summary>Null in a base game.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<ShipViewModel> Ships { get; set; }
     }
 }

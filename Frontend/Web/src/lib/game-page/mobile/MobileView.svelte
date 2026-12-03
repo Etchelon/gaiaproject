@@ -5,6 +5,7 @@
 		[ActiveView.Map, 'map'],
 		[ActiveView.ResearchBoard, 'researchBoard'],
 		[ActiveView.ScoringBoard, 'scoringBoard'],
+		[ActiveView.Ships, 'ships'],
 		[ActiveView.PlayerArea, 'boxesAndLogs']
 	]);
 </script>
@@ -15,6 +16,7 @@
 	import GameMap from '../game-board/map/Map.svelte';
 	import ResearchBoard from '../game-board/research-board/ResearchBoard.svelte';
 	import ScoringBoard from '../game-board/scoring-board/ScoringBoard.svelte';
+	import Ships from '../game-board/ships/Ships.svelte';
 	import { getGamePageContext } from '../GamePage.context.js';
 	import LogList from '../logs/LogList.svelte';
 	import TurnOrderMinimap from '../turn-order/TurnOrderMinimap.svelte';
@@ -77,6 +79,13 @@
 			federationTokens={game.boardState.availableFederations}
 		/>
 	</div>
+	{#if game.boardState.ships}
+		<div class="mt-2 w-full"></div>
+		<div id="ships">
+			<h2 class="gaia-font mb-1 text-center text-lg">Ships</h2>
+			<Ships ships={game.boardState.ships} {players} />
+		</div>
+	{/if}
 	<div class="mt-2 w-full"></div>
 	<div id="turnOrder">
 		<TurnOrderMinimap {game} direction="horizontal" />

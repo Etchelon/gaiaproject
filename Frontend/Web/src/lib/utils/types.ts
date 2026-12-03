@@ -13,7 +13,8 @@ export enum ActiveView {
 	AuctionDialog,
 	ConversionDialog,
 	SortIncomesDialog,
-	TerransConversionsDialog
+	TerransConversionsDialog,
+	Ships
 }
 
 const DIALOG_VIEWS = [

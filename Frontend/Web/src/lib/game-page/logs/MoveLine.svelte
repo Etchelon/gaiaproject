@@ -10,7 +10,9 @@
 
 	const { store } = getGamePageContext();
 	const players = $derived(playerLookup(store.game.players));
-	const parts = $derived(entry.isSystem ? [{ text: entry.message }] : describeEvents(entry.events, entry.message, players, moverIdOf(entry.player, players), { short }));
+	const parts = $derived(
+		entry.isSystem ? [{ text: entry.message }] : describeEvents(entry.events, entry.message, players, moverIdOf(entry.player, players), { short, ships: store.shipsByHex })
+	);
 	const [color, contrast] = $derived(getRaceColors(entry.race));
 </script>
 

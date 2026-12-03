@@ -7,6 +7,7 @@ import { isLastRound, type Nullable } from '#lib/utils/miscellanea.js';
 import { ActionType } from '#lib/dto/enums.js';
 import { ActiveView, type LoadingStatus } from '#lib/utils/types.js';
 import { MovePlayer } from '../animation/MovePlayer.svelte.js';
+import { shipLookup, type ShipLookup } from '../moves/event-parts.js';
 import { diffLogs, entriesToPlayLive, latestActionId, type LogEntry } from '../moves/log-entries.js';
 import { SeenTracker } from '../seen/SeenTracker.svelte.js';
 import type { ActionWorkflow } from '../workflows/action-workflow.base.svelte.js';
@@ -114,6 +115,8 @@ export class GamePageStore {
 			.toSorted(by(({ order }) => order))
 			.map(({ p }) => p);
 	});
+	/** the ship on each hex that has one, for the logs to name an explored ship: empty, and never looked for, without ships */
+	shipsByHex = $derived.by((): ShipLookup => (this.game.boardState.ships ? shipLookup(this.game.boardState.map) : new Map()));
 	/** the players' boosters (the viewer's first), then the boosters nobody took */
 	allRoundBoosters = $derived.by((): RoundBoosterTileDto[] => {
 		const taken = this.game.players

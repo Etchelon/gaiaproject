@@ -110,6 +110,20 @@ namespace Server.Test
 			Assert.All(hexes, h => Assert.False(h.ContainsKey("spaceship")));
 		}
 
+		/// <summary>A base game's views name no ship on the board and no shuttle count on a player.</summary>
+		[Fact]
+		public async Task ABaseGamesViewsNameNoShipsAndNoShuttles()
+		{
+			var view = await ViewOfOpeningGame(_ => { });
+
+			var boards = view.SelectTokens("$..boardState").Cast<JObject>().ToList();
+			var states = view.SelectTokens("$..players[*].state").Cast<JObject>().ToList();
+			Assert.NotEmpty(boards);
+			Assert.NotEmpty(states);
+			Assert.All(boards, b => Assert.False(b.ContainsKey("ships")));
+			Assert.All(states, s => Assert.False(s.ContainsKey("shuttlesLeft")));
+		}
+
 		/// <summary>A base game's Gaiaformers are sent as before the Lost Fleet: none names a retirement.</summary>
 		[Fact]
 		public async Task ABaseGamesGaiaformersNameNoRetirement()

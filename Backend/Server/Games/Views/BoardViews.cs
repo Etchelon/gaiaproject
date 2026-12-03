@@ -21,6 +21,13 @@ public static partial class GameViews
 			AvailableFederations = (board.Federations?.Tokens ?? [])
 				.Select(t => new FederationTokenStackViewModel { Type = t.Type, InitialQuantity = t.InitialQuantity, Remaining = t.Remaining })
 				.ToList(),
+			Ships = board.LostFleet?.Ships
+				.Select(ship => new ShipViewModel
+				{
+					Id = ship.Id,
+					Shuttles = ship.Shuttles.Select(s => new ShuttleViewModel { PlayerId = s.PlayerId, Space = s.Space }).ToList(),
+				})
+				.ToList(),
 		};
 	}
 

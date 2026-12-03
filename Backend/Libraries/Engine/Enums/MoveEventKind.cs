@@ -36,6 +36,7 @@ namespace GaiaProject.Engine.Enums
 		RaceSelected,
 		SectorsAdjusted,
 		GaiaformerRetired,
+		ShuttlePlaced,
 	}
 
 	/// <summary>

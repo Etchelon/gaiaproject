@@ -136,6 +136,12 @@
 				<ResourceToken type="Federations" scale={0.9} />
 				<span class="gaia-font"><TweenedNumber value={playerState.usableFederations} />/<TweenedNumber value={playerState.numFederationTokens} /></span>
 			</div>
+			{#if playerState.shuttlesLeft !== undefined}
+				<div class="resource-indicator">
+					<ResourceToken type="Shuttle" scale={0.8} />
+					<span class="gaia-font"><TweenedNumber value={playerState.shuttlesLeft} /></span>
+				</div>
+			{/if}
 			<div class="resource-indicator" class:invisible={player.raceId !== Race.Ivits}>
 				<ResourceToken type="RecordToken" scale={0.7} />
 				<span class="gaia-font">{playerState.additionalInfo}</span>

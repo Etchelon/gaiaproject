@@ -7,7 +7,7 @@
   "request": {
     "method": "GET",
     "path": "api/GaiaProject/AllGames?kind=active",
-    "user": "2ce234b7-9dc1-43be-890f-de72cf65947a",
+    "user": "d236af20-4c9a-4638-9475-c7f824501123",
     "body": null
   },
   "response": {
@@ -19,40 +19,40 @@
         {
           "players": [
             {
-              "id": "2ce234b7-9dc1-43be-890f-de72cf65947a",
-              "username": "bob6o0kis",
+              "id": "d236af20-4c9a-4638-9475-c7f824501123",
+              "username": "bob6qqymv",
               "avatarUrl": "https://lorempixel.com/150/150",
-              "raceId": 3,
-              "raceName": "Taklons",
-              "color": "brown",
+              "raceId": 12,
+              "raceName": "BalTaks",
+              "color": "orange",
               "points": 10,
               "isActive": false,
               "placement": null
             },
             {
-              "id": "7c4886cc-b48c-4999-8b0a-97f30fa001db",
-              "username": "alice6o0kis",
+              "id": "fe27a8fa-455f-4b3a-a542-386016720b9f",
+              "username": "alice6qqymv",
               "avatarUrl": "https://lorempixel.com/150/150",
-              "raceId": 14,
-              "raceName": "Itars",
-              "color": "white",
+              "raceId": 1,
+              "raceName": "Terrans",
+              "color": "blue",
               "points": 10,
               "isActive": true,
               "placement": null
             }
           ],
-          "id": "ae08ecd5503971a61504d116",
-          "name": "Walk game 6o0kis",
-          "slug": "walk-game-6o0kis-496056",
+          "id": "a7250f3ef9370068fb3dc945",
+          "name": "Walk game 6qqymv",
+          "slug": "walk-game-6qqymv-536201",
           "createdBy": {
-            "id": "7c4886cc-b48c-4999-8b0a-97f30fa001db",
-            "username": "alice6o0kis",
+            "id": "fe27a8fa-455f-4b3a-a542-386016720b9f",
+            "username": "alice6qqymv",
             "avatar": null,
             "firstName": "Walk",
             "lastName": null,
-            "memberSince": "2026-12-02T21:56:04.129781+00:00"
+            "memberSince": "2026-12-02T23:12:34.723653+00:00"
           },
-          "created": "2026-12-02T21:56:11.061+00:00",
+          "created": "2026-12-02T23:12:41.578+00:00",
           "ended": null,
           "currentPhase": 1,
           "expansion": 1

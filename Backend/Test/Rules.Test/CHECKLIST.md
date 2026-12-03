@@ -615,3 +615,22 @@ Sources: `LF p.N` is the rulebook of the expansion (English, v1.0, 2024); `LF ar
 | LF-PLANET-09 | The Automa counts asteroids as 2 terraforming steps and protoplanets as 3 when it chooses where to build a mine | LF p.12 | tested |
 | LF-PLANET-10 | A starting structure on a protoplanet gives no VP | LF p.10 | not-implemented |
 | LF-PLANET-11 | A faction that starts on asteroids uses up no Gaiaformer for its starting structure | LF p.7 | not-implemented |
+
+### Ships
+
+| Id | Rule | Source | Status |
+|----|------|--------|--------|
+| LF-SHIP-01 | A game uses the spaceship boards of its spaceship tiles: with 2 players the Eclipse, the T F Mars and the Twilight; in the solo game the Eclipse, the T F Mars and the Rebellion | LF p.6; LF p.11 | tested |
+| LF-SHIP-02 | A player has 3 Exploration Shuttles, 2 in a 2-player game; the Automa has 3 | LF p.8; LF p.11 | tested |
+| LF-SHIP-03 | A spaceship can be explored when its space on the board is in range of one of the player's planets; Q.I.C. and range bonuses count as for a mine | LF p.9 | tested |
+| LF-SHIP-04 | Range is never measured from a spaceship | LF p.9 | tested |
+| LF-SHIP-05 | A player needs a shuttle left on their Exploration board, and can never have more than one shuttle on a spaceship | LF p.9 | tested |
+| LF-SHIP-06 | The shuttle goes on the free shuttle space with the lowest number; unless it is the first on that spaceship, the player at once charges the power of the space: 2, 2 and 3 for the spaces 2, 3 and 4 | LF p.9; LF art Boards/Ships | tested |
+| LF-SHIP-07 | Deploying a shuttle costs 5 VP | LF p.9 | tested |
+| LF-SHIP-08 | The Bal T'aks pay 7 VP instead of 5 | LF p.9 | tested |
+| LF-SHIP-09 | The Taklons must also move their brainstone to their Gaia area | LF p.9 | tested |
+| LF-SHIP-10 | The Nevlas and the Itars must also discard 1 power token | LF p.9 | tested |
+| LF-SHIP-11 | Exploring a spaceship is an action of a turn like the others: afterwards the player may convert and ends the turn | LF p.9 | tested |
+| LF-SHIP-12 | The Gleens' special action lets them explore a spaceship with 2 more range | LF p.11 | not-implemented |
+| LF-SHIP-13 | The Moweyds start with a shuttle on the T F Mars | LF p.13 | not-implemented |
+| LF-SHIP-14 | The Automa explores a spaceship through its spaceship tiles, at no cost | LF p.11 | not-implemented |

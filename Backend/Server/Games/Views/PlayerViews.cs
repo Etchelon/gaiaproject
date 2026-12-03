@@ -1,5 +1,6 @@
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Automa;
+using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Players;
 using GaiaProject.ViewModels.Players;
@@ -103,6 +104,7 @@ public static partial class GameViews
 			ColonizedSectors = state.ColonizedSectors?.Count ?? 0,
 			GaiaPlanets = state.GaiaPlanets,
 			AdditionalInfo = AdditionalInfo(player, game),
+			ShuttlesLeft = game.BoardState?.LostFleet == null ? null : LostFleetRules.ShuttlesLeft(game, player),
 		};
 	}
 

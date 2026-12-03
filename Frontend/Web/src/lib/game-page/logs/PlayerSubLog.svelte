@@ -12,7 +12,7 @@
 	const [playerColor, textColor] = $derived(getRaceColors(subLog.race));
 	const parts = $derived.by(() => {
 		const players = playerLookup(store.game.players);
-		return describeEvents(subLog.events ?? [], subLog.message, players, moverIdOf(subLog.player, players));
+		return describeEvents(subLog.events ?? [], subLog.message, players, moverIdOf(subLog.player, players), { ships: store.shipsByHex });
 	});
 </script>
 

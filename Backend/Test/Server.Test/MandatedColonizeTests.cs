@@ -168,7 +168,7 @@ namespace Server.Test
 		}
 
 		/// <summary>The game document once the recording's line ending with the label is played.</summary>
-		private static async Task<string> DocumentAfter(Recording recording, string label)
+		internal static async Task<string> DocumentAfter(Recording recording, string label)
 		{
 			string? document = null;
 			await SnapshotServer.Replay(recording, async (server, _, where) =>

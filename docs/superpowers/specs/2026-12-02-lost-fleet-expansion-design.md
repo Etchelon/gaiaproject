@@ -527,6 +527,12 @@ Until slice 9 a Lost Fleet game is created solo or with 2 players only: the serv
 message, and the new-game page says so before the launch (author's call). The tests of a Lost Fleet game get a
 known board from a dictated map (slice 2 adds the map to the dictated setup).
 
+Slice 4 is built in parts, each its own plan and branch (author's call): 4a the ships' state, shuttles and the
+explore action with the Ships view; 4b the ships' action spaces, the Q.I.C. actions leaving the research board, the
+colonization overlay and the Automa's ship tiles (together, so that the Automa never loses its Q.I.C. options); 4c
+the ships' standard tech tiles and federation tokens; 4d the extra advanced tile, the economy tile and the scoring
+board extension; 4e the Twilight's artifacts.
+
 The Automa must not break on the way: slice 2 keeps it starting and playing on the new map, slice 4 gives it its
 ship tiles, because that is when the Q.I.C. actions it counts on leave the board.
 

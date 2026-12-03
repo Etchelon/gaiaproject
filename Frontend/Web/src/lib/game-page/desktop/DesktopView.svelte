@@ -7,6 +7,8 @@
 		{ label: 'Research Board', view: ActiveView.ResearchBoard },
 		{ label: 'Scoring Board', view: ActiveView.ScoringBoard }
 	];
+	// only a game with ships (the Lost Fleet's) has this tab
+	const SHIPS_VIEW = { label: 'Ships', view: ActiveView.Ships };
 	// a player's own notes (the old React page's tab; spectators have none)
 	const NOTES_VIEW = { label: 'Notes', view: ActiveView.NotesAndSettings };
 </script>
@@ -19,6 +21,7 @@
 	import PlayerBox from '../game-board/players/PlayerBox.svelte';
 	import ResearchBoard from '../game-board/research-board/ResearchBoard.svelte';
 	import ScoringBoard from '../game-board/scoring-board/ScoringBoard.svelte';
+	import Ships from '../game-board/ships/Ships.svelte';
 	import { getGamePageContext } from '../GamePage.context.js';
 	import LogList from '../logs/LogList.svelte';
 	import PlayerNotes from '../notes/PlayerNotes.svelte';
@@ -39,6 +42,7 @@
 
 	const canRollback = $derived(game.createdBy.id === currentPlayerId && game.currentPhase === GamePhase.Rounds);
 	const actualView = $derived(activeView === ActiveView.Map || activeView === ActiveView.PlayerArea ? ActiveView.Map : activeView);
+	const tabs = $derived([...ACTIVATABLE_VIEWS, ...(game.boardState.ships ? [SHIPS_VIEW] : []), ...(store.isSpectator ? [] : [NOTES_VIEW])]);
 
 	//#region Sizing
 
@@ -88,6 +92,10 @@
 						roundBoosters={game.boardState.availableRoundBoosters}
 						federationTokens={game.boardState.availableFederations}
 					/>
+				{:else if actualView === ActiveView.Ships && game.boardState.ships}
+					<div class="absolute inset-0 overflow-y-auto">
+						<Ships ships={game.boardState.ships} {players} />
+					</div>
 				{:else if actualView === ActiveView.NotesAndSettings}
 					<svelte:boundary>
 						<PlayerNotes gameId={game.id} />
@@ -101,7 +109,7 @@
 				{/if}
 			</div>
 			<div class="tabs flex shrink-0 items-center justify-center gap-4 border-t border-rule bg-hull">
-				{#each store.isSpectator ? ACTIVATABLE_VIEWS : [...ACTIVATABLE_VIEWS, NOTES_VIEW] as av (av.view)}
+				{#each tabs as av (av.view)}
 					<button type="button" class="tab gaia-font cursor-pointer text-center text-nebula hover:text-starlight" class:active={actualView === av.view} onclick={() => setActiveView(av.view)}>
 						{av.label}
 					</button>

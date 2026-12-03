@@ -9,6 +9,9 @@
 // the player's starting structures go on, in order, when they are offered. WALK_PREFER=new-planets: among the hexes
 // offered for a mine, an asteroid hex first, then a protoplanet hex, and at the end the walk prints the player's mines on
 // asteroids and on protoplanets. WALK_EXPECT_ASTEROID=1: the walk fails when the player has no mine on asteroids.
+// WALK_PREFER takes a comma-separated list: WALK_PREFER=ships chooses "Explore" whenever it is offered, before the other
+// actions, and clicks a ship's hex; at the end the walk prints the player's shuttles on ships. WALK_EXPECT_SHUTTLE=1: the
+// walk fails when the player has no shuttle on a ship.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -20,10 +23,15 @@ const lostFleet = process.env.WALK_EXPANSION === "lost-fleet";
 const setup = process.env.WALK_SETUP ? JSON.parse(fs.readFileSync(process.env.WALK_SETUP, "utf8")) : null;
 const automaFaction = process.env.WALK_AUTOMA_FACTION ? Number(process.env.WALK_AUTOMA_FACTION) : null;
 const startHexes = (process.env.WALK_START_HEXES ?? "").split(",").map((h) => h.trim()).filter(Boolean);
-const preferNewPlanets = process.env.WALK_PREFER === "new-planets";
+const preferences = (process.env.WALK_PREFER ?? "").split(",").map((w) => w.trim()).filter(Boolean);
+const PREFERENCES = ["new-planets", "ships"];
+const preferNewPlanets = preferences.includes("new-planets");
+const preferShips = preferences.includes("ships");
 const expectAsteroid = process.env.WALK_EXPECT_ASTEROID === "1";
-if (process.env.WALK_PREFER && !preferNewPlanets) {
-  console.error('walk:solo: WALK_PREFER knows only "new-planets", not ' + JSON.stringify(process.env.WALK_PREFER));
+const expectShuttle = process.env.WALK_EXPECT_SHUTTLE === "1";
+const unknown = preferences.filter((w) => !PREFERENCES.includes(w));
+if (unknown.length) {
+  console.error("walk:solo: WALK_PREFER knows only " + PREFERENCES.map((w) => JSON.stringify(w)).join(" and ") + ", not " + JSON.stringify(unknown.join(",")));
   process.exit(2);
 }
 // the same hard limits as the two-player walk: a wall-clock limit (WALK_TIMEOUT_MIN) and a cap on the turns of a full game
@@ -228,18 +236,27 @@ const moves = {}, used = {};
 const avoid = new Set(), excluded = new Set();
 let forcePass = null, guard = 0, attempt = 0, lastN = 1, chosen = null, noProg = 0;
 
+// the action that sends a shuttle to a ship, as the actions sheet names it
+const isExplore = (t) => /^explore\b/i.test(t ?? "");
+
 // WALK_START_HEXES and WALK_PREFER: which of the clickables to aim at, read by the hex id the clickable shape of a hex
 // carries, with the reason; null to click as usual
 async function aim(g, inRounds) {
-  if (!startHexes.length && !preferNewPlanets) return null;
+  if (!startHexes.length && !preferNewPlanets && !preferShips) return null;
   const ids = await clickables().evaluateAll((els) => els.map((e) => e.getAttribute("data-hex-id")));
   if (!inRounds) {
     // a starting hex already built on is not offered again, so the first one offered is the next in order
     const next = startHexes.find((h) => ids.includes(h));
     return next ? { index: ids.indexOf(next), why: "starting hex " + next } : null;
   }
+  const hexes = g.boardState.map.sectors.flatMap((sector) => sector.hexes);
+  if (preferShips && isExplore(chosen)) {
+    const ships = new Map(hexes.filter((h) => h.spaceship !== undefined && h.spaceship !== null).map((h) => [h.id, h.spaceship]));
+    const index = ids.findIndex((id) => id !== null && ships.has(id));
+    return index >= 0 ? { index, why: "ship " + ids[index] } : null;
+  }
   if (!preferNewPlanets || !/colonize/i.test(chosen ?? "")) return null;
-  const types = new Map(g.boardState.map.sectors.flatMap((sector) => sector.hexes).map((h) => [h.id, h.planetType]));
+  const types = new Map(hexes.map((h) => [h.id, h.planetType]));
   for (const type of NEW_PLANETS) {
     const index = ids.findIndex((id) => id !== null && types.get(id) === type);
     if (index >= 0) return { index, why: (type === NEW_PLANETS[0] ? "asteroids " : "protoplanet ") + ids[index] };
@@ -257,6 +274,12 @@ async function newPlanetMines() {
     .filter((h) => h.building?.username === username && h.building.type === MINE);
   const [asteroids, protoplanets] = NEW_PLANETS.map((type) => mines.filter((h) => h.planetType === type).length);
   return { asteroids, protoplanets };
+}
+
+// the player's shuttles on the ships, read from the game: what WALK_PREFER=ships aimed at
+async function shuttlesOnShips() {
+  const g = await game();
+  return (g.boardState.ships ?? []).flatMap((ship) => ship.shuttles).filter((s) => s.playerId === me).length;
 }
 
 async function play() {
@@ -309,7 +332,12 @@ async function play() {
       const texts = (await items.allInnerTexts()).map((s) => s.trim());
       logs.push("   available actions: " + JSON.stringify(texts));
       let idx = -1;
-      if (!FULL) {
+      // WALK_PREFER=ships: exploring comes before every other action, in a full game too unless the player passes now
+      const explore = texts.findIndex((t) => isExplore(t) && !excluded.has(t) && !avoid.has(t));
+      if (preferShips && explore >= 0 && !(FULL && forcePass === g.currentRound)) {
+        idx = explore;
+        if (FULL) moves[g.currentRound] = (moves[g.currentRound] ?? 0) + 1;
+      } else if (!FULL) {
         for (const pr of prefer) {
           idx = texts.findIndex((t) => !excluded.has(t) && t.toLowerCase().includes(pr));
           if (idx >= 0) break;
@@ -432,11 +460,12 @@ async function play() {
   }
 }
 
-let newPlanets = null;
+let newPlanets = null, shuttles = null;
 try {
   await create();
   await play();
   if (preferNewPlanets || expectAsteroid) newPlanets = await newPlanetMines();
+  if (preferShips || expectShuttle) shuttles = await shuttlesOnShips();
 } catch (e) {
   logs.push("ERROR " + e.stack);
   await p.screenshot({ path: W + "/solo-error-p1.png" });
@@ -448,6 +477,7 @@ console.log("walk:solo: " + done + " steps");
 if (ended) console.log("walk:solo: " + ended);
 if (gameId) console.log("walk:solo: game " + gameId);
 if (newPlanets) console.log("walk:solo: new planets: " + newPlanets.asteroids + " asteroid mines, " + newPlanets.protoplanets + " protoplanet mines");
+if (shuttles !== null) console.log("walk:solo: ships: " + shuttles + " explored");
 if (process.exitCode) {
   console.error("walk:solo: failed (an ERROR line or a page error above)");
   process.exit(1);
@@ -458,5 +488,9 @@ if (FULL ? !ended : done !== STEPS) {
 }
 if (expectAsteroid && !newPlanets?.asteroids) {
   console.error("walk:solo: WALK_EXPECT_ASTEROID=1, but the player has no mine on asteroids");
+  process.exit(1);
+}
+if (expectShuttle && !shuttles) {
+  console.error("walk:solo: WALK_EXPECT_SHUTTLE=1, but the player has no shuttle on a ship");
   process.exit(1);
 }

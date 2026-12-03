@@ -160,7 +160,12 @@ namespace GaiaProject.Engine.Enums
 
 		[AvailableInPhase(GamePhase.Rounds)]
 		[Description("play the Automa's turn")]
-		AutomaTurn
+		AutomaTurn,
+
+		// The Lost Fleet
+		[AvailableInPhase(GamePhase.Rounds)]
+		[Description("explore a spaceship")]
+		ExploreSpaceship
 	}
 
 	public static partial class EnumFormatters

@@ -6,11 +6,13 @@ using System.Text.Json;
 using GaiaProject.Common.Reflection;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic;
+using GaiaProject.Engine.Logic.ActionHandlers.Rounds;
 using GaiaProject.Engine.Logic.Board.Map;
 using GaiaProject.Engine.Logic.Catalog;
 using GaiaProject.Engine.Logic.Entities;
 using GaiaProject.Engine.Logic.Entities.Effects.Costs;
 using GaiaProject.Engine.Logic.FederationRules;
+using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Actions;
@@ -188,6 +190,12 @@ namespace GaiaProject.Server.Games.Views
 					});
 				}
 
+				var exploreSpaceshipAction = GetExploreSpaceshipAction(player, game);
+				if (exploreSpaceshipAction != null)
+				{
+					availableActions.Add(exploreSpaceshipAction);
+				}
+
 				var playersHexes = mapService.GetPlayersHexes(player.Id, false, player.RaceId != Race.Lantids);
 				var hexesWithUpgradableBuildings = playersHexes
 					.Except(playersHexes.WithBuildingType(BuildingType.PlanetaryInstitute))
@@ -333,8 +341,10 @@ namespace GaiaProject.Server.Games.Views
 				}
 				if (player.State.RoundBooster.Id == RoundBoosterType.BoostRangeGainPower)
 				{
+					// LF p.9: the range also serves to explore a spaceship (never one in a base game, which has none)
 					canUseOwnRoundBooster = canUseOwnRoundBooster
-						&& ((hasAvailableMines && SomePlanetMightBePaid(player, mapService, 0, 3, 0)) || hasAvailableGaiaformers);
+						&& ((hasAvailableMines && SomePlanetMightBePaid(player, mapService, 0, 3, 0)) || hasAvailableGaiaformers
+							|| SomeShipMightBeExplored(player, game, 3));
 				}
 
 				if (canUseOwnRoundBooster)
@@ -456,6 +466,10 @@ namespace GaiaProject.Server.Games.Views
 								"A player is mandated to colonize a planet OR start a gaia project only after obtaining temp boost"
 							);
 							return GetStartGaiaProjectAction(player, game, mapService);
+						}
+					case ActionType.ExploreSpaceship:
+						{
+							return GetExploreSpaceshipAction(player, game, "should explore a spaceship");
 						}
 					case ActionType.PlaceInitialStructure:
 						{
@@ -592,6 +606,17 @@ namespace GaiaProject.Server.Games.Views
 				boosted.State.RangeBoost = (boosted.State.RangeBoost ?? 0) + extraRange;
 			}
 			return PayablePlanetsToColonize(boosted, mapService, powerSpentFirst, PayableColonization.WithEveryQicForRange(boosted)).Any();
+		}
+
+		/// <summary>
+		/// Whether a ship could be explored with this much more range: the handler's own checks, run for a copy of the player
+		/// whose range is boosted, as the booster's action would leave it.
+		/// </summary>
+		private static bool SomeShipMightBeExplored(PlayerInGame player, GaiaProjectGame game, int extraRange)
+		{
+			var boosted = player.Clone();
+			boosted.State.RangeBoost = (boosted.State.RangeBoost ?? 0) + extraRange;
+			return ExploreSpaceshipActionHandler.ExplorableShips(game, boosted).Any();
 		}
 
 		/// <summary>The power tokens a power action takes from area III: half, rounded up, for the Nevlas with their Planetary Institute.</summary>
@@ -737,6 +762,33 @@ namespace GaiaProject.Server.Games.Views
 			}
 
 			return null;
+		}
+
+		/// <summary>
+		/// The ships the player can explore now (the handler's own checks: a shuttle left, none on the ship, in range with
+		/// their Q.I.C., the cost payable), with the cost of their Exploration board. Null when there is none, as in a game
+		/// without ships.
+		/// </summary>
+		private static AvailableActionViewModel? GetExploreSpaceshipAction(PlayerInGame player, GaiaProjectGame game, string description = "Explore")
+		{
+			var explorable = ExploreSpaceshipActionHandler.ExplorableShips(game, player);
+			if (!explorable.Any())
+			{
+				return null;
+			}
+
+			return new AvailableActionViewModel
+			{
+				Type = ActionType.ExploreSpaceship,
+				Description = description,
+				InteractionState = new InteractionStateViewModel
+				{
+					ClickableHexes = explorable
+						.Select(o => new InteractionStateViewModel.ColonizableHexViewModel { Id = o.hex.Id, RequiredQics = o.requiredQics })
+						.ToList(),
+					ExploreCost = LostFleetRules.Describe(LostFleetRules.ExplorationCost(player.RaceId!.Value)),
+				}
+			};
 		}
 
 		private AvailableActionViewModel? GetFormFederationAction(PlayerInGame player, GaiaProjectGame game)

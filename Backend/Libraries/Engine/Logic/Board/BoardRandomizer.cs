@@ -46,6 +46,17 @@ namespace GaiaProject.Engine.Logic.Board
 			RandomizeResearchBoard();
 			RandomizeRoundBoosters();
 			RandomizeFederations();
+			RandomizeShips();
+		}
+
+		/// <summary>One board for each ship on the map, none for a map without ships (a base game).</summary>
+		private void RandomizeShips()
+		{
+			var ships = Board.Map.Hexes.Where(h => h.Spaceship.HasValue).Select(h => h.Spaceship.Value).OrderBy(s => s).ToList();
+			if (ships.Any())
+			{
+				Board.LostFleet = new LostFleetState { Ships = ships.Select(s => new ShipState { Id = s }).ToList() };
+			}
 		}
 
 		private void RandomizeMap()

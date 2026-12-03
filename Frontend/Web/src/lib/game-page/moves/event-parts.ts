@@ -1,11 +1,11 @@
-import { ActionSpaceKind, BrainstoneLocation, BuildingType, MoveEventKind, MoveResource, type Race } from '#lib/dto/enums.js';
+import { ActionSpaceKind, BrainstoneLocation, BuildingType, MoveEventKind, MoveResource, type Race, type Spaceship } from '#lib/dto/enums.js';
 import type {
 	AdvancedTechnologyTileType,
 	FederationTokenType,
 	RoundBoosterType,
 	StandardTechnologyTileType
 } from '#lib/dto/enums.js';
-import type { MoveEventDto, PlayerInGameDto } from '#lib/dto/interfaces.js';
+import type { MapDto, MoveEventDto, PlayerInGameDto } from '#lib/dto/interfaces.js';
 import { localizeEnum } from '#lib/utils/localization.js';
 
 export type EntryIcon =
@@ -42,6 +42,12 @@ export type PlayerLookup = Map<string, { username: string; race: Race | null }>;
 
 export const playerLookup = (players: PlayerInGameDto[]): PlayerLookup =>
 	new Map(players.map((p) => [p.id, { username: p.username, race: p.raceId }]));
+
+/** The ship on each hex that has one (a Lost Fleet game's): an exploration's event names the hex, the log names the ship */
+export type ShipLookup = Map<string, Spaceship>;
+
+export const shipLookup = (map: MapDto): ShipLookup =>
+	new Map(map.sectors.flatMap((s) => s.hexes).flatMap((h) => (h.spaceship === undefined ? [] : [[h.id, h.spaceship] as const])));
 
 /** The id of the player a log entry is about, found by name ('' when there is none) */
 export const moverIdOf = (username: string, players: PlayerLookup): string => [...players].find(([, p]) => p.username === username)?.[0] ?? '';
@@ -95,7 +101,7 @@ function powerMoved(event: MoveEventDto): EntryPart[] | null {
 }
 
 /** What one event says, as a clause; null when it says nothing (a reset, a booster handed back, a resource change) */
-function clauseOf(event: MoveEventDto, raceOfPlayer: Race | null): EntryPart[] | null {
+function clauseOf(event: MoveEventDto, raceOfPlayer: Race | null, ships: ShipLookup): EntryPart[] | null {
 	const building = (type: BuildingType): EntryPart => ({ building: type, race: raceOfPlayer });
 	switch (event.kind) {
 		case MoveEventKind.BuildingPlaced:
@@ -159,6 +165,10 @@ function clauseOf(event: MoveEventDto, raceOfPlayer: Race | null): EntryPart[] |
 			return [text('Chose ' + localizeEnum(event.race!, 'Race'))];
 		case MoveEventKind.SectorsAdjusted:
 			return [text('Adjusted the sectors')];
+		case MoveEventKind.ShuttlePlaced: {
+			const ship = ships.get(event.hexId ?? '');
+			return [text('Explored'), text(ship === undefined ? 'a spaceship' : localizeEnum(ship, 'Spaceship'))];
+		}
 		default:
 			return null;
 	}
@@ -201,8 +211,11 @@ function resourceClauses(events: MoveEventDto[]): EntryPart[][] {
 	for (const event of events) {
 		const amount = event.amount ?? 0;
 		if (amount === 0 || event.resource === undefined) continue;
-		if (event.resource === MoveResource.Points) {
+		if (event.resource === MoveResource.Points && amount > 0) {
 			points.push(text(sign(amount)), { icon: 'vp' });
+		} else if (event.resource === MoveResource.Points) {
+			// points paid for a move (exploring a spaceship) read as spent, not as a negative gain
+			spent.push({ icon: 'vp', amount: -amount });
 		} else {
 			(amount > 0 ? gained : spent).push({ icon: RESOURCE_ICONS.get(event.resource)!, amount: Math.abs(amount) });
 		}
@@ -224,14 +237,16 @@ export interface DescribedEvents {
  * What a log entry says, from its events. moverId: the player whose move it is; null for a system entry, which lists the
  * message and then every player's group with the player's name (the mover's group comes first and needs no name).
  * short: the mover's main clause only (a tile taken, else the first that is not bookkeeping, else the first).
+ * ships: the map's ships, to name an explored one.
  */
 export function describe(
 	events: MoveEventDto[],
 	message: string,
 	players: PlayerLookup,
 	moverId: string | null,
-	options: { short?: boolean } = {}
+	options: { short?: boolean; ships?: ShipLookup } = {}
 ): DescribedEvents {
+	const ships = options.ships ?? new Map();
 	// the groups, by player, in order of first appearance; the mover's first
 	const groups = new Map<string, MoveEventDto[]>();
 	if (moverId) groups.set(moverId, []);
@@ -245,7 +260,7 @@ export function describe(
 	for (const [playerId, playerEvents] of groups) {
 		const race = players.get(playerId)?.race ?? null;
 		const said = playerEvents
-			.map((e) => ({ kind: e.kind, clause: clauseOf(e, race) }))
+			.map((e) => ({ kind: e.kind, clause: clauseOf(e, race, ships) }))
 			.filter((c): c is { kind: MoveEventKind; clause: EntryPart[] } => c.clause !== null);
 		const clauses = [...said.map((c) => c.clause), ...resourceClauses(playerEvents)];
 		if (clauses.length === 0) continue;
@@ -274,5 +289,5 @@ export const describeEvents = (
 	message: string,
 	players: PlayerLookup,
 	moverId: string | null,
-	options?: { short?: boolean }
+	options?: { short?: boolean; ships?: ShipLookup }
 ): EntryPart[] => describe(events, message, players, moverId, options).parts;

@@ -324,6 +324,14 @@ internal static class ActionReader
 						Track = actionVm.Track
 					};
 				}
+			case ActionType.ExploreSpaceship:
+				{
+					var actionVm = action.Deserialize<ExploreSpaceshipActionViewModel>(Options)!;
+					return new ExploreSpaceshipAction
+					{
+						Ship = actionVm.Ship
+					};
+				}
 		}
 	}
 }

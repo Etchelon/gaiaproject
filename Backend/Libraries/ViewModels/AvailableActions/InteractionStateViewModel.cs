@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Text.Json.Serialization;
 using GaiaProject.Engine.Enums;
 
 namespace GaiaProject.ViewModels.AvailableActions
@@ -40,5 +41,8 @@ namespace GaiaProject.ViewModels.AvailableActions
 		public bool CanUseRightAcademy { get; set; }
 		public bool CanUseRaceAction { get; set; }
 		public bool CanPerformConversions { get; set; }
+		/// <summary>What exploring a spaceship costs the player, as LostFleetRules.Describe words it; only on that action.</summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public string ExploreCost { get; set; }
 	}
 }

@@ -467,9 +467,11 @@ namespace GaiaProject.Engine.Logic
 			var mandatory = actions.PossibleActions;
 			if (mandatory.Any() && !mandatory.Contains(action.Type) && action.Type != ActionType.Conversions)
 			{
-				var what = mandatory.Contains(ActionType.StartGaiaProject)
-					? "build the mine or start the Gaia project"
-					: "build the mine";
+				var what = mandatory.Contains(ActionType.ExploreSpaceship)
+					? "build the mine, start the Gaia project or explore the spaceship"
+					: mandatory.Contains(ActionType.StartGaiaProject)
+						? "build the mine or start the Gaia project"
+						: "build the mine";
 				throw new InvalidActionException($"Your action is not over: you must {what} it calls for, with only free actions besides");
 			}
 		}

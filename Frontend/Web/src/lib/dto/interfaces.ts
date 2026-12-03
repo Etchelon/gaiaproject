@@ -99,6 +99,8 @@ export interface InteractionStateDto {
 	canUseRightAcademy?: boolean;
 	canUseRaceAction?: boolean;
 	canPerformConversions?: boolean;
+	/** what exploring a spaceship costs the player, only on that action ("5 VP", "5 VP and 1 power token"...) */
+	exploreCost?: string;
 }
 
 export interface ColonizableHexDto {
@@ -227,6 +229,19 @@ export interface BoardStateDto {
 	researchBoard: ResearchBoardDto;
 	availableRoundBoosters: RoundBoosterTileDto[];
 	availableFederations: FederationTokenStackDto[];
+	/** Only in a Lost Fleet game. */
+	ships?: ShipDto[];
+}
+
+export interface ShipDto {
+	id: Spaceship;
+	shuttles: ShuttleDto[];
+}
+
+export interface ShuttleDto {
+	playerId: string;
+	/** 1 to 4. */
+	space: number;
 }
 
 //#endregion
@@ -326,6 +341,8 @@ export interface PlayerStateDto {
 	rangeBoost: number | null;
 	researchAdvancements: ResearchAdvancementsDto;
 	availableGaiaformers: GaiaformerDto[];
+	/** The Exploration Shuttles not on a ship yet; only in a Lost Fleet game. */
+	shuttlesLeft?: number;
 	resources: ResourcesDto;
 	income: IncomeDto;
 	buildings: DeployedBuildingsDto;

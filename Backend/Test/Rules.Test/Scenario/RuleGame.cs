@@ -637,6 +637,12 @@ namespace Rules.Test.Scenario
 
 		public Hex Hex(string hexId) => HexIn(Game, hexId);
 
+		/// <summary>
+		/// The game as the server's rollback rebuilds it at an action (GameManager.GetGameAtAction): the stored moves replayed
+		/// from the game's start without validation. Nothing is saved, and the shortcuts' arrangements are not in it.
+		/// </summary>
+		public GaiaProjectGame GameAtAction(int actionId) => _manager.GetGameAtAction(_gameId, actionId).GetAwaiter().GetResult();
+
 		public Race ActiveRace
 		{
 			get

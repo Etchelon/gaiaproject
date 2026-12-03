@@ -183,6 +183,10 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/HandleActionResult.cs | NewState | not a rule | Read by the server, not by the engine |
 | Logic/InvalidEffectException.cs | .ctor | dead | Never thrown |
 | Logic/InvalidPhaseException.cs | .ctor | not a rule | Defensive: thrown for a move of another game phase, which the website never sends |
+| Logic/LostFleet/LostFleetRules.cs | .ctor | not a rule | Compiler-generated plumbing of the record ExplorationCost: its init accessor and copy constructor, which nothing calls (the cost is built once and read) |
+| Logic/LostFleet/LostFleetRules.cs | BrainstoneToGaiaArea | not a rule | Compiler-generated plumbing of the record ExplorationCost: its init accessor and copy constructor, which nothing calls (the cost is built once and read) |
+| Logic/LostFleet/LostFleetRules.cs | Points | not a rule | Compiler-generated plumbing of the record ExplorationCost: its init accessor and copy constructor, which nothing calls (the cost is built once and read) |
+| Logic/LostFleet/LostFleetRules.cs | PowerTokensDiscarded | not a rule | Compiler-generated plumbing of the record ExplorationCost: its init accessor and copy constructor, which nothing calls (the cost is built once and read) |
 | Logic/PlanetaryInstituteActionAttribute.cs | Race | dead | The attribute is checked for presence only; its race is never read |
 | Logic/Utils/BuildingUtils.cs | HasSpareBuildingsOfType | dead | Asked only for mines and the upgrade targets: the Gaiaformer, satellite, Lost Planet, space station and `default` arms never run |
 | Logic/Utils/Factory.cs | InitialSetupPhase | dead | Line 68 is an unused local |

@@ -143,6 +143,7 @@ export enum ActionType {
 	AcceptOrDeclineLastStep,
 	AutomaSetup,
 	AutomaTurn,
+	ExploreSpaceship,
 }
 
 export enum PendingDecisionType {
@@ -306,6 +307,7 @@ export enum MoveEventKind {
 	RaceSelected,
 	SectorsAdjusted,
 	GaiaformerRetired,
+	ShuttlePlaced,
 }
 
 export enum MoveResource {

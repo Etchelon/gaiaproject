@@ -28,6 +28,12 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 				case RoundBoosterType.BoostRangeGainPower:
 					gain = new RangeBoostGain(3);
 					possibleActions.AddRange(new[] { ActionType.ColonizePlanet, ActionType.StartGaiaProject });
+					// LF p.9: the range also serves to explore a spaceship. Only on a board with ships, so that a base game's
+					// stored moves stay as they were
+					if (game.BoardState.LostFleet != null)
+					{
+						possibleActions.Add(ActionType.ExploreSpaceship);
+					}
 					break;
 				case RoundBoosterType.TerraformActionGainCredits:
 					gain = new TempTerraformationStepsGain(1);
