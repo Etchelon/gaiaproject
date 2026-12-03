@@ -92,9 +92,9 @@ async function attempt(n, fn) {
 try {
   const { secretKey } = await localKeys();
   const settings = {
-    Database__ProjectUrl: "http://host.docker.internal:54321",
+    Database__ProjectUrl: "http://host.docker.internal:55321",
     Database__SecretKey: secretKey,
-    Authentication__ValidIssuer: "http://127.0.0.1:54321/auth/v1",
+    Authentication__ValidIssuer: "http://127.0.0.1:55321/auth/v1",
     App__AllowedOrigins: ALLOWED,
   };
 

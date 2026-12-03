@@ -17,7 +17,7 @@ namespace Engine.Test.DataAccess
 		// The local stack's secret key is the same on every machine (pnpm exec supabase status -o json -> SECRET_KEY)
 		private const string LocalSecretKey = "sb_secret_N7UND0UgjKTVK-Uodkm0Hg_xSvEMPvz";
 
-		private readonly string _url = Environment.GetEnvironmentVariable("SUPABASE_URL") ?? "http://127.0.0.1:54321";
+		private readonly string _url = Environment.GetEnvironmentVariable("SUPABASE_URL") ?? "http://127.0.0.1:55321";
 		private readonly string _secretKey = Environment.GetEnvironmentVariable("SUPABASE_SECRET_KEY") ?? LocalSecretKey;
 
 		public Supabase.Client Client { get; private set; }

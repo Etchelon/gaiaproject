@@ -13,16 +13,19 @@ starts all three.
 
 | Service | URL | Started by |
 |---|---|---|
-| Supabase API | http://127.0.0.1:54321 | `pnpm supabase:start`, from the repository root (Docker must run) |
-| Supabase Studio | http://127.0.0.1:54323 | the same |
-| Mailpit (sign-in mails) | http://127.0.0.1:54324 | the same |
+| Supabase API | http://127.0.0.1:55321 | `pnpm supabase:start`, from the repository root (Docker must run) |
+| Supabase Studio | http://127.0.0.1:55323 | the same |
+| Mailpit (sign-in mails) | http://127.0.0.1:55324 | the same |
 | API | http://localhost:5080 | `dotnet run --project Backend/Server --launch-profile Server`, from the repository root |
 | Website | http://localhost:3000 | `pnpm dev`, in `Frontend/Web` (or the production build, see Start) |
 
-Postgres listens on 127.0.0.1:54322. The ports are fixed: the API's CORS
+Postgres listens on 127.0.0.1:55322. The ports are fixed: the API's CORS
 list (`App:AllowedOrigins` in `Backend/Server/appsettings.Development.json`) names `http://localhost:3000`, and the
 website's `.env.local` names `http://localhost:5080`. The API is not on 5000
-because macOS AirPlay Receiver listens there. Only one checkout can run the
+because macOS AirPlay Receiver listens there. The stack's ports are 553xx, not
+Supabase's default 543xx, so it runs beside another project's local Supabase
+on the defaults; to change them, search the repository for the old number (outside `docs/`)
+and change every hit in one commit. Only one checkout can run the
 stack at a time. `pnpm supabase:status` prints the stack's addresses and
 keys; `pnpm supabase:stop` stops it. A change of `supabase/config.jsonc` (the redirect list, a template
 entry) reaches the stack only through one `pnpm supabase:stop` and `pnpm supabase:start` (the data is kept).
@@ -74,7 +77,7 @@ included, never one against a hosted project (no `link`, `db push`,
    `curl -s http://localhost:3000/healthz` prints `ok`; it takes a
    second or two.
 6. **Report** the URLs. Sign-in is a link sent by email: it lands in Mailpit
-   (http://127.0.0.1:54324), where an agent or the human opens it. Two
+   (http://127.0.0.1:55324), where an agent or the human opens it. Two
    players on one machine need two browser profiles (or one normal and one
    private window), since the session lives in the browser.
 
@@ -93,7 +96,7 @@ Supabase being down does not stop the API: it starts anyway and fetches the
 sign-in keys later, so the failure shows up on the first request that needs
 Supabase. Start the stack, no API restart needed. At start it logs one error
 line, `The sign-in keys could not be fetched from
-http://127.0.0.1:54321/auth/v1/.well-known/jwks.json: <reason>; no sign-in
+http://127.0.0.1:55321/auth/v1/.well-known/jwks.json: <reason>; no sign-in
 token can be checked until they load ...`: it is not a start-up failure, only
 that signed-in requests are refused until the keys load, which they do on the
 first such request after the stack is up. With the stack up the line is

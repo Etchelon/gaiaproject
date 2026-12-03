@@ -17,7 +17,7 @@
 		{#if requestSignInLink.result?.sent}
 			<div class="text-sm text-gaia">
 				<p>Check your inbox for the sign-in link.</p>
-				{#if isLocal}<p>Local development: open http://127.0.0.1:54324</p>{/if}
+				{#if isLocal}<p>Local development: open http://127.0.0.1:55324</p>{/if}
 			</div>
 		{/if}
 		{#each requestSignInLink.fields.allIssues()?.filter((i) => !email.issues()?.includes(i)) ?? [] as issue (issue.message)}

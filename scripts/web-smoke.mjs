@@ -11,7 +11,7 @@ import { chromium } from "playwright";
 
 const WEB = process.env.WEB_URL ?? "http://localhost:3000";
 const API = process.env.API_BASE_URL ?? "http://localhost:5080";
-const MAIL = "http://127.0.0.1:54324";
+const MAIL = "http://127.0.0.1:55324";
 // Screenshots of a failure land in .web-smoke/ at the repository root (git-ignored).
 const OUT = fileURLToPath(new URL("../.web-smoke", import.meta.url));
 

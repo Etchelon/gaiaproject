@@ -33,7 +33,7 @@ async function apiOk() {
     return false;
   }
 }
-await up("Mailpit (local Supabase)", "http://127.0.0.1:54324/", "pnpm supabase:start");
+await up("Mailpit (local Supabase)", "http://127.0.0.1:55324/", "pnpm supabase:start");
 if (!(await apiOk())) {
   console.error("walk: the API does not answer 200 at http://localhost:5080 (dotnet run --project Backend/Server --launch-profile Server)");
   process.exit(2);

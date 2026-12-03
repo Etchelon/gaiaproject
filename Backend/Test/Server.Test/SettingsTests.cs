@@ -145,8 +145,8 @@ namespace Server.Test
 		}
 
 		[Theory]
-		[InlineData("http://host.docker.internal:54321", "http://host.docker.internal:54321/auth/v1")]
-		[InlineData("http://127.0.0.1:54321", "http://127.0.0.1:54321/auth/v1")]
+		[InlineData("http://host.docker.internal:55321", "http://host.docker.internal:55321/auth/v1")]
+		[InlineData("http://127.0.0.1:55321", "http://127.0.0.1:55321/auth/v1")]
 		[InlineData("https://localhost:9/", "https://localhost:9/auth/v1")]
 		public async Task InProductionALocalOrHttpsProjectStartsAndIsTheDefaultIssuer(string projectUrl, string issuer)
 		{
@@ -195,7 +195,7 @@ namespace Server.Test
 		public async Task TheStartIsLoggedWithTheEffectiveSettings()
 		{
 			var settings = SettingsApplication.Production();
-			settings["Authentication:ValidIssuer"] = "http://127.0.0.1:54321/auth/v1";
+			settings["Authentication:ValidIssuer"] = "http://127.0.0.1:55321/auth/v1";
 			settings["Authentication:ValidAudience"] = "test-audience";
 			settings["App:AllowedOrigins"] = "https://a.example,https://b.example";
 			using var app = new SettingsApplication("Production", settings, NoKeys);
@@ -204,7 +204,7 @@ namespace Server.Test
 
 			var parts = new[]
 			{
-				"http://127.0.0.1:9", "http://127.0.0.1:54321/auth/v1", "test-audience", "http://127.0.0.1:9/auth/v1/.well-known/jwks.json",
+				"http://127.0.0.1:9", "http://127.0.0.1:55321/auth/v1", "test-audience", "http://127.0.0.1:9/auth/v1/.well-known/jwks.json",
 				"https://a.example", "https://b.example",
 			};
 			Assert.Contains(app.Logs.Lines, l => parts.All(l.Text.Contains));
@@ -283,7 +283,7 @@ namespace Server.Test
 
 		[Theory]
 		[InlineData(" https://localhost:9/ \n", "https://localhost:9")]
-		[InlineData("\thttp://127.0.0.1:54321\n", "http://127.0.0.1:54321")]
+		[InlineData("\thttp://127.0.0.1:55321\n", "http://127.0.0.1:55321")]
 		[InlineData("HTTPS://LOCALHOST:9", "https://localhost:9")]
 		[InlineData("https://localhost:443/", "https://localhost")]
 		public async Task InProductionTheProjectAddressIsTrimmedAndItsSchemeAndHostLowerCased(string projectUrl, string expected)
@@ -305,14 +305,14 @@ namespace Server.Test
 		{
 			var settings = SettingsApplication.Production();
 			settings["Database:SecretKey"] = " settings-test-secret-key\n";
-			settings["Authentication:ValidIssuer"] = " http://127.0.0.1:54321/auth/v1\n";
+			settings["Authentication:ValidIssuer"] = " http://127.0.0.1:55321/auth/v1\n";
 			settings["Authentication:ValidAudience"] = "\tauthenticated \r\n";
 			using var app = new SettingsApplication("Production", settings, NoKeys);
 			using var client = app.CreateClient();
 
 			var server = app.Services.GetRequiredService<ServerSettings>();
 			Assert.Equal("settings-test-secret-key", server.SecretKey);
-			Assert.Equal("http://127.0.0.1:54321/auth/v1", server.ValidIssuer);
+			Assert.Equal("http://127.0.0.1:55321/auth/v1", server.ValidIssuer);
 			Assert.Equal("authenticated", server.ValidAudience);
 		}
 
