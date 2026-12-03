@@ -109,9 +109,10 @@ const dialog = (p, title) => p.getByRole("dialog", { name: title });
 const board = async (p) => p.locator(".game-view").innerText().catch(() => "?");
 
 // Holds a page's Realtime sockets so a check can close them under the page (drop) or refuse new ones (blocked). Call it
-// before page.goto. Remote calls are counted too: commands are POSTs to /_app/remote/, query refreshes GETs.
+// before page.goto. Remote calls are counted too: commands are POSTs to /_app/remote/ (moves, performAction, apart:
+// the page also POSTs markSeen after a move), query refreshes GETs.
 async function watch(p) {
-  const w = { open: [], blocked: false, posts: 0, gets: 0, joins: {}, leaves: {} };
+  const w = { open: [], blocked: false, posts: 0, moves: 0, gets: 0, joins: {}, leaves: {} };
   await p.routeWebSocket(/\/realtime\//, (ws) => {
     if (w.blocked) return ws.close();
     const server = ws.connectToServer();
@@ -129,7 +130,10 @@ async function watch(p) {
   });
   p.on("request", (r) => {
     if (!r.url().includes("/_app/remote/")) return;
-    if (r.method() === "POST") w.posts++;
+    if (r.method() === "POST") {
+      w.posts++;
+      if (r.url().endsWith("/performAction")) w.moves++;
+    }
     else w.gets++;
   });
   w.drop = async () => {
@@ -251,10 +255,10 @@ try {
       await p.waitForTimeout(1000);
       check("an equal view fetched meanwhile keeps the half-built move", fetched && (await status(p)) === asked, JSON.stringify({ fetched, now: await status(p) }));
       // a double click sends the move once
-      const posts = W.get(p).posts;
+      const moves = W.get(p).moves;
       await primaryButton(p).dblclick();
       await moved(name.get(p) + " places a structure (double click)", p, before);
-      check("the double-clicked move was sent once", W.get(p).posts - posts === 1, String(W.get(p).posts - posts));
+      check("the double-clicked move was sent once", W.get(p).moves - moves === 1, String(W.get(p).moves - moves));
       continue;
     }
     await primaryButton(p).click();
