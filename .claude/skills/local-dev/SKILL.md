@@ -127,9 +127,15 @@ first such request after the stack is up. With the stack up the line is
   `walk: game <id>`, and writes screenshots to `.walk/` (git-ignored).
 - `WALK_API_URL` (default http://localhost:5080): the API the walk calls.
 - `WALK_EXPANSION=lost-fleet`: the walk creates a Lost Fleet game, and checks its mark on the game page and on its card.
+  When the game is created it also checks the research board: the game read back has no Q.I.C. action in a Lost Fleet
+  game and three in a base game, and the page has a `[data-colonization-overlay]` (on the map's minimap of the board)
+  exactly in a Lost Fleet game.
 - `WALK_SETUP=<path of a JSON file holding a setup>`: the walk creates the game by the API with that setup (factions
   and tiles as named; the API takes it in Development only) instead of by the form, e.g.
-  `scripts/fixtures/setups/base-2p.json` (Xenos for the creator, Terrans for the other player).
+  `scripts/fixtures/setups/base-2p.json` (Xenos for the creator, Terrans for the other player). In a solo Lost Fleet
+  game the setup key `automaShip` is the `Spaceship` number (1 Rebellion, 2 T F Mars, 3 Eclipse) of the ship the
+  Automa starts on, its tile action side up; without it the ship is drawn at random.
+  `scripts/fixtures/setups/lost-fleet-solo-planets.json` names 3.
 - `EXPANSION=lost-fleet`: `node scripts/web-play.mjs` makes its first game a Lost Fleet one.
 - Beside another checkout's apps on 5080 and 3000 (the same local Supabase), run this checkout's on 5090 and 3010, each
   as a background task, and put `WALK_API_URL=http://localhost:5090 WALK_APP_URL=http://localhost:3010` (walk) or
@@ -157,7 +163,7 @@ first such request after the stack is up. With the stack up the line is
   turns of the rounds (`STEPS`), the server playing the Automa's turns, and prints `walk:solo: 8 steps` and
   `walk:solo: game <id>` (also in `.walk/game-id.txt`). It takes the walk's variables (`WALK_API_URL`,
   `WALK_APP_URL`, `WALK_EXPANSION=lost-fleet`, `WALK_TIMEOUT_MIN`); its turns are logged live to `.walk/solo.log`.
-  Nine more aim it: `WALK_SETUP=<file>` creates the game by the API with that setup (one faction, the player's) instead
+  Ten more aim it: `WALK_SETUP=<file>` creates the game by the API with that setup (one faction, the player's) instead
   of by the form; `WALK_AUTOMA_FACTION=<Race number>` is the Automa's faction in that game (random without it; it may not
   have the player's colour); `WALK_START_HEXES=<id,id,...>` names the hexes the player's starting structures go on, in
   order, when they are offered; `WALK_PREFER` takes a comma-separated list: `new-planets` picks, among the hexes
@@ -169,10 +175,20 @@ first such request after the stack is up. With the stack up the line is
   offered space on the Ships view (the first of `WALK_SHIP_SPACES=<ship>-<space>,...` that is offered, else the first
   offered; the ship is its `Spaceship` number, e.g. `2-3` for the T F Mars' credit action), confirms, makes the move the
   space owes (the next move made on the page, from the actions sheet's "should ..." or at once), and at the end prints
-  `walk:solo: ship actions: <n> used, <m> with a follow-up move` (the spaces seen in the ships' `usedActions` after its
-  own moves, and the owed moves it made). `WALK_EXPECT_ASTEROID=1` makes the walk exit 1 when the player has no mine on
+  `walk:solo: ship actions: <n> used, <m> with a follow-up move` (the spaces it clicked itself and saw in that ship's
+  `usedActions` right after its own move, and the owed moves it made; the spaces the Automa covers are in the same
+  `usedActions` and are not counted). `WALK_EXPECT_ASTEROID=1` makes the walk exit 1 when the player has no mine on
   asteroids, `WALK_EXPECT_SHUTTLE=1` when the ships' `<n>` is 0, `WALK_EXPECT_SHIP_ACTION=1` when the ship actions' `<n>`
-  is 0 and `WALK_EXPECT_SHIP_FOLLOW_UP=1` when `<m>` is 0. A hex's clickable shape carries its id (`data-hex-id`). A mine on asteroids in round 1:
+  is 0, `WALK_EXPECT_SHIP_FOLLOW_UP=1` when `<m>` is 0 and `WALK_EXPECT_AUTOMA_EXPLORED=<k>` when the Automa
+  explored fewer than `<k>` ships. In a Lost Fleet game the walk checks the research board twice on its tab
+  "Research Board", then goes back to "Map"; a miss is an ERROR line, so the walk fails. When the rounds begin: three
+  `[data-automa-ship-tile]`, as many with `data-side="actions"` as the API's `automaShipTiles` have `actionSide`, and
+  one visible `[data-colonization-overlay]`. At the end of the walk (an ended game too), where a tile the Automa turned
+  and its power tokens can be seen: tile by tile, the side and the number of `[data-automa-ship-mark]` are the API's
+  `actionSide` and `marked` at that moment (the page gets a few seconds to catch up). It prints
+  `walk:solo: automa tiles: <a> action side up, <m> spaces marked` (the API's numbers) and
+  `walk:solo: automa: <n> ships explored` (the ships with an Automa shuttle in `boardState.ships`; 1 is the one of
+  the setup). A hex's clickable shape carries its id (`data-hex-id`). A mine on asteroids in round 1:
   `WALK_EXPANSION=lost-fleet WALK_SETUP=scripts/fixtures/setups/lost-fleet-solo-planets.json WALK_AUTOMA_FACTION=11
   WALK_START_HEXES=1-7,3-16 WALK_PREFER=new-planets WALK_EXPECT_ASTEROID=1 STEPS=12 pnpm walk:solo` (the Terrans against
   the Geodens, on the map of `Boards.LostFleet(1)`); the recording `solo-asteroid-lost-fleet` came from it.
@@ -183,7 +199,10 @@ first such request after the stack is up. With the stack up the line is
   `WALK_PREFER=ships WALK_EXPECT_SHUTTLE=1 STEPS=8` in place of its last three variables; the recording `solo-explore-lost-fleet` came from it.
   Ship actions with their owed moves: the asteroid command with `WALK_PREFER=ships,ship-actions WALK_SHIP_SPACES=2-3,1-2,3-3
   WALK_EXPECT_SHUTTLE=1 WALK_EXPECT_SHIP_ACTION=1 WALK_EXPECT_SHIP_FOLLOW_UP=1 STEPS=14`; the recording
-  `solo-ship-action-lost-fleet` came from it.
+  `solo-ship-action-lost-fleet` came from it. The Automa's tiles turned and marked: the asteroid command with
+  `WALK_AUTOMA_FACTION=14` (the Itars) in place of 11 and `WALK_EXPECT_AUTOMA_EXPLORED=2 STEPS=18` in place of its last three
+  variables (with more steps the game may end before them, which fails the walk); the recording
+  `solo-automa-ships-lost-fleet` came from it.
 - `pnpm container:smoke`, from the repository root, builds the server image
   (`docker build Backend`, tagged `gaiaproject-server:smoke`) and runs it against the local stack: it needs
   Docker and the running Supabase stack, uses port 5081 (and 9090 inside one

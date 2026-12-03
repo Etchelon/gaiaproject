@@ -56,7 +56,13 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 
 		protected override (bool isValid, string errorMessage) Validate(GaiaProjectGame game, QicAction action)
 		{
-			if (!IsActionAvailable(action.ActionId))
+			// A new Lost Fleet game's board has no such space (LF p.10: they are covered), and no board has one for an unknown id
+			var space = Game.BoardState.ResearchBoard.QicActions.SingleOrDefault(qa => qa.Type == action.ActionId);
+			if (space == null)
+			{
+				return (false, "The research board has no such Q.I.C. action.");
+			}
+			if (!space.IsAvailable)
 			{
 				return (false, "The selected action is not available");
 			}
@@ -68,12 +74,6 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 		}
 
 		#region Validation
-
-		private bool IsActionAvailable(QicActionType actionId)
-		{
-			var researchBoard = Game.BoardState.ResearchBoard;
-			return researchBoard.QicActions.Single(pa => pa.Type == actionId).IsAvailable;
-		}
 
 		private bool CanPayCost(QicAction action)
 		{

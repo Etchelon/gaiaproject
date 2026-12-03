@@ -1,4 +1,5 @@
 using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic.Automa;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Board;
 using GaiaProject.ViewModels.Board;
@@ -19,6 +20,14 @@ public static partial class GameViews
 			QicActions = (board.QicActions ?? [])
 				.Select(a => new QicActionSpaceViewModel { Type = a.Type, IsAvailable = a.IsAvailable })
 				.ToList(),
+			AutomaShipTiles = AutomaShipTiles.Of(game) is { Count: > 0 } tiles
+				? tiles.Select(t => new AutomaShipTileViewModel
+				{
+					Ship = t.Ship,
+					ActionSide = t.ActionSide,
+					Marked = t.Marked.Count > 0 ? t.Marked.ToList() : null,
+				}).ToList()
+				: null,
 		};
 	}
 

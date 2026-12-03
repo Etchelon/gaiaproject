@@ -16,7 +16,12 @@
 // WALK_SHIP_SPACES=<ship>-<space>,... that is offered, else the first offered; the ship is its Spaceship number, e.g. 2-3
 // for the T F Mars' credit action), confirms, then makes the move the space owes; at the end the walk prints the ship
 // actions it used and how many of them it followed with an owed move. WALK_EXPECT_SHIP_ACTION=1 and
-// WALK_EXPECT_SHIP_FOLLOW_UP=1: the walk fails when that number is 0.
+// WALK_EXPECT_SHIP_FOLLOW_UP=1: the walk fails when that number is 0. Only the spaces the player itself clicked count, seen
+// used right after its own move: the Automa covers ship spaces too, in the same usedActions.
+// In a Lost Fleet game the walk checks the research board twice, when the rounds begin and at the end of the walk: the
+// Automa's three ship tiles, the ones action side up and their power tokens as the API has them, and the colonization
+// overlay; it prints the Automa's tiles and the ships it explored. WALK_EXPECT_AUTOMA_EXPLORED=<k>: the walk fails when
+// the Automa has shuttles on fewer than k ships.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -40,6 +45,11 @@ const expectShuttle = process.env.WALK_EXPECT_SHUTTLE === "1";
 const expectShipAction = process.env.WALK_EXPECT_SHIP_ACTION === "1";
 const expectShipFollowUp = process.env.WALK_EXPECT_SHIP_FOLLOW_UP === "1";
 const countShipActions = preferShipActions || expectShipAction || expectShipFollowUp;
+const expectAutomaExplored = process.env.WALK_EXPECT_AUTOMA_EXPLORED ? Number(process.env.WALK_EXPECT_AUTOMA_EXPLORED) : null;
+if (expectAutomaExplored !== null && !(Number.isInteger(expectAutomaExplored) && expectAutomaExplored >= 0)) {
+  console.error("walk:solo: WALK_EXPECT_AUTOMA_EXPLORED takes a number of ships, not " + JSON.stringify(process.env.WALK_EXPECT_AUTOMA_EXPLORED));
+  process.exit(2);
+}
 const unknown = preferences.filter((w) => !PREFERENCES.includes(w));
 if (unknown.length) {
   console.error("walk:solo: WALK_PREFER knows only " + PREFERENCES.map((w) => JSON.stringify(w)).join(", ") + ", not " + JSON.stringify(unknown.join(",")));
@@ -155,7 +165,7 @@ async function kind() {
   return null;
 }
 
-let gameId = null, done = 0, setupMoves = 0, ended = null;
+let gameId = null, done = 0, setupMoves = 0, ended = null, boardChecked = false;
 const token = accessToken("p1");
 const me = userId("p1");
 const game = async () => (await api("api/GaiaProject/Game/" + gameId, { token })).json;
@@ -258,18 +268,17 @@ const isExplore = (t) => /^explore\b/i.test(t ?? "");
 // the actions sheet names them
 const isShipAction = (t) => /^spaceship action$/i.test(t ?? "");
 const isOwed = (t) => /^should\b/i.test(t ?? "");
-// WALK_PREFER=ship-actions: the ship action spaces seen used after the player's own moves (round:ship-space; the Automa
-// uses none), the owed moves made after them, and whether the player's last move was a ship action
+// WALK_PREFER=ship-actions: the ship action spaces the player clicked and saw used right after its own move
+// (round:ship-space; the Automa's covered spaces are in the same usedActions, so only the clicked space counts), the owed
+// moves made after them, and whether the player's last move was a ship action
 const shipUses = new Set();
-let followUps = 0, afterShipAction = false;
+let followUps = 0, afterShipAction = false, clickedSpace = null;
 
-// WALK_START_HEXES and WALK_PREFER: which of the clickables to aim at, read by the hex id the clickable shape of a hex
-// carries, with the reason; null to click as usual
-async function aim(g, inRounds) {
-  if (!startHexes.length && !preferNewPlanets && !preferShips && !preferShipActions) return null;
-  if (inRounds && preferShipActions && isShipAction(chosen)) {
-    // a space's click layer sits in its .action-space, the three of a ship in order, the ships in the game's order
-    const spaces = await clickables().evaluateAll((els, order) =>
+// the clickables as ship action spaces, <ship>-<space> (null for any other): a space's click layer sits in its
+// .action-space, the three of a ship in order, the ships in the game's order
+async function shipSpacesOffered(g) {
+  return clickables().evaluateAll(
+    (els, order) =>
       els.map((e) => {
         const space = e.closest(".action-space");
         const ship = space?.closest(".ship");
@@ -277,8 +286,16 @@ async function aim(g, inRounds) {
         const shipIndex = [...ship.parentElement.children].filter((c) => c.classList.contains("ship")).indexOf(ship);
         return order[shipIndex] + "-" + ([...ship.querySelectorAll(".action-space")].indexOf(space) + 1);
       }),
-      (g.boardState.ships ?? []).map((ship) => ship.id)
-    );
+    (g.boardState.ships ?? []).map((ship) => ship.id)
+  );
+}
+
+// WALK_START_HEXES and WALK_PREFER: which of the clickables to aim at, read by the hex id the clickable shape of a hex
+// carries, with the reason; null to click as usual
+async function aim(g, inRounds) {
+  if (!startHexes.length && !preferNewPlanets && !preferShips && !preferShipActions) return null;
+  if (inRounds && preferShipActions && isShipAction(chosen)) {
+    const spaces = await shipSpacesOffered(g);
     const wanted = shipSpaces.find((s) => spaces.includes(s));
     const index = wanted ? spaces.indexOf(wanted) : spaces.findIndex((s) => s !== null);
     return index >= 0 ? { index, why: "ship action " + spaces[index] + (wanted ? "" : " (the first offered)") } : null;
@@ -316,6 +333,69 @@ async function newPlanetMines() {
   return { asteroids, protoplanets };
 }
 
+// The research board of a Lost Fleet game, on its tab. A tab is clicked by a dispatched event: a dialog of the game may
+// lie over the tabs at the end of the walk, and the check does not depend on it
+const openTab = (label) => p.locator("button.tab", { hasText: new RegExp("^\\s*" + label + "\\s*$") }).dispatchEvent("click");
+// the Automa's tiles the page shows (their ship, side and power tokens) and its visible colonization overlays
+const researchBoardOnPage = () =>
+  p.evaluate(() => {
+    const visible = (e) => e.getClientRects().length > 0;
+    const tiles = [...document.querySelectorAll("[data-automa-ship-tile]")].filter(visible).map((t) => ({
+      ship: Number(t.getAttribute("data-automa-ship-tile")),
+      side: t.getAttribute("data-side"),
+      marks: t.querySelectorAll("[data-automa-ship-mark]").length,
+    }));
+    return { tiles, overlays: [...document.querySelectorAll("[data-colonization-overlay]")].filter(visible).length };
+  });
+const automaTilesOf = (g) => g.boardState.researchBoard.automaShipTiles ?? [];
+
+// When the rounds begin: three tiles, as many action side up as the API has (one, the setup's), one overlay. The page
+// may still be catching up with the game, so it gets a few seconds
+async function checkResearchBoardAtStart() {
+  await openTab("Research Board");
+  let want = null, page = null;
+  const ok = await until(async () => {
+    want = automaTilesOf(await game()).filter((t) => t.actionSide).length;
+    page = await researchBoardOnPage();
+    return page.tiles.length === 3 && page.tiles.filter((t) => t.side === "actions").length === want && page.overlays === 1;
+  }, 10000);
+  await p.screenshot({ path: W + "/solo-research-board-start.png" });
+  await openTab("Map");
+  const seen = "tiles " + JSON.stringify(page.tiles) + ", " + page.overlays + " overlays";
+  if (!ok) logs.push("ERROR the research board when the rounds begin: " + seen + "; expected 3 tiles, " + want + " action side up, 1 overlay");
+  else logs.push("   research board when the rounds begin: " + seen);
+}
+
+// At the end of the walk, where a tile the Automa turned and its power tokens can be seen: the page against the API, tile
+// by tile (side and number of tokens). Answers the API's numbers as the line to print
+async function checkAutomaTilesAtEnd() {
+  await openTab("Research Board");
+  let tiles = [], page = null;
+  const same = await until(async () => {
+    tiles = automaTilesOf(await game());
+    page = await researchBoardOnPage();
+    return (
+      page.tiles.length === tiles.length &&
+      tiles.every((t) => {
+        const shown = page.tiles.find((s) => s.ship === t.ship);
+        return shown && (shown.side === "actions") === t.actionSide && shown.marks === (t.marked?.length ?? 0);
+      })
+    );
+  }, 15000);
+  await p.screenshot({ path: W + "/solo-research-board-end.png" });
+  await openTab("Map");
+  if (!same) logs.push("ERROR the Automa's tiles on the page " + JSON.stringify(page.tiles) + " are not the API's " + JSON.stringify(tiles));
+  else logs.push("   the Automa's tiles at the end: " + JSON.stringify(tiles));
+  const marked = tiles.reduce((sum, t) => sum + (t.marked?.length ?? 0), 0);
+  return tiles.filter((t) => t.actionSide).length + " action side up, " + marked + " spaces marked";
+}
+
+// the ships the Automa has a shuttle on, read from the game: 1 is the one of the setup
+async function automaShips() {
+  const g = await game();
+  return (g.boardState.ships ?? []).filter((ship) => ship.shuttles.some((s) => s.playerId === AUTOMA)).length;
+}
+
 // the player's shuttles on the ships, read from the game: what WALK_PREFER=ships aimed at
 async function shuttlesOnShips() {
   const g = await game();
@@ -335,8 +415,12 @@ async function play() {
       return;
     }
     if (!k) throw new Error("the turn did not come back to the player within 60 s: active " + JSON.stringify(g.activePlayer) + ', status "' + (await status()) + '"');
-    prevSnap = await snap();
     const inRounds = g.currentPhase === ROUNDS;
+    if (lostFleet && inRounds && !boardChecked && k !== "dialog") {
+      boardChecked = true;
+      await checkResearchBoardAtStart();
+    }
+    prevSnap = await snap();
     logs.push((inRounds ? "step " + (done + 1) : "setup " + (setupMoves + 1)) + " round " + g.currentRound + " [" + k + '] status "' + (await status()) + '"');
     if (k === "dialog") {
       const title = await openDialog();
@@ -423,6 +507,7 @@ async function play() {
       // aim only on the first attempt: after a refusal the aimed hex would be refused again, so the retries walk the hexes
       const aimed = attempt === 0 ? await aim(g, inRounds) : null;
       const pick = aimed?.index ?? attempt % count;
+      if (inRounds && countShipActions && isShipAction(chosen)) clickedSpace = (await shipSpacesOffered(g))[pick] ?? null;
       await clickables().nth(pick).click({ force: true });
       await p.waitForTimeout(800);
       logs.push("   clicked #" + pick + " of " + count + (aimed ? " (" + aimed.why + ")" : "") + ' -> "' + (await status()) + '"');
@@ -499,8 +584,14 @@ async function play() {
     }
     noProg = 0;
     if (inRounds && countShipActions) {
-      const now = await game();
-      for (const ship of now.boardState.ships ?? []) for (const space of ship.usedActions ?? []) shipUses.add(now.currentRound + ":" + ship.id + "-" + space);
+      // the space clicked counts when its ship lists it used now: the Automa never takes a space the player used, and a
+      // space it had covered is not offered to the player
+      if (isShipAction(chosen) && clickedSpace) {
+        const now = await game();
+        const [ship, space] = clickedSpace.split("-").map(Number);
+        if (now.boardState.ships?.find((s) => s.id === ship)?.usedActions?.includes(space)) shipUses.add(now.currentRound + ":" + clickedSpace);
+      }
+      clickedSpace = null;
       // the move a space owes is the next one made on the page, whether the page went to it at once (the T F Mars'
       // terraforming step) or the actions sheet offered it ("should upgrade a building"); "End turn" is no owed move
       const followedUp = afterShipAction && k === "click";
@@ -518,10 +609,14 @@ async function play() {
   }
 }
 
-let newPlanets = null, shuttles = null;
+let newPlanets = null, shuttles = null, automaTiles = null, automaExplored = null;
 try {
   await create();
   await play();
+  if (lostFleet) {
+    automaTiles = await checkAutomaTilesAtEnd();
+    automaExplored = await automaShips();
+  }
   if (preferNewPlanets || expectAsteroid) newPlanets = await newPlanetMines();
   if (preferShips || expectShuttle) shuttles = await shuttlesOnShips();
 } catch (e) {
@@ -537,6 +632,8 @@ if (gameId) console.log("walk:solo: game " + gameId);
 if (newPlanets) console.log("walk:solo: new planets: " + newPlanets.asteroids + " asteroid mines, " + newPlanets.protoplanets + " protoplanet mines");
 if (shuttles !== null) console.log("walk:solo: ships: " + shuttles + " explored");
 if (countShipActions) console.log("walk:solo: ship actions: " + shipUses.size + " used, " + followUps + " with a follow-up move");
+if (automaTiles !== null) console.log("walk:solo: automa tiles: " + automaTiles);
+if (automaExplored !== null) console.log("walk:solo: automa: " + automaExplored + " ships explored");
 if (process.exitCode) {
   console.error("walk:solo: failed (an ERROR line or a page error above)");
   process.exit(1);
@@ -559,5 +656,9 @@ if (expectShipAction && !shipUses.size) {
 }
 if (expectShipFollowUp && !followUps) {
   console.error("walk:solo: WALK_EXPECT_SHIP_FOLLOW_UP=1, but the player made no move a ship's action owed");
+  process.exit(1);
+}
+if (expectAutomaExplored !== null && (automaExplored ?? 0) < expectAutomaExplored) {
+  console.error("walk:solo: WALK_EXPECT_AUTOMA_EXPLORED=" + expectAutomaExplored + ", but the Automa explored " + (automaExplored ?? 0) + " ships");
   process.exit(1);
 }

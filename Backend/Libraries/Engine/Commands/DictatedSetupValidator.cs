@@ -40,7 +40,8 @@ namespace GaiaProject.Engine.Commands
 				?? ValidateList(setup.StandardTiles, StandardTiles, "standard tech tiles", expansion)
 				?? ValidateList(setup.AdvancedTiles, AdvancedTiles, "advanced tech tiles", expansion)
 				?? ValidateFactions(setup.Factions, seats, options)
-				?? ValidateMap(setup.Map, options);
+				?? ValidateMap(setup.Map, options)
+				?? ValidateAutomaShip(setup.AutomaShip, options);
 		}
 
 		/// <summary>The reason a dictated map that puts two planets of a standard type side by side is refused.</summary>
@@ -99,6 +100,22 @@ namespace GaiaProject.Engine.Commands
 				?? ValidateRange(map.DeepSpaceTurns, LostFleetMapBuilder.DeepSpaceTurns, "a turn of a deep space tile")
 				?? ValidateInterspace(map.Interspace, shape)
 				?? ValidateNeighbours(map, shapeId);
+		}
+
+		/// <summary>One of the solo board's ships (LF p.11): the Automa's shuttle stands on it from the start.</summary>
+		private static string ValidateAutomaShip(Spaceship? ship, GameOptions options)
+		{
+			if (!ship.HasValue)
+			{
+				return null;
+			}
+			if (options.Expansion != Expansion.LostFleet || options.Automa == null)
+			{
+				return "A dictated Automa ship needs a solo Lost Fleet game.";
+			}
+			// The shape lists its ships by name, so an undefined value, whose name is a number, is in no list
+			var ships = MapService.ShapeDataOf(MapShape.LostFleet1P).Interspace.Ships;
+			return ships.Contains(ship.Value.ToString()) ? null : $"{ship.Value} is not a spaceship of the solo game.";
 		}
 
 		private static string ValidateMapLength<T>(T[] list, int count, string name)

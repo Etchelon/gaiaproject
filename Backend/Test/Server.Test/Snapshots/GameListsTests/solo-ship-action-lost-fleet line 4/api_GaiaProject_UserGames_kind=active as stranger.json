@@ -1,0 +1,19 @@
+{
+  "storage": {
+    "recording": "solo-ship-action-lost-fleet",
+    "line": 4,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/UserGames?kind=active",
+    "user": "00000000-0000-4000-8000-00000000c0de",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": []
+  }
+}

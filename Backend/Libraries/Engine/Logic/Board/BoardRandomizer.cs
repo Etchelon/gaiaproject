@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using GaiaProject.Common;
 using GaiaProject.Common.Extensions;
+using GaiaProject.Common.Utils;
 using GaiaProject.Engine.Commands;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Board.Map;
@@ -49,13 +50,22 @@ namespace GaiaProject.Engine.Logic.Board
 			RandomizeShips();
 		}
 
-		/// <summary>One board for each ship on the map, none for a map without ships (a base game).</summary>
+		/// <summary>
+		/// One board for each ship on the map, none for a map without ships (a base game). In the solo game the Automa has
+		/// already explored one ship, dictated or drawn at random (LF p.11): its shuttle stands on that ship's first space.
+		/// </summary>
 		private void RandomizeShips()
 		{
 			var ships = Board.Map.Hexes.Where(h => h.Spaceship.HasValue).Select(h => h.Spaceship.Value).OrderBy(s => s).ToList();
-			if (ships.Any())
+			if (!ships.Any())
 			{
-				Board.LostFleet = new LostFleetState { Ships = ships.Select(s => new ShipState { Id = s }).ToList() };
+				return;
+			}
+			Board.LostFleet = new LostFleetState { Ships = ships.Select(s => new ShipState { Id = s }).ToList() };
+			if (_soloAgainstAutoma)
+			{
+				var explored = _setup?.AutomaShip ?? ships[ThreadSafeRandom.ThisThreadsRandom.Next(ships.Count)];
+				Board.LostFleet.Ships.Single(s => s.Id == explored).Shuttles.Add(new ShuttleOnShip { PlayerId = PlayerInGame.AutomaId, Space = 1 });
 			}
 		}
 

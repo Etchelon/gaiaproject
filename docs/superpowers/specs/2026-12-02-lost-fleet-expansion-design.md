@@ -298,7 +298,9 @@ retired Gaiaformers; it arrives with the ships slice, when the Q.I.C. actions le
 - the extra advanced tile, its condition (25 VP, or 3 ships explored) and whether it was taken;
 - the side of the economy tile;
 - the colour row of the terraforming board (for the Moweyds and the Tinkeroids);
-- in a solo game, the three Automa ship tiles.
+- in a solo game, the three Automa ship tiles. They are not stored (slice 4c): a tile lies action side up when the
+  Automa has a shuttle on that ship, and its power tokens are that ship's action tokens of the round (LF p.12 places
+  and removes the two together), so they are read from the ships' state above.
 
 `PlayerState` gets: shuttles left, artifacts owned, retired Gaiaformers, and what the new factions need.
 

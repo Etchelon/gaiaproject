@@ -44,15 +44,21 @@ namespace Rules.Test.LostFleet
 		public void TheSpacesOfferedAreTheOnesAPostedActionIsAllowedToUse()
 		{
 			// The views offer what Validate accepts: only spaces of a ship the player has a shuttle on, that are not covered and
-			// that the player can pay
-			var g = Start().Edit(Race.Terrans, state => state.Resources.Qic = 2);
+			// that the player can pay. The knowledge of the Eclipse's research space is there and its power is not, with no
+			// token in area II to burn: set here, as the starting round booster is drawn at random and one brings power
+			var g = Start().Edit(Race.Terrans, state =>
+			{
+				state.Resources.Qic = 2;
+				state.Resources.Knowledge = 2;
+				SetPower(state, 0, 0, 0);
+			});
 			var terrans = g.Player(Race.Terrans);
 			g.Expect("no shuttle, nothing offered", 0, ShipActionHandler.UsableSpaces(g.Game, terrans).Count);
 
 			WithShuttle(g, Race.Terrans, Spaceship.Eclipse);
 			var offered = ShipActionHandler.UsableSpaces(g.Game, g.Player(Race.Terrans));
 			g.Expect("the Eclipse's Q.I.C. space is offered", true, offered.Any(o => o.Space.Ship == Spaceship.Eclipse && o.Space.Space == 1));
-			g.Expect("the Eclipse's research space needs knowledge", false, offered.Any(o => o.Space.Ship == Spaceship.Eclipse && o.Space.Space == 2));
+			g.Expect("the Eclipse's research space needs power, with nothing to burn", false, offered.Any(o => o.Space.Ship == Spaceship.Eclipse && o.Space.Space == 2));
 			g.Expect("no ship but the Eclipse", true, offered.All(o => o.Space.Ship == Spaceship.Eclipse));
 			g.Expect("nothing to burn for a Q.I.C. cost", true, offered.Single(o => o.Space.Space == 1).PowerToBurn == null);
 
@@ -375,8 +381,12 @@ namespace Rules.Test.LostFleet
 			// in the solo game the Terrans reach the Rebellion from 1-7 with their starting Q.I.C., and on their next turn pay
 			// 2 of their starting 3 knowledge for its space 3. A rollback to an action followed by the end of the turn also
 			// ends the turn and lets the Automa play its next turn from the stored deck, so the game to compare with is the one
-			// after that turn; the Terrans' later pass is undone
-			var g = Solo();
+			// after that turn; the Terrans' later pass is undone.
+			// The Automa is the Hadsch Hallas, not the Itars of Solo(): its deck is shuffled at creation, and the Itars' faction
+			// action takes two power / Q.I.C. actions, which can explore the Rebellion and cover its space 3 in the one turn
+			// between the Terrans' two moves. The Hadsch Hallas take at most one such action a turn, so that turn can explore
+			// the Rebellion but never cover a space of it
+			var g = RuleGame.StartLostFleetSolo(Race.Terrans, Race.HadschHallas).SkipSetupWithDefaults();
 			g.Play(Race.Terrans, Explore(Spaceship.Rebellion));
 			g.Play(Race.Terrans, new PassTurnAction());
 			g.Play(Race.Terrans, Use(Spaceship.Rebellion, 3));

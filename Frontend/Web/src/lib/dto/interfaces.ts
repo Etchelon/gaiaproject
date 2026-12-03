@@ -222,6 +222,15 @@ export interface ResearchBoardDto {
 	freeStandardTiles: StandardTechnologyTileStackDto[];
 	powerActions: PowerActionSpaceDto[];
 	qicActions: QicActionSpaceDto[];
+	/** The Automa's spaceship tiles, left to right over the Q.I.C. spaces: only in a solo Lost Fleet game. */
+	automaShipTiles?: AutomaShipTileDto[];
+}
+
+export interface AutomaShipTileDto {
+	ship: Spaceship;
+	actionSide: boolean;
+	/** The covered spaces, 1 to 3: absent when none. */
+	marked?: number[];
 }
 
 //#endregion

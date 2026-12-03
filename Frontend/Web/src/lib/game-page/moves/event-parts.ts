@@ -1,11 +1,11 @@
-import { ActionSpaceKind, BrainstoneLocation, BuildingType, MoveEventKind, MoveResource, type Race, type Spaceship } from '#lib/dto/enums.js';
+import { ActionSpaceKind, BrainstoneLocation, BuildingType, MoveEventKind, MoveResource, type Race, Spaceship } from '#lib/dto/enums.js';
 import type {
 	AdvancedTechnologyTileType,
 	FederationTokenType,
 	RoundBoosterType,
 	StandardTechnologyTileType
 } from '#lib/dto/enums.js';
-import type { MapDto, MoveEventDto, PlayerInGameDto } from '#lib/dto/interfaces.js';
+import { AUTOMA_PLAYER_ID, type MapDto, type MoveEventDto, type PlayerInGameDto } from '#lib/dto/interfaces.js';
 import { localizeEnum, localizeShipAction } from '#lib/utils/localization.js';
 
 export type EntryIcon =
@@ -62,7 +62,17 @@ const RESOURCE_ICONS = new Map<MoveResource, EntryIcon>([
 const text = (value: string): EntryPart => ({ text: value });
 export const sign = (amount: number) => (amount < 0 ? '−' : '+') + Math.abs(amount);
 
-function spaceName(event: MoveEventDto): string {
+/**
+ * What a ship's action space is paid with, as the rulebook names the action (ShipActions.Kind on the server): space 1 costs
+ * Q.I.C., space 2 power, space 3 knowledge on the Twilight and the Rebellion and credits on the T F Mars and the Eclipse
+ */
+function shipActionKind(ship: Spaceship, space: number): string {
+	if (space === 1) return 'Q.I.C.';
+	if (space === 2) return 'power';
+	return ship === Spaceship.Twilight || ship === Spaceship.Rebellion ? 'knowledge' : 'credit';
+}
+
+function spaceName(event: MoveEventDto, playerId: string): string {
 	const id = event.spaceId ?? -1;
 	switch (event.space) {
 		case ActionSpaceKind.Power:
@@ -82,6 +92,8 @@ function spaceName(event: MoveEventDto): string {
 		case ActionSpaceKind.Ship: {
 			// the id is ship * 10 + space, as the workflow's element id
 			const ship = Math.floor(id / 10) as Spaceship;
+			// the Automa only covers a space with its tile's power token and gains nothing from it (LF p.12)
+			if (playerId === AUTOMA_PLAYER_ID) return `Covered the ${localizeEnum(ship, 'Spaceship')}'s ${shipActionKind(ship, id % 10)} action`;
 			return `Used the ${localizeEnum(ship, 'Spaceship')}'s action: ${localizeShipAction(ship, id % 10)}`;
 		}
 		default:
@@ -106,7 +118,7 @@ function powerMoved(event: MoveEventDto): EntryPart[] | null {
 }
 
 /** What one event says, as a clause; null when it says nothing (a reset, a booster handed back, a resource change) */
-function clauseOf(event: MoveEventDto, raceOfPlayer: Race | null, ships: ShipLookup): EntryPart[] | null {
+function clauseOf(event: MoveEventDto, playerId: string, raceOfPlayer: Race | null, ships: ShipLookup): EntryPart[] | null {
 	const building = (type: BuildingType): EntryPart => ({ building: type, race: raceOfPlayer });
 	switch (event.kind) {
 		case MoveEventKind.BuildingPlaced:
@@ -141,7 +153,7 @@ function clauseOf(event: MoveEventDto, raceOfPlayer: Race | null, ships: ShipLoo
 		case MoveEventKind.LostPlanetTaken:
 			return [text('Took'), { icon: 'lost-planet' }];
 		case MoveEventKind.ActionSpaceUsed:
-			return [{ icon: 'action' }, text(spaceName(event))];
+			return [{ icon: 'action' }, text(spaceName(event, playerId))];
 		case MoveEventKind.RoundBoosterTaken:
 			return [text('Took'), { booster: event.booster! }];
 		case MoveEventKind.Passed:
@@ -265,7 +277,7 @@ export function describe(
 	for (const [playerId, playerEvents] of groups) {
 		const race = players.get(playerId)?.race ?? null;
 		const said = playerEvents
-			.map((e) => ({ kind: e.kind, clause: clauseOf(e, race, ships) }))
+			.map((e) => ({ kind: e.kind, clause: clauseOf(e, playerId, race, ships) }))
 			.filter((c): c is { kind: MoveEventKind; clause: EntryPart[] } => c.clause !== null);
 		const clauses = [...said.map((c) => c.clause), ...resourceClauses(playerEvents)];
 		if (clauses.length === 0) continue;

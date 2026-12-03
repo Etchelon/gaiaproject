@@ -1,0 +1,19 @@
+{
+  "storage": {
+    "recording": "solo-explore-lost-fleet",
+    "line": 16,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/UserGames?kind=finished&userId=4a0ef7b0-c187-4fb5-a0ae-f6b7d1ab80f2",
+    "user": "00000000-0000-4000-8000-00000000c0de",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": []
+  }
+}

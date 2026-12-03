@@ -19,8 +19,8 @@
         {
           "players": [
             {
-              "id": "f6893be0-a4dc-4247-8053-c496cedd756f",
-              "username": "solo6w4z07",
+              "id": "4a0ef7b0-c187-4fb5-a0ae-f6b7d1ab80f2",
+              "username": "solo6zaku7",
               "avatarUrl": "https://lorempixel.com/150/150",
               "raceId": 1,
               "raceName": "Terrans",
@@ -36,23 +36,23 @@
               "raceId": 11,
               "raceName": "Geodens",
               "color": "orange",
-              "points": 13,
+              "points": 14,
               "isActive": false,
               "placement": null
             }
           ],
-          "id": "f787b9a9abc03a4fb6aaa537",
-          "name": "Solo walk 6w4z07",
-          "slug": "solo-walk-6w4z07-627383",
+          "id": "6d6239966729b8f0a83a0fdb",
+          "name": "Solo walk 6zaku7",
+          "slug": "solo-walk-6zaku7-675860",
           "createdBy": {
-            "id": "f6893be0-a4dc-4247-8053-c496cedd756f",
-            "username": "solo6w4z07",
+            "id": "4a0ef7b0-c187-4fb5-a0ae-f6b7d1ab80f2",
+            "username": "solo6zaku7",
             "avatar": null,
             "firstName": "Walk",
             "lastName": null,
-            "memberSince": "2026-12-03T01:43:26.5168+00:00"
+            "memberSince": "2026-12-03T03:11:46.920852+00:00"
           },
-          "created": "2026-12-03T01:43:27.873+00:00",
+          "created": "2026-12-03T03:11:48.285+00:00",
           "ended": null,
           "currentPhase": 1,
           "expansion": 1

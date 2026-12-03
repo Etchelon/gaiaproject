@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Board;
@@ -101,20 +103,38 @@ namespace GaiaProject.Engine.Logic.Automa
 			return null;
 		}
 
-		public static PowerQicStep ChoosePowerQic(GaiaProjectGame game, DecisionCard support)
+		/// <summary>
+		/// The options are counted left to right as they lie (LF p.12): the free power actions, the board's free Q.I.C.
+		/// actions, then the Automa's spaceship tiles in their order: a tile on its spaceship side is one option, each
+		/// uncovered space of a tile on its action side another.
+		/// </summary>
+		public static AutomaStep ChoosePowerQic(GaiaProjectGame game, DecisionCard support)
 		{
 			var board = game.BoardState.ResearchBoard;
 			var options = board.PowerActions
 				.Where(a => a.IsAvailable)
 				.OrderBy(a => a.Type)
-				.Select(a => new PowerQicStep(a.Type, null))
-				.Concat(board.QicActions
+				.Select(a => (AutomaStep)new PowerQicStep(a.Type, null))
+				.Concat((board.QicActions ?? Array.Empty<QicActionSpace>())
 					.Where(a => a.IsAvailable)
 					.OrderBy(a => a.Type)
 					.Select(a => new PowerQicStep(null, a.Type)))
+				.Concat(AutomaShipTiles.Of(game).SelectMany(TileOptions))
 				.ToList();
 			var index = AutomaSelection.NumberedIndex(options.Count, support.Count, support.CountDirection);
 			return index < 0 ? null : options[index];
+		}
+
+		private static IEnumerable<AutomaStep> TileOptions(AutomaShipTile tile)
+		{
+			if (!tile.ActionSide)
+			{
+				return new[] { new ExploreShipStep(tile.Ship) };
+			}
+			bool Free(int space) => space >= 1 && !tile.Marked.Contains(space);
+			return Enumerable.Range(1, ShipActions.Spaces)
+				.Where(Free)
+				.Select(space => new ShipSpaceStep(tile.Ship, space, Free(space - 1) ? space - 1 : null));
 		}
 
 		public static ResearchStep ChooseResearch(GaiaProjectGame game, DecisionCard support, bool highest)

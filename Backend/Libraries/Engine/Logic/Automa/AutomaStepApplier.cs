@@ -2,7 +2,9 @@ using System;
 using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Entities.Effects;
+using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Model;
+using GaiaProject.Engine.Model.Board;
 
 namespace GaiaProject.Engine.Logic.Automa
 {
@@ -54,6 +56,26 @@ namespace GaiaProject.Engine.Logic.Automa
 				case ResearchStep research:
 					Research(game, research, Record);
 					break;
+				case ExploreShipStep explore:
+				{
+					// At no cost and with no power charged (LF p.11; the author's call 2): only the shuttle and its event
+					var ship = LostFleetRules.Ship(game, explore.Ship);
+					ship.Shuttles.Add(new ShuttleOnShip { PlayerId = PlayerInGame.AutomaId, Space = LostFleetRules.LowestFreeSpace(ship) });
+					var hexId = game.BoardState.Map.Hexes.First(h => h.Spaceship == explore.Ship).Id;
+					Record(new MoveEvent { Kind = MoveEventKind.ShuttlePlaced, HexId = hexId });
+					break;
+				}
+				case ShipSpaceStep space:
+				{
+					// The tile's power tokens are the ship's action tokens: covering the spaces is all the step does (LF p.12)
+					var ship = LostFleetRules.Ship(game, space.Ship);
+					foreach (var covered in space.AlsoCovers.HasValue ? new[] { space.Space, space.AlsoCovers.Value } : new[] { space.Space })
+					{
+						ship.UsedActions.Add(covered);
+						Record(new MoveEvent { Kind = MoveEventKind.ActionSpaceUsed, Space = ActionSpaceKind.Ship, SpaceId = (int)space.Ship * 10 + covered });
+					}
+					break;
+				}
 				default:
 					throw new ArgumentOutOfRangeException(nameof(step), step, "Unknown Automa step.");
 			}

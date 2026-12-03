@@ -25,6 +25,8 @@ namespace GaiaProject.Engine.Commands
 		/// a map dictated in part is not needed by the tests or the robot, and is left out on purpose.)
 		/// </summary>
 		public DictatedMap Map { get; set; }
+		/// <summary>The spaceship the Automa has explored at the start (its tile lies action side up). A solo Lost Fleet game only.</summary>
+		public Spaceship? AutomaShip { get; set; }
 	}
 
 	/// <summary>A Lost Fleet map as it is laid, never repaired: it must be legal as it stands.</summary>

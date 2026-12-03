@@ -7,7 +7,7 @@
   "request": {
     "method": "GET",
     "path": "api/GaiaProject/UserGames?kind=active",
-    "user": "fe27a8fa-455f-4b3a-a542-386016720b9f",
+    "user": "d1d53881-8915-47e4-9e74-d2ce66acd612",
     "body": null
   },
   "response": {
@@ -18,40 +18,40 @@
       {
         "players": [
           {
-            "id": "d236af20-4c9a-4638-9475-c7f824501123",
-            "username": "bob6qqymv",
+            "id": "0d3b9721-88df-4017-a2fc-6618681d6bb3",
+            "username": "bob6z41dr",
             "avatarUrl": "https://lorempixel.com/150/150",
-            "raceId": 12,
-            "raceName": "BalTaks",
-            "color": "orange",
-            "points": 10,
-            "isActive": true,
-            "placement": null
-          },
-          {
-            "id": "fe27a8fa-455f-4b3a-a542-386016720b9f",
-            "username": "alice6qqymv",
-            "avatarUrl": "https://lorempixel.com/150/150",
-            "raceId": 1,
-            "raceName": "Terrans",
-            "color": "blue",
+            "raceId": 10,
+            "raceName": "Firaks",
+            "color": "gray",
             "points": 10,
             "isActive": false,
             "placement": null
+          },
+          {
+            "id": "d1d53881-8915-47e4-9e74-d2ce66acd612",
+            "username": "alice6z41dr",
+            "avatarUrl": "https://lorempixel.com/150/150",
+            "raceId": 6,
+            "raceName": "Xenos",
+            "color": "yellow",
+            "points": 10,
+            "isActive": true,
+            "placement": null
           }
         ],
-        "id": "a7250f3ef9370068fb3dc945",
-        "name": "Walk game 6qqymv",
-        "slug": "walk-game-6qqymv-536201",
+        "id": "40fb1a6045130cd07388dd77",
+        "name": "Walk game 6z41dr",
+        "slug": "walk-game-6z41dr-960652",
         "createdBy": {
-          "id": "fe27a8fa-455f-4b3a-a542-386016720b9f",
-          "username": "alice6qqymv",
+          "id": "d1d53881-8915-47e4-9e74-d2ce66acd612",
+          "username": "alice6z41dr",
           "avatar": null,
           "firstName": "Walk",
           "lastName": null,
-          "memberSince": "2026-12-02T23:12:34.723653+00:00"
+          "memberSince": "2026-12-03T03:06:41.730359+00:00"
         },
-        "created": "2026-12-02T23:12:41.578+00:00",
+        "created": "2026-12-03T03:06:48.811+00:00",
         "ended": null,
         "currentPhase": 1,
         "expansion": 1

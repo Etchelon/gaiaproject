@@ -12,4 +12,9 @@ namespace GaiaProject.Engine.Logic.Automa
 	public sealed record PowerQicStep(PowerActionType? Power, QicActionType? Qic) : AutomaStep;
 
 	public sealed record ResearchStep(ResearchTrackType Track, bool TakesAdvancedTile) : AutomaStep;
+
+	public sealed record ExploreShipStep(Spaceship Ship) : AutomaStep;
+
+	/// <summary>Space is 1 to 3; AlsoCovers is the space directly to its left when that one was still free, else null (LF p.12).</summary>
+	public sealed record ShipSpaceStep(Spaceship Ship, int Space, int? AlsoCovers) : AutomaStep;
 }

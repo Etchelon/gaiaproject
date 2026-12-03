@@ -22,7 +22,8 @@ namespace Rules.Test.LostFleet
 			twoPlayers.Expect("ships with 2 players", Names(new[] { Spaceship.Twilight, Spaceship.TFMars, Spaceship.Eclipse }), Names(ShipsOf(twoPlayers)));
 			solo.Expect("ships of the solo game", Names(new[] { Spaceship.Rebellion, Spaceship.TFMars, Spaceship.Eclipse }), Names(ShipsOf(solo)));
 			twoPlayers.Expect("shuttles on the ships with 2 players", 0, twoPlayers.Game.BoardState.LostFleet.Ships.Sum(s => s.Shuttles.Count));
-			solo.Expect("shuttles on the ships of the solo game", 0, solo.Game.BoardState.LostFleet.Ships.Sum(s => s.Shuttles.Count));
+			// LF p.11: the Automa has already explored one ship, the Eclipse in the rule tests
+			solo.Expect("shuttles on the ships of the solo game", 1, solo.Game.BoardState.LostFleet.Ships.Sum(s => s.Shuttles.Count));
 		}
 
 		[Fact]
@@ -57,7 +58,7 @@ namespace Rules.Test.LostFleet
 			}
 			solo.Expect("shuttles of the person", 2, LostFleetRules.Shuttles(solo.Game, person));
 			solo.Expect("shuttles of the Automa", 3, LostFleetRules.Shuttles(solo.Game, automa));
-			solo.Expect("shuttles left of the Automa", 3, LostFleetRules.ShuttlesLeft(solo.Game, automa));
+			solo.Expect("shuttles left of the Automa, one on the ship it has explored", 2, LostFleetRules.ShuttlesLeft(solo.Game, automa));
 		}
 
 		[Fact]

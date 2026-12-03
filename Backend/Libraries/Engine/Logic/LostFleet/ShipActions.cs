@@ -67,6 +67,24 @@ namespace GaiaProject.Engine.Logic.LostFleet
 			return All.SingleOrDefault(s => s.Ship == ship && s.Space == space);
 		}
 
+		/// <summary>
+		/// What a space is paid with, as the rulebook names the action: "Q.I.C." (a Q.I.C. cost), "power" (power in its cost),
+		/// "knowledge", "credit".
+		/// </summary>
+		public static string Kind(Spaceship ship, int space)
+		{
+			var cost = Get(ship, space).Cost;
+			if (cost.Qic > 0)
+			{
+				return "Q.I.C.";
+			}
+			if (cost.Power > 0)
+			{
+				return "power";
+			}
+			return cost.Knowledge > 0 ? "knowledge" : "credit";
+		}
+
 		/// <summary>The cost as the website and the refusals show it: "3 Q.I.C.", "3 power and 2 ore", "1 knowledge", "6 credits".</summary>
 		public static string Describe(Resources cost)
 		{

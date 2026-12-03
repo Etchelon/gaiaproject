@@ -52,6 +52,17 @@ try {
   // the page marks a Lost Fleet game beside its title, and nothing else
   const marked = await p.getByText('Lost Fleet', {exact: true}).count() > 0;
   if (marked !== lostFleet) throw new Error(lostFleet ? 'the game page does not show "Lost Fleet"' : 'the page of a base game shows "Lost Fleet"');
-  logs.push('game read back: expansion '+JSON.stringify(game.expansion)+', races '+JSON.stringify(game.players.map((pl) => pl.raceId))+', page mark '+marked);
+  // a Lost Fleet game covers the research board's Q.I.C. actions (the board lists none) with the colonization overlay,
+  // which the page draws on the map's minimap of the board; a base game keeps its three
+  const qics = game.boardState.researchBoard.qicActions.length;
+  if (qics !== (lostFleet ? 0 : 3)) throw new Error('the research board read back has '+qics+' Q.I.C. actions, not '+(lostFleet ? 0 : 3));
+  const overlay = p.locator('[data-colonization-overlay]');
+  // wait for what each game draws: the overlay of a Lost Fleet game, the research board's own tracks in a base game (not
+  // the minimap's frame around the board), so that a base game's count of 0 is not taken before the board is drawn
+  if (lostFleet) await overlay.first().waitFor({state: 'attached', timeout: 10000}).catch(() => {});
+  else await p.locator('.research-board > .tracks').first().waitFor({state: 'attached', timeout: 10000});
+  const overlays = await overlay.count();
+  if ((overlays > 0) !== lostFleet) throw new Error(lostFleet ? 'the page of a Lost Fleet game has no colonization overlay' : 'the page of a base game has a colonization overlay');
+  logs.push('game read back: expansion '+JSON.stringify(game.expansion)+', races '+JSON.stringify(game.players.map((pl) => pl.raceId))+', page mark '+marked+', Q.I.C. actions '+qics+', overlays '+overlays);
 } catch(e){ logs.push('ERROR '+e.stack); await p.screenshot({path:W+'/p1-error.png'}); }
 await finish(logs, browser);

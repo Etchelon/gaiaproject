@@ -124,38 +124,45 @@ namespace Rules.Test.Variants
 			g.Expect("the Automa has a faction", true, automa.RaceId.HasValue && automa.RaceId != Race.None);
 		}
 
+		/// <summary>Name, setup, options, players (the Automa not counted) and the reason of the refusal.</summary>
 		public static IEnumerable<object[]> IllegalSetups()
 		{
 			var auction = Options();
 			auction.Auction = true;
+			var baseSolo = Options();
+			baseSolo.Automa = new AutomaOptions();
 			var turnOrder = Options();
 			turnOrder.FactionSelectionMode = RaceSelectionMode.TurnOrder;
 			var roundTiles = Enum.GetValues<RoundScoringTileType>();
 			var boosters = Enum.GetValues<RoundBoosterType>();
 			return new[]
 			{
-				new object[] { "five round tiles", new DictatedSetup { RoundScoringTiles = roundTiles.Take(5).ToArray() }, Options(), "exactly 6 round scoring tiles" },
-				new object[] { "three final tiles", new DictatedSetup { FinalScoringTiles = Enum.GetValues<FinalScoringTileType>().Take(3).ToArray() }, Options(), "exactly 2" },
-				new object[] { "four boosters for 2 players", new DictatedSetup { RoundBoosters = boosters.Take(4).ToArray() }, Options(), "exactly 5 round boosters" },
-				new object[] { "eight standard tiles", new DictatedSetup { StandardTiles = Enum.GetValues<StandardTechnologyTileType>().Take(8).ToArray() }, Options(), "exactly 9" },
-				new object[] { "seven advanced tiles", new DictatedSetup { AdvancedTiles = Enum.GetValues<AdvancedTechnologyTileType>().Take(7).ToArray() }, Options(), "exactly 6" },
-				new object[] { "an unknown round tile", new DictatedSetup { RoundScoringTiles = roundTiles.Take(5).Append((RoundScoringTileType)99).ToArray() }, Options(), "is not one of the game's round scoring tiles" },
-				new object[] { "the same booster twice", new DictatedSetup { RoundBoosters = boosters.Take(4).Append(boosters[0]).ToArray() }, Options(), "twice" },
-				new object[] { "one faction for two seats", new DictatedSetup { Factions = new[] { Race.Terrans } }, Options(), "one faction per seat: 2" },
-				new object[] { "no faction", new DictatedSetup { Factions = new[] { Race.None, Race.Terrans } }, Options(), "is not one of the game's factions" },
-				new object[] { "two factions of a colour", new DictatedSetup { Factions = new[] { Race.Terrans, Race.Lantids } }, Options(), "share a faction board" },
-				new object[] { "factions chosen in turn order", new DictatedSetup { Factions = new[] { Race.Terrans, Race.Xenos } }, turnOrder, "dealt at random" },
-				new object[] { "factions in an auction", new DictatedSetup { Factions = new[] { Race.Terrans, Race.Xenos } }, auction, "in an auction" },
+				new object[] { "five round tiles", new DictatedSetup { RoundScoringTiles = roundTiles.Take(5).ToArray() }, Options(), 2, "exactly 6 round scoring tiles" },
+				new object[] { "three final tiles", new DictatedSetup { FinalScoringTiles = Enum.GetValues<FinalScoringTileType>().Take(3).ToArray() }, Options(), 2, "exactly 2" },
+				new object[] { "four boosters for 2 players", new DictatedSetup { RoundBoosters = boosters.Take(4).ToArray() }, Options(), 2, "exactly 5 round boosters" },
+				new object[] { "eight standard tiles", new DictatedSetup { StandardTiles = Enum.GetValues<StandardTechnologyTileType>().Take(8).ToArray() }, Options(), 2, "exactly 9" },
+				new object[] { "seven advanced tiles", new DictatedSetup { AdvancedTiles = Enum.GetValues<AdvancedTechnologyTileType>().Take(7).ToArray() }, Options(), 2, "exactly 6" },
+				new object[] { "an unknown round tile", new DictatedSetup { RoundScoringTiles = roundTiles.Take(5).Append((RoundScoringTileType)99).ToArray() }, Options(), 2, "is not one of the game's round scoring tiles" },
+				new object[] { "the same booster twice", new DictatedSetup { RoundBoosters = boosters.Take(4).Append(boosters[0]).ToArray() }, Options(), 2, "twice" },
+				new object[] { "one faction for two seats", new DictatedSetup { Factions = new[] { Race.Terrans } }, Options(), 2, "one faction per seat: 2" },
+				new object[] { "no faction", new DictatedSetup { Factions = new[] { Race.None, Race.Terrans } }, Options(), 2, "is not one of the game's factions" },
+				new object[] { "two factions of a colour", new DictatedSetup { Factions = new[] { Race.Terrans, Race.Lantids } }, Options(), 2, "share a faction board" },
+				new object[] { "factions chosen in turn order", new DictatedSetup { Factions = new[] { Race.Terrans, Race.Xenos } }, turnOrder, 2, "dealt at random" },
+				new object[] { "factions in an auction", new DictatedSetup { Factions = new[] { Race.Terrans, Race.Xenos } }, auction, 2, "in an auction" },
+				new object[] { "an Automa ship in a 2-player game", new DictatedSetup { AutomaShip = Spaceship.Eclipse }, LostFleetOptions(), 2, "needs a solo Lost Fleet game" },
+				new object[] { "an Automa ship in a base solo game", new DictatedSetup { AutomaShip = Spaceship.Eclipse }, baseSolo, 1, "needs a solo Lost Fleet game" },
+				new object[] { "the Twilight for the Automa", new DictatedSetup { AutomaShip = Spaceship.Twilight }, SoloLostFleetOptions(), 1, "Twilight is not a spaceship of the solo game." },
+				new object[] { "an undefined ship for the Automa", new DictatedSetup { AutomaShip = (Spaceship)99 }, SoloLostFleetOptions(), 1, "99 is not a spaceship of the solo game." },
 			};
 		}
 
 		[Theory]
 		[Trait("Kind", "Other")]
 		[MemberData(nameof(IllegalSetups))]
-		public void AnIllegalSetupIsRefusedWithItsReason(string name, DictatedSetup setup, GameOptions options, string reason)
+		public void AnIllegalSetupIsRefusedWithItsReason(string name, DictatedSetup setup, GameOptions options, int players, string reason)
 		{
 			Assert.False(string.IsNullOrEmpty(name));
-			Assert.Contains(reason, Assert.ThrowsAny<Exception>(() => Create(setup, options)).Message);
+			Assert.Contains(reason, Assert.ThrowsAny<Exception>(() => Create(setup, options, players)).Message);
 		}
 
 		[Fact]

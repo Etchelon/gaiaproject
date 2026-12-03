@@ -115,9 +115,10 @@ namespace Rules.Test.Scenario
 		/// A solo Lost Fleet game on the solo board of Boards.LostFleet, made by GameManager.CreateGame with the person's
 		/// faction dictated and the Automa (level Automa) playing the faction named, in the state creation leaves it: the
 		/// initial placement of the setup, with the Automa's own moves played while it is the active player. The Automa's
-		/// faction cannot have the person's colour.
+		/// faction cannot have the person's colour. The Automa's shuttle stands on space 1 of automaShip, so that every rule test
+		/// knows where it is.
 		/// </summary>
-		public static RuleGame StartLostFleetSolo(Race person, Race automa)
+		public static RuleGame StartLostFleetSolo(Race person, Race automa, Spaceship automaShip = Spaceship.Eclipse)
 		{
 			var options = new GameOptions
 			{
@@ -134,7 +135,7 @@ namespace Rules.Test.Scenario
 			{
 				PlayerIds = Array.Empty<string>(),
 				Options = options,
-				Setup = new DictatedSetup { Factions = new[] { person }, Map = Boards.LostFleet(1) },
+				Setup = new DictatedSetup { Factions = new[] { person }, Map = Boards.LostFleet(1), AutomaShip = automaShip },
 			};
 			return Create(command, SeatId(1));
 		}

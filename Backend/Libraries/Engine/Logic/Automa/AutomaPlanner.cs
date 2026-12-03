@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Board;
 
@@ -144,6 +145,10 @@ namespace GaiaProject.Engine.Logic.Automa
 				PowerQicStep { Qic: { } qic } => $"takes the Q.I.C. action \"{qic.ToDescription()}\"",
 				ResearchStep { TakesAdvancedTile: true } research => $"stays at level 4 in {research.Track.ToDescription()}",
 				ResearchStep research => $"advances in {research.Track.ToDescription()}",
+				ExploreShipStep explore => $"explores the {LostFleetRules.Name(explore.Ship)}",
+				ShipSpaceStep { AlsoCovers: { } left } space =>
+					$"takes the {ShipActions.Kind(space.Ship, space.Space)} action of the {LostFleetRules.Name(space.Ship)} and covers its {ShipActions.Kind(space.Ship, left)} action",
+				ShipSpaceStep space => $"takes the {ShipActions.Kind(space.Ship, space.Space)} action of the {LostFleetRules.Name(space.Ship)}",
 				_ => throw new ArgumentOutOfRangeException(nameof(step), step, "Unknown Automa step.")
 			};
 		}

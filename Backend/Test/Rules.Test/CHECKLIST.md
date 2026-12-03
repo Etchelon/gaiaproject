@@ -635,7 +635,7 @@ Sources: `LF p.N` is the rulebook of the expansion (English, v1.0, 2024); `LF ar
 | LF-SHIP-11 | Exploring a spaceship is an action of a turn like the others: afterwards the player may convert and ends the turn | LF p.9 | tested |
 | LF-SHIP-12 | The Gleens' special action lets them explore a spaceship with 2 more range | LF p.11 | not-implemented |
 | LF-SHIP-13 | The Moweyds start with a shuttle on the T F Mars | LF p.13 | not-implemented |
-| LF-SHIP-14 | The Automa explores a spaceship through its spaceship tiles, at no cost | LF p.11 | not-implemented |
+| LF-SHIP-14 | The Automa explores a spaceship through its spaceship tiles, at no cost | LF p.11 | tested |
 | LF-SHIP-15 | A player with an Exploration Shuttle on a spaceship can use its action spaces; without a shuttle there they cannot | LF p.10 | tested |
 | LF-SHIP-16 | A spaceship's action space is covered by an action token when used and cannot be used again by anyone that round; the tokens leave at the end of the round | LF p.10; LF p.12 | tested |
 | LF-SHIP-17 | The cost printed above a spaceship's action space is paid: Q.I.C., power with ore or knowledge, knowledge, or credits | LF p.10; LF art Boards/Ships | tested |
@@ -651,6 +651,11 @@ Sources: `LF p.N` is the rulebook of the expansion (English, v1.0, 2024); `LF ar
 | LF-SHIP-27 | T F Mars, credit action (3 credits): 1 free terraforming step for a mine | LF p.14; LF art Boards/Ships/TFMars.webp | tested |
 | LF-SHIP-28 | T F Mars, power action (2 power): start a Gaia project without moving power tokens to the Gaia area; the transdim planet becomes a Gaia planet at once and can take a mine later in the same round | LF p.14; LF art Boards/Ships/TFMars.webp | tested |
 | LF-SHIP-29 | Eclipse, credit action (6 credits): build a mine on asteroids in range at no extra cost, without needing or discarding a Gaiaformer | LF p.14; LF art Boards/Ships/Eclipse.webp | tested |
-| LF-SHIP-30 | In a Lost Fleet game the Q.I.C. actions of the research board are covered and cannot be used | LF p.10 | not-implemented |
-| LF-SHIP-31 | In the solo game a spaceship action the person uses is marked on the Automa's spaceship tile | LF p.11 | not-implemented |
+| LF-SHIP-30 | In a Lost Fleet game the Q.I.C. actions of the research board are covered and cannot be used | LF p.10 | tested |
+| LF-SHIP-31 | In the solo game a spaceship action the person uses is marked on the Automa's spaceship tile | LF p.11 | tested |
 | LF-SHIP-32 | The mine after the T F Mars' terraforming step cannot go on asteroids nor on a Gaia planet, printed or made by a Gaia project | LF p.14; owner ruling 2026-12-03 | tested |
+| LF-SHIP-33 | In the solo game the Automa's three spaceship tiles lie on the research board's Q.I.C. actions in the order Rebellion, Eclipse, T F Mars; one of them, drawn at random, lies action side up and the Automa has a shuttle on that spaceship | LF p.11; LF art Boards/Ships/Automa | tested |
+| LF-SHIP-34 | At the end of the round the power tokens leave the Automa's spaceship tiles together with the action tokens | LF p.12 | tested |
+| LF-SHIP-35 | The Automa's "power / Q.I.C. action" counts as options the uncovered power actions of the research board, each of its spaceship tiles with the spaceship side up, and each uncovered space of a tile with the action side up | LF p.11; LF p.12 | tested |
+| LF-SHIP-36 | When the Automa explores a spaceship its tile is turned to the action side, and the spaces of that spaceship already used this round are covered on it at once | LF p.12 | tested |
+| LF-SHIP-37 | A space the Automa takes on a tile's action side is covered, together with the space to its left on the same tile when that one is still empty; action tokens cover the matching spaces of the spaceship; the Automa gains nothing | LF p.12 | tested |

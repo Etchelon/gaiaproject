@@ -39,6 +39,12 @@ namespace GaiaProject.Engine.Logic.LostFleet
 			return game.BoardState.LostFleet?.Ships.SingleOrDefault(s => s.Id == ship);
 		}
 
+		/// <summary>The ship's name in a sentence, as the rulebook writes it: "Twilight", "Rebellion", "T F Mars", "Eclipse".</summary>
+		public static string Name(Spaceship ship)
+		{
+			return ship == Spaceship.TFMars ? "T F Mars" : ship.ToString();
+		}
+
 		/// <summary>The free shuttle space with the lowest number, where the next shuttle goes (LF p.9); 0 when the ship is full.</summary>
 		public static int LowestFreeSpace(ShipState ship)
 		{
