@@ -66,7 +66,7 @@ namespace GaiaProject.Engine.Logic.Utils
 				ResourcesCost rc => CanPayCost(rc, ctx, out reason),
 				PowerTokensCost rc => CanPayCost(rc, ctx, out reason),
 				StartGaiaProjectCost gpc => CanPayCost(gpc, ctx, out reason),
-				UseFederationTokenCost ufc => CanPayCost(cost, ctx, out reason),
+				UseFederationTokenCost ufc => CanPayCost(ufc, ctx, out reason),
 				_ => throw new Exception($"Cost of type {cost.Type} not handled.")
 			};
 		}
