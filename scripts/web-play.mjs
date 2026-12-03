@@ -3,7 +3,8 @@
 // race dialog, place their first structures and take their starting boosters, the first actions of round 1 are played,
 // then the creator rolls the game back from the log. Every move must show on the other player's page without a reload,
 // and the mover's page must leave "Executing..." by itself. Needs the local Supabase, the API on http://localhost:5080
-// and the website running (pnpm dev in Frontend/Web). Usage: node scripts/web-play.mjs (ROUND_MOVES=4 by default).
+// and the website running (pnpm dev in Frontend/Web). Usage: node scripts/web-play.mjs (ROUND_MOVES=4 by default);
+// EXPANSION=lost-fleet makes the first game a Lost Fleet one.
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
@@ -12,6 +13,7 @@ const WEB = process.env.WEB_URL ?? "http://localhost:3000";
 const API = process.env.API_BASE_URL ?? "http://localhost:5080";
 const MAIL = "http://127.0.0.1:55324";
 const ROUND_MOVES = Number(process.env.ROUND_MOVES ?? 4);
+const LOST_FLEET = process.env.EXPANSION === "lost-fleet";
 // Screenshots of a failure land in .web-smoke/ at the repository root (git-ignored).
 const OUT = fileURLToPath(new URL("../.web-smoke", import.meta.url));
 
@@ -23,15 +25,17 @@ function check(name, ok, detail = "") {
 }
 const log = (...a) => console.log("   " + a.join(" "));
 
+// The sign-in link of the mail, on the website at WEB: Supabase may mail its own default address, so the link is rebuilt
+// from the query string that holds the token_hash.
 async function signInLink(email, since) {
   for (let i = 0; i < 40; i++) {
     const found = await (await fetch(MAIL + "/api/v1/search?query=" + encodeURIComponent("to:" + email))).json();
     const message = (found.messages ?? []).find((m) => new Date(m.Created) > since);
     if (message) {
       const full = await (await fetch(MAIL + "/api/v1/message/" + message.ID)).json();
-      const link = (full.HTML ?? "").match(/href="([^"]*\/auth\/confirm[^"]*)"/);
-      if (!link) throw new Error("the mail to " + email + " has no /auth/confirm link");
-      return link[1].replaceAll("&amp;", "&");
+      const link = (full.HTML ?? "").match(/href="([^"]*token_hash=[^"]*)"/);
+      if (!link) throw new Error("the mail to " + email + " has no link with a token_hash");
+      return WEB + "/auth/confirm?" + new URL(link[1].replaceAll("&amp;", "&")).search.slice(1);
     }
     await new Promise((r) => setTimeout(r, 500));
   }
@@ -148,7 +152,7 @@ try {
   const made = await api("api/GaiaProject/CreateGame", creator.access_token, {
     playerIds: [other.user.id],
     // the players pick their factions in turn order; no auction, no sector rotation
-    options: { factionSelectionMode: 1, turnOrderSelectionMode: 0, auction: false, rotateSectorsInSetup: false, mapShape: 1, startingVPs: 10, gameName: "Play smoke " + Date.now().toString(36) },
+    options: { factionSelectionMode: 1, turnOrderSelectionMode: 0, auction: false, rotateSectorsInSetup: false, mapShape: 1, startingVPs: 10, gameName: "Play smoke " + Date.now().toString(36), ...(LOST_FLEET ? { expansion: 1 } : {}) },
   });
   const gameId = made.json?.id;
   const gameSlug = made.json?.slug;
@@ -156,6 +160,8 @@ try {
   log("game " + gameId);
   const game = async () => (await api("api/GaiaProject/Game/" + gameId, creator.access_token)).json;
   const snap = async () => JSON.stringify(await game(), (k, v) => (k === "timestamp" ? undefined : v));
+  const created = await game();
+  check(LOST_FLEET ? "the game is a Lost Fleet one (expansion 1)" : "the game is a base game (no expansion)", LOST_FLEET ? created.expansion === 1 : !("expansion" in created), JSON.stringify(created.expansion));
 
   const P = { [creator.user.id]: A.page, [other.user.id]: B.page };
   const name = new Map([[A.page, A.name], [B.page, B.name]]);

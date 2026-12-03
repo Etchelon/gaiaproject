@@ -20,6 +20,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Update="DataAccess/StoredMembers.baseline.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Folder Include="Logic/ActionHandlers/Setup/" />
   </ItemGroup>
 

@@ -20,6 +20,10 @@ namespace GaiaProject.Engine.Model
 		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public AutomaOptions Automa { get; set; }
 
+		// 0 is a base game and is left out of the stored document, so a base game is stored as before the expansion
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+		public Expansion Expansion { get; set; }
+
 		internal GameOptions Clone()
 		{
 			return new GameOptions
@@ -35,7 +39,8 @@ namespace GaiaProject.Engine.Model
 				MaxPlayers = MaxPlayers,
 				StartingVPs = StartingVPs,
 				MinutesPerMove = MinutesPerMove,
-				Automa = Automa?.Clone()
+				Automa = Automa?.Clone(),
+				Expansion = Expansion
 			};
 		}
 	}

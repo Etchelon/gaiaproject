@@ -136,7 +136,7 @@ afterwards with one command; step 3 must not be trusted without it.
 
 ### 3. Recordings in the repository
 
-- `npm run recording:add -- <game id> <name>` (root `package.json`)
+- `pnpm recording:add <game id> <name>` (root `package.json`)
   compresses `.recordings/<game id>.jsonl` to
   `Backend/Test/Endpoint.Test/Recordings/<name>.jsonl.gz`.
 - The first one, `opening-2p`, is produced by `npm run walk` against the

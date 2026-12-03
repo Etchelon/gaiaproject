@@ -26,7 +26,8 @@ public static class GameCommandsEndpoints
 
 	/// <summary>
 	/// The new game's id and slug. A creator without a username is refused with a text 400; an invalid command throws
-	/// in the Engine (500), as on the old server. A missing body is checked first, as MVC's binding did.
+	/// in the Engine (500), as on the old server. A dictated setup refused by GamesService.CreateGame (outside
+	/// Development, or illegal) is a text 400 with the reason. A missing body is checked first, as MVC's binding did.
 	/// </summary>
 	private static async Task<Results<Ok<CreatedGameViewModel>, ContentHttpResult>> CreateGame(
 		[FromBody] CreateGameCommand? command, HttpRequest request, GamesService games, CurrentUser currentUser)
@@ -39,8 +40,12 @@ public static class GameCommandsEndpoints
 		{
 			return TypedResults.Text("Choose a username first.", statusCode: StatusCodes.Status400BadRequest);
 		}
-		var (id, slug) = await games.CreateGame(command, currentUser.Id!);
-		return TypedResults.Ok(new CreatedGameViewModel { Id = id, Slug = slug });
+		var created = await games.CreateGame(command, currentUser.Id!);
+		if (created.Refusal != null)
+		{
+			return TypedResults.Text(created.Refusal, statusCode: StatusCodes.Status400BadRequest);
+		}
+		return TypedResults.Ok(new CreatedGameViewModel { Id = created.Id, Slug = created.Slug });
 	}
 
 	/// <summary>

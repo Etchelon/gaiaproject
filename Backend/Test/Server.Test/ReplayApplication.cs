@@ -20,16 +20,24 @@ namespace Server.Test
 	{
 		private readonly InMemoryGameData _gameData;
 		private readonly InMemoryUserData _userData;
+		private readonly string _environment;
 
-		public ReplayApplication(InMemoryGameData gameData, InMemoryUserData userData)
+		/// <param name="environment">Outside Development the setting the Development file would hold is given here instead.</param>
+		public ReplayApplication(InMemoryGameData gameData, InMemoryUserData userData, string environment = "Development")
 		{
+			_environment = environment;
 			_gameData = gameData;
 			_userData = userData;
 		}
 
 		protected override void ConfigureWebHost(IWebHostBuilder builder)
 		{
-			builder.UseEnvironment("Development");
+			builder.UseEnvironment(_environment);
+			if (_environment != "Development")
+			{
+				// appsettings.Development.json holds it and is read in Development only
+				builder.UseSetting("App:AllowedOrigins", "https://a.example");
+			}
 			// Program.cs reads these before Build(); UseSetting is the way to reach it that early
 			builder.UseSetting("Recording:Directory", "");
 			builder.UseSetting("Database:ProjectUrl", "http://127.0.0.1:9");

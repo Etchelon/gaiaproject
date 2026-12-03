@@ -55,7 +55,6 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/ActionHandlers/Setup/BidForRaceActionHandler.cs | Validate | dead | Lines 88-89: `HasEnoughPoints` always returns true (its check is commented out; no rule caps a bid, LATER.md line 39). Lines 80-85 are defensive: a player holding a race is never active again in the auction |
 | Logic/ActionHandlers/Setup/PlaceInitialStructureActionHandler.cs | DetermineNextPlayer | dead | The branch of line 58 for an Ivits planetary institute already placed: the Ivits place it last (RACE-IVITS-04), so it is never counted placed while a next player is sought |
 | Logic/ActionHandlers/Setup/SelectRaceActionHandler.cs | Validate | not a rule | Defensive: a player who chose a race is not asked again (VAR-04) |
-| Logic/Board/BoardRandomizer.cs | .ctor | dead | The `useCustomMap` branch: no caller asks for the custom map |
 | Logic/Board/Map/HexesExtensions.cs | NotEmpty | not a rule | Called only by `IvitsPlaceSpaceStationActionHandler` lines 62-75, a station placed next to the Ivits' federation (PENDING OWNER, LATER.md line 36) |
 | Logic/Board/Map/HexesExtensions.cs | Colonizable | not a rule | Used only by `MapService.GetColonizableHexesOfType` and `GetHexesColonizableBy`. Called only by the server's view of what the active player may do (`ActivePlayerResolver`): what the website offers, not a rule |
 | Logic/Board/Map/HexesExtensions.cs | Distinct | not a rule | Defensive: the callers always pass at least one cluster |
@@ -75,6 +74,8 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/Board/Map/MapService.cs | GetColonizableHexesOfType | not a rule | Called only by the server's view of what the active player may do (`ActivePlayerResolver`): what the website offers, not a rule |
 | Logic/Board/Map/MapService.cs | GetHexesColonizableBy | not a rule | Called only by the server's view of what the active player may do (`ActivePlayerResolver`): what the website offers, not a rule |
 | Logic/Board/Map/MapService.cs | GetPlayersHexes | not a rule | The `includeWithLantidsMine: false` branch is asked only by the server's `ActivePlayerResolver`: what the website offers, not a rule |
+| Logic/Catalog/GameCatalog.cs | SetOf | dead | The null arm of the attribute lookup: the catalog reads only members the enum declares, and each has a field |
+| Logic/Catalog/GameCatalog.cs | SetsInPlay | dead | The unknown-expansion arm: the catalog reads it only for the values the Expansion enum declares; an unknown expansion is refused earlier, by `Members<T>.InPlay` |
 | Logic/Entities/ActionEffects.cs | .ctor | dead | Nothing creates an `ActionEffects` |
 | Logic/Entities/ActionEffects.cs | Action | dead | Nothing creates an `ActionEffects` |
 | Logic/Entities/ActionEffects.cs | Add | dead | Nothing creates an `ActionEffects` |

@@ -1,4 +1,5 @@
 using System;
+using System.Text.Json.Serialization;
 using GaiaProject.Engine.Enums;
 using GaiaProject.ViewModels.Users;
 
@@ -13,5 +14,9 @@ namespace GaiaProject.ViewModels
 		public DateTime Created { get; set; }
 		public DateTime? Ended { get; set; }
 		public GamePhase CurrentPhase { get; set; }
+
+		/// <summary>Null for a base game, so that its views are as they were before the expansion.</summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public Expansion? Expansion { get; set; }
 	}
 }

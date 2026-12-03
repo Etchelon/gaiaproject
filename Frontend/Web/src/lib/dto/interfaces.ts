@@ -5,6 +5,7 @@ import type {
 	AutomaDifficulty,
 	BrainstoneLocation,
 	BuildingType,
+	Expansion,
 	FederationTokenType,
 	FinalScoringTileType,
 	GamePhase,
@@ -43,6 +44,8 @@ export interface GameBaseDto {
 	created: string;
 	ended: string | null;
 	currentPhase: GamePhase;
+	/** Left out for a base game. */
+	expansion?: Expansion;
 }
 
 /** The Automa's player id in a solo game, mirroring the Engine's PlayerInGame.AutomaId: how its seat is recognised. */
@@ -474,6 +477,7 @@ export interface GameOptions {
 	startingVPs?: number;
 	minutesPerMove?: number;
 	automa?: AutomaOptionsDto;
+	expansion?: Expansion;
 }
 
 export interface AutomaOptionsDto {

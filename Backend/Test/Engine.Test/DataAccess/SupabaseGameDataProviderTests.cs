@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Engine.Test.Logic.ActionHandlers;
 using GaiaProject.Engine.DataAccess;
+using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Actions;
 using GaiaProject.Engine.Model.Decisions;
@@ -252,6 +253,29 @@ namespace Engine.Test.DataAccess
 			await _provider.DeleteGame(id);
 
 			Assert.Null(await _provider.GetLastSeen(id, p1.ToString()));
+		}
+
+		[Fact]
+		public async Task TheExpansionColumnFollowsTheDocument()
+		{
+			var (p1, p2) = await TwoPlayers();
+			var game = await NewGame(p1, p2);
+			var id = await _provider.CreateGame(game);
+
+			Assert.Contains("\"none\"", await _fixture.Rest.GetStringAsync($"games?id=eq.{id}&select=expansion"));
+
+			game.Options = new GameOptions { Expansion = Expansion.LostFleet };
+			await _provider.SaveGame(game);
+
+			Assert.Contains("\"lost_fleet\"", await _fixture.Rest.GetStringAsync($"games?id=eq.{id}&select=expansion"));
+			Assert.Equal(Expansion.LostFleet, (await _provider.GetGame(id)).Options.Expansion);
+
+			// Inserted as a Lost Fleet game, not only updated to one: the column's default is 'none'
+			var lostFleet = await NewGame(p1, p2);
+			lostFleet.Options = new GameOptions { Expansion = Expansion.LostFleet };
+			var lostFleetId = await _provider.CreateGame(lostFleet);
+
+			Assert.Contains("\"lost_fleet\"", await _fixture.Rest.GetStringAsync($"games?id=eq.{lostFleetId}&select=expansion"));
 		}
 
 		[Fact]

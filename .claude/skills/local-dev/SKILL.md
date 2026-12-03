@@ -108,7 +108,7 @@ first such request after the stack is up. With the stack up the line is
   to `.recordings/<game id>.jsonl` (git-ignored). The setting is
   `Recording:Directory` in `appsettings.Development.json`; outside
   Development nothing is recorded.
-- `pnpm recording:add -- <game id> <name>`, from the repository root,
+- `pnpm recording:add <game id> <name>`, from the repository root,
   turns a local recording into the replay test
   `Backend/Test/Server.Test/Recordings/<name>.jsonl.gz`. It refuses a
   name that exists.
@@ -125,6 +125,22 @@ first such request after the stack is up. With the stack up the line is
 - `pnpm walk` plays the opening of a
   two-player game in two headless browsers, with the 7 live-update checks. It prints `walk: 12 steps` and
   `walk: game <id>`, and writes screenshots to `.walk/` (git-ignored).
+- `WALK_API_URL` (default http://localhost:5080): the API the walk calls.
+- `WALK_EXPANSION=lost-fleet`: the walk creates a Lost Fleet game, and checks its mark on the game page and on its card.
+- `WALK_SETUP=<path of a JSON file holding a setup>`: the walk creates the game by the API with that setup (factions
+  and tiles as named; the API takes it in Development only) instead of by the form, e.g.
+  `scripts/fixtures/setups/base-2p.json` (Xenos for the creator, Terrans for the other player).
+- `EXPANSION=lost-fleet`: `node scripts/web-play.mjs` makes its first game a Lost Fleet one.
+- Beside another checkout's apps on 5080 and 3000 (the same local Supabase), run this checkout's on 5090 and 3010, each
+  as a background task, and put `WALK_API_URL=http://localhost:5090 WALK_APP_URL=http://localhost:3010` (walk) or
+  `API_BASE_URL=http://localhost:5090 WEB_URL=http://localhost:3010` (web-play) in front of the robot:
+
+  ```bash
+  dotnet run --project Backend/Server --launch-profile Server -- --urls http://localhost:5090
+  cd Frontend/Web && pnpm build && PORT=3010 ORIGIN=http://localhost:3010 API_BASE_URL=http://localhost:5090 node --env-file=.env.local build
+  ```
+
+  The robot signs in on the website it drives, whatever address the mailed link names.
 - Three scripts beside the walk need more than the stack, all run from the
   repository root: `node scripts/api-smoke.mjs` (18 cases) and
   `node scripts/realtime-smoke.mjs` (9 cases: the private channel, presence

@@ -179,13 +179,13 @@ namespace Engine.Test.DataAccess
 		/// <summary>
 		/// The members a stored class keeps: properties with a setter of any visibility, and public fields
 		/// </summary>
-		private sealed record StoredMember(MemberInfo Member, Type Type, Action<object, object> Set)
+		internal sealed record StoredMember(MemberInfo Member, Type Type, Action<object, object> Set)
 		{
 			public string Name => Member.Name;
 			public T Attribute<T>() where T : Attribute => Member.GetCustomAttribute<T>();
 		}
 
-		private static class StoredTypes
+		internal static class StoredTypes
 		{
 			private static readonly Type[] Roots = { typeof(GaiaProjectGame), typeof(InitialGaiaProjectGameState) };
 

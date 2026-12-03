@@ -319,3 +319,8 @@ export enum ActionSpaceKind {
 	PlanetaryInstitute,
 	RightAcademy,
 }
+
+export enum Expansion {
+	None,
+	LostFleet,
+}

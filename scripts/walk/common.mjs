@@ -7,7 +7,8 @@ export const W = fileURLToPath(new URL("../../.walk", import.meta.url));
 fs.mkdirSync(W, { recursive: true });
 // The website the walk drives (Frontend/Web): WALK_APP_URL overrides the address.
 export const APP = (process.env.WALK_APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
-export const API = "http://localhost:5080";
+// The API the walk calls (Backend/Server): WALK_API_URL overrides the address.
+export const API = (process.env.WALK_API_URL ?? "http://localhost:5080").replace(/\/$/, "");
 // At most this many screenshots per walk (about 1.3 MB each); .walk/ is emptied when a walk starts.
 const MAX_SCREENSHOTS = Number(process.env.WALK_MAX_SCREENSHOTS ?? 120);
 const screenshots = () => fs.readdirSync(W).filter((f) => f.endsWith(".png")).length;

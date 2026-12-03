@@ -59,14 +59,14 @@ isOneToOne: false
                   ]
                 },"games": {
                   Row: {
-                    "created": string,"created_by": string,"ended": string | null,"id": string,"name": string,"player_ids": (string)[],"slug": string,"state": NonNullable<Json>
+                    "created": string,"created_by": string,"ended": string | null,"expansion": string,"id": string,"name": string,"player_ids": (string)[],"slug": string,"state": NonNullable<Json>
                   }
                   ComputedFields: never
                   Insert: {
-                    "created": string,"created_by": string,"ended"?: string | null,"id": string,"name": string,"player_ids": (string)[],"slug": string,"state": NonNullable<Json>
+                    "created": string,"created_by": string,"ended"?: string | null,"expansion"?: string,"id": string,"name": string,"player_ids": (string)[],"slug": string,"state": NonNullable<Json>
                   }
                   Update: {
-                    "created"?: string,"created_by"?: string,"ended"?: string | null,"id"?: string,"name"?: string,"player_ids"?: (string)[],"slug"?: string,"state"?: NonNullable<Json>
+                    "created"?: string,"created_by"?: string,"ended"?: string | null,"expansion"?: string,"id"?: string,"name"?: string,"player_ids"?: (string)[],"slug"?: string,"state"?: NonNullable<Json>
                   }
                   Relationships: [
                     {

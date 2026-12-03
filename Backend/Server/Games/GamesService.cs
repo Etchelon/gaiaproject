@@ -6,12 +6,31 @@ using GaiaProject.Engine.Model.Actions;
 namespace GaiaProject.Server.Games;
 
 /// <summary>What changes a game, through the Engine's GameManager.</summary>
-public sealed class GamesService(GameManager gameManager)
+public sealed class GamesService(GameManager gameManager, IHostEnvironment environment)
 {
-	public async Task<(string Id, string Slug)> CreateGame(CreateGameCommand command, string creatorId)
+	/// <summary>The new game's id and slug, or why it was refused (then Id and Slug are null).</summary>
+	public sealed record CreatedGame(string? Id, string? Slug, string? Refusal);
+
+	/// <summary>
+	/// A dictated setup is for tests: it is taken in Development only, whoever the caller, and an illegal one is refused
+	/// with its reason. An otherwise invalid command throws in the Engine.
+	/// </summary>
+	public async Task<CreatedGame> CreateGame(CreateGameCommand command, string creatorId)
 	{
+		if (command.Setup != null)
+		{
+			if (!environment.IsDevelopment())
+			{
+				return new CreatedGame(null, null, "A dictated setup is only accepted in development.");
+			}
+			var reason = DictatedSetupValidator.Validate(command);
+			if (reason != null)
+			{
+				return new CreatedGame(null, null, reason);
+			}
+		}
 		var game = await gameManager.CreateGame(command, creatorId);
-		return (game.Id, game.Slug);
+		return new CreatedGame(game.Id, game.Slug, null);
 	}
 
 	/// <summary>The action is stamped with the player's id and current username (stored in the game, shown in the log).</summary>

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using GaiaProject.Engine.Commands;
 using GaiaProject.Engine.DataAccess;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic;
@@ -105,6 +106,29 @@ namespace Engine.Test.Logic.Automa
 				Assert.True(person.RaceId.HasValue);
 				Assert.NotEqual(RaceUtils.GetColor(automa.RaceId.Value), RaceUtils.GetColor(person.RaceId.Value));
 			}
+		}
+
+		[Fact]
+		public async Task ADictatedFactionIsThePersonsAndTheAutomaTakesAnotherColour()
+		{
+			for (var i = 0; i < 40; i++)
+			{
+				var command = SoloStore.Solo(null, AutomaDifficulty.Automa, RaceSelectionMode.Random);
+				command.Setup = new DictatedSetup { Factions = new[] { Race.Terrans } };
+				var game = await new SoloStore().Manager.CreateGame(command, SoloStore.PersonId);
+
+				Assert.Equal(Race.Terrans, game.Players.Single(p => !p.IsAutoma).RaceId);
+				Assert.NotEqual(RaceUtils.GetColor(Race.Terrans), RaceUtils.GetColor(game.Players.Single(p => p.IsAutoma).RaceId.Value));
+			}
+		}
+
+		[Fact]
+		public async Task ADictatedFactionOfTheAutomasColourIsRefused()
+		{
+			var command = SoloStore.Solo(Race.Terrans, AutomaDifficulty.Automa, RaceSelectionMode.Random);
+			command.Setup = new DictatedSetup { Factions = new[] { Race.Lantids } };
+			var ex = await Assert.ThrowsAnyAsync<Exception>(() => new SoloStore().Manager.CreateGame(command, SoloStore.PersonId));
+			Assert.Contains("the colour of the Automa", ex.Message);
 		}
 
 		[Fact]

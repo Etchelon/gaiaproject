@@ -1,0 +1,70 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using GaiaProject.Engine.Enums;
+
+namespace GaiaProject.Engine.Logic.Catalog
+{
+	/// <summary>
+	/// The one place that answers which members of a component enum are in play in a game: a draw or a listing of a
+	/// component asks here instead of listing the enum, so an expansion's members never reach a base game.
+	/// </summary>
+	public static class GameCatalog
+	{
+		/// <summary>
+		/// The members a general draw is made from, in the order of the enum. A member without the attribute is Base.
+		/// A base game: Base and BaseOnly. A Lost Fleet game: Base and LostFleet. LostFleetShips is never in a general draw.
+		/// </summary>
+		public static IReadOnlyList<T> InPlay<T>(Expansion expansion) where T : struct, Enum
+		{
+			return Members<T>.InPlay(expansion).List;
+		}
+
+		public static bool IsInPlay<T>(Expansion expansion, T member) where T : struct, Enum
+		{
+			return Members<T>.InPlay(expansion).Set.Contains(member);
+		}
+
+		/// <summary>InPlay&lt;Race&gt; without Race.None</summary>
+		public static IReadOnlyList<Race> Factions(Expansion expansion)
+		{
+			return InPlay<Race>(expansion).Where(r => r != Race.None).ToList();
+		}
+
+		private static IReadOnlyList<ComponentSet> SetsInPlay(Expansion expansion)
+		{
+			return expansion switch
+			{
+				Expansion.None => new[] { ComponentSet.Base, ComponentSet.BaseOnly },
+				Expansion.LostFleet => new[] { ComponentSet.Base, ComponentSet.LostFleet },
+				_ => throw new ArgumentOutOfRangeException(nameof(expansion), expansion, "Unknown expansion."),
+			};
+		}
+
+		/// <summary>The attributes of an enum are read once, the first time the enum is asked about, and the answer kept per expansion.</summary>
+		private static class Members<T> where T : struct, Enum
+		{
+			private static readonly Dictionary<Expansion, (IReadOnlyList<T> List, HashSet<T> Set)> ByExpansion =
+				Enum.GetValues<Expansion>().ToDictionary(e => e, e =>
+				{
+					var sets = SetsInPlay(e);
+					var list = Enum.GetValues<T>().Where(m => sets.Contains(SetOf(m))).ToList();
+					return ((IReadOnlyList<T>)list.AsReadOnly(), new HashSet<T>(list));
+				});
+
+			public static (IReadOnlyList<T> List, HashSet<T> Set) InPlay(Expansion expansion)
+			{
+				return ByExpansion.TryGetValue(expansion, out var members)
+					? members
+					: throw new ArgumentOutOfRangeException(nameof(expansion), expansion, "Unknown expansion.");
+			}
+
+			private static ComponentSet SetOf(T member)
+			{
+				var field = typeof(T).GetField(member.ToString(), BindingFlags.Public | BindingFlags.Static);
+				return field?.GetCustomAttribute<ComponentSetAttribute>()?.Set ?? ComponentSet.Base;
+			}
+		}
+	}
+}

@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Utils;
 using Xunit;
@@ -53,6 +55,23 @@ namespace Engine.Test.Logic.Utils
 						break;
 				}
 			}
+		}
+
+		[Fact]
+		public void RandomFactionsAreOnePerColourAndReachEveryFaction()
+		{
+			var drawn = new HashSet<Race>();
+			for (var draw = 0; draw < 300; draw++)
+			{
+				var factions = RaceUtils.RandomizeRaces(4, Expansion.None);
+
+				Assert.Equal(4, factions.Count);
+				Assert.DoesNotContain(Race.None, factions);
+				Assert.Equal(4, factions.Select(RaceUtils.GetColor).Distinct().Count());
+				drawn.UnionWith(factions);
+			}
+
+			Assert.Equal(14, drawn.Count);
 		}
 	}
 }

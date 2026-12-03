@@ -5,7 +5,7 @@
 	import LoadError from '#lib/components/LoadError.svelte';
 	import OptionCard from '#lib/components/OptionCard.svelte';
 	import ShellIcon from '#lib/components/ShellIcon.svelte';
-	import { AutomaDifficulty, Race, RaceSelectionMode } from '#lib/dto/enums.js';
+	import { AutomaDifficulty, Expansion, Race, RaceSelectionMode } from '#lib/dto/enums.js';
 	import type { UserInfoDto } from '#lib/dto/interfaces.js';
 	import { createGame, getRandomGameName } from '#lib/remote/games.remote.js';
 	import { getProfile } from '#lib/remote/profile.remote.js';
@@ -50,6 +50,8 @@
 	let balancingMethod = $state<'auction' | 'sector-rotation' | ''>('');
 	let startingVPs = $state(MIN_VPS);
 	let isCreating = $state(false);
+	let expansion = $state(Expansion.None);
+	const expansionLabels = { [Expansion.None]: 'Base game', [Expansion.LostFleet]: 'The Lost Fleet' };
 
 	// solo: the Automa takes the other seat, so nobody is invited
 	let solo = $state(false);
@@ -126,7 +128,8 @@
 				automa: solo ? { faction: automaFaction, difficulty: automaDifficulty } : null,
 				raceSelectionMode: raceSelectionMode === 'random' ? RaceSelectionMode.Random : RaceSelectionMode.TurnOrder,
 				balancingMethod: balancingMethod || null,
-				startingVPs
+				startingVPs,
+				expansion
 			});
 			await goto(`/game/${slug}`);
 		} catch (e) {
@@ -253,6 +256,11 @@
 						{/each}
 					</div>
 				{/if}
+				<h3 id="game-kind" class="mt-4 mb-2 text-xs tracking-wide text-nebula">Game</h3>
+				<div role="radiogroup" aria-labelledby="game-kind" class="grid gap-2.5 sm:grid-cols-2">
+					<OptionCard name="expansion" label="Base game" hint="The game as it comes in its box" checked={expansion === Expansion.None} onselect={() => (expansion = Expansion.None)} />
+					<OptionCard name="expansion" label="The Lost Fleet" hint="With the expansion" checked={expansion === Expansion.LostFleet} onselect={() => (expansion = Expansion.LostFleet)} />
+				</div>
 			</section>
 
 			<section class="hud p-4 lg:p-5">
@@ -366,6 +374,8 @@
 		<aside class="hud p-5 lg:sticky lg:top-0">
 			<h2 class="gaia-font mb-3.5 text-[15px]">Summary</h2>
 			<dl class="mb-5 grid grid-cols-[auto_1fr] gap-x-3.5 gap-y-2.5 text-[13px]">
+				<dt class="text-nebula">Game</dt>
+				<dd class="text-right">{expansionLabels[expansion]}</dd>
 				<dt class="text-nebula">Players</dt>
 				<dd class="text-right">
 					{#if solo}

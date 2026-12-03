@@ -45,6 +45,7 @@ public static partial class GameViews
 			Created = game.Created,
 			Ended = game.Ended,
 			CurrentPhase = game.CurrentPhaseId,
+			Expansion = ExpansionOf(game),
 			Players = (game.Players ?? []).Select(p => PlayerInfo(p, activePlayerId, users)).ToList(),
 		};
 	}
@@ -70,6 +71,10 @@ public static partial class GameViews
 			Placement = player.Placement,
 		};
 	}
+
+	/// <summary>The expansion a game is played with: null for a base game (or a game with no options), which names none.</summary>
+	private static Expansion? ExpansionOf(GaiaProjectGame game) =>
+		game.Options?.Expansion is var expansion and not Expansion.None ? expansion : null;
 
 	private static string Avatar(User profile) => string.IsNullOrEmpty(profile.Avatar) ? NoAvatar : profile.Avatar;
 

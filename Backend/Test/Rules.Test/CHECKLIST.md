@@ -566,3 +566,14 @@ Sources: `RB p.N` is the rulebook (English, October 2017), `FAQ "..."` the Errat
 | VAR-10 | Starting VPs: every player starts with the chosen number of VP, at least 10, instead of 10 | game option | tested |
 | VAR-11 | Sector rotation: the last player in turn order may rotate the sectors before the races are chosen | game option; FAQ "Errata, p.19" | tested |
 | VAR-12 | Sector rotation is available only with race selection by free choice | game option | tested |
+
+## The Lost Fleet
+
+Sources: `LF p.N` is the rulebook of the expansion (English, v1.0, 2024); `LF art <path>` is the picture of a component, under `Frontend/Web/static/assets/Resources`. The rest is as above.
+
+### Game option
+
+| Id | Rule | Source | Status |
+|----|------|--------|--------|
+| LF-OPT-01 | A game is created either as a base game or with The Lost Fleet; a game that says nothing is a base game, and the choice stays with the game | game option | tested |
+| LF-OPT-02 | A base game is set up from the components of the base game only, and a faction that is not in the game's set cannot be chosen | game option | tested |

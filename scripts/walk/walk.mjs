@@ -1,13 +1,15 @@
 // The two-player browser walk: sign-in, profile, game creation, the setup phase and STEPS turns of round 1.
-// Needs the local Supabase, the API on :5080 and the website (Frontend/Web) on WALK_APP_URL (http://localhost:3000 by
-// default). Usage: pnpm walk (STEPS=12 by default).
+// Needs the local Supabase, the API on WALK_API_URL (http://localhost:5080 by default) and the website (Frontend/Web) on
+// WALK_APP_URL (http://localhost:3000 by default). Usage: pnpm walk (STEPS=12 by default).
+// WALK_EXPANSION=lost-fleet creates a Lost Fleet game; WALK_SETUP=<a JSON file holding a setup> creates it by the API with
+// that setup (03-create.mjs).
 // pnpm walk:full (WALK_FULL=1) rolls back once after those turns, then plays on until the game is over.
 // pnpm walk also runs the live-update checks (06-round.mjs with LIVE=1, then 12-live.mjs); both modes run 13-refused.mjs (the
 // page after a move the server refuses).
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import { W, APP, gameId } from "./common.mjs";
+import { W, APP, API, gameId } from "./common.mjs";
 
 const STEPS = Number(process.env.STEPS ?? 12);
 const FULL = process.env.WALK_FULL === "1";
@@ -28,14 +30,14 @@ async function up(name, url, how) {
 }
 async function apiOk() {
   try {
-    return (await fetch("http://localhost:5080/api/GaiaProject/AllGames?kind=active")).status === 200;
+    return (await fetch(API + "/api/GaiaProject/AllGames?kind=active")).status === 200;
   } catch {
     return false;
   }
 }
 await up("Mailpit (local Supabase)", "http://127.0.0.1:55324/", "pnpm supabase:start");
 if (!(await apiOk())) {
-  console.error("walk: the API does not answer 200 at http://localhost:5080 (dotnet run --project Backend/Server --launch-profile Server)");
+  console.error("walk: the API does not answer 200 at " + API + " (dotnet run --project Backend/Server --launch-profile Server, or WALK_API_URL)");
   process.exit(2);
 }
 await up("the website", APP + "/healthz", "pnpm dev in Frontend/Web, or WALK_APP_URL");

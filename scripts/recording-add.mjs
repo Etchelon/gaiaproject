@@ -1,5 +1,5 @@
 // Copies a game recorded by the development recorder (.recordings/, see Backend/Server/Recording) into the replay
-// test's recordings, gzipped. Usage: pnpm recording:add -- <game id> <name>
+// test's recordings, gzipped. Usage: pnpm recording:add <game id> <name>
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,7 +7,7 @@ import zlib from "node:zlib";
 
 const [gameId, name] = process.argv.slice(2);
 if (!gameId || !name) {
-  console.error("recording:add: usage: pnpm recording:add -- <game id> <name>");
+  console.error("recording:add: usage: pnpm recording:add <game id> <name>");
   process.exit(2);
 }
 const root = fileURLToPath(new URL("..", import.meta.url));

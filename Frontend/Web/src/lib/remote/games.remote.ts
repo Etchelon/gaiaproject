@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 import { command, getRequestEvent, query } from '$app/server';
-import { AutomaDifficulty, MapShape, Race, RaceSelectionMode, TurnOrderSelectionMode } from '#lib/dto/enums.js';
+import { AutomaDifficulty, Expansion, MapShape, Race, RaceSelectionMode, TurnOrderSelectionMode } from '#lib/dto/enums.js';
 import type { CreateGameCommand, CreatedGameDto, GameInfoDto, Page } from '#lib/dto/interfaces.js';
 import { api, routes } from '#lib/server/api.js';
 import { requireUser } from '#lib/server/auth.js';
@@ -47,7 +47,8 @@ export const createGame = command(
 			automa: v.nullable(v.object({ faction: v.nullable(v.enum(Race)), difficulty: v.enum(AutomaDifficulty) })),
 			raceSelectionMode: v.enum(RaceSelectionMode),
 			balancingMethod: v.nullable(v.picklist(['auction', 'sector-rotation'])),
-			startingVPs: v.pipe(v.number(), v.integer(), v.minValue(10))
+			startingVPs: v.pipe(v.number(), v.integer(), v.minValue(10)),
+			expansion: v.enum(Expansion)
 		}),
 		v.forward(
 			v.check(({ automa, playerIds }) => automa !== null || playerIds.length >= 1, 'Add at least 1 player.'),
@@ -58,7 +59,7 @@ export const createGame = command(
 			['playerIds']
 		),
 	),
-	async ({ gameName, playerIds, automa, raceSelectionMode, balancingMethod, startingVPs }) => {
+	async ({ gameName, playerIds, automa, raceSelectionMode, balancingMethod, startingVPs, expansion }) => {
 		requireUser('command');
 		const body: CreateGameCommand = {
 			playerIds,
@@ -71,7 +72,8 @@ export const createGame = command(
 				// as the old site did: the number of the other players (a solo game plays on the 2-player map)
 				mapShape: automa ? MapShape.Standard2P : (playerIds.length as MapShape),
 				startingVPs,
-				...(automa ? { automa } : {})
+				...(automa ? { automa } : {}),
+				...(expansion !== Expansion.None ? { expansion } : {})
 			}
 		};
 		const created = await api.post<CreatedGameDto>(routes.createGame, body);

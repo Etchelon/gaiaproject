@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { GamePhase } from '#lib/dto/enums.js';
+	import { Expansion, GamePhase } from '#lib/dto/enums.js';
 	import type { GameInfoDto } from '#lib/dto/interfaces.js';
 	import { by } from '#lib/utils/collections.js';
 	import { formatDate } from '#lib/utils/dates.js';
@@ -20,7 +20,8 @@
 	const active = $derived(ended ? undefined : game.players.find((p) => p.isActive));
 	const yourTurn = $derived(!!userId && active?.id === userId);
 	const phase = $derived(ended ? 'Finished' : game.currentPhase === GamePhase.Setup ? 'Setup' : 'Rounds');
-	const meta = $derived(game.ended ? `Finished on ${formatDate(game.ended)}` : `Started on ${formatDate(game.created)} · ${phase} phase`);
+	const mark = $derived(game.expansion === Expansion.LostFleet ? ' · Lost Fleet' : '');
+	const meta = $derived((game.ended ? `Finished on ${formatDate(game.ended)}` : `Started on ${formatDate(game.created)} · ${phase} phase`) + mark);
 	const row = $derived(layout === 'row');
 </script>
 

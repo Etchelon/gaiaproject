@@ -193,7 +193,7 @@ A player who was away for several moves gets a "while you were away" recap inste
 - Engine (`Backend/Test/Engine.Test`, test-first): for each action type, the events recorded and their order.
 - Server (`Backend/Test/Server.Test`): the views change, so the replay test fails for every recording. All five are
   regenerable (`opening-2p` by `pnpm walk`, the full games by `pnpm walk:full`): re-record them in the same commit
-  (`node scripts/recording-add.mjs <id> <name>`, since the `pnpm recording:add --` form fails on pnpm 12), and
+  (`node scripts/recording-add.mjs <id> <name>`, since `pnpm recording:add` with a `--` before its arguments fails on pnpm 12), and
   update snapshots. The new routes are tested for authorization, the unknown game, the spectator, and the clamp after a
   rollback.
 - Website: `pnpm check`, `pnpm build`, and the running site (`local-dev`): a two-browser game showing a live move

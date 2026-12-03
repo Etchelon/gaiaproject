@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -177,6 +178,71 @@ namespace Server.Test
 				Assert.Equal(HttpStatusCode.NotFound, await server.AssertSnapshot(HttpMethod.Get, $"{Games}/GameBySlug/no-such-game-000000", creator,
 					context: "unknown slug"));
 			}
+		}
+
+		private static string LostFleetCommand(string otherPlayer, string expansion = "1") =>
+			CreateCommand(otherPlayer).Replace("\"options\":{", $"\"options\":{{\"expansion\":{expansion},");
+
+		/// <summary>Game/{id} as the creator, as the other player and signed out, then the creator's list of active games: the "expansion" member of each answer.</summary>
+		private static async Task<JToken?[]> ExpansionInEveryView(SnapshotServer server, string gameId, string creator, string other)
+		{
+			var views = new List<JToken?>();
+			foreach (var asUser in new string?[] { creator, other, null })
+			{
+				using var view = await server.Send(HttpMethod.Get, $"{Games}/Game/{gameId}", asUser);
+				var body = await view.Content.ReadAsStringAsync();
+				Assert.True(view.StatusCode == HttpStatusCode.OK, $"Game/{gameId} as {asUser}: {(int)view.StatusCode} {body}");
+				views.Add(JObject.Parse(body));
+			}
+			using var list = await server.Send(HttpMethod.Get, $"{Games}/UserGames?kind=active", creator);
+			var items = JArray.Parse(await list.Content.ReadAsStringAsync());
+			views.Add(Assert.Single(items));
+			return views.ToArray();
+		}
+
+		[Fact]
+		public async Task CreateGame_WithTheLostFleet_SaysSoInEveryView()
+		{
+			var recording = Recording.Load("opening-2p");
+			using var server = new SnapshotServer(new InMemoryGameData(), Users(recording));
+			var (creator, other) = CreatorAndOther(recording);
+			var (gameId, _) = await Create(server, creator, LostFleetCommand(other));
+
+			Assert.Equal(Expansion.LostFleet, (await server.GameData.GetGame(gameId)).Options.Expansion);
+			foreach (var view in await ExpansionInEveryView(server, gameId, creator, other))
+			{
+				Assert.Equal(1, (int)view!["expansion"]!);
+			}
+		}
+
+		[Fact]
+		public async Task CreateGame_BaseGame_NamesNoExpansionInAnyView()
+		{
+			var recording = Recording.Load("opening-2p");
+			using var server = new SnapshotServer(new InMemoryGameData(), Users(recording));
+			var (creator, other) = CreatorAndOther(recording);
+			var (gameId, _) = await Create(server, creator, CreateCommand(other));
+
+			foreach (var view in await ExpansionInEveryView(server, gameId, creator, other))
+			{
+				Assert.False(((JObject)view!).ContainsKey("expansion"));
+			}
+		}
+
+		[Theory]
+		[InlineData("7")]
+		[InlineData("\"lost\"")]
+		[InlineData("null")]
+		public async Task CreateGame_WithAnUnknownExpansion_CreatesNoGame(string expansion)
+		{
+			var recording = Recording.Load("opening-2p");
+			using var server = new SnapshotServer(new InMemoryGameData(), Users(recording));
+			var (creator, other) = CreatorAndOther(recording);
+
+			using var created = await server.Send(HttpMethod.Post, $"{Games}/CreateGame", creator, LostFleetCommand(other, expansion));
+			Assert.NotEqual(HttpStatusCode.OK, created.StatusCode);
+			using var list = await server.Send(HttpMethod.Get, $"{Games}/UserGames?kind=active", creator);
+			Assert.Empty(JArray.Parse(await list.Content.ReadAsStringAsync()));
 		}
 
 		/// <summary>

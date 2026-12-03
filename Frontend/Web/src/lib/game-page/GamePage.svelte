@@ -10,6 +10,7 @@
 	import { innerWidth } from 'svelte/reactivity/window';
 	import type { RemoteQuery } from '$app/server';
 	import Page from '#lib/components/Page.svelte';
+	import { Expansion } from '#lib/dto/enums.js';
 	import type { GameStateDto } from '#lib/dto/interfaces.js';
 	import { ActiveView, isDialogView } from '#lib/utils/types.js';
 	import AnimationLayer from './animation/AnimationLayer.svelte';
@@ -153,7 +154,7 @@
 	</div>
 {/snippet}
 
-<Page title={store.game.name}>
+<Page title={store.game.name} mark={store.game.expansion === Expansion.LostFleet ? 'Lost Fleet' : undefined}>
 	{#if isMobile !== true}
 		<div class="h-full" class:desktop-only={isMobile === undefined}>{@render layout(false)}</div>
 	{/if}

@@ -7,6 +7,7 @@ using GaiaProject.Common.Reflection;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic;
 using GaiaProject.Engine.Logic.Board.Map;
+using GaiaProject.Engine.Logic.Catalog;
 using GaiaProject.Engine.Logic.Entities;
 using GaiaProject.Engine.Logic.Entities.Effects.Costs;
 using GaiaProject.Engine.Logic.FederationRules;
@@ -470,15 +471,7 @@ namespace GaiaProject.Server.Games.Views
 						}
 					case ActionType.SelectRace:
 						{
-							var allRaces = new List<Race>();
-							var existingRaces = Enum.GetValues(typeof(Race));
-							var enumerator = existingRaces.GetEnumerator();
-							while (enumerator.MoveNext())
-							{
-								allRaces.Add((Race)enumerator.Current);
-							}
-
-							allRaces.Remove(Race.None);
+							var allRaces = GameCatalog.Factions(game.Options.Expansion);
 							var takenRaces = game.Options.Auction
 								? game.Setup.AuctionState.AvailableRaces
 								: game.Players
@@ -640,9 +633,8 @@ namespace GaiaProject.Server.Games.Views
 					{
 						var interaction = new InteractionStateViewModel();
 						var selectableStandardTiles = new List<StandardTechnologyTileType>();
-						foreach (var standardTileType in Enum.GetValues(typeof(StandardTechnologyTileType)))
+						foreach (var type in GameCatalog.InPlay<StandardTechnologyTileType>(game.Options.Expansion))
 						{
-							var type = (StandardTechnologyTileType)standardTileType;
 							if (player.State.StandardTechnologyTiles.Any(t => t.Id == type))
 							{
 								continue;

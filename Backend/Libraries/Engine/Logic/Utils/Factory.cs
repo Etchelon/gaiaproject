@@ -40,7 +40,7 @@ namespace GaiaProject.Engine.Logic.Utils
 				if (options.FactionSelectionMode == RaceSelectionMode.Random)
 				{
 					subPhase = SetupSubPhase.Auction;
-					var races = RaceUtils.RandomizeRaces(nPlayers);
+					var races = RaceUtils.RandomizeRaces(nPlayers, options.Expansion);
 					auctionState = AuctionState.FromAvailableRaces(races);
 					firstPlayer.Actions = ActionState.FromAction(ActionType.BidForRace);
 				}

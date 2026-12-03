@@ -26,6 +26,8 @@ namespace GaiaProject.Engine.DataAccess.Rows
 		public DateTime? Ended { get; set; }
 		[Column("player_ids")]
 		public List<string> PlayerIds { get; set; }
+		[Column("expansion")]
+		public string Expansion { get; set; }
 		[Column("state")]
 		public JsonElement State { get; set; }
 	}

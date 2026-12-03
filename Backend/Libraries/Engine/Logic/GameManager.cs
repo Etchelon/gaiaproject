@@ -14,6 +14,7 @@ using GaiaProject.Engine.Logic.Abstractions;
 using GaiaProject.Engine.Logic.Automa;
 using GaiaProject.Engine.Logic.Board;
 using GaiaProject.Engine.Logic.Board.Map;
+using GaiaProject.Engine.Logic.Catalog;
 using GaiaProject.Engine.Logic.Entities;
 using GaiaProject.Engine.Logic.Entities.Effects;
 using GaiaProject.Engine.Logic.Entities.Effects.Gains;
@@ -198,6 +199,17 @@ namespace GaiaProject.Engine.Logic
 					errorMessage = "Unknown Automa difficulty.";
 				}
 			}
+			if (command.Options != null && !Enum.IsDefined(command.Options.Expansion))
+			{
+				valid = false;
+				errorMessage = "Unknown expansion.";
+			}
+			// The engine's own reason comes first; a dictated setup is judged only on a command otherwise legal
+			if (valid)
+			{
+				errorMessage = DictatedSetupValidator.Validate(command);
+				valid = errorMessage == null;
+			}
 			return (valid, errorMessage);
 		}
 
@@ -224,6 +236,7 @@ namespace GaiaProject.Engine.Logic
 				}
 			};
 			var solo = command.Options.Automa;
+			var dictatedFactions = command.Setup?.Factions;
 			foreach (var id in command.PlayerIds ?? Array.Empty<string>())
 			{
 				var username = await _userManager.GetUsername(id);
@@ -242,7 +255,8 @@ namespace GaiaProject.Engine.Logic
 			if (solo != null)
 			{
 				command.Options.Auction = false;
-				var faction = solo.Faction ?? AutomaFactions.All[ThreadSafeRandom.ThisThreadsRandom.Next(AutomaFactions.All.Count)].Race;
+				var personFaction = dictatedFactions?[0];
+				var faction = solo.Faction ?? DrawAutomaFaction(personFaction);
 				players.Add(new PlayerInGame
 				{
 					Id = PlayerInGame.AutomaId,
@@ -254,26 +268,35 @@ namespace GaiaProject.Engine.Logic
 					Automa = AutomaDecks.Deal(solo.Difficulty, new Random(ThreadSafeRandom.ThisThreadsRandom.Next())),
 					Actions = new ActionState()
 				});
-				if (command.Options.FactionSelectionMode == RaceSelectionMode.Random)
+				if (personFaction.HasValue)
+				{
+					players[0].RaceId = personFaction;
+				}
+				else if (command.Options.FactionSelectionMode == RaceSelectionMode.Random)
 				{
 					var automaColor = RaceUtils.GetColor(faction);
-					var candidates = Enum.GetValues<Race>().Where(r => r != Race.None && RaceUtils.GetColor(r) != automaColor).ToList();
+					var candidates = GameCatalog.Factions(command.Options.Expansion).Where(r => RaceUtils.GetColor(r) != automaColor).ToList();
 					players[0].RaceId = candidates[ThreadSafeRandom.ThisThreadsRandom.Next(candidates.Count)];
 				}
 			}
 			else
 			{
+				// Dictated factions go by seat, so they are given before the turn order is shuffled
+				for (var seat = 0; seat < (dictatedFactions?.Length ?? 0); seat++)
+				{
+					players[seat].RaceId = dictatedFactions[seat];
+				}
 				if (command.Options.TurnOrderSelectionMode == TurnOrderSelectionMode.Random)
 				{
 					RandomizePlayersOrder(players);
 				}
-				if (command.Options.FactionSelectionMode == RaceSelectionMode.Random && !command.Options.Auction)
+				if (command.Options.FactionSelectionMode == RaceSelectionMode.Random && !command.Options.Auction && dictatedFactions == null)
 				{
-					players = RandomizeRaces(players);
+					players = RandomizeRaces(players, command.Options.Expansion);
 				}
 			}
 
-			var boardRandomizer = new BoardRandomizer(players.Select(p => p.Id).ToArray(), soloAgainstAutoma: solo != null);
+			var boardRandomizer = new BoardRandomizer(players.Select(p => p.Id).ToArray(), command.Options, command.Setup);
 			boardRandomizer.Randomize();
 			var newGame = new GaiaProjectGame
 			{
@@ -309,6 +332,15 @@ namespace GaiaProject.Engine.Logic
 			return played;
 		}
 
+		/// <summary>Any of the Automa's factions, or with the person's faction dictated, one of another colour than theirs.</summary>
+		private static Race DrawAutomaFaction(Race? personFaction)
+		{
+			var candidates = AutomaFactions.All
+				.Where(f => !personFaction.HasValue || RaceUtils.GetColor(f.Race) != RaceUtils.GetColor(personFaction.Value))
+				.ToList();
+			return candidates[ThreadSafeRandom.ThisThreadsRandom.Next(candidates.Count)].Race;
+		}
+
 		private void RandomizePlayersOrder(List<PlayerInGame> players)
 		{
 			var index = 0;
@@ -316,10 +348,10 @@ namespace GaiaProject.Engine.Logic
 			players.ForEach(p => p.InitialOrder = ++index);
 		}
 
-		private List<PlayerInGame> RandomizeRaces(List<PlayerInGame> players)
+		private List<PlayerInGame> RandomizeRaces(List<PlayerInGame> players, Expansion expansion)
 		{
 			return players
-				.Zip(RaceUtils.RandomizeRaces(players.Count), (player, race) =>
+				.Zip(RaceUtils.RandomizeRaces(players.Count, expansion), (player, race) =>
 				{
 					player.RaceId = race;
 					return player;

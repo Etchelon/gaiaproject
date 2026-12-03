@@ -10,7 +10,7 @@ try {
   await p.getByRole('button', {name:'Send me a sign-in link'}).click();
   await p.getByText('Check your inbox for the sign-in link.').waitFor({timeout:10000});
   await p.screenshot({path:W+'/'+tag+'-02-link-sent.png'});
-  const link = await latestLink(email, since); logs.push('LINK '+link);
+  const link = await latestLink(email, since, APP); logs.push('LINK '+link);
   // the link carries a token_hash: it signs in whichever browser opens it (here the one that asked); a first login lands on /profile
   await p.goto(link); await p.waitForURL(APP+'/profile', {timeout:10000}); await p.waitForLoadState('networkidle');
   logs.push('URL after link: '+p.url());

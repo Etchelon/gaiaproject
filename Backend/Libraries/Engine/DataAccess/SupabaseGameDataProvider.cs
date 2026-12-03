@@ -166,6 +166,7 @@ namespace GaiaProject.Engine.DataAccess
 				Created = game.Created,
 				Ended = game.Ended,
 				PlayerIds = game.Players.Where(p => !p.IsAutoma).Select(p => p.Id).ToList(),
+				Expansion = ExpansionColumn.Of(game.Options),
 				State = ToState(game),
 			};
 		}

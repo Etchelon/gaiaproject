@@ -2,6 +2,7 @@
 using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Abstractions;
+using GaiaProject.Engine.Logic.Catalog;
 using GaiaProject.Engine.Logic.Entities.Effects;
 using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
@@ -59,6 +60,10 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Setup
 
 		protected override (bool isValid, string errorMessage) Validate(GaiaProjectGame game, SelectRaceAction action)
 		{
+			if (!IsInTheGame(game, action))
+			{
+				return (false, "This faction is not part of this game.");
+			}
 			if (HasPickedRaceAlready())
 			{
 				return (false, "Player has already picked a race.");
@@ -79,6 +84,11 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Setup
 		}
 
 		#region
+
+		private static bool IsInTheGame(GaiaProjectGame game, SelectRaceAction action)
+		{
+			return GameCatalog.Factions(game.Options.Expansion).Contains(action.Race);
+		}
 
 		private bool HasPickedRaceAlready()
 		{

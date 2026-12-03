@@ -5,6 +5,7 @@ using GaiaProject.Common;
 using GaiaProject.Common.Extensions;
 using GaiaProject.Common.Utils;
 using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic.Catalog;
 using GaiaProject.Engine.Model;
 
 namespace GaiaProject.Engine.Logic.Utils
@@ -17,20 +18,16 @@ namespace GaiaProject.Engine.Logic.Utils
 			public string Name { get; set; }
 		}
 
-		public static List<Race> RandomizeRaces(int nPlayers)
+		public static List<Race> RandomizeRaces(int nPlayers, Expansion expansion)
 		{
-			// Shuffle colors and take N of them (where N is the number of players)
-			return Enumerable.Range(1, 7)
+			// The factions of a colour share a board: shuffle the colours, take one per player, then one faction of each colour
+			return GameCatalog.Factions(expansion)
+				.GroupBy(GetColor)
+				.Select(colour => colour.ToList())
 				.ToList()
 				.Shuffle()
 				.Take(nPlayers)
-				.Select(color =>
-				{
-					// Now choose which race to use for this color
-					var odd = ThreadSafeRandom.ThisThreadsRandom.Next(0, 2);
-					var raceId = color * 2 - odd;
-					return (Race)raceId;
-				})
+				.Select(factions => factions[ThreadSafeRandom.ThisThreadsRandom.Next(factions.Count)])
 				.ToList();
 		}
 

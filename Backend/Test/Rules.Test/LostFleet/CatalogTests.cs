@@ -1,0 +1,77 @@
+using System;
+using System.Collections;
+using System.Linq;
+using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic.Catalog;
+using GaiaProject.Engine.Logic.Utils;
+using GaiaProject.Engine.Model;
+using GaiaProject.Engine.Model.Actions;
+using Rules.Test.Scenario;
+using Xunit;
+
+namespace Rules.Test.LostFleet
+{
+	/// <summary>The components a game is set up from, by its expansion (game option).</summary>
+	public class CatalogTests
+	{
+		[Theory]
+		[Trait("Rule", "LF-OPT-02")]
+		[InlineData(typeof(Race), 15)]                        // 14 factions and None (RB p.2)
+		[InlineData(typeof(RoundScoringTileType), 10)]        // RB p.5
+		[InlineData(typeof(FinalScoringTileType), 6)]         // RB p.5
+		[InlineData(typeof(StandardTechnologyTileType), 9)]   // RB p.4
+		[InlineData(typeof(AdvancedTechnologyTileType), 15)]  // RB p.4
+		[InlineData(typeof(RoundBoosterType), 10)]            // RB p.5
+		[InlineData(typeof(FederationTokenType), 7)]          // six types and the Gleens' one (RB p.2)
+		[InlineData(typeof(PowerActionType), 7)]              // research board
+		[InlineData(typeof(QicActionType), 3)]                // research board
+		public void ABaseGameIsSetUpFromTheBaseComponents(Type component, int expected)
+		{
+			// The catalog is generic over the enum: the theory names the enum as a type, so it is called through reflection
+			var inPlay = typeof(GameCatalog).GetMethod(nameof(GameCatalog.InPlay))!
+				.MakeGenericMethod(component)
+				.Invoke(null, new object[] { Expansion.None });
+
+			Assert.Equal(expected, ((IEnumerable)inPlay!).Cast<object>().Count());
+		}
+
+		[Fact]
+		[Trait("Rule", "LF-OPT-02")]
+		public void ABaseGameOffersTheFourteenFactions()
+		{
+			// RB p.2: seven double-sided faction boards, one colour each
+			var factions = GameCatalog.Factions(Expansion.None);
+
+			Assert.Equal(14, factions.Count);
+			Assert.DoesNotContain(Race.None, factions);
+			var byColour = factions.GroupBy(RaceUtils.GetColor).ToList();
+			Assert.Equal(7, byColour.Count);
+			Assert.All(byColour, colour => Assert.Equal(2, colour.Count()));
+		}
+
+		[Fact]
+		[Trait("Rule", "LF-OPT-02")]
+		public void AnUnknownExpansionHasNoComponents()
+		{
+			// game option: a game is a base game or a Lost Fleet game, nothing else
+			var unknown = (Expansion)99;
+
+			Assert.Throws<ArgumentOutOfRangeException>(() => GameCatalog.InPlay<Race>(unknown));
+			Assert.Throws<ArgumentOutOfRangeException>(() => GameCatalog.IsInPlay(unknown, Race.Terrans));
+		}
+
+		[Fact]
+		[Trait("Rule", "LF-OPT-02")]
+		public void AFactionOutsideTheGamesSetCannotBeChosen()
+		{
+			// game option: a faction can only be chosen among those of the game's set
+			var g = RuleGame.StartWithoutRaces(2, new GameOptions { GameName = "Catalog", FactionSelectionMode = RaceSelectionMode.TurnOrder });
+
+			var unknown = g.RefusesAs("P1", new SelectRaceAction { Race = (Race)99 }, "not part of this game");
+			var none = g.RefusesAs("P1", new SelectRaceAction { Race = Race.None }, "not part of this game");
+
+			Assert.True(unknown.Clean);
+			Assert.True(none.Clean);
+		}
+	}
+}

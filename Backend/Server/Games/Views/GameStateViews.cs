@@ -22,6 +22,7 @@ public static partial class GameViews
 			Created = game.Created,
 			Ended = game.Ended,
 			CurrentPhase = game.CurrentPhaseId,
+			Expansion = ExpansionOf(game),
 			Players = Caught(() => game.Players.OrderBy(p => p.State != null ? p.State.CurrentRoundTurnOrder : p.InitialOrder))
 				?.Select(p => PlayerInGame(p, game))
 				.ToList() ?? [],
