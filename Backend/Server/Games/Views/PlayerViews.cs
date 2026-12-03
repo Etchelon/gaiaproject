@@ -127,6 +127,7 @@ public static partial class GameViews
 			Available = gaiaformer.Available,
 			SpentInGaiaArea = gaiaformer.SpentInGaiaArea,
 			OnHexId = gaiaformer.OnHexId,
+			Retired = gaiaformer.Retired,
 		};
 	}
 

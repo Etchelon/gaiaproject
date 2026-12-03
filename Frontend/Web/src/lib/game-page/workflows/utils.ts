@@ -92,7 +92,7 @@ function fromRoundsAction(playerId: string, game: GameStateDto, action: Availabl
 	const player = game.players.find((p) => p.id === playerId)!;
 	switch (action.type) {
 		case ActionType.ColonizePlanet:
-			return new ColonizePlanetWorkflow(action.interactionState);
+			return new ColonizePlanetWorkflow(action.interactionState, game);
 		case ActionType.UpgradeExistingStructure:
 			return new UpgradeExistingStructureWorkflow(action.interactionState, game, player);
 		case ActionType.ResearchTechnology:

@@ -112,6 +112,34 @@ namespace Rules.Test.Scenario
 		}
 
 		/// <summary>
+		/// A solo Lost Fleet game on the solo board of Boards.LostFleet, made by GameManager.CreateGame with the person's
+		/// faction dictated and the Automa (level Automa) playing the faction named, in the state creation leaves it: the
+		/// initial placement of the setup, with the Automa's own moves played while it is the active player. The Automa's
+		/// faction cannot have the person's colour.
+		/// </summary>
+		public static RuleGame StartLostFleetSolo(Race person, Race automa)
+		{
+			var options = new GameOptions
+			{
+				GameName = "Rule test",
+				Expansion = Expansion.LostFleet,
+				// Factions are dictated only when they are dealt at random
+				FactionSelectionMode = RaceSelectionMode.Random,
+				Auction = false,
+				RotateSectorsInSetup = false,
+				StartingVPs = 10,
+				Automa = new AutomaOptions { Faction = automa, Difficulty = AutomaDifficulty.Automa },
+			};
+			var command = new CreateGameCommand
+			{
+				PlayerIds = Array.Empty<string>(),
+				Options = options,
+				Setup = new DictatedSetup { Factions = new[] { person }, Map = Boards.LostFleet(1) },
+			};
+			return Create(command, SeatId(1));
+		}
+
+		/// <summary>
 		/// A game on the introductory board whose players have no race and no player state yet: the options decide the
 		/// first setup step (race selection, auction or map assembly), whose own effects make the player states.
 		/// </summary>

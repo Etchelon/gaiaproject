@@ -97,10 +97,11 @@ namespace Engine.Test.Logic.Automa
 		}
 
 		[Fact]
-		public async Task TheAutomaPlaysARoundOnTheLostFleetMap()
+		public async Task TheAutomaPlaysTwoRoundsOnTheLostFleetMap()
 		{
 			// 20 random Lost Fleet maps, each Automa faction at least twice, the person's faction dealt at random: the person
-			// places on the first hexes of its home type, takes the first booster and passes every turn until round 2
+			// places on the first hexes of its home type, takes the first booster and passes every turn until round 3. The
+			// Automa may build on asteroids and protoplanets on the way: nothing it plays may throw
 			for (var i = 0; i < 20; i++)
 			{
 				var store = new SoloStore();
@@ -109,13 +110,9 @@ namespace Engine.Test.Logic.Automa
 				var personFaction = game.GetPlayer(SoloStore.PersonId).RaceId!.Value;
 
 				game = await new ScriptedPerson(store, game.Id, personFaction)
-					.PlayUntil(g => g.CurrentPhaseId == GamePhase.Rounds && g.Rounds.CurrentRound == 2);
+					.PlayUntil(g => g.CurrentPhaseId == GamePhase.Rounds && g.Rounds.CurrentRound == 3);
 
-				var onNewPlanets = game.BoardState.Map.Hexes
-					.Where(h => h.PlanetType is PlanetType.Asteroids or PlanetType.Protoplanet)
-					.Where(h => h.Buildings.Any(b => b.PlayerId == PlayerInGame.AutomaId))
-					.Select(h => h.Id);
-				Assert.Empty(onNewPlanets);
+				Assert.Equal(3, game.Rounds.CurrentRound);
 			}
 		}
 

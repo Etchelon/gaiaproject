@@ -7,7 +7,7 @@
   "request": {
     "method": "GET",
     "path": "api/GaiaProject/AllGames?kind=active",
-    "user": "8b641ecf-d9d3-43c1-ba17-c7c3d6f6fe1f",
+    "user": "621a0ec0-ad30-45d0-bb97-3befb5329f60",
     "body": null
   },
   "response": {
@@ -19,11 +19,11 @@
         {
           "players": [
             {
-              "id": "8b641ecf-d9d3-43c1-ba17-c7c3d6f6fe1f",
-              "username": "solo6kh3oc",
+              "id": "621a0ec0-ad30-45d0-bb97-3befb5329f60",
+              "username": "solo6nxbyn",
               "avatarUrl": "https://lorempixel.com/150/150",
-              "raceId": 2,
-              "raceName": "Lantids",
+              "raceId": 1,
+              "raceName": "Terrans",
               "color": "blue",
               "points": 10,
               "isActive": true,
@@ -41,18 +41,18 @@
               "placement": null
             }
           ],
-          "id": "79fc5f89864bee4ae44b0775",
-          "name": "Solo walk 6kh3oc",
-          "slug": "solo-walk-6kh3oc-932771",
+          "id": "b7443dfad6d1afbb27b85816",
+          "name": "Solo walk 6nxbyn",
+          "slug": "solo-walk-6nxbyn-009878",
           "createdBy": {
-            "id": "8b641ecf-d9d3-43c1-ba17-c7c3d6f6fe1f",
-            "username": "solo6kh3oc",
+            "id": "621a0ec0-ad30-45d0-bb97-3befb5329f60",
+            "username": "solo6nxbyn",
             "avatar": null,
             "firstName": "Walk",
             "lastName": null,
-            "memberSince": "2026-12-02T20:16:57.009013+00:00"
+            "memberSince": "2026-12-02T21:53:33.080712+00:00"
           },
-          "created": "2026-12-02T20:16:59.605+00:00",
+          "created": "2026-12-02T21:53:35.274+00:00",
           "ended": null,
           "currentPhase": 0,
           "expansion": 1

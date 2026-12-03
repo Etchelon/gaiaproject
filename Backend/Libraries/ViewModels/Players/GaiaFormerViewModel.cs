@@ -1,4 +1,5 @@
-﻿
+﻿using System.Text.Json.Serialization;
+
 namespace GaiaProject.ViewModels.Players
 {
     public class GaiaformerViewModel
@@ -7,5 +8,9 @@ namespace GaiaProject.ViewModels.Players
         public bool Available { get; set; }
         public bool SpentInGaiaArea { get; set; }
         public string OnHexId { get; set; }
+
+        /// <summary>Used up on asteroids: absent for a Gaiaformer that is not, so a base game's view is unchanged.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool Retired { get; set; }
     }
 }

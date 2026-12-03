@@ -206,6 +206,9 @@ namespace GaiaProject.Engine.Logic.Utils
 			return targetPlanetType switch
 			{
 				PlanetType.Gaia => TerraformationCost.OneQic,
+				// LF p.10: the same for every faction, so the faction's own table is not read
+				PlanetType.Protoplanet => TerraformationCost.ThreeSteps,
+				PlanetType.Asteroids => TerraformationCost.ZeroSteps,
 				_ => TerraformingCostsByRace[race][targetPlanetType]
 			};
 		}

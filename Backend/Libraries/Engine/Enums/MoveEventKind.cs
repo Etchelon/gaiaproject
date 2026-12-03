@@ -35,6 +35,7 @@ namespace GaiaProject.Engine.Enums
 		GaiaformersMoved,
 		RaceSelected,
 		SectorsAdjusted,
+		GaiaformerRetired,
 	}
 
 	/// <summary>

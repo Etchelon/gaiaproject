@@ -274,8 +274,9 @@ The sector-rotation workflow offers space sectors only.
 - **Protoplanet.** A mine needs 3 terraforming steps, for every faction; free steps count as on any planet. The
   builder gets 6 VP at once. No VP for a starting structure on a protoplanet.
 - **Asteroids.** A mine needs an available Gaiaformer and no terraforming; the mine's own cost (1 ore, 2 credits)
-  is not paid. The Gaiaformer is retired for the rest of the game: `PlayerState` counts retired Gaiaformers, and
-  they no longer count as Gaiaformers anywhere (LF p.14, booster 1). A faction that starts on an asteroid spends
+  is not paid. The Gaiaformer is retired for the rest of the game: it carries a flag in the player's state, and it no longer
+  counts as a Gaiaformer wherever Gaiaformers are counted (LF p.14, booster 1). The cost of a Gaia project follows
+  the level reached on the research track and does not change. A faction that starts on an asteroid spends
   no Gaiaformer for it.
 - The four new factions have no home planet: they pay these costs like everyone (LF p.7).
 - The cost of a new planet type is decided before the per-faction terraforming table is read, so that table is
@@ -581,5 +582,13 @@ randomizer site, the publisher's page and Board Game Arena, with the owner's sca
   gives) and places the Lost Fleet shapes from the coordinates; inside a tile every hex is placed from its
   coordinates, proven equal to the old placing by `scripts/hex-position-proof.mjs`.
 - A map is dictated whole or not at all.
+- The Lantids' mine beside another player's on asteroids or a protoplanet is built as on any other planet: the
+  mine's cost, no terraforming, no Gaiaformer, no 6 VP, no new planet type (the rulebook is silent). **For the
+  owner to confirm.**
+- Retiring a Gaiaformer does not change the cost of a Gaia project, which follows the research level.
+- A mine that follows free terraforming steps cannot be an asteroid mine (the Lantids' mine beside another
+  player's on asteroids included): asteroids take no terraforming. The rulebook does not say so; for a Gaia planet
+  the base game only leaves such a mine out of what the page offers. **For the owner to confirm.**
+- The robot's protoplanet mine waits for the larger maps; slice 3 requires its asteroid mine.
 - The layout of the 2-player map follows the picture of LF p.4 (the sectors slid the way it shows); its mirror
   image would be as legal by the text.

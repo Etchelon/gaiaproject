@@ -20,14 +20,15 @@ namespace GaiaProject.Server.Games.Views
 		private const int MostExtraQicForRange = 10;
 
 		/// <param name="powerSpentFirst">Power tokens the move that comes first spends from area III (a power action).</param>
-		public static bool MightPay(PlayerInGame player, ResourcesCost cost, int powerSpentFirst = 0)
+		/// <param name="retiresAGaiaformer">A mine on asteroids, which retires one of the available Gaiaformers.</param>
+		public static bool MightPay(PlayerInGame player, ResourcesCost cost, int powerSpentFirst = 0, bool retiresAGaiaformer = false)
 		{
 			var race = player.RaceId;
 			var resources = player.State.Resources;
 			double power = Math.Max(0, PowerAfterBurning(player) - powerSpentFirst);
 
-			// The Bal T'aks turn gaiaformers into Q.I.C.
-			var qic = resources.Qic + (race == Race.BalTaks ? AvailableGaiaformers(player) : 0);
+			// The Bal T'aks turn gaiaformers into Q.I.C., all but the one the asteroids retire
+			var qic = resources.Qic + (race == Race.BalTaks ? Math.Max(0, AvailableGaiaformers(player) - (retiresAGaiaformer ? 1 : 0)) : 0);
 			var needQic = Math.Max(0, cost.Qic - qic);
 			var spareQic = Math.Max(0, qic - cost.Qic);
 			var needOres = Math.Max(0, cost.Ores - resources.Ores);

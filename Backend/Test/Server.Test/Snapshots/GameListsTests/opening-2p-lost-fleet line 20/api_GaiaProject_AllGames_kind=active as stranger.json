@@ -19,8 +19,8 @@
         {
           "players": [
             {
-              "id": "ce1e09a0-44fe-44cb-8e29-311cb9ae6ff8",
-              "username": "alice6kmycm",
+              "id": "2ce234b7-9dc1-43be-890f-de72cf65947a",
+              "username": "bob6o0kis",
               "avatarUrl": "https://lorempixel.com/150/150",
               "raceId": 3,
               "raceName": "Taklons",
@@ -30,29 +30,29 @@
               "placement": null
             },
             {
-              "id": "99b2270c-230d-4e79-a722-786e0d34fc3b",
-              "username": "bob6kmycm",
+              "id": "7c4886cc-b48c-4999-8b0a-97f30fa001db",
+              "username": "alice6o0kis",
               "avatarUrl": "https://lorempixel.com/150/150",
-              "raceId": 12,
-              "raceName": "BalTaks",
-              "color": "orange",
+              "raceId": 14,
+              "raceName": "Itars",
+              "color": "white",
               "points": 10,
               "isActive": false,
               "placement": null
             }
           ],
-          "id": "e4237be36d750bcf450a52f5",
-          "name": "Walk game 6kmycm",
-          "slug": "walk-game-6kmycm-445673",
+          "id": "ae08ecd5503971a61504d116",
+          "name": "Walk game 6o0kis",
+          "slug": "walk-game-6o0kis-496056",
           "createdBy": {
-            "id": "ce1e09a0-44fe-44cb-8e29-311cb9ae6ff8",
-            "username": "alice6kmycm",
+            "id": "7c4886cc-b48c-4999-8b0a-97f30fa001db",
+            "username": "alice6o0kis",
             "avatar": null,
             "firstName": "Walk",
             "lastName": null,
-            "memberSince": "2026-12-02T20:21:30.056563+00:00"
+            "memberSince": "2026-12-02T21:56:04.129781+00:00"
           },
-          "created": "2026-12-02T20:21:36.952+00:00",
+          "created": "2026-12-02T21:56:11.061+00:00",
           "ended": null,
           "currentPhase": 1,
           "expansion": 1

@@ -156,11 +156,13 @@
 					<Building type={BuildingType.Mine} raceId={race} />
 				</div>
 			{/each}
-			{#each player.state.availableGaiaformers.filter((gf) => gf.available || gf.spentInGaiaArea) as gf, index (gf.id)}
+			{#each player.state.availableGaiaformers.filter((gf) => gf.available || gf.spentInGaiaArea || gf.retired) as gf, index (gf.id)}
 				<div
 					class="building-wrapper"
-					style:top={`${(gf.available ? buildingGeometries.gf.y : gfgaX + gfgaSpacing * (index + 1)) * 100}%`}
-					style:left={`${(gf.available ? buildingGeometries.gf.x + (buildingGeometries.gf.spacing ?? 0) * index : gfgaX) * 100}%`}
+					class:retired={gf.retired}
+					title={gf.retired ? 'Retired on asteroids' : undefined}
+					style:top={`${(gf.available || gf.retired ? buildingGeometries.gf.y : gfgaX + gfgaSpacing * (index + 1)) * 100}%`}
+					style:left={`${(gf.available || gf.retired ? buildingGeometries.gf.x + (buildingGeometries.gf.spacing ?? 0) * index : gfgaX) * 100}%`}
 					style:height={`${buildingGeometries.gf.h * 80}%`}
 				>
 					<Building type={BuildingType.Gaiaformer} raceId={race} />
@@ -179,6 +181,24 @@
 
 	.action-space {
 		position: absolute;
+	}
+
+	/* A Gaiaformer used up on asteroids: dimmed and struck through */
+	.building-wrapper.retired {
+		opacity: 0.4;
+	}
+
+	/* the wrapper is as wide as the Gaiaformer's image, padding included, so the stroke crosses a square of the wrapper's
+	   height around the piece instead: a line across the whole width would run out of its slot */
+	.building-wrapper.retired::after {
+		content: '';
+		position: absolute;
+		top: 0;
+		left: 50%;
+		height: 100%;
+		aspect-ratio: 1;
+		transform: translateX(-50%);
+		background: linear-gradient(to top right, transparent calc(50% - 1.5px), #c0392b calc(50% - 1.5px), #c0392b calc(50% + 1.5px), transparent calc(50% + 1.5px));
 	}
 
 	.building-wrapper {

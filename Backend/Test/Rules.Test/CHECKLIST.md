@@ -599,3 +599,19 @@ Sources: `LF p.N` is the rulebook of the expansion (English, v1.0, 2024); `LF ar
 | LF-MAP-15 | The empty spaces of deep space sector tiles are empty space like any other | LF p.10 | tested |
 | LF-MAP-16 | A blank interspace tile is empty space like any other | LF p.10 | not-implemented |
 | LF-MAP-17 | The base game's tiles that count sectors count space sectors only: a planet on a deep space sector tile or on an interspace tile adds no sector to them | LF p.13; LF p.14 | tested |
+
+### New planets
+
+| Id | Rule | Source | Status |
+|----|------|--------|--------|
+| LF-PLANET-01 | A mine on a protoplanet needs 3 terraforming steps, whatever the faction | LF p.10 | tested |
+| LF-PLANET-02 | Free terraforming steps count for a protoplanet as for any planet | LF p.10; RB p.12 | tested |
+| LF-PLANET-03 | Building a mine on a protoplanet gives 6 VP at once | LF p.10 | tested |
+| LF-PLANET-04 | A mine on asteroids needs an available Gaiaformer; without one it cannot be built | LF p.10 | tested |
+| LF-PLANET-05 | The Gaiaformer used for asteroids is not placed on them and cannot be used any more for the rest of the game | LF p.10 | tested |
+| LF-PLANET-06 | A mine on asteroids needs no terraforming and its build cost of 1 ore and 2 credits is not paid | LF p.10 | tested |
+| LF-PLANET-07 | Asteroids and protoplanets are planet types of their own: a player can have colonized up to 11 types | LF p.3; LF p.10 | tested |
+| LF-PLANET-08 | A mine on a new planet is in every other respect a normal mine: range and Q.I.C. for range, power for the neighbours, the round's scoring tile | LF p.10; RB p.11; RB p.17; RB p.24 | tested |
+| LF-PLANET-09 | The Automa counts asteroids as 2 terraforming steps and protoplanets as 3 when it chooses where to build a mine | LF p.12 | tested |
+| LF-PLANET-10 | A starting structure on a protoplanet gives no VP | LF p.10 | not-implemented |
+| LF-PLANET-11 | A faction that starts on asteroids uses up no Gaiaformer for its starting structure | LF p.7 | not-implemented |

@@ -1,0 +1,18 @@
+{
+  "storage": {
+    "recording": "solo-asteroid-lost-fleet",
+    "line": 22,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/UserGames?kind=",
+    "user": "9f541bac-1366-48eb-910b-3aca0918c01d",
+    "body": null
+  },
+  "response": {
+    "status": 400,
+    "contentType": "application/problem+json; charset=utf-8",
+    "bodyNotStored": "a framework problem carries a trace id that changes per request"
+  }
+}

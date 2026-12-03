@@ -1,6 +1,6 @@
-import { ActionType } from '#lib/dto/enums.js';
-import type { ActionDto, InteractionStateDto } from '#lib/dto/interfaces.js';
-import type { Identifier, Nullable } from '#lib/utils/miscellanea.js';
+import { ActionType, PlanetType } from '#lib/dto/enums.js';
+import type { ActionDto, GameStateDto, InteractionStateDto } from '#lib/dto/interfaces.js';
+import { getHex, type Identifier, type Nullable } from '#lib/utils/miscellanea.js';
 import { ActiveView, InteractiveElementState, InteractiveElementType } from '#lib/utils/types.js';
 import { ActionWorkflow } from '../action-workflow.base.svelte.js';
 import { type Command, CommonCommands, CommonWorkflowStates } from '../types.js';
@@ -17,7 +17,7 @@ interface ColonizePlanetActionDto extends ActionDto {
 export class ColonizePlanetWorkflow extends ActionWorkflow {
 	private _selectedHexId: Nullable<string> = null;
 
-	constructor(interaction: InteractionStateDto) {
+	constructor(interaction: InteractionStateDto, private readonly _game: GameStateDto) {
 		super(interaction);
 		this.init();
 	}
@@ -63,11 +63,30 @@ export class ColonizePlanetWorkflow extends ActionWorkflow {
 		this._selectedHexId = id as string;
 		let message: Nullable<string> = null;
 		const hexDto = this.interactionState?.clickableHexes?.find((h) => h.id === id)!;
-		if (hexDto.requiredQics) {
+		const newPlanet = this.newPlanetMessage(id as string);
+		if (newPlanet !== null) {
+			message = hexDto.requiredQics ? `Spend ${hexDto.requiredQics} QICs to boost range. ${newPlanet}` : newPlanet;
+		} else if (hexDto.requiredQics) {
 			message = `Spend ${hexDto.requiredQics} QICs to boost range and colonize the selected hex?`;
 		}
 
 		this.advanceState(null, message);
+	}
+
+	/** What a mine on a new planet of the Lost Fleet costs besides the usual; a Lantids mine beside another player's is the base game's */
+	private newPlanetMessage(hexId: string): Nullable<string> {
+		const hex = getHex(hexId, this._game);
+		if (hex.building) {
+			return null;
+		}
+		switch (hex.planetType) {
+			case PlanetType.Asteroids:
+				return 'Build a mine on the asteroids? One of your Gaiaformers is retired for the rest of the game.';
+			case PlanetType.Protoplanet:
+				return 'Build a mine on the protoplanet? It takes 3 terraforming steps and gives 6 VP.';
+			default:
+				return null;
+		}
 	}
 
 	handleCommand(command: Command): ActionDto | null {

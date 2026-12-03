@@ -157,6 +157,16 @@ first such request after the stack is up. With the stack up the line is
   turns of the rounds (`STEPS`), the server playing the Automa's turns, and prints `walk:solo: 8 steps` and
   `walk:solo: game <id>` (also in `.walk/game-id.txt`). It takes the walk's variables (`WALK_API_URL`,
   `WALK_APP_URL`, `WALK_EXPANSION=lost-fleet`, `WALK_TIMEOUT_MIN`); its turns are logged live to `.walk/solo.log`.
+  Five more aim it: `WALK_SETUP=<file>` creates the game by the API with that setup (one faction, the player's) instead
+  of by the form; `WALK_AUTOMA_FACTION=<Race number>` is the Automa's faction in that game (random without it; it may not
+  have the player's colour); `WALK_START_HEXES=<id,id,...>` names the hexes the player's starting structures go on, in
+  order, when they are offered; `WALK_PREFER=new-planets` picks, among the hexes offered for a mine, an asteroid hex
+  first, then a protoplanet hex, and at the end prints `walk:solo: new planets: <a> asteroid mines, <p> protoplanet mines`
+  (the player's mines on those hexes, read from the API); `WALK_EXPECT_ASTEROID=1` makes the walk exit 1 when the player
+  has no mine on asteroids. A hex's clickable shape carries its id (`data-hex-id`). A mine on asteroids in round 1:
+  `WALK_EXPANSION=lost-fleet WALK_SETUP=scripts/fixtures/setups/lost-fleet-solo-planets.json WALK_AUTOMA_FACTION=11
+  WALK_START_HEXES=1-7,3-16 WALK_PREFER=new-planets WALK_EXPECT_ASTEROID=1 STEPS=12 pnpm walk:solo` (the Terrans against
+  the Geodens, on the map of `Boards.LostFleet(1)`); the recording `solo-asteroid-lost-fleet` came from it.
   `WALK_FULL=1 pnpm walk:solo` plays on until the game is over (a few minutes) and prints
   `walk:solo: ENDED after round 6: <scores>`. The recording `opening-solo-lost-fleet` came from
   `WALK_EXPANSION=lost-fleet pnpm walk:solo`, `opening-2p-lost-fleet` from `WALK_EXPANSION=lost-fleet pnpm walk`.

@@ -148,6 +148,8 @@ function clauseOf(event: MoveEventDto, raceOfPlayer: Race | null): EntryPart[] |
 		}
 		case MoveEventKind.GaiaformerUnlocked:
 			return [text('Unlocked'), { icon: 'gaiaformer' }];
+		case MoveEventKind.GaiaformerRetired:
+			return [text('Retired'), { icon: 'gaiaformer' }];
 		case MoveEventKind.GaiaformersMoved: {
 			const amount = event.amount ?? 0;
 			const where = event.to === BrainstoneLocation.GaiaArea ? 'to the Gaia area' : 'back from the Gaia area';

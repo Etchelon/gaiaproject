@@ -47,11 +47,22 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 				new ClearTempStatsEffect(),
 				new BuildingDeployedEffect(BuildingType.Mine, _targetHex.Id)
 			};
+			// LF p.10: the Gaiaformer is retired instead of standing on the asteroids
+			if (ColonizationUtils.RetiresAGaiaformer(Player, _targetHex))
+			{
+				effects.Add(new GaiaformerRetiredEffect(_targetHex.Id));
+			}
 
 			// Check if player is scoring points for the mine
 			Debug.Assert(_targetHex.ActualPlanetType.HasValue, "_targetHex.PlanetType != null");
 			var points = PointUtils.GetPointsForBuildingStructure(BuildingType.Mine, Player.Id, _targetHex.ActualPlanetType.Value, game, _isLantidsParasiteMine);
 			effects.AddRange(points);
+			// LF p.10: 6 VP for a protoplanet; the author's call: none for the Lantids' mine beside another player's, which is the
+			// base game's mine on a planet already colonized
+			if (_targetHex.PlanetType == PlanetType.Protoplanet && !_isLantidsParasiteMine)
+			{
+				effects.Add(new PointsGain(6, "Protoplanet"));
+			}
 			if (nSteps > 0)
 			{
 				var scoringTile = game.BoardState.ScoringBoard.ScoringTiles.Single(st => st.RoundNumber == game.Rounds.CurrentRound);
@@ -117,6 +128,11 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			{
 				return (false, reason);
 			}
+			// Asteroids take no terraforming: a mine that follows free steps cannot go there, as it cannot go on a Gaia planet
+			if (_targetHex.PlanetType == PlanetType.Asteroids && Player.State.TempTerraformationSteps.HasValue)
+			{
+				return (false, "Asteroids take no terraforming: the mine of a terraforming action cannot go there.");
+			}
 			if (!IsHexAvailable(out reason))
 			{
 				return (false, reason);
@@ -142,8 +158,6 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 		{
 			reason = _targetHex.Spaceship.HasValue ? "A spaceship is on this space."
 				: !_targetHex.PlanetType.HasValue ? "There is no planet on this space."
-				// Until the new planets are playable (the Lost Fleet's planets slice)
-				: _targetHex.PlanetType is PlanetType.Asteroids or PlanetType.Protoplanet ? "Asteroids and protoplanets cannot be colonized yet."
 				: null;
 			return reason == null;
 		}

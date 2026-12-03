@@ -148,7 +148,9 @@ namespace GaiaProject.Server.Games.Views
 				var colonizableHexesInfo = mapService.GetHexesColonizableBy(player);
 				var colonizableHexes = colonizableHexesInfo.Select(o => o.hex).ToList();
 				var colonizableTransdimPlanets = colonizableHexes.OfType(PlanetType.Transdim).Empty().Gaiaformed(false).ToArray();
-				var colonizableNonTransdimPlanets = colonizableHexes.Except(colonizableTransdimPlanets).ToArray();
+				var colonizableNonTransdimPlanets = colonizableHexes.Except(colonizableTransdimPlanets)
+					.Where(h => !LacksTheGaiaformerToRetire(player, h))
+					.ToArray();
 				if (hasAvailableMines && colonizableNonTransdimPlanets.Any())
 				{
 					availableActions.Add(new AvailableActionViewModel
@@ -544,7 +546,8 @@ namespace GaiaProject.Server.Games.Views
 
 		/// <summary>
 		/// The planets of the colonize move a player must make (no Transdim planet that is not gaiaformed, and no Gaia planet
-		/// with terraforming steps to use), with the Q.I.C. their range needs, that they could pay for after every conversion.
+		/// or asteroids with terraforming steps to use), with the Q.I.C. their range needs, that they could pay for after every
+		/// conversion, the Gaiaformer that asteroids retire included.
 		/// The range is the one their Q.I.C. give now, as the engine checks it, unless reachOf names a player whose Q.I.C. are
 		/// counted instead.
 		/// </summary>
@@ -557,12 +560,20 @@ namespace GaiaProject.Server.Games.Views
 				.Except(colonizableHexes.OfType(PlanetType.Transdim).Gaiaformed(false));
 			if (player.State.TempTerraformationSteps.HasValue)
 			{
-				colonizableHexes = colonizableHexes.Except(colonizableHexes.Gaia());
+				colonizableHexes = colonizableHexes.Except(colonizableHexes.Gaia()).Except(colonizableHexes.OfType(PlanetType.Asteroids));
 			}
 			return colonizableHexes
+				.Where(h => !LacksTheGaiaformerToRetire(player, h))
 				.Select(h => colonizableHexesInfo.Single(o => o.hex.Id == h.Id))
-				.Where(o => PayableColonization.MightPay(player, ColonizationUtils.GetColonizationCost(player, o.hex, o.requiredQics, out _), powerSpentFirst))
+				.Where(o => PayableColonization.MightPay(player, ColonizationUtils.GetColonizationCost(player, o.hex, o.requiredQics, out _), powerSpentFirst,
+					ColonizationUtils.RetiresAGaiaformer(player, o.hex)))
 				.ToList();
+		}
+
+		/// <summary>A mine on asteroids needs an available Gaiaformer to retire (LF p.10).</summary>
+		private static bool LacksTheGaiaformerToRetire(PlayerInGame player, Hex hex)
+		{
+			return ColonizationUtils.RetiresAGaiaformer(player, hex) && !GaiaformingUtils.HasAvailableGaiaformer(player.State);
 		}
 
 		/// <summary>

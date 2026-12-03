@@ -245,6 +245,8 @@ export interface GaiaformerDto {
 	available: boolean;
 	spentInGaiaArea: boolean;
 	onHexId: string;
+	/** Used up on asteroids: absent for a Gaiaformer that is not */
+	retired?: boolean;
 }
 
 export interface PowerPoolsDto {

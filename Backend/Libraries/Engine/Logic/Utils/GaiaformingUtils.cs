@@ -43,6 +43,31 @@ namespace GaiaProject.Engine.Logic.Utils
 			return playerState;
 		}
 
+		/// <summary>Unlocked, available and not retired: one a Gaia project can send.</summary>
+		public static bool HasAvailableGaiaformer(PlayerState state)
+		{
+			return state.Gaiaformers.Any(gf => gf.Unlocked && gf.Available && !gf.Retired);
+		}
+
+		/// <summary>
+		/// Retires the Gaiaformer a Gaia project would send next (the available one with the highest id): it stays
+		/// unlocked, is no longer available, stands on no hex, and never comes back.
+		/// </summary>
+		public static PlayerState RetireGaiaformer(PlayerInGame player)
+		{
+			var playerState = player.State.Clone();
+			// The handler checked that one is available, as SendGaiaformerToHex relies on
+			var gaiaformerToRetire = playerState.Gaiaformers
+				.Where(gf => gf.Unlocked && gf.Available && !gf.Retired)
+				.OrderByDescending(gf => gf.Id)
+				.First();
+			gaiaformerToRetire.Retired = true;
+			gaiaformerToRetire.Available = false;
+			gaiaformerToRetire.OnHexId = null;
+			gaiaformerToRetire.SpentInGaiaArea = false;
+			return playerState;
+		}
+
 		public static PlayerState ReturnGaiaformerFromHex(PlayerInGame player, string hexId)
 		{
 			var playerState = player.State.Clone();

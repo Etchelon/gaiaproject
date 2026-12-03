@@ -12,6 +12,10 @@ namespace GaiaProject.Engine.Model.Players
 		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
 		public bool SpentInGaiaArea { get; set; }
 
+		/// <summary>Used up on asteroids (the Lost Fleet): it stays unlocked but never comes back.</summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+		public bool Retired { get; set; }
+
 		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public string OnHexId { get; set; }
 
@@ -33,6 +37,7 @@ namespace GaiaProject.Engine.Model.Players
 				Unlocked = Unlocked,
 				Available = Available,
 				SpentInGaiaArea = SpentInGaiaArea,
+				Retired = Retired,
 				OnHexId = OnHexId
 			};
 		}

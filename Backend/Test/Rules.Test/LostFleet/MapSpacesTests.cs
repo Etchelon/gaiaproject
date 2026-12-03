@@ -19,9 +19,8 @@ namespace Rules.Test.LostFleet
 	/// of Boards.LostFleet in round 1, the Terrans first; the Terrans' starting mines stand on 1-7 and 3-16 (sectors 1 and 3),
 	/// the Ivits' planetary institute on 1-18. The spaces used: the Twilight on I1-0, 2 spaces from 1-7; the TF Mars on I3-0,
 	/// next to 1-18; the Eclipse on I5-0, the only space between the Titanium planet 7outlined-18 and the Desert planet 1-8;
-	/// asteroids on I2-0, next to 3-16; a protoplanet on I4-0, 4 spaces from 1-7; the empty deep space space 11a-2, the only
-	/// space between the Desert planet 2-10 and the Transdim planet 3-0; the empty deep space space 12b-0, 2 spaces from 3-16;
-	/// the Transdim planet 13a-2 of deep space tile 13a.
+	/// the empty deep space space 11a-2, the only space between the Desert planet 2-10 and the Transdim planet 3-0; the empty
+	/// deep space space 12b-0, 2 spaces from 3-16; the Transdim planet 13a-2 of deep space tile 13a.
 	/// </summary>
 	public class MapSpacesTests
 	{
@@ -176,27 +175,6 @@ namespace Rules.Test.LostFleet
 			lost.Play(Race.Terrans, new PlaceLostPlanetAction { HexId = "12b-0" });
 			lost.Expect("structure on 12b-0", BuildingType.LostPlanet, lost.Hex("12b-0").Buildings.Single().Type);
 			lost.Expect("Terrans' sectors after the lost planet on 12b-0", "1,3", Sectors(lost));
-		}
-
-		[Fact]
-		[Trait("Kind", "Other")]
-		public void AsteroidsAndProtoplanetsCannotBeColonizedYet()
-		{
-			// Until the Lost Fleet's planets slice: with 3 Q.I.C. (range 7) the asteroids on I2-0 and the protoplanet on I4-0 are
-			// within the Terrans' reach; a mine on either is refused, and no asteroid or protoplanet is offered for a mine
-			var g = Start().Edit(Race.Terrans, state => state.Resources.Qic = 3);
-
-			var asteroids = g.Refuses(Race.Terrans, new ColonizePlanetAction { TargetHexId = "I2-0" }, "cannot be colonized yet");
-			var protoplanet = g.Refuses(Race.Terrans, new ColonizePlanetAction { TargetHexId = "I4-0" }, "cannot be colonized yet");
-
-			g.Expect("asteroids refused without an exception", true, asteroids.Clean);
-			g.Expect("protoplanet refused without an exception", true, protoplanet.Clean);
-			g.Expect("I2-0 and I4-0 within the Terrans' reach", 2, new[] { "I2-0", "I4-0" }.Count(Reachable(g, Race.Terrans).Contains));
-			var newPlanets = g.Game.BoardState.Map.Hexes
-				.Where(h => h.PlanetType is PlanetType.Asteroids or PlanetType.Protoplanet)
-				.Select(h => h.Id)
-				.ToList();
-			g.Expect("asteroids and protoplanets offered for a mine", "", string.Join(",", Colonizable(g, Race.Terrans).Where(newPlanets.Contains)));
 		}
 
 		/// <summary>A 2-player game on Boards.LostFleet at the step where the last player may rotate sectors, and that player.</summary>

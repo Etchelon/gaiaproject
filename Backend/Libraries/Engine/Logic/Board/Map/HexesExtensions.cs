@@ -45,8 +45,6 @@ namespace GaiaProject.Engine.Logic.Board.Map
 			// A planet, not merely a hex that is no empty space: a spaceship's hex holds no planet either
 			return hexes
 				.Where(h => h.PlanetType.HasValue)
-				// Until the new planets are playable (the Lost Fleet's planets slice)
-				.Where(h => h.PlanetType is not (PlanetType.Asteroids or PlanetType.Protoplanet))
 				.Distinct()
 				.Where(alsoWithLantidsMine ? (Func<Hex, bool>)PredLantids : PredNormal);
 		}

@@ -305,6 +305,7 @@ export enum MoveEventKind {
 	GaiaformersMoved,
 	RaceSelected,
 	SectorsAdjusted,
+	GaiaformerRetired,
 }
 
 export enum MoveResource {

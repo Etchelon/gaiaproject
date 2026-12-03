@@ -56,8 +56,6 @@ namespace GaiaProject.Engine.Logic.Automa
 			var reach = range ?? support.Range;
 			IReadOnlyList<Hex> candidates = game.BoardState.Map.Hexes
 				.Where(h => h.PlanetType.HasValue && h.Buildings.Count == 0)
-				// Until the new planets are playable (the Lost Fleet's planets slice)
-				.Where(h => h.PlanetType is not (PlanetType.Asteroids or PlanetType.Protoplanet))
 				.Where(h => automaPlanets.Any(a => AutomaSelection.Distance(a, h) <= reach))
 				.ToList();
 			if (candidates.Count == 0)
@@ -181,6 +179,9 @@ namespace GaiaProject.Engine.Logic.Automa
 		{
 			PlanetType.Gaia => 1,
 			PlanetType.Transdim => 2,
+			// LF p.12: the Automa's own count, the same for every faction (a person's mine on asteroids takes no step)
+			PlanetType.Asteroids => 2,
+			PlanetType.Protoplanet => 3,
 			_ => (int)TerraformationUtils.GetBaseTerraformingCost(race, type)
 		};
 

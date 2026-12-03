@@ -1,0 +1,22 @@
+{
+  "storage": {
+    "recording": "solo-asteroid-lost-fleet",
+    "line": 13,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/AllGames?kind=finished",
+    "user": "9f541bac-1366-48eb-910b-3aca0918c01d",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": {
+      "items": [],
+      "hasMore": false
+    }
+  }
+}

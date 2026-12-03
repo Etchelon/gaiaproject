@@ -4,6 +4,11 @@
 // Needs what pnpm walk needs (walk.mjs: the local Supabase, the API on WALK_API_URL, the website on WALK_APP_URL).
 // Usage: pnpm walk:solo. WALK_EXPANSION=lost-fleet creates a Lost Fleet game. WALK_FULL=1 plays on until the game is over
 // (at most 400 turns) and prints the scores. Its turns are logged live to .walk/solo.log.
+// WALK_SETUP=<a JSON file holding a setup>: the game is created by the API with that setup instead of by the form, the
+// Automa's faction being WALK_AUTOMA_FACTION (a Race number; random without it). WALK_START_HEXES=<id,id,...>: the hexes
+// the player's starting structures go on, in order, when they are offered. WALK_PREFER=new-planets: among the hexes
+// offered for a mine, an asteroid hex first, then a protoplanet hex, and at the end the walk prints the player's mines on
+// asteroids and on protoplanets. WALK_EXPECT_ASTEROID=1: the walk fails when the player has no mine on asteroids.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -12,6 +17,15 @@ import { W, APP, API, chromium, open, finish, api, accessToken, userId, until } 
 const STEPS = Number(process.env.STEPS ?? 8);
 const FULL = process.env.WALK_FULL === "1";
 const lostFleet = process.env.WALK_EXPANSION === "lost-fleet";
+const setup = process.env.WALK_SETUP ? JSON.parse(fs.readFileSync(process.env.WALK_SETUP, "utf8")) : null;
+const automaFaction = process.env.WALK_AUTOMA_FACTION ? Number(process.env.WALK_AUTOMA_FACTION) : null;
+const startHexes = (process.env.WALK_START_HEXES ?? "").split(",").map((h) => h.trim()).filter(Boolean);
+const preferNewPlanets = process.env.WALK_PREFER === "new-planets";
+const expectAsteroid = process.env.WALK_EXPECT_ASTEROID === "1";
+if (process.env.WALK_PREFER && !preferNewPlanets) {
+  console.error('walk:solo: WALK_PREFER knows only "new-planets", not ' + JSON.stringify(process.env.WALK_PREFER));
+  process.exit(2);
+}
 // the same hard limits as the two-player walk: a wall-clock limit (WALK_TIMEOUT_MIN) and a cap on the turns of a full game
 const LIMIT_MIN = Number(process.env.WALK_TIMEOUT_MIN ?? (FULL ? 40 : 12));
 const FULL_MAX_STEPS = 400;
@@ -22,6 +36,9 @@ const dir = (f) => fileURLToPath(new URL(f, import.meta.url));
 const AUTOMA = "Automa";
 const ROUNDS = 1;
 const SHAPE = lostFleet ? 7 : 2;
+// PlanetType.Asteroids and PlanetType.Protoplanet, the order WALK_PREFER=new-planets picks them in; BuildingType.Mine
+const NEW_PLANETS = [10, 11];
+const MINE = 0;
 
 async function apiOk() {
   try {
@@ -121,7 +138,27 @@ const game = async () => (await api("api/GaiaProject/Game/" + gameId, { token })
 // the game as the API shows it, without its timestamps: a move counts only when this changed
 const snap = async () => JSON.stringify(await game(), (k, v) => (k === "timestamp" ? undefined : v));
 
-async function create() {
+// as the new-game form creates a solo game (the 2-player map, the server laying the solo one), with the setup's pieces
+async function createByApi() {
+  const options = {
+    gameName: name,
+    factionSelectionMode: 0,
+    turnOrderSelectionMode: 0,
+    auction: false,
+    rotateSectorsInSetup: false,
+    mapShape: 2,
+    startingVPs: 10,
+    automa: { faction: automaFaction, difficulty: 1 },
+    ...(lostFleet ? { expansion: 1 } : {}),
+  };
+  const made = await api("api/GaiaProject/CreateGame", { token, method: "POST", body: { playerIds: [], options, setup } });
+  if (made.status !== 200 || !made.json?.slug) throw new Error("CreateGame with a setup answered " + JSON.stringify(made));
+  logs.push("created with the setup of " + process.env.WALK_SETUP + ", the Automa's faction " + JSON.stringify(automaFaction));
+  await p.goto(APP + "/game/" + made.json.slug);
+  await p.waitForURL(/\/game\/[a-z0-9-]+-[0-9]{6}$/, { timeout: 15000 });
+}
+
+async function byForm() {
   await p.goto(APP + "/games");
   await p.waitForLoadState("networkidle");
   await p.getByRole("link", { name: "New game" }).click();
@@ -136,6 +173,11 @@ async function create() {
   await p.screenshot({ path: W + "/solo-01-new-game-form.png" });
   await p.getByRole("button", { name: "Launch game" }).click();
   await p.waitForURL(/\/game\/[a-z0-9-]+-[0-9]{6}$/, { timeout: 15000 });
+}
+
+async function create() {
+  if (setup) await createByApi();
+  else await byForm();
   await p.getByRole("heading", { name }).waitFor({ timeout: 10000 });
   const slug = p.url().split("/game/")[1] || "";
   const bySlug = await api("api/GaiaProject/GameBySlug/" + slug, { token });
@@ -149,6 +191,10 @@ async function create() {
   if (seats.length !== 2 || seats[0] !== me || seats[1] !== AUTOMA) throw new Error("the solo game has the players " + JSON.stringify(seats) + ", not the player then the Automa");
   if (lostFleet ? g.expansion !== 1 : "expansion" in g) throw new Error("the game read back has expansion " + JSON.stringify(g.expansion) + (lostFleet ? ", not 1" : ": a base game has none"));
   if (g.boardState?.map?.shape !== SHAPE) throw new Error("the game read back has map shape " + JSON.stringify(g.boardState?.map?.shape) + ", not " + SHAPE);
+  // the dictated factions: the player's, and the Automa's when it is named
+  const races = g.players.map((pl) => pl.raceId);
+  if (setup?.factions && races[0] !== setup.factions[0]) throw new Error("the player has the faction " + races[0] + ", not the dictated " + setup.factions[0]);
+  if (setup && automaFaction !== null && races[1] !== automaFaction) throw new Error("the Automa has the faction " + races[1] + ", not " + automaFaction);
   const marked = (await p.getByText("Lost Fleet", { exact: true }).count()) > 0;
   if (marked !== lostFleet) throw new Error(lostFleet ? 'the game page does not show "Lost Fleet"' : 'the page of a base game shows "Lost Fleet"');
   logs.push("created " + gameId + " (" + slug + "): players " + JSON.stringify(g.players.map((pl) => pl.id + " race " + pl.raceId)) + ", expansion " + JSON.stringify(g.expansion) + ", map shape " + g.boardState.map.shape);
@@ -181,6 +227,37 @@ const VARIETY = ["upgrade", "colonize", "research", "qic action", "federation", 
 const moves = {}, used = {};
 const avoid = new Set(), excluded = new Set();
 let forcePass = null, guard = 0, attempt = 0, lastN = 1, chosen = null, noProg = 0;
+
+// WALK_START_HEXES and WALK_PREFER: which of the clickables to aim at, read by the hex id the clickable shape of a hex
+// carries, with the reason; null to click as usual
+async function aim(g, inRounds) {
+  if (!startHexes.length && !preferNewPlanets) return null;
+  const ids = await clickables().evaluateAll((els) => els.map((e) => e.getAttribute("data-hex-id")));
+  if (!inRounds) {
+    // a starting hex already built on is not offered again, so the first one offered is the next in order
+    const next = startHexes.find((h) => ids.includes(h));
+    return next ? { index: ids.indexOf(next), why: "starting hex " + next } : null;
+  }
+  if (!preferNewPlanets || !/colonize/i.test(chosen ?? "")) return null;
+  const types = new Map(g.boardState.map.sectors.flatMap((sector) => sector.hexes).map((h) => [h.id, h.planetType]));
+  for (const type of NEW_PLANETS) {
+    const index = ids.findIndex((id) => id !== null && types.get(id) === type);
+    if (index >= 0) return { index, why: (type === NEW_PLANETS[0] ? "asteroids " : "protoplanet ") + ids[index] };
+  }
+  return null;
+}
+
+// the player's mines on asteroids and on protoplanets, read from the game: what WALK_PREFER=new-planets aimed at. It counts
+// the buildings that are still mines, so over a whole game its numbers are a lower bound: a mine upgraded later is not counted
+async function newPlanetMines() {
+  const g = await game();
+  const username = g.players.find((pl) => pl.id === me).username;
+  const mines = g.boardState.map.sectors
+    .flatMap((sector) => sector.hexes)
+    .filter((h) => h.building?.username === username && h.building.type === MINE);
+  const [asteroids, protoplanets] = NEW_PLANETS.map((type) => mines.filter((h) => h.planetType === type).length);
+  return { asteroids, protoplanets };
+}
 
 async function play() {
   let prevSnap = null;
@@ -267,9 +344,12 @@ async function play() {
     } else if (k === "click") {
       const count = await clickables().count();
       lastN = count;
-      await clickables().nth(attempt % count).click({ force: true });
+      // aim only on the first attempt: after a refusal the aimed hex would be refused again, so the retries walk the hexes
+      const aimed = attempt === 0 ? await aim(g, inRounds) : null;
+      const pick = aimed?.index ?? attempt % count;
+      await clickables().nth(pick).click({ force: true });
       await p.waitForTimeout(800);
-      logs.push("   clicked #" + (attempt % count) + " of " + count + ' -> "' + (await status()) + '"');
+      logs.push("   clicked #" + pick + " of " + count + (aimed ? " (" + aimed.why + ")" : "") + ' -> "' + (await status()) + '"');
       const conf = primaryBtn().filter({ hasNotText: /^\s*Actions\s*$/ });
       // a choice between commands before the confirmation (what to upgrade to, the satellites' Done)
       const choice = cmdBtns().filter({ hasNotText: /^\s*(cancel|abort|reset)\s*$/i });
@@ -352,9 +432,11 @@ async function play() {
   }
 }
 
+let newPlanets = null;
 try {
   await create();
   await play();
+  if (preferNewPlanets || expectAsteroid) newPlanets = await newPlanetMines();
 } catch (e) {
   logs.push("ERROR " + e.stack);
   await p.screenshot({ path: W + "/solo-error-p1.png" });
@@ -365,11 +447,16 @@ await finish(logs, browser);
 console.log("walk:solo: " + done + " steps");
 if (ended) console.log("walk:solo: " + ended);
 if (gameId) console.log("walk:solo: game " + gameId);
+if (newPlanets) console.log("walk:solo: new planets: " + newPlanets.asteroids + " asteroid mines, " + newPlanets.protoplanets + " protoplanet mines");
 if (process.exitCode) {
   console.error("walk:solo: failed (an ERROR line or a page error above)");
   process.exit(1);
 }
 if (FULL ? !ended : done !== STEPS) {
   console.error(FULL ? "walk:solo: the game did not end" : "walk:solo: played " + done + " steps, expected " + STEPS);
+  process.exit(1);
+}
+if (expectAsteroid && !newPlanets?.asteroids) {
+  console.error("walk:solo: WALK_EXPECT_ASTEROID=1, but the player has no mine on asteroids");
   process.exit(1);
 }

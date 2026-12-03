@@ -26,7 +26,8 @@ namespace GaiaProject.ViewModels.Players
 		public SpecialActionSpaceViewModel RaceActionSpace { get; set; }
 		public List<FederationTokenViewModel> FederationTokens { get; set; }
 		public int UsableGaiaformers => AvailableGaiaformers?.Where(g => g.Available).Count() ?? 0;
-		public int UnlockedGaiaformers => AvailableGaiaformers?.Count() ?? 0;
+		/// <summary>The unlocked Gaiaformers that are not retired (a mine on asteroids retires one for good, LF p.10).</summary>
+		public int UnlockedGaiaformers => AvailableGaiaformers?.Count(g => !g.Retired) ?? 0;
 		public int UsableFederations => FederationTokens?.Where(f => !f.UsedForTechOrAdvancedTile).Count() ?? 0;
 		public int NumFederationTokens => FederationTokens?.Count() ?? 0;
 		public int KnownPlanetTypes { get; set; }

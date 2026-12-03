@@ -204,6 +204,22 @@ namespace Rules.Test.Guard
 		}
 
 		[Fact]
+		public void StartLostFleetSoloGivesTheKnownSoloBoardWithTheAutomaSecond()
+		{
+			var g = RuleGame.StartLostFleetSolo(Race.Xenos, Race.Terrans);
+
+			Assert.Equal(Expansion.LostFleet, g.Game.Options.Expansion);
+			Assert.Equal(MapShape.LostFleet1P, g.Game.BoardState.Map.Shape);
+			Assert.Equal(SetupSubPhase.InitialPlacement, g.Game.Setup.SubPhase);
+			Assert.Equal(Race.Xenos, g.ActiveRace);
+			var automa = g.Game.Players.Single(p => p.IsAutoma);
+			Assert.Equal((Race.Terrans, 2, AutomaDifficulty.Automa), (automa.RaceId!.Value, automa.InitialOrder, g.Game.Options.Automa!.Difficulty));
+			Assert.Equal(1, g.Player(Race.Xenos).InitialOrder);
+			var again = RuleGame.StartLostFleetSolo(Race.Xenos, Race.Terrans);
+			Assert.Equal(GameDocumentSerializer.ToJson(g.Game.BoardState.Map), GameDocumentSerializer.ToJson(again.Game.BoardState.Map));
+		}
+
+		[Fact]
 		public void AKnownLostFleetBoardCanSkipItsSetup()
 		{
 			var g = RuleGame.StartLostFleet(Race.Terrans, Race.Xenos).SkipSetupWithDefaults();

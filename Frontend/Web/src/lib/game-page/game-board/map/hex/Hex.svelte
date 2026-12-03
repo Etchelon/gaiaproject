@@ -132,6 +132,7 @@
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 		<polygon
 			class:clickable
+			data-hex-id={hex.id}
 			points={hexCorners(hexSizing)}
 			onclick={hexClicked}
 			onpointerenter={hexEntered}

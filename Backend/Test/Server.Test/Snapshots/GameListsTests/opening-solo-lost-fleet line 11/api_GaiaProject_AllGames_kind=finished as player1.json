@@ -1,0 +1,22 @@
+{
+  "storage": {
+    "recording": "opening-solo-lost-fleet",
+    "line": 11,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/AllGames?kind=finished",
+    "user": "621a0ec0-ad30-45d0-bb97-3befb5329f60",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": {
+      "items": [],
+      "hasMore": false
+    }
+  }
+}

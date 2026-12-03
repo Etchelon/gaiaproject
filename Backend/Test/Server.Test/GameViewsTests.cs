@@ -110,6 +110,71 @@ namespace Server.Test
 			Assert.All(hexes, h => Assert.False(h.ContainsKey("spaceship")));
 		}
 
+		/// <summary>A base game's Gaiaformers are sent as before the Lost Fleet: none names a retirement.</summary>
+		[Fact]
+		public async Task ABaseGamesGaiaformersNameNoRetirement()
+		{
+			// The opening document has no Gaiaformer yet: give each player the unlocked and the locked ones a base game has
+			var view = await ViewOfOpeningGame(document =>
+			{
+				foreach (var state in document.SelectTokens("Players[*].State").Cast<JObject>())
+				{
+					state["Gaiaformers"] = new JArray(
+						new JObject { ["Id"] = 0, ["Unlocked"] = true, ["Available"] = true },
+						new JObject { ["Id"] = 1, ["Unlocked"] = true, ["Available"] = false, ["OnHexId"] = "1-1" },
+						new JObject { ["Id"] = 2, ["Unlocked"] = false, ["Available"] = false });
+				}
+			});
+
+			var gaiaformers = view.SelectTokens("$..state.availableGaiaformers[*]").Cast<JObject>().ToList();
+			Assert.NotEmpty(gaiaformers);
+			Assert.All(gaiaformers, g => Assert.False(g.ContainsKey("retired")));
+		}
+
+		/// <summary>A retired Gaiaformer stays in the list, marked, and counts as neither usable nor unlocked.</summary>
+		[Fact]
+		public async Task ARetiredGaiaformerIsShownRetiredAndCountedNowhere()
+		{
+			var view = await ViewOfOpeningGame(document =>
+			{
+				foreach (var state in document.SelectTokens("Players[*].State").Cast<JObject>())
+				{
+					state["Gaiaformers"] = new JArray(
+						new JObject { ["Id"] = 0, ["Unlocked"] = true, ["Available"] = true },
+						new JObject { ["Id"] = 1, ["Unlocked"] = true, ["Available"] = false, ["Retired"] = true },
+						new JObject { ["Id"] = 2, ["Unlocked"] = false, ["Available"] = false });
+				}
+			});
+
+			var states = view.SelectTokens("$..players[*].state").Cast<JObject>().ToList();
+			Assert.NotEmpty(states);
+			Assert.All(states, state =>
+			{
+				var listed = state["availableGaiaformers"]!.Cast<JObject>().ToList();
+				Assert.Equal(2, listed.Count);
+				Assert.Single(listed, g => g.Value<bool?>("retired") == true);
+				Assert.Equal(1, (int)state["usableGaiaformers"]!);
+				Assert.Equal(1, (int)state["unlockedGaiaformers"]!);
+			});
+		}
+
+		/// <summary>The view an anonymous viewer gets of the first document of a recorded base game, which the change is applied to first.</summary>
+		private static async Task<JObject> ViewOfOpeningGame(Action<JObject> change)
+		{
+			var recording = Recording.Load("opening-2p");
+			var created = recording.Created;
+			var document = JObject.Parse((string)created["gameDocument"]!);
+			change(document);
+			var gameData = new InMemoryGameData();
+			gameData.Add(recording.GameId, document.ToString(Formatting.None), (string)created["initialStateDocument"]!);
+			using var server = new SnapshotServer(gameData, new InMemoryUserData((JArray)created["players"]!));
+			var (_, asUser) = SnapshotServer.Viewers(recording.Players, anonymous: true).First();
+
+			using var response = await server.Send(HttpMethod.Get, $"api/GaiaProject/Game/{recording.GameId}", asUser);
+			Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+			return JObject.Parse(await response.Content.ReadAsStringAsync());
+		}
+
 		/// <summary>The stored document once the whole recording has been walked on the server.</summary>
 		private static async Task<string> LastDocument(Recording recording)
 		{
