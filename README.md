@@ -57,7 +57,7 @@ dotnet run --project Backend/Server --launch-profile Server   # the server, on h
 cd Frontend/Web && pnpm dev                                # the website, on http://localhost:3000
 ```
 
-No secret or user setting is needed: the local stack's keys are the same on every machine and are in the files. Sign-in is a link sent by email, which lands in Mailpit (http://127.0.0.1:54324). The `local-dev` skill (`.claude/skills/local-dev/SKILL.md`) has the rest: ports, start-up errors, recordings and the scripted walk.
+No secret or user setting is needed: the local stack's keys are the same on every machine and are in the files. Sign-in is a link sent by email, which lands in Mailpit (http://127.0.0.1:55324). The `local-dev` skill (`.claude/skills/local-dev/SKILL.md`) has the rest: ports, start-up errors, recordings and the scripted walk.
 
 Tests: `dotnet test ./Backend/Test/Engine.Test/ -c Release` and `dotnet test ./Backend/Test/Server.Test/ -c Release`. `node scripts/api-smoke.mjs`, `node scripts/realtime-smoke.mjs` and `node scripts/recording-smoke.mjs` (the server must run from source) need the stack and the server on port 5080. The website has `pnpm check` and `pnpm build` (in `Frontend/Web`), `node scripts/web-smoke.mjs` and `node scripts/web-play.mjs`, and `pnpm walk` (`pnpm walk:full` plays a whole game): those need the stack, the server and the website running.
 

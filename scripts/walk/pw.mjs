@@ -1,6 +1,6 @@
 import { chromium } from "playwright";
 export { chromium };
-export const MAIL = "http://127.0.0.1:54324";
+export const MAIL = "http://127.0.0.1:55324";
 export async function latestLink(email, since) {
   for (let i = 0; i < 40; i++) {
     const r = await (await fetch(MAIL + "/api/v1/search?query=" + encodeURIComponent("to:" + email))).json();

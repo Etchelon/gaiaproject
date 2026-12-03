@@ -21,7 +21,7 @@ export async function localKeys() {
     apiUrl: status.API_URL,
     publishableKey: status.PUBLISHABLE_KEY,
     secretKey: status.SECRET_KEY,
-    mailpitUrl: status.MAILPIT_URL ?? "http://127.0.0.1:54324",
+    mailpitUrl: status.MAILPIT_URL ?? "http://127.0.0.1:55324",
   };
 }
 
