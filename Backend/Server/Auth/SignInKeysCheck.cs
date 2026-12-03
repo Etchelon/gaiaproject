@@ -38,7 +38,11 @@ public sealed class SignInKeysCheck : BackgroundService
 				_logger.LogInformation("{Count} sign-in key(s) loaded from {KeySetUrl}", keys.SigningKeys.Count, _settings.KeySetUrl);
 			}
 		}
-		catch (Exception e) when (!stoppingToken.IsCancellationRequested)
+		catch (Exception) when (stoppingToken.IsCancellationRequested)
+		{
+			// Stopping before the fetch ended (on Windows a refused connection takes seconds): nothing to report
+		}
+		catch (Exception e)
 		{
 			// The reason on the same line, without the stack trace
 			var reason = e.GetBaseException().Message.ReplaceLineEndings(" ");

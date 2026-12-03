@@ -120,7 +120,8 @@ namespace GaiaProject.Engine.Logic.Utils
 					reasons.AppendLine($"You do not have the required {requiredPower} power in bowl 3.");
 				}
 			}
-			reason = reasons.ToString();
+			// "\n" on every system: the reason reaches the player and the recorded games
+			reason = reasons.ToString().ReplaceLineEndings("\n");
 			return can;
 		}
 
@@ -205,7 +206,8 @@ namespace GaiaProject.Engine.Logic.Utils
 				can = false;
 				reasons.AppendLine($"Player's brainstone is not in any power bowl.");
 			}
-			reason = reasons.ToString();
+			// "\n" on every system: the reason reaches the player and the recorded games
+			reason = reasons.ToString().ReplaceLineEndings("\n");
 			return can;
 		}
 
