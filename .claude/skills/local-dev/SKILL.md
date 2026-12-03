@@ -24,8 +24,8 @@ list (`App:AllowedOrigins` in `Backend/Server/appsettings.Development.json`) nam
 website's `.env.local` names `http://localhost:5080`. The API is not on 5000
 because macOS AirPlay Receiver listens there. The stack's ports are 553xx, not
 Supabase's default 543xx, so it runs beside another project's local Supabase
-on the defaults; a change of them goes in `supabase/config.jsonc`, both apps' settings, `scripts/` and this
-skill together. Only one checkout can run the
+on the defaults; to change them, search the repository for the old number (outside `docs/`)
+and change every hit in one commit. Only one checkout can run the
 stack at a time. `pnpm supabase:status` prints the stack's addresses and
 keys; `pnpm supabase:stop` stops it. A change of `supabase/config.jsonc` (the redirect list, a template
 entry) reaches the stack only through one `pnpm supabase:stop` and `pnpm supabase:start` (the data is kept).
