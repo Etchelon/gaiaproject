@@ -109,7 +109,7 @@ async function answers(url) {
     return false;
   }
 }
-if (!(await answers("http://127.0.0.1:54324/"))) {
+if (!(await answers("http://127.0.0.1:55324/"))) {
   console.error("walk:solo: Mailpit (local Supabase) does not answer (pnpm supabase:start)");
   process.exit(2);
 }
