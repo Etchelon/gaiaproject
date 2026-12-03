@@ -4,6 +4,7 @@ using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Board.Map;
 using GaiaProject.Engine.Logic.Catalog;
+using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
 
@@ -41,7 +42,8 @@ namespace GaiaProject.Engine.Commands
 				?? ValidateList(setup.AdvancedTiles, AdvancedTiles, "advanced tech tiles", expansion)
 				?? ValidateFactions(setup.Factions, seats, options)
 				?? ValidateMap(setup.Map, options)
-				?? ValidateAutomaShip(setup.AutomaShip, options);
+				?? ValidateAutomaShip(setup.AutomaShip, options)
+				?? ValidateShips(setup.Ships, options);
 		}
 
 		/// <summary>The reason a dictated map that puts two planets of a standard type side by side is refused.</summary>
@@ -85,9 +87,7 @@ namespace GaiaProject.Engine.Commands
 			{
 				return "A dictated map needs a Lost Fleet game.";
 			}
-			// The engine refuses a Lost Fleet game of 3 or 4 seats itself; the solo board differs from the 2-player one in
-			// its interspace tiles only
-			var shapeId = options.Automa != null ? MapShape.LostFleet1P : MapShape.LostFleet2P;
+			var shapeId = LostFleetShape(options);
 			var shape = MapService.ShapeDataOf(shapeId);
 			return ValidateMapLength(map.Sectors, shape.UsedSectors.Count, "sectors")
 				?? ValidateMapLength(map.SectorRotations, shape.UsedSectors.Count, "sector rotations")
@@ -100,6 +100,15 @@ namespace GaiaProject.Engine.Commands
 				?? ValidateRange(map.DeepSpaceTurns, LostFleetMapBuilder.DeepSpaceTurns, "a turn of a deep space tile")
 				?? ValidateInterspace(map.Interspace, shape)
 				?? ValidateNeighbours(map, shapeId);
+		}
+
+		/// <summary>
+		/// The board of a Lost Fleet game: the engine refuses a Lost Fleet game of 3 or 4 seats itself; the solo board differs
+		/// from the 2-player one in its interspace tiles only.
+		/// </summary>
+		private static MapShape LostFleetShape(GameOptions options)
+		{
+			return options.Automa != null ? MapShape.LostFleet1P : MapShape.LostFleet2P;
 		}
 
 		/// <summary>One of the solo board's ships (LF p.11): the Automa's shuttle stands on it from the start.</summary>
@@ -116,6 +125,52 @@ namespace GaiaProject.Engine.Commands
 			// The shape lists its ships by name, so an undefined value, whose name is a number, is in no list
 			var ships = MapService.ShapeDataOf(MapShape.LostFleet1P).Interspace.Ships;
 			return ships.Contains(ship.Value.ToString()) ? null : $"{ship.Value} is not a spaceship of the solo game.";
+		}
+
+		/// <summary>
+		/// The pieces on the ships, dictated whole or not at all as the map is: every ship of the game once, with one of the
+		/// new federation tokens, and one kind of the new standard tech tiles on each ship with a place for one (LF p.6).
+		/// </summary>
+		private static string ValidateShips(DictatedShip[] ships, GameOptions options)
+		{
+			if (ships == null)
+			{
+				return null;
+			}
+			if (options.Expansion != Expansion.LostFleet)
+			{
+				return "Dictated ship pieces need a Lost Fleet game.";
+			}
+			var names = MapService.ShapeDataOf(LostFleetShape(options)).Interspace.Ships;
+			var expected = names.Select(Enum.Parse<Spaceship>).OrderBy(s => s);
+			if (ships.Any(s => s == null) || !ships.Select(s => s.Ship).OrderBy(s => s).SequenceEqual(expected))
+			{
+				return $"The dictated ship pieces must name each spaceship of the game once: {string.Join(", ", names)}.";
+			}
+			var twilight = ships.FirstOrDefault(s => !LostFleetRules.HasATechTilePlace(s.Ship) && s.TechTile.HasValue);
+			if (twilight != null)
+			{
+				return $"The {LostFleetRules.Name(twilight.Ship)} has no place for a standard tech tile.";
+			}
+			var tiles = GameCatalog.OnShips<StandardTechnologyTileType>(options.Expansion);
+			var withoutTile = ships.FirstOrDefault(s => LostFleetRules.HasATechTilePlace(s.Ship) && !(s.TechTile.HasValue && tiles.Contains(s.TechTile.Value)));
+			if (withoutTile != null)
+			{
+				return $"The {LostFleetRules.Name(withoutTile.Ship)} needs one of the spaceships' standard tech tiles.";
+			}
+			var tileTwice = ships.Where(s => s.TechTile.HasValue).GroupBy(s => s.TechTile.Value).FirstOrDefault(g => g.Count() > 1);
+			if (tileTwice != null)
+			{
+				return $"The dictated ship pieces name {tileTwice.Key} twice.";
+			}
+			var tokens = GameCatalog.OnShips<FederationTokenType>(options.Expansion);
+			var foreign = ships.FirstOrDefault(s => !tokens.Contains(s.FederationToken));
+			if (foreign != null)
+			{
+				return $"{foreign.FederationToken} is not one of the spaceships' federation tokens.";
+			}
+			var tokenTwice = ships.GroupBy(s => s.FederationToken).FirstOrDefault(g => g.Count() > 1);
+			return tokenTwice != null ? $"The dictated ship pieces name {tokenTwice.Key} twice." : null;
 		}
 
 		private static string ValidateMapLength<T>(T[] list, int count, string name)

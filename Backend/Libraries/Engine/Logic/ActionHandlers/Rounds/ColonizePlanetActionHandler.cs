@@ -8,6 +8,7 @@ using GaiaProject.Engine.Logic.Entities;
 using GaiaProject.Engine.Logic.Entities.Effects;
 using GaiaProject.Engine.Logic.Entities.Effects.Costs;
 using GaiaProject.Engine.Logic.Entities.Effects.Gains;
+using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Actions;
@@ -25,6 +26,7 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 		private bool _isLantidsParasiteMine;
 		private bool _isInRange;
 		private int _requiredQics = 0;
+		private bool _isGrantedMine;
 
 		protected override void InitializeImpl(GaiaProjectGame game, ColonizePlanetAction action)
 		{
@@ -33,6 +35,8 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			_mapService = new MapService(game.BoardState.Map);
 			_isGaiaformedTransdim = ColonizationUtils.IsGaiaformedTransdim(Player, _targetHex);
 			_isLantidsParasiteMine = ColonizationUtils.IsLantidsParasiteMine(Player, _targetHex);
+			// Read before anything changes the player's moves; the replay of a rollback reads it here too
+			_isGrantedMine = GrantedMines.IsDue(Player);
 			// Calculate requiredQics as a side effect of IsInRange() here.
 			// So that when rolling back the game state (without validation) the value is still calculated
 			_isInRange = IsInRange();
@@ -48,6 +52,11 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 				new ClearTempStatsEffect(),
 				new BuildingDeployedEffect(BuildingType.Mine, _targetHex.Id)
 			};
+			// The mine a spaceship's piece gave is built: it is owed no more
+			if (_isGrantedMine)
+			{
+				effects.Add(new OwedMineEffect(null));
+			}
 			// LF p.10: the Gaiaformer is retired instead of standing on the asteroids
 			if (ColonizationUtils.RetiresAGaiaformer(Player, _targetHex))
 			{
@@ -208,6 +217,11 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 		private bool IsInRange()
 		{
 			if (_isGaiaformedTransdim)
+			{
+				return true;
+			}
+			// LF p.15: the token's mine is of limitless range, and asks no Q.I.C. for it
+			if (_isGrantedMine && Player.State.OwedMine == GrantedMine.AnyRange)
 			{
 				return true;
 			}

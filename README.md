@@ -26,6 +26,11 @@ Three parts:
 -   **The server**: a .NET 11 web API (`Backend/Server`) that runs in a container (`Backend/Dockerfile`, built with `Backend/` as the context). It speaks plain HTTP only and keeps nothing in memory.
 -   **A Supabase project**: sign-in, the database and the live updates (the browser listens to Supabase directly).
 
+## The Lost Fleet expansion
+
+The expansion is being built on the branch `epic/implement-lost-fleet`. Where it stands and what comes next:
+`docs/superpowers/lost-fleet-handover.md`.
+
 ## License
 
 This software is provided under the MIT license, and you can freely download and use it if you want, keeping in mind the aforementioned limitations regarding public distribution of the app. I'm in no way responsible of how you will use this software.

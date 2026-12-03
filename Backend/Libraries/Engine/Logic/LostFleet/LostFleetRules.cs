@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Model;
@@ -9,6 +10,8 @@ namespace GaiaProject.Engine.Logic.LostFleet
 	public static class LostFleetRules
 	{
 		public const int ShuttleSpaces = 4;
+		/// <summary>LF p.2: 4 of each kind of the new standard tech tiles.</summary>
+		public const int TechTilesOfAStack = 4;
 
 		private const int ShuttlesOfAPlayer = 3;
 		private const int ShuttlesOfAPlayerWithTwoPlayers = 2;
@@ -37,6 +40,55 @@ namespace GaiaProject.Engine.Logic.LostFleet
 		public static ShipState Ship(GaiaProjectGame game, Spaceship ship)
 		{
 			return game.BoardState.LostFleet?.Ships.SingleOrDefault(s => s.Id == ship);
+		}
+
+		/// <summary>Every ship but the Twilight has a place for a stack of standard tech tiles (LF p.6; LF art Boards/Ships).</summary>
+		public static bool HasATechTilePlace(Spaceship ship)
+		{
+			return ship != Spaceship.Twilight;
+		}
+
+		/// <summary>The ship whose stack is of this kind; null when no ship of the game holds one (a base game, a board without pieces, a tile of the research board).</summary>
+		public static ShipState ShipWithTechTile(GaiaProjectGame game, StandardTechnologyTileType tile)
+		{
+			return game.BoardState.LostFleet?.Ships.FirstOrDefault(s => s.TechTiles != null && s.TechTiles.Type == tile);
+		}
+
+		public static bool HasShuttleOn(ShipState ship, string playerId)
+		{
+			return ship.Shuttles.Any(s => s.PlayerId == playerId);
+		}
+
+		/// <summary>
+		/// The kinds of the stacks that still hold a tile on the ships the player has a shuttle on, in the ships' order: what
+		/// LF p.10 adds to a player's choice of a standard tech tile. Empty without ships. Tiles the player owns are not left out.
+		/// </summary>
+		public static IReadOnlyList<StandardTechnologyTileType> TechTilesInReach(GaiaProjectGame game, PlayerInGame player)
+		{
+			var ships = game.BoardState.LostFleet?.Ships ?? new List<ShipState>();
+			return ships
+				.Where(s => s.TechTiles is { Remaining: > 0 } && HasShuttleOn(s, player.Id))
+				.Select(s => s.TechTiles.Type)
+				.ToList();
+		}
+
+		/// <summary>The ship that holds this token; null when none does (a base game, a token of the supply, a token already taken).</summary>
+		public static ShipState ShipWithFederationToken(GaiaProjectGame game, FederationTokenType token)
+		{
+			return game.BoardState.LostFleet?.Ships.FirstOrDefault(s => s.FederationToken == token);
+		}
+
+		/// <summary>
+		/// The tokens still on the ships the player has a shuttle on, in the ships' order: what LF p.10 adds to the choice of a
+		/// player who forms a federation. Empty without ships.
+		/// </summary>
+		public static IReadOnlyList<FederationTokenType> FederationTokensInReach(GaiaProjectGame game, PlayerInGame player)
+		{
+			var ships = game.BoardState.LostFleet?.Ships ?? new List<ShipState>();
+			return ships
+				.Where(s => s.FederationToken.HasValue && HasShuttleOn(s, player.Id))
+				.Select(s => s.FederationToken.Value)
+				.ToList();
 		}
 
 		/// <summary>The ship's name in a sentence, as the rulebook writes it: "Twilight", "Rebellion", "T F Mars", "Eclipse".</summary>

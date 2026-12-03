@@ -4,6 +4,7 @@ using System.Linq;
 using GaiaProject.Engine.Commands;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Board.Map;
+using GaiaProject.Engine.Logic.Catalog;
 using GaiaProject.Engine.Model.Board;
 using FederationSupply = GaiaProject.Engine.Model.Board.Federations;
 
@@ -146,6 +147,25 @@ namespace Rules.Test.Scenario
 			};
 		}
 
+		/// <summary>The pieces on the ships of the rule tests' Lost Fleet boards (2 players, or 1 for the solo board).</summary>
+		public static DictatedShip[] LostFleetShips(int players)
+		{
+			if (players is not (1 or 2))
+			{
+				throw new ArgumentException("The Lost Fleet has boards for the solo game and for 2 players", nameof(players));
+			}
+			// The Rebellion of the solo board takes the Twilight's place, and with it a stack of the third kind of tile
+			var first = players == 1
+				? new DictatedShip { Ship = Spaceship.Rebellion, TechTile = StandardTechnologyTileType.Immediate1Ore3Knowledge, FederationToken = FederationTokenType.ShipPowerTokens }
+				: new DictatedShip { Ship = Spaceship.Twilight, FederationToken = FederationTokenType.ShipTechnologyTile };
+			return new[]
+			{
+				first,
+				new DictatedShip { Ship = Spaceship.TFMars, TechTile = StandardTechnologyTileType.ImmediateMineWith2Steps, FederationToken = FederationTokenType.ShipMineWith3Steps },
+				new DictatedShip { Ship = Spaceship.Eclipse, TechTile = StandardTechnologyTileType.PassiveRange1, FederationToken = FederationTokenType.ShipMineAnyRange },
+			};
+		}
+
 		/// <summary>The home-planet hexes of a type, in the order the default setup takes them.</summary>
 		public static IReadOnlyList<string> DefaultStartingHexes(int players, PlanetType home)
 		{
@@ -181,7 +201,8 @@ namespace Rules.Test.Scenario
 
 		private static ResearchBoard ResearchBoard(int players)
 		{
-			var standardTiles = Enum.GetValues<StandardTechnologyTileType>();
+			// The catalog's base members: the tiles of the Lost Fleet's ships never lie on the research board
+			var standardTiles = GameCatalog.InPlay<StandardTechnologyTileType>(Expansion.None);
 			var advancedTiles = Enum.GetValues<AdvancedTechnologyTileType>();
 			var tracks = Enum.GetValues<ResearchTrackType>().Select((track, n) => new ResearchTrack
 			{
@@ -207,7 +228,8 @@ namespace Rules.Test.Scenario
 		/// <summary>The first token goes on level 5 of the terraforming track, so its pile holds one less (RB p.4).</summary>
 		private static FederationSupply Federations(ResearchBoard researchBoard)
 		{
-			var tokens = Enum.GetValues<FederationTokenType>().Where(t => t != FederationTokenType.Gleens).ToArray();
+			// The catalog's base members: the tokens of the Lost Fleet's ships never lie in the supply
+			var tokens = GameCatalog.InPlay<FederationTokenType>(Expansion.None).Where(t => t != FederationTokenType.Gleens).ToArray();
 			var terraforming = researchBoard.Tracks.Single(t => t.Id == ResearchTrackType.Terraformation);
 			terraforming.Federation = tokens[0];
 			terraforming.IsFederationTokenAvailable = true;

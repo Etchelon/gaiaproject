@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Board.Map;
+using GaiaProject.Engine.Logic.Catalog;
 using GaiaProject.Engine.Model.Board;
 
 namespace Engine.Test.Logic.ActionHandlers
@@ -78,7 +79,8 @@ namespace Engine.Test.Logic.ActionHandlers
 
 		private void SetupResearchBoard()
 		{
-			var allStandardTechnologyTiles = Enum.GetValues(typeof(StandardTechnologyTileType)).Cast<int>().ToList();
+			// The catalog's base members: the tiles of the Lost Fleet's ships never lie on the research board
+			var allStandardTechnologyTiles = GameCatalog.InPlay<StandardTechnologyTileType>(Expansion.None).Cast<int>().ToList();
 			var allAdvancedTechnologyTiles = Enum.GetValues(typeof(AdvancedTechnologyTileType)).Cast<int>().ToList();
 			var researchTrackTypes = Enum.GetValues(typeof(ResearchTrackType)).Cast<int>().ToList();
 			var tracks = Enumerable.Range(0, researchTrackTypes.Count).Select(n => new ResearchTrack
@@ -120,7 +122,8 @@ namespace Engine.Test.Logic.ActionHandlers
 
 		private void SetupFederations()
 		{
-			var allFederationTokens = Enum.GetValues(typeof(FederationTokenType))
+			// The catalog's base members: the tokens of the Lost Fleet's ships never lie in the supply
+			var allFederationTokens = GameCatalog.InPlay<FederationTokenType>(Expansion.None)
 				.Cast<int>()
 				.Where(n => n != (int)FederationTokenType.Gleens)
 				.ToList();

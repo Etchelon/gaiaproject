@@ -84,9 +84,15 @@ namespace Rules.Test.Scenario
 
 		/// <summary>
 		/// A 2-player Lost Fleet game on the board of Boards.LostFleet, made by GameManager.CreateGame with these races in
-		/// this turn order, in the initial placement of the setup.
+		/// this turn order, in the initial placement of the setup. The ships hold the pieces of Boards.LostFleetShips.
 		/// </summary>
 		public static RuleGame StartLostFleet(params Race[] racesInTurnOrder)
+		{
+			return StartLostFleet(Boards.LostFleetShips(2), racesInTurnOrder);
+		}
+
+		/// <summary>StartLostFleet with the pieces on the ships the test names.</summary>
+		public static RuleGame StartLostFleet(DictatedShip[] ships, params Race[] racesInTurnOrder)
 		{
 			if (racesInTurnOrder.Length != 2)
 			{
@@ -106,7 +112,7 @@ namespace Rules.Test.Scenario
 			{
 				PlayerIds = new[] { SeatId(2) },
 				Options = options,
-				Setup = new DictatedSetup { Factions = racesInTurnOrder, Map = Boards.LostFleet(2) },
+				Setup = new DictatedSetup { Factions = racesInTurnOrder, Map = Boards.LostFleet(2), Ships = ships },
 			};
 			return Create(command, SeatId(1));
 		}
@@ -116,9 +122,9 @@ namespace Rules.Test.Scenario
 		/// faction dictated and the Automa (level Automa) playing the faction named, in the state creation leaves it: the
 		/// initial placement of the setup, with the Automa's own moves played while it is the active player. The Automa's
 		/// faction cannot have the person's colour. The Automa's shuttle stands on space 1 of automaShip, so that every rule test
-		/// knows where it is.
+		/// knows where it is. The ships hold the pieces named, or those of Boards.LostFleetShips when none are.
 		/// </summary>
-		public static RuleGame StartLostFleetSolo(Race person, Race automa, Spaceship automaShip = Spaceship.Eclipse)
+		public static RuleGame StartLostFleetSolo(Race person, Race automa, Spaceship automaShip = Spaceship.Eclipse, DictatedShip[]? ships = null)
 		{
 			var options = new GameOptions
 			{
@@ -135,7 +141,7 @@ namespace Rules.Test.Scenario
 			{
 				PlayerIds = Array.Empty<string>(),
 				Options = options,
-				Setup = new DictatedSetup { Factions = new[] { person }, Map = Boards.LostFleet(1), AutomaShip = automaShip },
+				Setup = new DictatedSetup { Factions = new[] { person }, Map = Boards.LostFleet(1), AutomaShip = automaShip, Ships = ships ?? Boards.LostFleetShips(1) },
 			};
 			return Create(command, SeatId(1));
 		}

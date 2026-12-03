@@ -36,21 +36,24 @@ namespace GaiaProject.Engine.Logic.Utils
 		}
 
 		/// <summary>
-		/// A mine on asteroids costs nothing but the Q.I.C. for its range (LF p.10), except the Lantids' mine on asteroids
-		/// another player colonized, which is the base game's mine beside another player's; the Eclipse's mine is free even
-		/// then (LF p.14; the author's call 3).
+		/// The mine a spaceship's piece gave is free wherever it goes (LF p.15). A mine on asteroids costs nothing but the Q.I.C.
+		/// for its range (LF p.10), except the Lantids' mine on asteroids another player colonized, which is the base game's mine
+		/// beside another player's; the Eclipse's mine is free even then (LF p.14; the author's call 3).
 		/// </summary>
 		public static bool IsAFreeMine(PlayerInGame player, Hex hex)
 		{
-			return hex.PlanetType == PlanetType.Asteroids && (!IsLantidsParasiteMine(player, hex) || OwesTheEclipsesMine(player));
+			return GrantedMines.IsDue(player)
+				|| hex.PlanetType == PlanetType.Asteroids && (!IsLantidsParasiteMine(player, hex) || OwesTheEclipsesMine(player));
 		}
 
 		/// <summary>
-		/// A free mine on asteroids uses up an available Gaiaformer (LF p.10), except the Eclipse's, which needs none (LF p.14).
+		/// A mine on asteroids uses up an available Gaiaformer (LF p.10), except the Lantids' mine beside another player's, which
+		/// is the base game's mine, and the Eclipse's, which needs none (LF p.14). Whether the mine is free does not matter: the
+		/// given mine of limitless range retires one too (the author's call 3).
 		/// </summary>
 		public static bool RetiresAGaiaformer(PlayerInGame player, Hex hex)
 		{
-			return IsAFreeMine(player, hex) && !OwesTheEclipsesMine(player);
+			return hex.PlanetType == PlanetType.Asteroids && !IsLantidsParasiteMine(player, hex) && !OwesTheEclipsesMine(player);
 		}
 
 		/// <summary>The terraforming the player pays for a mine on the hex, net of their temporary steps.</summary>

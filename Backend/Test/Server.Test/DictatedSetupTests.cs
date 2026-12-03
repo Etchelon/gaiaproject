@@ -5,6 +5,7 @@ using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Board.Map;
@@ -81,6 +82,23 @@ namespace Server.Test
 				var spaces = notches[n].Select(p => (p.Row, p.Column)).Order();
 				Assert.Equal(spaces, map.Hexes.Where(h => h.TileKind == TileKind.DeepSpace && h.SectorId == faces[n]).Select(h => (h.Row, h.Column)).Order());
 			}
+		}
+
+		[Fact]
+		public async Task InDevelopment_ShipPiecesWithoutEveryShipAreA400()
+		{
+			// The author's call 8: the pieces are dictated for every ship of the game or not at all
+			var setup = JsonNode.Parse(File.ReadAllText(Path.Combine(RepositoryRoot(), "scripts", "fixtures", "setups", "lost-fleet-2p.json")))!.AsObject();
+			var ships = setup["ships"]!.AsArray();
+			ships.RemoveAt(ships.Count - 1);
+			Assert.Equal(2, ships.Count);
+			var (gameData, response, _, body) = await Send("Development", $"\"setup\":{setup.ToJsonString()}", """
+				,"expansion":1
+				""", factionSelectionMode: 0);
+
+			Assert.Equal(HttpStatusCode.BadRequest, response);
+			Assert.Contains("each spaceship of the game once", body);
+			Assert.Equal(0, await gameData.CountAllGames(true));
 		}
 
 		[Theory]

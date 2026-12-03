@@ -67,7 +67,9 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			var chargePowerEffects = PowerManagementUtils.GetChargePowerEffects(_targetHex, _mapService, action, game);
 			effects.AddRange(chargePowerEffects);
 
-			if (action.AndPass)
+			// The mine a spaceship's piece gave comes once the player is left with the end of the turn: passing on here would
+			// carry it into a later turn, so the turn does not pass while one is owed
+			if (action.AndPass && Player.State.OwedMine == null)
 			{
 				var someoneCanChargePower = chargePowerEffects.OfType<PendingDecisionEffect>().Any();
 				if (someoneCanChargePower)

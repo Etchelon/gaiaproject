@@ -16,12 +16,13 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 		{
 			var effects = new List<Effect>
 			{
-				new PendingDecisionEffect(new PerformConversionOrPassTurnDecision()),
 				new RecordEventEffect(new MoveEvent { Kind = MoveEventKind.FederationTokenRescored, Token = action.Token }),
 			};
 
-			var tokenGains = FederationTokenUtils.GetFederationTokenGain(action.Token, Game, true);
-			effects.AddRange(tokenGains.Gains);
+			// LF p.13: a ship's token gives its mine or its tech tile again too
+			var (again, decision) = FederationTokenUtils.Again(action.Token, Game);
+			effects.AddRange(again);
+			effects.Add(new PendingDecisionEffect(decision ?? new PerformConversionOrPassTurnDecision()));
 			return effects;
 		}
 

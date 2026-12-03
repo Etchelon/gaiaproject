@@ -1,0 +1,64 @@
+{
+  "storage": {
+    "recording": "solo-explore-lost-fleet",
+    "line": 3,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/AllGames?kind=active",
+    "user": "00000000-0000-4000-8000-00000000c0de",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": {
+      "items": [
+        {
+          "players": [
+            {
+              "id": "5fdc73a1-926e-4783-b5bf-1436dc80d851",
+              "username": "solo79tr6p",
+              "avatarUrl": "https://lorempixel.com/150/150",
+              "raceId": 1,
+              "raceName": "Terrans",
+              "color": "blue",
+              "points": 10,
+              "isActive": true,
+              "placement": null
+            },
+            {
+              "id": "Automa",
+              "username": "Automa",
+              "avatarUrl": null,
+              "raceId": 11,
+              "raceName": "Geodens",
+              "color": "orange",
+              "points": 10,
+              "isActive": false,
+              "placement": null
+            }
+          ],
+          "id": "f810bc69302faefbfa5c66ef",
+          "name": "Solo walk 79tr6p",
+          "slug": "solo-walk-79tr6p-348658",
+          "createdBy": {
+            "id": "5fdc73a1-926e-4783-b5bf-1436dc80d851",
+            "username": "solo79tr6p",
+            "avatar": null,
+            "firstName": "Walk",
+            "lastName": null,
+            "memberSince": "2026-12-03T08:06:37.811195+00:00"
+          },
+          "created": "2026-12-03T08:06:39.21+00:00",
+          "ended": null,
+          "currentPhase": 0,
+          "expansion": 1
+        }
+      ],
+      "hasMore": false
+    }
+  }
+}

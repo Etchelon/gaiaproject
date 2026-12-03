@@ -6,8 +6,8 @@
   },
   "request": {
     "method": "GET",
-    "path": "api/GaiaProject/UserGames?kind=active&userId=0d3b9721-88df-4017-a2fc-6618681d6bb3",
-    "user": "d1d53881-8915-47e4-9e74-d2ce66acd612",
+    "path": "api/GaiaProject/UserGames?kind=active&userId=bb2a5591-d0ef-4455-96ba-3870ebf9ff9c",
+    "user": "b509331b-ebc4-4a5b-90fa-f33e1177acaf",
     "body": null
   },
   "response": {
@@ -18,19 +18,19 @@
       {
         "players": [
           {
-            "id": "0d3b9721-88df-4017-a2fc-6618681d6bb3",
-            "username": "bob6z41dr",
+            "id": "bb2a5591-d0ef-4455-96ba-3870ebf9ff9c",
+            "username": "bob79y0o5",
             "avatarUrl": "https://lorempixel.com/150/150",
-            "raceId": 10,
-            "raceName": "Firaks",
-            "color": "gray",
+            "raceId": 1,
+            "raceName": "Terrans",
+            "color": "blue",
             "points": 10,
             "isActive": true,
             "placement": null
           },
           {
-            "id": "d1d53881-8915-47e4-9e74-d2ce66acd612",
-            "username": "alice6z41dr",
+            "id": "b509331b-ebc4-4a5b-90fa-f33e1177acaf",
+            "username": "alice79y0o5",
             "avatarUrl": "https://lorempixel.com/150/150",
             "raceId": 6,
             "raceName": "Xenos",
@@ -40,18 +40,18 @@
             "placement": null
           }
         ],
-        "id": "40fb1a6045130cd07388dd77",
-        "name": "Walk game 6z41dr",
-        "slug": "walk-game-6z41dr-960652",
+        "id": "d0256f1eec962ce06ebf3ac9",
+        "name": "Walk game 79y0o5",
+        "slug": "walk-game-79y0o5-059085",
         "createdBy": {
-          "id": "d1d53881-8915-47e4-9e74-d2ce66acd612",
-          "username": "alice6z41dr",
+          "id": "b509331b-ebc4-4a5b-90fa-f33e1177acaf",
+          "username": "alice79y0o5",
           "avatar": null,
           "firstName": "Walk",
           "lastName": null,
-          "memberSince": "2026-12-03T03:06:41.730359+00:00"
+          "memberSince": "2026-12-03T08:09:56.763589+00:00"
         },
-        "created": "2026-12-03T03:06:48.811+00:00",
+        "created": "2026-12-03T08:10:02.156+00:00",
         "ended": null,
         "currentPhase": 0,
         "expansion": 1

@@ -27,6 +27,17 @@ namespace GaiaProject.Engine.Commands
 		public DictatedMap Map { get; set; }
 		/// <summary>The spaceship the Automa has explored at the start (its tile lies action side up). A solo Lost Fleet game only.</summary>
 		public Spaceship? AutomaShip { get; set; }
+		/// <summary>The pieces on the spaceships of a Lost Fleet game: every ship of the game, each once, or no ship at all.</summary>
+		public DictatedShip[] Ships { get; set; }
+	}
+
+	/// <summary>The pieces on one spaceship (LF p.6).</summary>
+	public class DictatedShip
+	{
+		public Spaceship Ship { get; set; }
+		/// <summary>The kind of its stack of standard tech tiles: named for a ship with a place for one, null for the Twilight.</summary>
+		public StandardTechnologyTileType? TechTile { get; set; }
+		public FederationTokenType FederationToken { get; set; }
 	}
 
 	/// <summary>A Lost Fleet map as it is laid, never repaired: it must be legal as it stands.</summary>

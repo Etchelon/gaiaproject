@@ -33,7 +33,8 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/ActionContext.cs | PlayerState | not a rule | Defensive: the null branch is for an action whose player is not in the game; every move comes from a seated player |
 | Logic/ActionHandlers/Rounds/AcceptOrDeclineLastStepActionHandler.cs | Validate | not a rule | Defensive: the answer comes only with the decision, which the engine asks only at level 4 (TILE-STD-15 tests both answers); an answer without it, or an acceptance below level 4, cannot happen in a valid game |
 | Logic/ActionHandlers/Rounds/ChargePowerActionHandler.cs | Validate | not a rule | Defensive: `GameManager.HandleAction` refuses moves of a player who is not active before this handler runs (POWER-16 tests that refusal), and only a player asked about an offer answers it |
-| Logic/ActionHandlers/Rounds/ChooseTechnologyTileActionHandler.cs | HandleImpl | not a rule | PENDING OWNER: lines 113-121 raise the recorded power value of formed federations when the 4-power tile is taken; they run in a valid game (a federation formed before the tile), but only the Ivits' expansions read that value and RB p.24 leaves formed federations as they were, so whether the value should change is open (LATER.md line 35). Lines 163-166 are dead: a step below level 5 never asks a decision (only Navigation level 5 does, through the accept-or-decline path) |
+| Logic/ActionHandlers/Rounds/ChooseTechnologyTileActionHandler.cs | HandleImpl | not a rule | PENDING OWNER: lines 122-130 raise the recorded power value of formed federations when the 4-power tile is taken; they run in a valid game (a federation formed before the tile), but only the Ivits' expansions read that value and RB p.24 leaves formed federations as they were, so whether the value should change is open (LATER.md line 35). Lines 172-175 are dead: a step below level 5 never asks a decision (only Navigation level 5 does, through the accept-or-decline path) |
+| Logic/ActionHandlers/Rounds/ChooseTechnologyTileActionHandler.cs | Validate | not a rule | Defensive: the `CurrentPhaseId != GamePhase.Rounds` arm of the check on the mine tile (lines 211-212). A tech tile is chosen only in the Rounds phase, the Gaia phase included (a sub-phase of it), so the refusal in the Gaia phase (`TheItarsCannotTakeTheMineTileInTheGaiaPhase`) goes through the sub-phase arm and no valid game reaches the other |
 | Logic/ActionHandlers/Rounds/ConversionsActionHandler.cs | HandleImpl | not a rule | PENDING OWNER: the Taklons' brainstone coming back with an ore turned into a token after it was discarded, which the rulebook does not settle (LATER.md line 37); the `default` throw, dead since every conversion has a case |
 | Logic/ActionHandlers/Rounds/ItarsBurnPowerForTechnologyTileActionHandler.cs | Validate | not a rule | Defensive: the decision is asked only with 4 tokens in the Gaia area (RACE-ITARS-04, RACE-ITARS-05) |
 | Logic/ActionHandlers/Rounds/IvitsPlaceSpaceStationActionHandler.cs | HandleImpl | not a rule | Only lines 62-75 are uncovered (a station away from the federation is tested by RACE-IVITS-14). PENDING OWNER: a space station placed next to the Ivits' federation is added to it. RB p.20 connects stations like planets but calls them no colonized planet, and RB p.14 enlarges a federation only with colonized planets: the rulebook does not settle it, and connecting the station in the next expansion gives the same power value (LATER.md line 36) |
@@ -41,6 +42,7 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/ActionHandlers/Rounds/PassActionHandler.cs | HandleImpl | not a rule | PENDING OWNER: the Bal T'aks' Gaiaformers turned into Q.I.C. when they pass, a convenience giving what the free action of RB p.21 gives (LATER.md line 30) |
 | Logic/ActionHandlers/Rounds/PassActionHandler.cs | Validate | not a rule | Defensive: a player who passed is never the active player again that round, so `GameManager.HandleAction` refuses their move first |
 | Logic/ActionHandlers/Rounds/PassTurnActionHandler.cs | Validate | not a rule | Defensive: `GameManager.HandleAction` refuses moves of a player who is not active before this check |
+| Logic/ActionHandlers/Rounds/PassTurnActionHandler.cs | HandleImpl | not a rule | Defensive: the null-conditional on the player's state (line 23), which a player in a started game always has |
 | Logic/ActionHandlers/Rounds/PowerActionHandler.cs | HandleImpl | dead | The `default` throws of lines 52 and 66: every power action has a case. The engine's own burn (lines 37-47) is tested as ACT-POWERQIC-21 |
 | Logic/ActionHandlers/Rounds/QicActionHandler.cs | HandleImpl | dead | The `default` throw: every Q.I.C. action has a case |
 | Logic/ActionHandlers/Rounds/ShipActionHandler.cs | HandleImpl | dead | The `default` throw: every spaceship action effect has a case |
@@ -93,6 +95,7 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/Board/Map/MapService.cs | RotateSector | not a rule | Defensive: the refusal to turn a sector that is not a space sector; `AdjustSectorsActionHandler` refuses it beforehand (LF-MAP-13) |
 | Logic/Catalog/GameCatalog.cs | SetOf | dead | The null arm of the attribute lookup: the catalog reads only members the enum declares, and each has a field |
 | Logic/Catalog/GameCatalog.cs | SetsInPlay | dead | The unknown-expansion arm: the catalog reads it only for the values the Expansion enum declares; an unknown expansion is refused earlier, by `Members<T>.InPlay` |
+| Logic/Catalog/GameCatalog.cs | SetsOnShips | dead | The unknown-expansion arm: the catalog reads it only for the values the Expansion enum declares; an unknown expansion is refused earlier, by `Members<T>.OnShips` |
 | Logic/Entities/ActionEffects.cs | .ctor | dead | Nothing creates an `ActionEffects` |
 | Logic/Entities/ActionEffects.cs | Action | dead | Nothing creates an `ActionEffects` |
 | Logic/Entities/ActionEffects.cs | Add | dead | Nothing creates an `ActionEffects` |
@@ -100,6 +103,7 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/Entities/ActionEffects.cs | Decisions | dead | Nothing creates an `ActionEffects` |
 | Logic/Entities/ActionEffects.cs | Description | dead | Nothing creates an `ActionEffects` |
 | Logic/Entities/ActionEffects.cs | Gains | dead | Nothing creates an `ActionEffects` |
+| Logic/Entities/Effects/AcquireTechnologyTileEffect.cs | ApplyTo | not a rule | Defensive: the `?? throw` of lines 74-76 (and the null ship before it), for a standard tile on neither the lower row nor a spaceship. The handler refuses such a tile as "not available" before any effect (`ATileThatLiesNowhereIsRefused`), so no valid move reaches it |
 | Logic/Entities/Effects/AmbasBuildingsSwappedEffect.cs | ApplyTo | not a rule | Lines 42-45 raise the recorded power value of the federation holding the mine that becomes the institute. Only the Ivits' expansions read that value (RB p.20); for the Ambas the federation keeps its makeup (RACE-AMBAS-04) |
 | Logic/Entities/Effects/BuildingDeployedEffect.cs | ApplyTo | dead | The `default` throw: every building type deployed has a case |
 | Logic/Entities/Effects/ConversionEffect.cs | ApplyTo | not a rule | Line 152 is the null default of the range boost and line 153 the wording of the log line |
@@ -118,6 +122,8 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/Entities/Effects/Costs/StartGaiaProjectCost.cs | Type | dead | Nothing creates a `StartGaiaProjectCost` |
 | Logic/Entities/Effects/Costs/UseFederationTokenCost.cs | Type | not a rule | The type tag of the class, for serialization and the website |
 | Logic/Entities/Effects/Effect.cs | ApplyTo | dead | The empty base method: every effect applied overrides it |
+| Logic/Entities/Effects/FederationTokenTakenEffect.cs | ApplyTo | not a rule | Defensive: the `?? throw` of lines 28-29, for a token neither in the supply nor on a spaceship. The federation handler refuses such a token as "not available" before any effect (`ATokenThatLiesNowhereIsRefused`), so no valid move reaches it |
+| Logic/Entities/Effects/Gains/AreaThreePowerTokensGain.cs | Type | not a rule | The type tag of the class, for serialization and the website |
 | Logic/Entities/Effects/Gains/FederationTokenGain.cs | Type | not a rule | The type tag of the class, for serialization and the website |
 | Logic/Entities/Effects/Gains/Gain.cs | SourceType | not a rule | A tag for logs and the website |
 | Logic/Entities/Effects/Gains/NavigationRangeGain.cs | Type | not a rule | The type tag of the class, for serialization and the website |
@@ -192,6 +198,8 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/HandleActionResult.cs | NewState | not a rule | Read by the server, not by the engine |
 | Logic/InvalidEffectException.cs | .ctor | dead | Never thrown |
 | Logic/InvalidPhaseException.cs | .ctor | not a rule | Defensive: thrown for a move of another game phase, which the website never sends |
+| Logic/LostFleet/GrantedMines.cs | BecomeDue | not a rule | Defensive: the null arm of `player?` (line 51), which `GetPlayer` never returns (it throws for an unknown id), and the null arm of `player.Actions?` (line 52) for a player owed a mine, who always has actions (a player without a faction, whose state is null, is tested) |
+| Logic/LostFleet/GrantedMines.cs | IsDue | not a rule | Defensive: the null arm of `player.Actions?` (line 34) and the one arm of the null checks of lines 35-36 that it leads to: a seated player always has actions, with a list of possible moves |
 | Logic/LostFleet/LostFleetRules.cs | .ctor | not a rule | Compiler-generated plumbing of the record ExplorationCost: its init accessor and copy constructor, which nothing calls (the cost is built once and read) |
 | Logic/LostFleet/LostFleetRules.cs | BrainstoneToGaiaArea | not a rule | Compiler-generated plumbing of the record ExplorationCost: its init accessor and copy constructor, which nothing calls (the cost is built once and read) |
 | Logic/LostFleet/LostFleetRules.cs | Points | not a rule | Compiler-generated plumbing of the record ExplorationCost: its init accessor and copy constructor, which nothing calls (the cost is built once and read) |

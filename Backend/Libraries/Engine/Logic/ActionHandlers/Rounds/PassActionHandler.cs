@@ -32,6 +32,13 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 				effects.Add(new IncomeVariationEffect(IncomeSource.RoundBooster));
 			}
 			effects.Add(new PlayerPassedEffect());
+			// The author's call 1: passing the round ends the turn, and gives up a mine a spaceship's piece gave that is not due
+			// yet (the turn check refuses a pass while it is due), so that it never comes in a later round
+			if (Player.State.OwedMine != null)
+			{
+				effects.Add(new OwedMineEffect(null));
+				effects.Add(new LogEffect("gives up the mine"));
+			}
 			if (!game.Players.Where(p => p.Id != Player.Id).All(p => p.HasPassed))
 			{
 				var nextPlayer = TurnOrderUtils.GetNextPlayer(Player.Id, game, true);

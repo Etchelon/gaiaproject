@@ -74,8 +74,12 @@ export class FormFederationWorkflow extends ActionWorkflow {
 		this._manualError = null;
 		if (state === Token) {
 			this._selectedFederationToken = null;
+			// a ship's token is taken on the Ships view, beside those of the supply
 			this.interactionState = {
-				clickableFederations: this._game.boardState.availableFederations.filter((fed) => fed.remaining > 0).map((fed) => fed.type)
+				clickableFederations: [
+					...this._game.boardState.availableFederations.filter((fed) => fed.remaining > 0).map((fed) => fed.type),
+					...(this._info.ShipTokens ?? [])
+				]
 			};
 		}
 		this.show(state);
@@ -92,7 +96,11 @@ export class FormFederationWorkflow extends ActionWorkflow {
 				this.advanceState(Manual, this.manualMessage(), this.manualCommands());
 				return;
 			case Token:
-				this.advanceState(Token, null, this._tokenFrom === null ? [CommonCommands.Abort] : [{ nextState: Back, text: 'Back' }]);
+				this.advanceState(
+					Token,
+					this._info.ShipTokens?.length ? 'Select an available Federation token (the Ships view has more)' : null,
+					this._tokenFrom === null ? [CommonCommands.Abort] : [{ nextState: Back, text: 'Back' }]
+				);
 				return;
 			default:
 				this.advanceState(state);

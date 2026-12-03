@@ -8,6 +8,7 @@ using GaiaProject.Engine.Commands;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Board.Map;
 using GaiaProject.Engine.Logic.Catalog;
+using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Board;
 
@@ -51,8 +52,10 @@ namespace GaiaProject.Engine.Logic.Board
 		}
 
 		/// <summary>
-		/// One board for each ship on the map, none for a map without ships (a base game). In the solo game the Automa has
-		/// already explored one ship, dictated or drawn at random (LF p.11): its shuttle stands on that ship's first space.
+		/// One board for each ship on the map, none for a map without ships (a base game). Each ship holds one of the new
+		/// federation tokens, and each ship with a place for one a stack of one kind of the new standard tech tiles, all
+		/// dictated or dealt at random (LF p.6, p.11). In the solo game the Automa has already explored one ship, dictated or
+		/// drawn at random (LF p.11): its shuttle stands on that ship's first space.
 		/// </summary>
 		private void RandomizeShips()
 		{
@@ -62,6 +65,26 @@ namespace GaiaProject.Engine.Logic.Board
 				return;
 			}
 			Board.LostFleet = new LostFleetState { Ships = ships.Select(s => new ShipState { Id = s }).ToList() };
+			if (_setup?.Ships != null)
+			{
+				foreach (var dictated in _setup.Ships)
+				{
+					var ship = Board.LostFleet.Ships.Single(s => s.Id == dictated.Ship);
+					ship.TechTiles = dictated.TechTile.HasValue ? NewStack(dictated.TechTile.Value) : null;
+					ship.FederationToken = dictated.FederationToken;
+				}
+			}
+			else
+			{
+				// With 2 players only 2 ships have a place: the third kind goes back to the box
+				var tiles = new Queue<StandardTechnologyTileType>(Shuffled(GameCatalog.OnShips<StandardTechnologyTileType>(_expansion)));
+				var tokens = new Queue<FederationTokenType>(Shuffled(GameCatalog.OnShips<FederationTokenType>(_expansion)));
+				foreach (var ship in Board.LostFleet.Ships)
+				{
+					ship.TechTiles = LostFleetRules.HasATechTilePlace(ship.Id) ? NewStack(tiles.Dequeue()) : null;
+					ship.FederationToken = tokens.Dequeue();
+				}
+			}
 			if (_soloAgainstAutoma)
 			{
 				var explored = _setup?.AutomaShip ?? ships[ThreadSafeRandom.ThisThreadsRandom.Next(ships.Count)];
@@ -167,9 +190,19 @@ namespace GaiaProject.Engine.Logic.Board
 		/// <summary>The first count members of a shuffle of those in play, for a list the setup does not dictate.</summary>
 		private T[] Draw<T>(int count) where T : struct, Enum
 		{
-			var all = GameCatalog.InPlay<T>(_expansion).ToList();
+			return Shuffled(GameCatalog.InPlay<T>(_expansion)).Take(count).ToArray();
+		}
+
+		private static List<T> Shuffled<T>(IEnumerable<T> members)
+		{
+			var all = members.ToList();
 			all.Shuffle();
-			return all.Take(count).ToArray();
+			return all;
+		}
+
+		private static TechnologyTilePile NewStack(StandardTechnologyTileType type)
+		{
+			return new TechnologyTilePile { Type = type, Total = LostFleetRules.TechTilesOfAStack, Remaining = LostFleetRules.TechTilesOfAStack };
 		}
 
 		private void RandomizeFederations()

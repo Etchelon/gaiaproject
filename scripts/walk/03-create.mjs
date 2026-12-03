@@ -1,4 +1,4 @@
-import {chromium, open, W, APP, finish, api, accessToken, userId} from './common.mjs';
+import {chromium, open, W, APP, finish, api, accessToken, userId, checkShipPieces} from './common.mjs';
 import fs from 'node:fs';
 const other = process.argv[2]; const gameName = process.argv[3];
 // WALK_EXPANSION=lost-fleet: a Lost Fleet game. WALK_SETUP=<a JSON file holding a setup>: the game is created by the API
@@ -49,6 +49,8 @@ try {
     const races = seats.map((id) => game.players.find((pl) => pl.id === id)?.raceId);
     if (races.some((r, i) => r !== setup.factions[i])) throw new Error('the players have the factions '+JSON.stringify(races)+', not the dictated '+JSON.stringify(setup.factions));
   }
+  // the ships' tech tiles and federation tokens, as the setup laid them (a base game has no ships)
+  logs.push('ships read back: '+checkShipPieces(game, lostFleet, setup));
   // the page marks a Lost Fleet game beside its title, and nothing else
   const marked = await p.getByText('Lost Fleet', {exact: true}).count() > 0;
   if (marked !== lostFleet) throw new Error(lostFleet ? 'the game page does not show "Lost Fleet"' : 'the page of a base game shows "Lost Fleet"');

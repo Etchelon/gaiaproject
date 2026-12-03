@@ -60,7 +60,8 @@ public static partial class GameViews
 			.ToList();
 	}
 
-	private static StandardTechnologyTileStackViewModel TechnologyTilePile(TechnologyTilePile pile)
+	/// <summary>A stack of standard tech tiles: on the research board, or on a spaceship.</summary>
+	internal static StandardTechnologyTileStackViewModel TechnologyTilePile(TechnologyTilePile pile)
 	{
 		return new StandardTechnologyTileStackViewModel
 		{

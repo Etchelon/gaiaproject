@@ -60,7 +60,7 @@ namespace GaiaProject.Engine.Logic.Utils
 				}
 			}
 
-			Change(MoveEventKind.NavigationRangeChanged, before.Range, after.Range);
+			Change(MoveEventKind.NavigationRangeChanged, before.BasicRange, after.BasicRange);
 			Change(MoveEventKind.NavigationRangeChanged, before.RangeBoost ?? 0, after.RangeBoost ?? 0, true);
 			Change(MoveEventKind.TerraformingCostChanged, before.TerraformingCost, after.TerraformingCost);
 			Change(MoveEventKind.TerraformingCostChanged, before.TempTerraformationSteps ?? 0, after.TempTerraformationSteps ?? 0, true);

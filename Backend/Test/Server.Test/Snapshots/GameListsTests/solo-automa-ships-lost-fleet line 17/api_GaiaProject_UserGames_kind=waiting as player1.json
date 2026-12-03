@@ -1,0 +1,61 @@
+{
+  "storage": {
+    "recording": "solo-automa-ships-lost-fleet",
+    "line": 17,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/UserGames?kind=waiting",
+    "user": "28dfbca2-cdcc-42de-9f86-026e136cc956",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": [
+      {
+        "players": [
+          {
+            "id": "28dfbca2-cdcc-42de-9f86-026e136cc956",
+            "username": "solo7a11mf",
+            "avatarUrl": "https://lorempixel.com/150/150",
+            "raceId": 1,
+            "raceName": "Terrans",
+            "color": "blue",
+            "points": 10,
+            "isActive": true,
+            "placement": null
+          },
+          {
+            "id": "Automa",
+            "username": "Automa",
+            "avatarUrl": null,
+            "raceId": 14,
+            "raceName": "Itars",
+            "color": "white",
+            "points": 14,
+            "isActive": false,
+            "placement": null
+          }
+        ],
+        "id": "0266f2b1126236d421059cb3",
+        "name": "Solo walk 7a11mf",
+        "slug": "solo-walk-7a11mf-139513",
+        "createdBy": {
+          "id": "28dfbca2-cdcc-42de-9f86-026e136cc956",
+          "username": "solo7a11mf",
+          "avatar": null,
+          "firstName": "Walk",
+          "lastName": null,
+          "memberSince": "2026-12-03T08:12:17.904172+00:00"
+        },
+        "created": "2026-12-03T08:12:19.248+00:00",
+        "ended": null,
+        "currentPhase": 1,
+        "expansion": 1
+      }
+    ]
+  }
+}

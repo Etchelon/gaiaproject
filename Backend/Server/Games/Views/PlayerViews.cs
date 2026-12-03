@@ -84,8 +84,9 @@ public static partial class GameViews
 			AuctionPoints = state.AuctionPoints,
 			TerraformingCost = state.TerraformingCost,
 			TempTerraformingSteps = state.TempTerraformationSteps,
-			// Range, not the source's NavigationRange (which adds the range boost)
-			NavigationRange = state.Range,
+			// The basic range (the range tile of a spaceship included), not the source's NavigationRange (which adds the
+			// range boost)
+			NavigationRange = state.BasicRange,
 			RangeBoost = state.RangeBoost,
 			ResearchAdvancements = ResearchAdvancements(state),
 			AvailableGaiaformers = Caught(() => state.Gaiaformers.Where(g => g.Unlocked))?.Select(Gaiaformer).ToList() ?? [],

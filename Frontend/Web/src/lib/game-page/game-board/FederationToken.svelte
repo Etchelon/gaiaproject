@@ -9,7 +9,15 @@
 		[FederationTokenType.PowerTokens, 'FEDpwt'],
 		[FederationTokenType.Qic, 'FEDqic'],
 		[FederationTokenType.Points, 'FEDvps'],
-		[FederationTokenType.Gleens, 'FEDgle']
+		[FederationTokenType.Gleens, 'FEDgle'],
+		[FederationTokenType.ShipCredits, 'FEDlfCre'],
+		[FederationTokenType.ShipKnowledge, 'FEDlfKnw'],
+		[FederationTokenType.ShipOresQic, 'FEDlfOre'],
+		[FederationTokenType.ShipPowerTokens, 'FEDlfPwt'],
+		[FederationTokenType.ShipPoints, 'FEDlfVps'],
+		[FederationTokenType.ShipTechnologyTile, 'FEDlfTec'],
+		[FederationTokenType.ShipMineAnyRange, 'FEDlfNav'],
+		[FederationTokenType.ShipMineWith3Steps, 'FEDlfTer']
 	]);
 </script>
 

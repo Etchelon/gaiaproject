@@ -11,6 +11,12 @@ namespace GaiaProject.ViewModels.Board
 		/// <summary>The action spaces (1 to 3) covered by an action token this round; null, and left out, when none is.</summary>
 		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public List<int> UsedActions { get; set; }
+		/// <summary>The stack of standard tech tiles on the ship; null without one, and then left out.</summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public StandardTechnologyTileStackViewModel TechTiles { get; set; }
+		/// <summary>The federation token on the ship; null once taken or without one, and then left out.</summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public FederationTokenType? FederationToken { get; set; }
 	}
 
 	public class ShuttleViewModel

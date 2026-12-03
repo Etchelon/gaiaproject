@@ -22,10 +22,19 @@
 // Automa's three ship tiles, the ones action side up and their power tokens as the API has them, and the colonization
 // overlay; it prints the Automa's tiles and the ships it explored. WALK_EXPECT_AUTOMA_EXPLORED=<k>: the walk fails when
 // the Automa has shuttles on fewer than k ships.
+// A Lost Fleet game created must hold a different federation token (43 to 50) on every ship and a different stack of 4
+// standard tech tiles (9 to 11) on every ship but the Twilight, the named ones with a setup that names `ships`; when the
+// rounds begin the tab "Ships" must show as many stacks and tokens as the API lists. WALK_PREFER=ship-pieces: while the
+// player has a shuttle on a ship whose tile it does not own, it chooses "Upgrade" (after "Explore" with ships), aims at its
+// own trading station, else the first building offered, and upgrades to a research lab, else a trading station; asked for a
+// tech tile or a federation token with a ship's on offer ("the Ships view has more"), it takes the ship's on the tab "Ships"
+// (the tile WALK_SHIP_TILE=<9|10|11> when it is clickable, else the first). A given mine is built before it is given up. At
+// the end it prints the player's ship tiles, ship tokens and the given mines it built. WALK_EXPECT_SHIP_TILE=1 and
+// WALK_EXPECT_GIVEN_MINE=1: the walk fails when that number is 0.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import { W, APP, API, chromium, open, finish, api, accessToken, userId, until } from "./common.mjs";
+import { W, APP, API, chromium, open, finish, api, accessToken, userId, until, checkShipPieces } from "./common.mjs";
 
 const STEPS = Number(process.env.STEPS ?? 8);
 const FULL = process.env.WALK_FULL === "1";
@@ -34,16 +43,26 @@ const setup = process.env.WALK_SETUP ? JSON.parse(fs.readFileSync(process.env.WA
 const automaFaction = process.env.WALK_AUTOMA_FACTION ? Number(process.env.WALK_AUTOMA_FACTION) : null;
 const startHexes = (process.env.WALK_START_HEXES ?? "").split(",").map((h) => h.trim()).filter(Boolean);
 const preferences = (process.env.WALK_PREFER ?? "").split(",").map((w) => w.trim()).filter(Boolean);
-const PREFERENCES = ["new-planets", "ships", "ship-actions"];
+const PREFERENCES = ["new-planets", "ships", "ship-actions", "ship-pieces"];
 const preferNewPlanets = preferences.includes("new-planets");
 const preferShips = preferences.includes("ships");
 const preferShipActions = preferences.includes("ship-actions");
+const preferShipPieces = preferences.includes("ship-pieces");
+// the ship's tile WALK_PREFER=ship-pieces takes first when it is offered (a StandardTechnologyTileType of the Lost Fleet)
+const shipTile = process.env.WALK_SHIP_TILE ? Number(process.env.WALK_SHIP_TILE) : null;
+if (shipTile !== null && ![9, 10, 11].includes(shipTile)) {
+  console.error("walk:solo: WALK_SHIP_TILE takes 9, 10 or 11, not " + JSON.stringify(process.env.WALK_SHIP_TILE));
+  process.exit(2);
+}
 // the spaces WALK_PREFER=ship-actions aims at first, as <ship>-<space>: the ship's Spaceship number, the space 1 to 3
 const shipSpaces = (process.env.WALK_SHIP_SPACES ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 const expectAsteroid = process.env.WALK_EXPECT_ASTEROID === "1";
 const expectShuttle = process.env.WALK_EXPECT_SHUTTLE === "1";
 const expectShipAction = process.env.WALK_EXPECT_SHIP_ACTION === "1";
 const expectShipFollowUp = process.env.WALK_EXPECT_SHIP_FOLLOW_UP === "1";
+const expectShipTile = process.env.WALK_EXPECT_SHIP_TILE === "1";
+const expectGivenMine = process.env.WALK_EXPECT_GIVEN_MINE === "1";
+const countShipPieces = preferShipPieces || expectShipTile || expectGivenMine;
 const countShipActions = preferShipActions || expectShipAction || expectShipFollowUp;
 const expectAutomaExplored = process.env.WALK_EXPECT_AUTOMA_EXPLORED ? Number(process.env.WALK_EXPECT_AUTOMA_EXPLORED) : null;
 if (expectAutomaExplored !== null && !(Number.isInteger(expectAutomaExplored) && expectAutomaExplored >= 0)) {
@@ -73,6 +92,7 @@ const SHAPE = lostFleet ? 7 : 2;
 // PlanetType.Asteroids and PlanetType.Protoplanet, the order WALK_PREFER=new-planets picks them in; BuildingType.Mine
 const NEW_PLANETS = [10, 11];
 const MINE = 0;
+const TRADING_STATION = 1;
 
 async function apiOk() {
   try {
@@ -159,6 +179,8 @@ const cmdBtns = () => p.locator("#statusBar button:not([disabled])").filter({ vi
 const primaryBtn = () => p.locator("#statusBar button[data-primary]:not([disabled])").filter({ visible: true });
 async function kind() {
   if (await openDialog()) return "dialog";
+  // a ship's tile or token on offer is clicked on the tab "Ships", which the page does not open by itself
+  if (preferShipPieces && (await status()).includes("the Ships view has more")) return "click";
   if (await clickables().count()) return "click";
   if (await actionsBtn().count()) return "actions";
   if (await cmdBtns().count()) return "commands";
@@ -231,6 +253,7 @@ async function create() {
   if (setup && automaFaction !== null && races[1] !== automaFaction) throw new Error("the Automa has the faction " + races[1] + ", not " + automaFaction);
   const marked = (await p.getByText("Lost Fleet", { exact: true }).count()) > 0;
   if (marked !== lostFleet) throw new Error(lostFleet ? 'the game page does not show "Lost Fleet"' : 'the page of a base game shows "Lost Fleet"');
+  logs.push("ships read back: " + checkShipPieces(g, lostFleet, setup));
   logs.push("created " + gameId + " (" + slug + "): players " + JSON.stringify(g.players.map((pl) => pl.id + " race " + pl.raceId)) + ", expansion " + JSON.stringify(g.expansion) + ", map shape " + g.boardState.map.shape);
   await p.screenshot({ path: W + "/solo-02-game-created.png" });
 }
@@ -273,6 +296,45 @@ const isOwed = (t) => /^should\b/i.test(t ?? "");
 // moves made after them, and whether the player's last move was a ship action
 const shipUses = new Set();
 let followUps = 0, afterShipAction = false, clickedSpace = null;
+// a given mine (a ship's tile or token) is due while the actions sheet offers "Give up the mine": the mines built by a
+// move chosen then are given mines; minesBefore is the player's mines when it was chosen
+const isGiveUp = (t) => /^give up the mine$/i.test(t ?? "");
+let givenMineDue = false, minesBefore = 0, givenMines = 0;
+const own = (g) => g.players.find((pl) => pl.id === me);
+// the player's mines on the map
+const ownMines = (g) =>
+  g.boardState.map.sectors.flatMap((sector) => sector.hexes).filter((h) => h.building?.username === own(g).username && h.building.type === MINE).length;
+// WALK_PREFER=ship-pieces: a ship's tile the player can take when it upgrades to a research lab, on a ship it has a
+// shuttle on and of a kind it does not own (LF p.10)
+const shipTileInReach = (g) => {
+  const tiles = own(g).state.technologyTiles.map((t) => t.id);
+  return (g.boardState.ships ?? []).some(
+    (s) => s.techTiles?.remaining > 0 && !tiles.includes(s.techTiles.type) && s.shuttles.some((sh) => sh.playerId === me)
+  );
+};
+// Asked for a tech tile or a federation token with a ship's on offer (the status names the Ships view): the clickable
+// layer of the ship's tile (WALK_SHIP_TILE when it is clickable, else the first) or token on the tab "Ships", with the
+// reason; null, back on the step's own tab, when none is clickable there
+async function shipPieceOnOffer() {
+  const st = await status();
+  const tile = st.includes("Select technology tile");
+  if (!st.includes("the Ships view has more") || !(tile || st.includes("Select an available Federation token"))) return null;
+  await openTab("Ships");
+  const piece = tile ? "[data-ship-tech-tile]" : "[data-ship-federation-token]";
+  const layer = " .interactive-element.clickable";
+  await p.locator(piece + layer).first().waitFor({ timeout: 5000 }).catch(() => {});
+  const offered = await p.locator(piece).evaluateAll(
+    (els, layer) => els.filter((e) => e.querySelector(layer.trim())).map((e) => e.getAttribute("data-ship-tech-tile") ?? e.getAttribute("data-ship-federation-token")),
+    layer
+  );
+  if (!offered.length) {
+    await openTab(tile ? "Research Board" : "Scoring Board");
+    return null;
+  }
+  const n = tile && offered.includes(String(shipTile)) ? String(shipTile) : offered[0];
+  const attr = tile ? "data-ship-tech-tile" : "data-ship-federation-token";
+  return { target: p.locator("[" + attr + '="' + n + '"]' + layer), why: (tile ? "ship's tech tile " : "ship's federation token ") + n };
+}
 
 // the clickables as ship action spaces, <ship>-<space> (null for any other): a space's click layer sits in its
 // .action-space, the three of a ship in order, the ships in the game's order
@@ -293,7 +355,7 @@ async function shipSpacesOffered(g) {
 // WALK_START_HEXES and WALK_PREFER: which of the clickables to aim at, read by the hex id the clickable shape of a hex
 // carries, with the reason; null to click as usual
 async function aim(g, inRounds) {
-  if (!startHexes.length && !preferNewPlanets && !preferShips && !preferShipActions) return null;
+  if (!startHexes.length && !preferNewPlanets && !preferShips && !preferShipActions && !preferShipPieces) return null;
   if (inRounds && preferShipActions && isShipAction(chosen)) {
     const spaces = await shipSpacesOffered(g);
     const wanted = shipSpaces.find((s) => spaces.includes(s));
@@ -309,8 +371,18 @@ async function aim(g, inRounds) {
   const hexes = g.boardState.map.sectors.flatMap((sector) => sector.hexes);
   if (preferShips && isExplore(chosen)) {
     const ships = new Map(hexes.filter((h) => h.spaceship !== undefined && h.spaceship !== null).map((h) => [h.id, h.spaceship]));
-    const index = ids.findIndex((id) => id !== null && ships.has(id));
-    return index >= 0 ? { index, why: "ship " + ids[index] } : null;
+    // WALK_PREFER=ship-pieces with WALK_SHIP_TILE: the ship holding that tile first, so that it can be taken
+    const tileShip = preferShipPieces && shipTile !== null ? g.boardState.ships?.find((s) => s.techTiles?.type === shipTile)?.id : undefined;
+    const wanted = tileShip === undefined ? -1 : ids.findIndex((id) => id !== null && ships.get(id) === tileShip);
+    const index = wanted >= 0 ? wanted : ids.findIndex((id) => id !== null && ships.has(id));
+    return index >= 0 ? { index, why: "ship " + ids[index] + (wanted >= 0 ? " (it holds tile " + shipTile + ")" : "") } : null;
+  }
+  if (preferShipPieces && chosen === "Upgrade") {
+    // a trading station first: its upgrade to a research lab takes a ship's tile
+    const stations = new Set(hexes.filter((h) => h.building?.username === own(g).username && h.building.type === TRADING_STATION).map((h) => h.id));
+    const station = ids.findIndex((id) => id !== null && stations.has(id));
+    const index = station >= 0 ? station : ids.findIndex((id) => id !== null);
+    return index >= 0 ? { index, why: (station >= 0 ? "own trading station " : "first building offered ") + ids[index] } : null;
   }
   if (!preferNewPlanets || !/colonize/i.test(chosen ?? "")) return null;
   const types = new Map(hexes.map((h) => [h.id, h.planetType]));
@@ -390,6 +462,34 @@ async function checkAutomaTilesAtEnd() {
   return tiles.filter((t) => t.actionSide).length + " action side up, " + marked + " spaces marked";
 }
 
+// When the rounds begin, on the tab "Ships": as many stacks of tech tiles and federation tokens as the API lists (an
+// emptied stack is not drawn, so a stack counts while tiles remain). The page gets a few seconds to catch up
+async function checkShipsAtStart() {
+  await openTab("Ships");
+  let want = null, page = null;
+  const ok = await until(async () => {
+    const ships = (await game()).boardState.ships ?? [];
+    want = { stacks: ships.filter((s) => s.techTiles?.remaining > 0).length, tokens: ships.filter((s) => s.federationToken != null).length };
+    page = await p.evaluate(() => ({
+      stacks: document.querySelectorAll("[data-ship-tech-tile]").length,
+      tokens: document.querySelectorAll("[data-ship-federation-token]").length,
+    }));
+    return page.stacks === want.stacks && page.tokens === want.tokens;
+  }, 10000);
+  await p.screenshot({ path: W + "/solo-ships-start.png" });
+  await openTab("Map");
+  if (!ok) logs.push("ERROR the Ships view when the rounds begin: " + JSON.stringify(page) + "; the API lists " + JSON.stringify(want));
+  else logs.push("   Ships view when the rounds begin: " + JSON.stringify(page));
+}
+
+// the player's ship tiles (9 to 11) and ship tokens (43 to 50), read from the game
+async function shipPiecesTaken() {
+  const st = own(await game()).state;
+  const tiles = st.technologyTiles.filter((t) => t.id >= 9 && t.id <= 11).length;
+  const tokens = st.federationTokens.filter((t) => t.id >= 43 && t.id <= 50).length;
+  return { tiles, tokens };
+}
+
 // the ships the Automa has a shuttle on, read from the game: 1 is the one of the setup
 async function automaShips() {
   const g = await game();
@@ -419,6 +519,7 @@ async function play() {
     if (lostFleet && inRounds && !boardChecked && k !== "dialog") {
       boardChecked = true;
       await checkResearchBoardAtStart();
+      await checkShipsAtStart();
     }
     prevSnap = await snap();
     logs.push((inRounds ? "step " + (done + 1) : "setup " + (setupMoves + 1)) + " round " + g.currentRound + " [" + k + '] status "' + (await status()) + '"');
@@ -461,13 +562,25 @@ async function play() {
       const owed = afterShipAction ? texts.findIndex((t) => isOwed(t)) : -1;
       const shipAction = texts.findIndex((t) => isShipAction(t) && !excluded.has(t) && !avoid.has(t));
       const explore = texts.findIndex((t) => isExplore(t) && !excluded.has(t) && !avoid.has(t));
-      if (owed >= 0) {
+      // WALK_PREFER=ship-pieces: an upgrade (to a research lab in the end) while a ship's tile is in reach
+      const upgrade = preferShipPieces && shipTileInReach(g) ? texts.findIndex((t) => t === "Upgrade" && !excluded.has(t) && !avoid.has(t)) : -1;
+      // a given mine is built when the server offers a planet for it, else given up
+      const giveUp = texts.findIndex((t) => isGiveUp(t));
+      givenMineDue = giveUp >= 0;
+      minesBefore = ownMines(g);
+      if (giveUp >= 0) {
+        const build = texts.findIndex((t) => /colonize/i.test(t) && !excluded.has(t) && !avoid.has(t));
+        idx = build >= 0 ? build : giveUp;
+      } else if (owed >= 0) {
         idx = owed;
       } else if (preferShipActions && shipAction >= 0 && !(FULL && forcePass === g.currentRound)) {
         idx = shipAction;
         if (FULL) moves[g.currentRound] = (moves[g.currentRound] ?? 0) + 1;
       } else if (preferShips && explore >= 0 && !(FULL && forcePass === g.currentRound)) {
         idx = explore;
+        if (FULL) moves[g.currentRound] = (moves[g.currentRound] ?? 0) + 1;
+      } else if (upgrade >= 0 && !(FULL && forcePass === g.currentRound)) {
+        idx = upgrade;
         if (FULL) moves[g.currentRound] = (moves[g.currentRound] ?? 0) + 1;
       } else if (!FULL) {
         for (const pr of prefer) {
@@ -476,8 +589,8 @@ async function play() {
         }
       } else {
         // a terraforming power action or round booster forces a mine, and the game offers no conversion then
-        const own = g.players.find((pl) => pl.id === me).state.resources;
-        const poor = own.credits < 6 || own.ores < 6;
+        const res = g.players.find((pl) => pl.id === me).state.resources;
+        const poor = res.credits < 6 || res.ores < 6;
         if ((moves[g.currentRound] ?? 0) < PER_ROUND && guard < 4 && forcePass !== g.currentRound) {
           const order = [...VARIETY].sort((x, y) => (used[x] ?? 0) - (used[y] ?? 0)).filter((pr) => !(poor && (pr === "power action" || pr === "booster")));
           for (const pr of order) {
@@ -502,21 +615,33 @@ async function play() {
       prevSnap = null;
       continue;
     } else if (k === "click") {
-      const count = await clickables().count();
+      // WALK_PREFER=ship-pieces: a ship's tile or token on offer is taken on the tab "Ships"
+      const piece = inRounds && preferShipPieces ? await shipPieceOnOffer() : null;
+      const count = piece ? 1 : await clickables().count();
+      if (!count) {
+        if (++guard > 8) throw new Error("nothing to click: " + JSON.stringify(await status()));
+        await p.waitForTimeout(800);
+        prevSnap = null;
+        continue;
+      }
       lastN = count;
       // aim only on the first attempt: after a refusal the aimed hex would be refused again, so the retries walk the hexes
-      const aimed = attempt === 0 ? await aim(g, inRounds) : null;
+      const aimed = piece ? { index: 0, why: piece.why } : attempt === 0 ? await aim(g, inRounds) : null;
       const pick = aimed?.index ?? attempt % count;
       if (inRounds && countShipActions && isShipAction(chosen)) clickedSpace = (await shipSpacesOffered(g))[pick] ?? null;
-      await clickables().nth(pick).click({ force: true });
+      await (piece ? piece.target : clickables().nth(pick)).click({ force: true });
       await p.waitForTimeout(800);
       logs.push("   clicked #" + pick + " of " + count + (aimed ? " (" + aimed.why + ")" : "") + ' -> "' + (await status()) + '"');
       const conf = primaryBtn().filter({ hasNotText: /^\s*Actions\s*$/ });
       // a choice between commands before the confirmation (what to upgrade to, the satellites' Done)
       const choice = cmdBtns().filter({ hasNotText: /^\s*(cancel|abort|reset)\s*$/i });
-      if (FULL && !(await conf.count()) && (await choice.count())) {
-        logs.push("   choosing: " + (await choice.first().innerText()).trim());
-        await choice.first().click();
+      if ((FULL || preferShipPieces) && !(await conf.count()) && (await choice.count())) {
+        // WALK_PREFER=ship-pieces upgrades to a research lab, which takes a ship's tile, else to a trading station
+        const named = (await choice.allInnerTexts()).map((t) => t.trim().toLowerCase());
+        const wanted = preferShipPieces ? ["research lab", "trading station"].map((b) => named.findIndex((t) => t.includes(b))).find((i) => i >= 0) : undefined;
+        const c = wanted ?? 0;
+        logs.push("   choosing: " + (await choice.nth(c).innerText()).trim());
+        await choice.nth(c).click();
         await p.waitForTimeout(800);
       }
       if (await conf.count()) {
@@ -583,6 +708,12 @@ async function play() {
       continue;
     }
     noProg = 0;
+    if (givenMineDue) {
+      const now = ownMines(await game());
+      if (now > minesBefore) givenMines++;
+      logs.push("   a given mine was due: " + (now > minesBefore ? "built" : "not built") + ", given mines built so far " + givenMines);
+      givenMineDue = false;
+    }
     if (inRounds && countShipActions) {
       // the space clicked counts when its ship lists it used now: the Automa never takes a space the player used, and a
       // space it had covered is not offered to the player
@@ -609,7 +740,7 @@ async function play() {
   }
 }
 
-let newPlanets = null, shuttles = null, automaTiles = null, automaExplored = null;
+let newPlanets = null, shuttles = null, automaTiles = null, automaExplored = null, shipPieces = null;
 try {
   await create();
   await play();
@@ -619,6 +750,7 @@ try {
   }
   if (preferNewPlanets || expectAsteroid) newPlanets = await newPlanetMines();
   if (preferShips || expectShuttle) shuttles = await shuttlesOnShips();
+  if (countShipPieces) shipPieces = await shipPiecesTaken();
 } catch (e) {
   logs.push("ERROR " + e.stack);
   await p.screenshot({ path: W + "/solo-error-p1.png" });
@@ -634,6 +766,7 @@ if (shuttles !== null) console.log("walk:solo: ships: " + shuttles + " explored"
 if (countShipActions) console.log("walk:solo: ship actions: " + shipUses.size + " used, " + followUps + " with a follow-up move");
 if (automaTiles !== null) console.log("walk:solo: automa tiles: " + automaTiles);
 if (automaExplored !== null) console.log("walk:solo: automa: " + automaExplored + " ships explored");
+if (shipPieces !== null) console.log("walk:solo: ship pieces: " + shipPieces.tiles + " tech tiles, " + shipPieces.tokens + " federation tokens, " + givenMines + " given mines built");
 if (process.exitCode) {
   console.error("walk:solo: failed (an ERROR line or a page error above)");
   process.exit(1);
@@ -656,6 +789,14 @@ if (expectShipAction && !shipUses.size) {
 }
 if (expectShipFollowUp && !followUps) {
   console.error("walk:solo: WALK_EXPECT_SHIP_FOLLOW_UP=1, but the player made no move a ship's action owed");
+  process.exit(1);
+}
+if (expectShipTile && !shipPieces?.tiles) {
+  console.error("walk:solo: WALK_EXPECT_SHIP_TILE=1, but the player took no ship's tech tile");
+  process.exit(1);
+}
+if (expectGivenMine && !givenMines) {
+  console.error("walk:solo: WALK_EXPECT_GIVEN_MINE=1, but the player built no given mine");
   process.exit(1);
 }
 if (expectAutomaExplored !== null && (automaExplored ?? 0) < expectAutomaExplored) {

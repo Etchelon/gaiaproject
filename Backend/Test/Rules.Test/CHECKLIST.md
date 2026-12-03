@@ -659,3 +659,20 @@ Sources: `LF p.N` is the rulebook of the expansion (English, v1.0, 2024); `LF ar
 | LF-SHIP-35 | The Automa's "power / Q.I.C. action" counts as options the uncovered power actions of the research board, each of its spaceship tiles with the spaceship side up, and each uncovered space of a tile with the action side up | LF p.11; LF p.12 | tested |
 | LF-SHIP-36 | When the Automa explores a spaceship its tile is turned to the action side, and the spaces of that spaceship already used this round are covered on it at once | LF p.12 | tested |
 | LF-SHIP-37 | A space the Automa takes on a tile's action side is covered, together with the space to its left on the same tile when that one is still empty; action tokens cover the matching spaces of the spaceship; the Automa gains nothing | LF p.12 | tested |
+| LF-SHIP-38 | Each spaceship with a place for one (the Rebellion, the T F Mars, the Eclipse) holds a stack of 4 tiles of one of the 3 new standard tech tiles, dealt at random, a different kind on each; with 2 players the third kind is out; the Twilight holds none | LF p.2; LF p.6; LF p.11 | tested |
+| LF-SHIP-39 | Each spaceship in play holds one of the 8 new federation tokens, dealt at random, all different | LF p.6; LF p.11 | tested |
+| LF-SHIP-40 | The new standard tech tiles and federation tokens are never mixed with the base ones: the research board and the supply hold base pieces only | LF p.3 | tested |
+| LF-SHIP-41 | A player who gains a standard tech tile (a research lab, an academy, the Rebellion's Q.I.C. action) may take the tile of a spaceship they have an Exploration Shuttle on; they then advance 1 level in a research area of their choice | LF p.10; LF p.13 | tested |
+| LF-SHIP-42 | Spaceship tech tile: gain 1 ore and 3 knowledge at once | LF art Boards/TechTiles/TEClfOreKnw.webp | tested |
+| LF-SHIP-43 | Spaceship tech tile: the basic range is 1 higher for the rest of the game, while no advanced tech tile covers the tile | LF p.15; LF art Boards/TechTiles/TEClfNav.webp | tested |
+| LF-SHIP-44 | Spaceship tech tile: at once and once, a "Build a Mine" action with up to 2 free terraforming steps and without the mine's cost; a third step is paid in ore; Q.I.C. may extend the range | LF p.15; LF art Boards/TechTiles/TEClfTer.webp | tested |
+| LF-SHIP-45 | A player who forms a federation may take the federation token of a spaceship they have an Exploration Shuttle on, while it is there, instead of one of the supply | LF p.10 | tested |
+| LF-SHIP-46 | Each of the 8 new federation tokens has a green side, the 12 VP one included | LF p.15 | tested |
+| LF-SHIP-47 | Spaceship federation token: 8 VP and 8 credits | LF art Boards/Federations/FEDlfCre.webp | tested |
+| LF-SHIP-48 | Spaceship federation token: 4 VP and 4 knowledge | LF art Boards/Federations/FEDlfKnw.webp | tested |
+| LF-SHIP-49 | Spaceship federation token: 4 VP, 2 ore and 1 Q.I.C. | LF art Boards/Federations/FEDlfOre.webp | tested |
+| LF-SHIP-50 | Spaceship federation token: 7 VP and 2 power tokens placed in area III | LF art Boards/Federations/FEDlfPwt.webp | tested |
+| LF-SHIP-51 | Spaceship federation token: 12 VP | LF p.15; LF art Boards/Federations/FEDlfVps.webp | tested |
+| LF-SHIP-52 | Spaceship federation token: at once and once, 1 tech tile of the player's choice, by the rules of an upgrade | LF p.15; LF art Boards/Federations/FEDlfTec.webp | tested |
+| LF-SHIP-53 | Spaceship federation token: at once and once, a "Build a Mine" action of limitless range without the mine's cost; terraforming is paid in ore and a Gaia planet in Q.I.C. | LF p.15; LF art Boards/Federations/FEDlfNav.webp | tested |
+| LF-SHIP-54 | Spaceship federation token: at once and once, a "Build a Mine" action with up to 3 free terraforming steps and without the mine's cost; Q.I.C. may extend the range | LF p.15; LF art Boards/Federations/FEDlfTer.webp | tested |

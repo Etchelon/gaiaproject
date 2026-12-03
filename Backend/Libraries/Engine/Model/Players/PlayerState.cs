@@ -18,7 +18,10 @@ namespace GaiaProject.Engine.Model.Players
 		public int? TempTerraformationSteps { get; set; }
 		public int Range { get; set; } = 1;
 		public int? RangeBoost { get; set; }
-		public int NavigationRange => Range + (RangeBoost ?? 0);
+		/// <summary>The range before the bonus of a turn: the navigation area's, and 1 more with the range tile of a ship while no advanced tile covers it (LF p.15).</summary>
+		[JsonIgnore]
+		public int BasicRange => Range + (StandardTechnologyTiles.Any(t => t.Id == StandardTechnologyTileType.PassiveRange1 && !t.CoveredByAdvancedTile) ? 1 : 0);
+		public int NavigationRange => BasicRange + (RangeBoost ?? 0);
 		public int GaiaPlanets { get; set; }
 		public List<string> ColonizedSectors { get; set; } = new List<string>();
 		public List<PlanetType> KnownPlanetTypes { get; set; } = new List<PlanetType>();
@@ -42,6 +45,13 @@ namespace GaiaProject.Engine.Model.Players
 		/// </summary>
 		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public ShipActionEffect? PendingShipEffect { get; set; }
+
+		/// <summary>
+		/// The mine a tech tile or a federation token of the spaceships gave and the player has not built or given up yet (LF
+		/// p.15). Not a temporary effect: the moves between the piece and its mine (the Lost Planet) clear those.
+		/// </summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public GrantedMine? OwedMine { get; set; }
 
 		public PlayerState Clone()
 		{
@@ -67,6 +77,7 @@ namespace GaiaProject.Engine.Model.Players
 				AdvancedTechnologyTiles = AdvancedTechnologyTiles.Select(att => att.Clone()).ToList(),
 				RoundBooster = RoundBooster?.Clone(),
 				PendingShipEffect = PendingShipEffect,
+				OwedMine = OwedMine,
 				Federations = Federations?.Select(fed => fed.Clone()).ToList(),
 				FederationTokens = FederationTokens.Select(fed => fed.Clone()).ToList()
 			};

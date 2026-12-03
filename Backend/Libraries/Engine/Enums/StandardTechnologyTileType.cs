@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel;
 using GaiaProject.Common.Reflection;
+using GaiaProject.Engine.Logic.Catalog;
 
 namespace GaiaProject.Engine.Enums
 {
@@ -31,6 +32,18 @@ namespace GaiaProject.Engine.Enums
 
 		[Description("Gaia -> 3VP")]
 		Passive3PointsPerGaiaPlanet,
+
+		[Description("1 Ore 3 Knw")]
+		[ComponentSet(ComponentSet.LostFleetShips)]
+		Immediate1Ore3Knowledge,
+
+		[Description("Mine, 2 free steps")]
+		[ComponentSet(ComponentSet.LostFleetShips)]
+		ImmediateMineWith2Steps,
+
+		[Description("+1 Range")]
+		[ComponentSet(ComponentSet.LostFleetShips)]
+		PassiveRange1,
 	}
 
 	public static partial class EnumFormatters

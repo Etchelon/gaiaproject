@@ -58,6 +58,7 @@ namespace Rules.Test.LostFleet
 
 			Assert.Throws<ArgumentOutOfRangeException>(() => GameCatalog.InPlay<Race>(unknown));
 			Assert.Throws<ArgumentOutOfRangeException>(() => GameCatalog.IsInPlay(unknown, Race.Terrans));
+			Assert.Throws<ArgumentOutOfRangeException>(() => GameCatalog.OnShips<StandardTechnologyTileType>(unknown));
 		}
 
 		[Fact]

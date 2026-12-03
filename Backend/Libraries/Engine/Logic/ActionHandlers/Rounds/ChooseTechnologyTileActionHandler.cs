@@ -7,6 +7,7 @@ using GaiaProject.Engine.Logic.Entities;
 using GaiaProject.Engine.Logic.Entities.Effects;
 using GaiaProject.Engine.Logic.Entities.Effects.Costs;
 using GaiaProject.Engine.Logic.Entities.Effects.Gains;
+using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Actions;
@@ -93,9 +94,17 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 				{
 					StandardTechnologyTileType.Immediate1KnowledgePerPlanetType => new ResourcesGain(new Resources { Knowledge = Player.State.KnownPlanetTypes.Count }),
 					StandardTechnologyTileType.Immediate1Ore1Qic => new ResourcesGain(new Resources { Ores = 1, Qic = 1 }),
+					// LF art Boards/TechTiles/TEClfOreKnw.webp; the range tile's effect is computed (PlayerState.BasicRange)
+					StandardTechnologyTileType.Immediate1Ore3Knowledge => new ResourcesGain(new Resources { Ores = 1, Knowledge = 3 }),
 					_ => null
 				};
 				tileGains.Add(resourcesGain);
+
+				// LF p.15: a "Build a Mine" action, which comes after the tile's research step (GrantedMines.BecomeDue)
+				if (tile == StandardTechnologyTileType.ImmediateMineWith2Steps)
+				{
+					effects.Add(new OwedMineEffect(GrantedMine.TwoFreeSteps));
+				}
 
 				updateIncomes = tile switch
 				{
@@ -130,18 +139,18 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			}
 			effects.AddRange(tileGains.Where(g => g != null));
 
-			bool shouldDecideResearchStep = action.Advanced
-											|| game.BoardState.ResearchBoard
-												.FreeStandardTiles.Any(t => t.Type == (StandardTechnologyTileType)action.TileId);
-			if (shouldDecideResearchStep)
+			// A tile under a research area advances there; an advanced tile, a tile of the lower row and a spaceship's tile
+			// (LF p.10) advance in an area of the player's choice
+			var tilesTrack = action.Advanced
+				? null
+				: game.BoardState.ResearchBoard.Tracks.SingleOrDefault(t => t.StandardTiles.Type == (StandardTechnologyTileType)action.TileId);
+			if (tilesTrack == null)
 			{
 				var decision = new FreeTechnologyStepDecision();
 				effects.Add(new PendingDecisionEffect(decision));
 			}
 			else
 			{
-				var tilesTrack = game.BoardState.ResearchBoard
-					.Tracks.Single(t => t.StandardTiles.Type == (StandardTechnologyTileType)action.TileId);
 				var playersAdvancement = Player.State.ResearchAdvancements.Single(adv => adv.Track == tilesTrack.Id);
 				var (canAdvance, _) = ResearchUtils.CanPlayerAdvanceToLevel(
 					playersAdvancement.Steps + 1, tilesTrack.Id, Player.Id, game);
@@ -190,6 +199,21 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			{
 				return (false, "The selected tile is not available");
 			}
+			if (!action.Advanced && !IsOnTheResearchBoard((StandardTechnologyTileType)action.TileId))
+			{
+				var tile = (StandardTechnologyTileType)action.TileId;
+				var ship = LostFleetRules.ShipWithTechTile(game, tile);
+				if (!LostFleetRules.HasShuttleOn(ship, Player.Id))
+				{
+					return (false, $"You need an Exploration Shuttle on the {LostFleetRules.Name(ship.Id)} to take its tech tile.");
+				}
+				// The author's call 4: the Itars' tile of the Gaia phase cannot be this one, whose mine is built in an action
+				if (tile == StandardTechnologyTileType.ImmediateMineWith2Steps
+					&& (game.CurrentPhaseId != GamePhase.Rounds || game.Rounds.SubPhase != RoundSubPhase.Actions))
+				{
+					return (false, "This tile gives a mine, which is built in an action: it cannot be taken in the Gaia phase.");
+				}
+			}
 			if (AlreadyHasTile(action))
 			{
 				return (false, "You already have this tile");
@@ -213,7 +237,15 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 		{
 			if (!action.Advanced)
 			{
-				return true;
+				// Off the research board a tile is a spaceship's, whose stack must still hold one; a base game, an unknown
+				// number and a ship without pieces have none
+				var tile = (StandardTechnologyTileType)action.TileId;
+				if (IsOnTheResearchBoard(tile))
+				{
+					return true;
+				}
+				var ship = LostFleetRules.ShipWithTechTile(Game, tile);
+				return ship != null && ship.TechTiles.Remaining > 0;
 			}
 
 			var availableTiles = Game.BoardState.ResearchBoard
@@ -222,6 +254,13 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 				.Select(t => t.AdvancedTileType)
 				.ToList();
 			return availableTiles.Any(t => t == (AdvancedTechnologyTileType)action.TileId);
+		}
+
+		/// <summary>Under a research area or in the lower row.</summary>
+		private bool IsOnTheResearchBoard(StandardTechnologyTileType tile)
+		{
+			var board = Game.BoardState.ResearchBoard;
+			return board.Tracks.Any(t => t.StandardTiles.Type == tile) || board.FreeStandardTiles.Any(t => t.Type == tile);
 		}
 
 		private bool IsAtLevelFourOrFive(AdvancedTechnologyTileType tile, out string reason)

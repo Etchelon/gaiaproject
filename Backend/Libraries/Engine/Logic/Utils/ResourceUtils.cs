@@ -336,6 +336,7 @@ namespace GaiaProject.Engine.Logic.Utils
 				FederationTokenGain fg => ApplyGain(fg, ctx),
 				TempTerraformationStepsGain tsg => ApplyGain(tsg, ctx),
 				RangeBoostGain rbg => ApplyGain(rbg, ctx),
+				AreaThreePowerTokensGain atg => ApplyGain(atg, ctx),
 				_ => throw new Exception($"Gain of type {gain.Type} not handled.")
 			};
 		}
@@ -532,6 +533,22 @@ namespace GaiaProject.Engine.Logic.Utils
 			var state = ctx.PlayerState.Clone();
 			state.RangeBoost ??= 0;
 			state.RangeBoost += rangeBoost.Boost;
+			return state;
+		}
+
+		private static PlayerState ApplyGain(AreaThreePowerTokensGain gain, ActionContext ctx)
+		{
+			var state = ctx.PlayerState.Clone();
+			var tokens = gain.Tokens;
+			var power = state.Resources.Power;
+			// As for new tokens in area I: the Taklons' brainstone that left the game comes back as the first of them
+			var involvesBrainstone = ctx.Player.RaceId == Race.Taklons && power.Brainstone == PowerPools.BrainstoneLocation.Removed;
+			if (involvesBrainstone)
+			{
+				power.Brainstone = PowerPools.BrainstoneLocation.Bowl3;
+				tokens -= 1;
+			}
+			power.Bowl3 += tokens;
 			return state;
 		}
 

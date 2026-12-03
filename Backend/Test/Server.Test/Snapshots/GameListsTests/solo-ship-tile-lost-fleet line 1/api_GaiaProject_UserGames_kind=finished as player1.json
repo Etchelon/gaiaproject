@@ -1,0 +1,19 @@
+{
+  "storage": {
+    "recording": "solo-ship-tile-lost-fleet",
+    "line": 1,
+    "wallClockWritten": false
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/UserGames?kind=finished",
+    "user": "62c01e4b-33ee-4ee2-80fa-a7f54b4a2754",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "strict",
+    "body": []
+  }
+}

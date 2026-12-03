@@ -1,5 +1,5 @@
 import { ActionType, AdvancedTechnologyTileType, StandardTechnologyTileType } from '#lib/dto/enums.js';
-import type { ActionDto, InteractionStateDto, PlayerInGameDto } from '#lib/dto/interfaces.js';
+import type { ActionDto, InteractionStateDto, PlayerInGameDto, ShipDto } from '#lib/dto/interfaces.js';
 import { localizeEnum } from '#lib/utils/localization.js';
 import type { Identifier } from '#lib/utils/miscellanea.js';
 import { ActiveView, InteractiveElementState, InteractiveElementType } from '#lib/utils/types.js';
@@ -22,7 +22,12 @@ export class ChooseTechnologyTileWorkflow extends ActionWorkflow {
 	private _selectedAdvancedTile: AdvancedTechnologyTileType | null = null;
 	private _selectedStandardTileToCover: StandardTechnologyTileType | null = null;
 
-	constructor(interaction: InteractionStateDto, private readonly _player: PlayerInGameDto) {
+	/** ships: the game's (a Lost Fleet game's), to tell whether a clickable tile lies on one of them */
+	constructor(
+		interaction: InteractionStateDto,
+		private readonly _player: PlayerInGameDto,
+		private readonly _ships: ShipDto[] = []
+	) {
 		super(interaction);
 		this.init();
 	}
@@ -31,7 +36,7 @@ export class ChooseTechnologyTileWorkflow extends ActionWorkflow {
 		this.states = [
 			{
 				id: WaitingForTile,
-				message: 'Select technology tile',
+				message: this.aShipsTileIsClickable() ? 'Select technology tile (the Ships view has more)' : 'Select technology tile',
 				view: ActiveView.ResearchBoard
 			},
 			{
@@ -46,6 +51,12 @@ export class ChooseTechnologyTileWorkflow extends ActionWorkflow {
 			}
 		];
 		this.currentState = this.states[0];
+	}
+
+	// the page stays on the research board: the message says where else to look
+	private aShipsTileIsClickable(): boolean {
+		const clickable = this.interactionState?.clickableStandardTiles ?? [];
+		return this._ships.some((ship) => ship.techTiles !== undefined && clickable.includes(ship.techTiles.type));
 	}
 
 	elementSelected(id: Identifier, type: InteractiveElementType): void {

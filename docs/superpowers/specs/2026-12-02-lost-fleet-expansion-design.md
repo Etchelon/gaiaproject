@@ -603,3 +603,6 @@ randomizer site, the publisher's page and Board Game Arena, with the owner's sca
 - The robot's protoplanet mine waits for the larger maps; slice 3 requires its asteroid mine.
 - The layout of the 2-player map follows the picture of LF p.4 (the sectors slid the way it shows); its mirror
   image would be as legal by the text.
+- The mine a ship's tech tile or federation token gives is the last thing of the action that gave it and may be given
+  up; the two with free terraforming steps cannot go on asteroids or a Gaia planet; the pieces on the ships are
+  dictated whole or not at all (slice 4d's plan lists these calls in full).

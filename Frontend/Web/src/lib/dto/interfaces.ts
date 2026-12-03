@@ -263,6 +263,10 @@ export interface ShipDto {
 	shuttles: ShuttleDto[];
 	/** The action spaces (1 to 3) covered by an action token this round; absent when none is. */
 	usedActions?: number[];
+	/** The stack of standard tech tiles on the ship: absent on the Twilight and in a game set up before the tiles. */
+	techTiles?: StandardTechnologyTileStackDto;
+	/** The federation token on the ship: absent once a player took it. */
+	federationToken?: FederationTokenType;
 }
 
 export interface ShuttleDto {
@@ -603,6 +607,8 @@ export interface FormFederationInfoDto {
 	SearchComplete: boolean;
 	Groups: FederationGroupDto[];
 	SatelliteHexes: string[];
+	/** The tokens of the ships the player has a shuttle on: absent when there is none. */
+	ShipTokens?: FederationTokenType[];
 }
 
 export interface NotificationDto {

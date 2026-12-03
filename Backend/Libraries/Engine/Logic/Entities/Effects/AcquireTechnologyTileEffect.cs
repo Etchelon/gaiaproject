@@ -1,5 +1,7 @@
-﻿using System.Linq;
+﻿using System;
+using System.Linq;
 using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Players;
 
@@ -67,8 +69,12 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 				}
 				else
 				{
-					var freeTile = game.BoardState.ResearchBoard.FreeStandardTiles.First(t => t.Type == newTile.Id);
-					--freeTile.Remaining;
+					// A tile of the lower row, or else of a spaceship's stack (LF p.10)
+					// Validation keeps a tile that lies nowhere out; a move that skipped it fails here with the reason
+					var pile = game.BoardState.ResearchBoard.FreeStandardTiles.FirstOrDefault(t => t.Type == newTile.Id)
+						?? LostFleetRules.ShipWithTechTile(game, newTile.Id)?.TechTiles
+						?? throw new InvalidOperationException($"Standard tile {newTile.Id} lies neither on the research board nor on a spaceship.");
+					--pile.Remaining;
 				}
 				log = $"acquires standard tile {newTile.Id.ToDescription()}";
 			}

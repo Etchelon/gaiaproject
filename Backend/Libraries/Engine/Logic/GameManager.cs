@@ -19,6 +19,7 @@ using GaiaProject.Engine.Logic.Entities;
 using GaiaProject.Engine.Logic.Entities.Effects;
 using GaiaProject.Engine.Logic.Entities.Effects.Gains;
 using GaiaProject.Engine.Logic.FederationRules;
+using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Actions;
@@ -428,6 +429,9 @@ namespace GaiaProject.Engine.Logic
 				}
 				var effectsApplier = new ActionEffectsApplier();
 				var newState = effectsApplier.ApplyActionEffects(action, game, effects);
+				// The mine a spaceship's piece gave comes when the player would be left with the end of the turn, whatever
+				// decisions lay between: one rule for every move, replay and Automa turn
+				GrantedMines.BecomeDue(newState, action.PlayerId);
 				PerformUpkeep(newState, action.Id);
 				newState.Actions.Add(action);
 				return newState;
@@ -467,6 +471,13 @@ namespace GaiaProject.Engine.Logic
 			var mandatory = actions.PossibleActions;
 			if (mandatory.Any() && !mandatory.Contains(action.Type) && action.Type != ActionType.Conversions)
 			{
+				// Only the mine a spaceship's piece gave leaves the end of the turn among the moves (GrantedMines.BecomeDue), so
+				// PassTurn here is read as "a given mine is due", as in GrantedMines.IsDue: a later forced move list that includes
+				// PassTurn must revisit both
+				if (mandatory.Contains(ActionType.PassTurn))
+				{
+					throw new InvalidActionException("Your action gives you a mine: build it or end your turn, with only free actions besides");
+				}
 				var what = mandatory.Contains(ActionType.UpgradeExistingStructure)
 					? "make the upgrade"
 					: mandatory.Contains(ActionType.ExploreSpaceship)

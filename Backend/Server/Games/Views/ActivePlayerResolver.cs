@@ -449,10 +449,15 @@ namespace GaiaProject.Server.Games.Views
 					case ActionType.ColonizePlanet:
 						{
 							var owesTheEclipsesMine = ColonizationUtils.OwesTheEclipsesMine(player);
+							var isGrantedMine = GrantedMines.IsDue(player);
 							Debug.Assert(
-								player.State.TempTerraformationSteps.HasValue || player.State.RangeBoost.HasValue || owesTheEclipsesMine,
-								"A player is mandated to colonize a planet only after obtaining temp boost or terraforming steps from either a Round Booster or a Power Action, or the Eclipse's mine"
+								player.State.TempTerraformationSteps.HasValue || player.State.RangeBoost.HasValue || owesTheEclipsesMine || isGrantedMine,
+								"A player is mandated to colonize a planet only after obtaining temp boost or terraforming steps from either a Round Booster or a Power Action, the Eclipse's mine, or the mine a spaceship's piece gives"
 							);
+							if (isGrantedMine)
+							{
+								return GetGrantedMineAction(player, game, mapService);
+							}
 
 							Debug.Assert(player.RaceId != null, "player.RaceId != null");
 							// LF p.14: the Eclipse's mine goes on asteroids in reach, and is free with no Gaiaformer
@@ -470,6 +475,17 @@ namespace GaiaProject.Server.Games.Views
 										.ToList(),
 									FreeAsteroidMine = owesTheEclipsesMine ? true : null,
 								}
+							};
+						}
+					case ActionType.PassTurn:
+						{
+							// Only a due mine of a spaceship's piece leaves the end of the turn among the moves, which gives the
+							// mine up (the author's call 1). The robot finds actions by their text: this one must not read as
+							// the plain end of a turn
+							return new AvailableActionViewModel
+							{
+								Type = ActionType.PassTurn,
+								Description = "Give up the mine",
 							};
 						}
 					case ActionType.StartGaiaProject:
@@ -618,6 +634,49 @@ namespace GaiaProject.Server.Games.Views
 				.ToList();
 		}
 
+		/// <summary>
+		/// The mine a spaceship's piece gives, now due (LF p.15). With free steps, the planets of a terraforming action's mine
+		/// (its temporary steps are set, and the mine is free); of limitless range, every planet of the map the player might
+		/// pay for, whatever its distance, with no Q.I.C. for the range. Null when no planet could be paid for, or when the
+		/// player has no mine left, which the engine refuses: ending the turn, which gives the mine up, is then what is left.
+		/// </summary>
+		private static AvailableActionViewModel? GetGrantedMineAction(PlayerInGame player, GaiaProjectGame game, MapService mapService)
+		{
+			if (!BuildingUtils.HasSpareBuildingsOfType(BuildingType.Mine, player))
+			{
+				return null;
+			}
+
+			var isAnyRange = player.State.OwedMine == GrantedMine.AnyRange;
+			PlayerInGame? reachOf = null;
+			if (isAnyRange)
+			{
+				// A range of the map's rows and columns together reaches every space of it
+				var hexes = game.BoardState.Map.Hexes;
+				reachOf = player.Clone();
+				reachOf.State.RangeBoost = (reachOf.State.RangeBoost ?? 0)
+					+ (hexes.Max(h => h.Row) - hexes.Min(h => h.Row)) + (hexes.Max(h => h.Column) - hexes.Min(h => h.Column));
+			}
+			var planets = PayablePlanetsToColonize(player, mapService, reachOf: reachOf);
+			if (!planets.Any())
+			{
+				return null;
+			}
+
+			return new AvailableActionViewModel
+			{
+				Type = ActionType.ColonizePlanet,
+				Description = "should colonize a planet",
+				InteractionState = new InteractionStateViewModel
+				{
+					ClickableHexes = planets
+						// Limitless range asks no Q.I.C.: the count is left null, not the 0 of a hex reached without any
+						.Select(o => new InteractionStateViewModel.ColonizableHexViewModel { Id = o.hex.Id, RequiredQics = isAnyRange ? null : o.requiredQics })
+						.ToList(),
+				}
+			};
+		}
+
 		/// <summary>A mine on asteroids needs an available Gaiaformer to retire (LF p.10).</summary>
 		private static bool LacksTheGaiaformerToRetire(PlayerInGame player, Hex hex)
 		{
@@ -714,6 +773,14 @@ namespace GaiaProject.Server.Games.Views
 							}
 							selectableStandardTiles.Add(type);
 						}
+
+						// LF p.10: then the tiles of the ships the player has a shuttle on. The one that gives a mine is built in
+						// an action, so it is not offered outside the action phase of a round (the Itars' tile of the Gaia
+						// phase, the author's call 4)
+						var isActionPhase = game.CurrentPhaseId == GamePhase.Rounds && game.Rounds.SubPhase == RoundSubPhase.Actions;
+						selectableStandardTiles.AddRange(LostFleetRules.TechTilesInReach(game, player)
+							.Where(type => player.State.StandardTechnologyTiles.All(t => t.Id != type))
+							.Where(type => type != StandardTechnologyTileType.ImmediateMineWith2Steps || isActionPhase));
 
 						interaction.ClickableStandardTiles = selectableStandardTiles;
 						var hasFederationTokensToSpend = player.State.FederationTokens.Any(f => !f.UsedForTechOrAdvancedTile);
@@ -921,7 +988,9 @@ namespace GaiaProject.Server.Games.Views
 
 		private AvailableActionViewModel? GetFormFederationAction(PlayerInGame player, GaiaProjectGame game)
 		{
-			if (!game.BoardState.Federations.Tokens.Any(t => t.Remaining > 0))
+			// LF p.10: the tokens of the ships the player has a shuttle on are offered besides the supply's
+			var shipTokens = LostFleetRules.FederationTokensInReach(game, player);
+			if (!game.BoardState.Federations.Tokens.Any(t => t.Remaining > 0) && !shipTokens.Any())
 			{
 				return null;
 			}
@@ -956,6 +1025,7 @@ namespace GaiaProject.Server.Games.Views
 						.Select(g => new FormFederationInfoViewModel.GroupViewModel { HexIds = g.HexIds.ToList(), PowerValue = g.PowerValue })
 						.ToList(),
 					SatelliteHexes = finder.SatelliteHexes.ToList(),
+					ShipTokens = shipTokens.Any() ? shipTokens.ToList() : null,
 				})
 			};
 		}

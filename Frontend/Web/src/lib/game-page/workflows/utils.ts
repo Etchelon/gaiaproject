@@ -46,7 +46,7 @@ export function fromDecision(playerId: string, game: GameStateDto, decision: Pen
 		case PendingDecisionType.ChargePower:
 			return new ChargePowerWorkflow(decision as ChargePowerDecisionDto);
 		case PendingDecisionType.ChooseTechnologyTile:
-			return new ChooseTechnologyTileWorkflow(decision.interactionState!, player);
+			return new ChooseTechnologyTileWorkflow(decision.interactionState!, player, game.boardState.ships);
 		case PendingDecisionType.FreeTechnologyStep:
 			return new ResearchTechnologyWorkflow(decision.interactionState!, false);
 		case PendingDecisionType.ItarsBurnPowerForTechnologyTile:
@@ -129,6 +129,9 @@ function fromRoundsAction(playerId: string, game: GameStateDto, action: Availabl
 			return new GenericActionWorkflow(action.type, player.raceId!);
 		case ActionType.FormFederation:
 			return new FormFederationWorkflow(action, game);
+		// offered only while a mine a spaceship's piece gives is due: ending the turn gives the mine up
+		case ActionType.PassTurn:
+			return new GenericActionWorkflow(action.type, player.raceId!, 'End your turn without building the mine?');
 		default:
 			throw new Error(`Workflow of type ${action.type} not yet implemented.`);
 	}

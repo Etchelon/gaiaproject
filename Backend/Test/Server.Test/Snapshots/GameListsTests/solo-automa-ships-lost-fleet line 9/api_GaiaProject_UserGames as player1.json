@@ -1,0 +1,18 @@
+{
+  "storage": {
+    "recording": "solo-automa-ships-lost-fleet",
+    "line": 9,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/UserGames",
+    "user": "28dfbca2-cdcc-42de-9f86-026e136cc956",
+    "body": null
+  },
+  "response": {
+    "status": 400,
+    "contentType": "application/problem+json; charset=utf-8",
+    "bodyNotStored": "a framework problem carries a trace id that changes per request"
+  }
+}

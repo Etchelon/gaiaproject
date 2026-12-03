@@ -63,6 +63,16 @@ namespace GaiaProject.Engine.Logic.Entities.Effects.Gains
 						To = PowerPools.BrainstoneLocation.Bowl1,
 					});
 					break;
+				case AreaThreePowerTokensGain areaThreeGain:
+					game.RecordEvent(ActionId, new MoveEvent
+					{
+						Kind = MoveEventKind.PowerMoved,
+						PlayerId = PlayerId,
+						Amount = areaThreeGain.Tokens,
+						From = PowerPools.BrainstoneLocation.Removed,
+						To = PowerPools.BrainstoneLocation.Bowl3,
+					});
+					break;
 			}
 			var source = this switch
 			{

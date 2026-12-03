@@ -68,6 +68,7 @@ namespace GaiaProject.Engine.Logic
 			effects.OfType<QicActionUsedEffect>().SingleOrDefault()?.ApplyTo(newGameState);
 			effects.OfType<ShipActionUsedEffect>().SingleOrDefault()?.ApplyTo(newGameState);
 			effects.OfType<ShipActionMarkEffect>().SingleOrDefault()?.ApplyTo(newGameState);
+			effects.OfType<OwedMineEffect>().SingleOrDefault()?.ApplyTo(newGameState);
 			effects.OfType<SpecialActionUsedEffect>().SingleOrDefault()?.ApplyTo(newGameState);
 			effects.OfType<FederationTokenTakenEffect>().SingleOrDefault()?.ApplyTo(newGameState);
 			effects.OfType<PendingDecisionEffect>().ToList().ForEach(eff => eff.ApplyTo(newGameState));

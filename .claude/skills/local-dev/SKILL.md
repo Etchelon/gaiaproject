@@ -129,13 +129,19 @@ first such request after the stack is up. With the stack up the line is
 - `WALK_EXPANSION=lost-fleet`: the walk creates a Lost Fleet game, and checks its mark on the game page and on its card.
   When the game is created it also checks the research board: the game read back has no Q.I.C. action in a Lost Fleet
   game and three in a base game, and the page has a `[data-colonization-overlay]` (on the map's minimap of the board)
-  exactly in a Lost Fleet game.
+  exactly in a Lost Fleet game. Both walks (`pnpm walk` and `pnpm walk:solo`) check the ships' pieces of the game
+  read back: in a Lost Fleet game every ship holds a `federationToken` (43 to 50), all different, and every ship but
+  the Twilight (ship 0) a `techTiles` stack with `total` 4 and a `type` of 9 to 11, all different (the named ones
+  with a setup that names `ships`); a base game has no `ships` key. A miss stops the walk.
 - `WALK_SETUP=<path of a JSON file holding a setup>`: the walk creates the game by the API with that setup (factions
   and tiles as named; the API takes it in Development only) instead of by the form, e.g.
   `scripts/fixtures/setups/base-2p.json` (Xenos for the creator, Terrans for the other player). In a solo Lost Fleet
   game the setup key `automaShip` is the `Spaceship` number (1 Rebellion, 2 T F Mars, 3 Eclipse) of the ship the
   Automa starts on, its tile action side up; without it the ship is drawn at random.
-  `scripts/fixtures/setups/lost-fleet-solo-planets.json` names 3.
+  `scripts/fixtures/setups/lost-fleet-solo-planets.json` names 3. In a Lost Fleet game the setup key `ships` dictates
+  the pieces on the ships: one entry per ship of the game, all ships or none, each with `ship` (0 Twilight,
+  1 Rebellion, 2 T F Mars, 3 Eclipse), `techTile` (9, 10 or 11; absent for the Twilight) and `federationToken`
+  (43 to 50); without it they are drawn at random. Both Lost Fleet fixtures name them.
 - `EXPANSION=lost-fleet`: `node scripts/web-play.mjs` makes its first game a Lost Fleet one.
 - Beside another checkout's apps on 5080 and 3000 (the same local Supabase), run this checkout's on 5090 and 3010, each
   as a background task, and put `WALK_API_URL=http://localhost:5090 WALK_APP_URL=http://localhost:3010` (walk) or
@@ -163,7 +169,7 @@ first such request after the stack is up. With the stack up the line is
   turns of the rounds (`STEPS`), the server playing the Automa's turns, and prints `walk:solo: 8 steps` and
   `walk:solo: game <id>` (also in `.walk/game-id.txt`). It takes the walk's variables (`WALK_API_URL`,
   `WALK_APP_URL`, `WALK_EXPANSION=lost-fleet`, `WALK_TIMEOUT_MIN`); its turns are logged live to `.walk/solo.log`.
-  Ten more aim it: `WALK_SETUP=<file>` creates the game by the API with that setup (one faction, the player's) instead
+  Thirteen more aim it: `WALK_SETUP=<file>` creates the game by the API with that setup (one faction, the player's) instead
   of by the form; `WALK_AUTOMA_FACTION=<Race number>` is the Automa's faction in that game (random without it; it may not
   have the player's colour); `WALK_START_HEXES=<id,id,...>` names the hexes the player's starting structures go on, in
   order, when they are offered; `WALK_PREFER` takes a comma-separated list: `new-planets` picks, among the hexes
@@ -180,7 +186,19 @@ first such request after the stack is up. With the stack up the line is
   `usedActions` and are not counted). `WALK_EXPECT_ASTEROID=1` makes the walk exit 1 when the player has no mine on
   asteroids, `WALK_EXPECT_SHUTTLE=1` when the ships' `<n>` is 0, `WALK_EXPECT_SHIP_ACTION=1` when the ship actions' `<n>`
   is 0, `WALK_EXPECT_SHIP_FOLLOW_UP=1` when `<m>` is 0 and `WALK_EXPECT_AUTOMA_EXPLORED=<k>` when the Automa
-  explored fewer than `<k>` ships. In a Lost Fleet game the walk checks the research board twice on its tab
+  explored fewer than `<k>` ships. `ship-pieces`: while the player has a shuttle on a ship whose tile it does not own
+  and "Upgrade" is offered (after "Explore" with `ships`), it chooses the upgrade, aims at its own trading station,
+  else the first building offered, and among the buildings then offered presses "Research Lab", else "Trading Station"
+  (this choice between commands is made in a short walk too); asked for a tech tile or a federation token with a
+  ship's on offer (the status ends "(the Ships view has more)"), it opens the tab "Ships", clicks the clickable layer
+  in `[data-ship-tech-tile="<n>"]` (`<n>` is `WALK_SHIP_TILE=<9|10|11>` when that tile is clickable, else the
+  first clickable) or in `[data-ship-federation-token]`, confirms, and makes the moves the page then asks for with
+  its usual choices; with `WALK_SHIP_TILE` its "Explore" aims at the ship holding that tile first. Whenever "Give up
+  the mine" is offered, the walk builds the given mine ("should colonize a planet") when it is offered, else gives
+  it up. At the end it prints `walk:solo: ship pieces: <t> tech tiles, <k> federation tokens, <m> given mines built`
+  (the player's tiles 9 to 11 and tokens 43 to 50 from the API, and the mines a move added while "Give up the mine"
+  was offered). `WALK_EXPECT_SHIP_TILE=1` makes the walk exit 1 when `<t>` is 0, `WALK_EXPECT_GIVEN_MINE=1` when
+  `<m>` is 0. In a Lost Fleet game the walk checks the research board twice on its tab
   "Research Board", then goes back to "Map"; a miss is an ERROR line, so the walk fails. When the rounds begin: three
   `[data-automa-ship-tile]`, as many with `data-side="actions"` as the API's `automaShipTiles` have `actionSide`, and
   one visible `[data-colonization-overlay]`. At the end of the walk (an ended game too), where a tile the Automa turned
@@ -188,21 +206,27 @@ first such request after the stack is up. With the stack up the line is
   `actionSide` and `marked` at that moment (the page gets a few seconds to catch up). It prints
   `walk:solo: automa tiles: <a> action side up, <m> spaces marked` (the API's numbers) and
   `walk:solo: automa: <n> ships explored` (the ships with an Automa shuttle in `boardState.ships`; 1 is the one of
-  the setup). A hex's clickable shape carries its id (`data-hex-id`). A mine on asteroids in round 1:
+  the setup). When the rounds begin it also opens the tab "Ships": as many `[data-ship-tech-tile]` and
+  `[data-ship-federation-token]` as the API lists stacks (with tiles left) and tokens, else an ERROR line; then back to
+  "Map". A hex's clickable shape carries its id (`data-hex-id`). A mine on asteroids in round 1:
   `WALK_EXPANSION=lost-fleet WALK_SETUP=scripts/fixtures/setups/lost-fleet-solo-planets.json WALK_AUTOMA_FACTION=11
   WALK_START_HEXES=1-7,3-16 WALK_PREFER=new-planets WALK_EXPECT_ASTEROID=1 STEPS=12 pnpm walk:solo` (the Terrans against
   the Geodens, on the map of `Boards.LostFleet(1)`); the recording `solo-asteroid-lost-fleet` came from it.
   `WALK_FULL=1 pnpm walk:solo` plays on until the game is over (a few minutes) and prints
   `walk:solo: ENDED after round 6: <scores>`. The recording `opening-solo-lost-fleet` came from
   `WALK_EXPANSION=lost-fleet pnpm walk:solo` before the ships existed, `opening-2p-lost-fleet` from
-  `WALK_EXPANSION=lost-fleet pnpm walk`. A shuttle on a ship in round 1: the same command as the asteroid one with
+  `WALK_EXPANSION=lost-fleet WALK_SETUP=scripts/fixtures/setups/lost-fleet-2p.json pnpm walk` (the walk by the form
+  could not find the other player: the player search reads at most 1000 profiles, and the local database held more). A shuttle on a ship in round 1: the same command as the asteroid one with
   `WALK_PREFER=ships WALK_EXPECT_SHUTTLE=1 STEPS=8` in place of its last three variables; the recording `solo-explore-lost-fleet` came from it.
   Ship actions with their owed moves: the asteroid command with `WALK_PREFER=ships,ship-actions WALK_SHIP_SPACES=2-3,1-2,3-3
   WALK_EXPECT_SHUTTLE=1 WALK_EXPECT_SHIP_ACTION=1 WALK_EXPECT_SHIP_FOLLOW_UP=1 STEPS=14`; the recording
   `solo-ship-action-lost-fleet` came from it. The Automa's tiles turned and marked: the asteroid command with
   `WALK_AUTOMA_FACTION=14` (the Itars) in place of 11 and `WALK_EXPECT_AUTOMA_EXPLORED=2 STEPS=18` in place of its last three
   variables (with more steps the game may end before them, which fails the walk); the recording
-  `solo-automa-ships-lost-fleet` came from it.
+  `solo-automa-ships-lost-fleet` came from it. A ship's tile with its research step and its given mine: the asteroid
+  command with `WALK_PREFER=ships,ship-pieces WALK_SHIP_TILE=10 WALK_EXPECT_SHUTTLE=1 WALK_EXPECT_SHIP_TILE=1
+  WALK_EXPECT_GIVEN_MINE=1 STEPS=14` in place of its last three variables; the recording `solo-ship-tile-lost-fleet`
+  came from it.
 - `pnpm container:smoke`, from the repository root, builds the server image
   (`docker build Backend`, tagged `gaiaproject-server:smoke`) and runs it against the local stack: it needs
   Docker and the running Supabase stack, uses port 5081 (and 9090 inside one

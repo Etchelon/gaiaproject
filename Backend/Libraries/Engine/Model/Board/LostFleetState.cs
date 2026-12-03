@@ -21,10 +21,21 @@ namespace GaiaProject.Engine.Model.Board
 		public List<ShuttleOnShip> Shuttles { get; set; } = new();
 		/// <summary>The action spaces (1 to 3) covered by an action token this round (LF p.10).</summary>
 		public List<int> UsedActions { get; set; } = new();
+		/// <summary>The stack of new standard tech tiles on this ship (LF p.6): null on a ship without a place for one, and on a ship of a game stored before the tiles were dealt.</summary>
+		public TechnologyTilePile TechTiles { get; set; }
+		/// <summary>The new federation token on this ship (LF p.6): null once a player took it, and on a ship of a game stored before the tokens were dealt.</summary>
+		public FederationTokenType? FederationToken { get; set; }
 
 		public ShipState Clone()
 		{
-			return new ShipState { Id = Id, Shuttles = Shuttles.Select(s => s.Clone()).ToList(), UsedActions = UsedActions.ToList() };
+			return new ShipState
+			{
+				Id = Id,
+				Shuttles = Shuttles.Select(s => s.Clone()).ToList(),
+				UsedActions = UsedActions.ToList(),
+				TechTiles = TechTiles == null ? null : new TechnologyTilePile { Type = TechTiles.Type, Total = TechTiles.Total, Remaining = TechTiles.Remaining },
+				FederationToken = FederationToken,
+			};
 		}
 	}
 

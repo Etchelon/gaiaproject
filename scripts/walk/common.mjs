@@ -145,6 +145,36 @@ export async function until(test, ms) {
   }
   return !!(await test());
 }
+// The pieces on the ships of a game just created (LF p.6, p.11): a federation token (43 to 50) on every ship, all
+// different, and a stack of 4 standard tech tiles (9 to 11) on every ship but the Twilight (ship 0, which has no place for
+// one), all different; with a setup that names `ships`, the named ones. A base game has no ships. Throws on a miss, as the
+// walks' other creation checks do; answers what it saw, for the log.
+export function checkShipPieces(game, lostFleet, setup) {
+  const board = game.boardState ?? {};
+  if (!lostFleet) {
+    if ("ships" in board) throw new Error("the base game read back has ships");
+    return "no ships";
+  }
+  const ships = board.ships ?? [];
+  if (!ships.length) throw new Error("the Lost Fleet game read back has no ships");
+  const seen = JSON.stringify(ships.map((s) => ({ ship: s.id, techTiles: s.techTiles, federationToken: s.federationToken })));
+  const tokens = ships.map((s) => s.federationToken);
+  if (tokens.some((t) => !(t >= 43 && t <= 50)) || new Set(tokens).size !== tokens.length)
+    throw new Error("the ships read back do not each hold a different federation token of 43 to 50: " + seen);
+  const TWILIGHT = 0;
+  const badStack = ships.some((s) =>
+    s.id === TWILIGHT ? s.techTiles != null : !(s.techTiles?.total === 4 && s.techTiles.type >= 9 && s.techTiles.type <= 11)
+  );
+  const tiles = ships.filter((s) => s.techTiles != null).map((s) => s.techTiles.type);
+  if (badStack || new Set(tiles).size !== tiles.length)
+    throw new Error("the ships read back do not each hold a different stack of 4 tiles of 9 to 11 (none on the Twilight): " + seen);
+  if (setup?.ships) {
+    const named = (s) => setup.ships.find((n) => n.ship === s.id);
+    const same = setup.ships.length === ships.length && ships.every((s) => named(s) && named(s).federationToken === s.federationToken && (named(s).techTile ?? null) === (s.techTiles?.type ?? null));
+    if (!same) throw new Error("the ships read back hold " + seen + ", not the pieces the setup names " + JSON.stringify(setup.ships));
+  }
+  return seen;
+}
 export const gameId = () => fs.readFileSync(W + "/game-id.txt", "utf8").trim();
 export const gameSlug = () => fs.readFileSync(W + "/game-slug.txt", "utf8").trim();
 export { chromium, latestLink };

@@ -39,8 +39,8 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 						{
 							throw new InvalidActionException("You do not have any federation to score");
 						}
-						var (gains, choice) = FederationTokenUtils.RescoreOwnToken(Player, game);
-						effects.AddRange(gains);
+						var (again, choice) = FederationTokenUtils.RescoreOwnToken(Player, game);
+						effects.AddRange(again);
 						actualDecision = choice ?? actualDecision;
 						break;
 					}

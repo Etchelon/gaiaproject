@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
+using GaiaProject.Engine.Enums;
 
 namespace GaiaProject.ViewModels.AvailableActions
 {
@@ -25,5 +27,8 @@ namespace GaiaProject.ViewModels.AvailableActions
 		public bool SearchComplete { get; set; }
 		public List<GroupViewModel> Groups { get; set; }
 		public List<string> SatelliteHexes { get; set; }
+		/// <summary>The tokens of the ships the player has a shuttle on; null when none, and then left out.</summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public List<FederationTokenType> ShipTokens { get; set; }
 	}
 }

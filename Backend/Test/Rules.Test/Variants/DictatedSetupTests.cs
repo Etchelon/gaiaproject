@@ -7,6 +7,7 @@ using GaiaProject.Engine.Commands;
 using GaiaProject.Engine.DataAccess;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Board.Map;
+using GaiaProject.Engine.Logic.Catalog;
 using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Board;
@@ -53,7 +54,7 @@ namespace Rules.Test.Variants
 				RoundScoringTiles = Enum.GetValues<RoundScoringTileType>().Reverse().Take(6).ToArray(),
 				FinalScoringTiles = new[] { FinalScoringTileType.Satellites, FinalScoringTileType.BuildingsInAFederation },
 				RoundBoosters = Enum.GetValues<RoundBoosterType>().Reverse().Take(5).ToArray(),
-				StandardTiles = Enum.GetValues<StandardTechnologyTileType>().Reverse().ToArray(),
+				StandardTiles = GameCatalog.InPlay<StandardTechnologyTileType>(Expansion.None).Reverse().ToArray(),
 				AdvancedTiles = Enum.GetValues<AdvancedTechnologyTileType>().Reverse().Take(6).ToArray(),
 			};
 			var g = Create(setup);
@@ -153,7 +154,25 @@ namespace Rules.Test.Variants
 				new object[] { "an Automa ship in a base solo game", new DictatedSetup { AutomaShip = Spaceship.Eclipse }, baseSolo, 1, "needs a solo Lost Fleet game" },
 				new object[] { "the Twilight for the Automa", new DictatedSetup { AutomaShip = Spaceship.Twilight }, SoloLostFleetOptions(), 1, "Twilight is not a spaceship of the solo game." },
 				new object[] { "an undefined ship for the Automa", new DictatedSetup { AutomaShip = (Spaceship)99 }, SoloLostFleetOptions(), 1, "99 is not a spaceship of the solo game." },
+				new object[] { "ship pieces in a base game", new DictatedSetup { Ships = Boards.LostFleetShips(2) }, Options(), 2, "Dictated ship pieces need a Lost Fleet game." },
+				new object[] { "two of the three ships", new DictatedSetup { Ships = Boards.LostFleetShips(2).Take(2).ToArray() }, LostFleetOptions(), 2, "must name each spaceship of the game once: Eclipse, TFMars, Twilight." },
+				new object[] { "a ship left out (null)", new DictatedSetup { Ships = ShipPieces(s => s[1] = null!) }, LostFleetOptions(), 2, "must name each spaceship of the game once" },
+				new object[] { "the Eclipse twice", new DictatedSetup { Ships = ShipPieces(s => s[1].Ship = Spaceship.Eclipse) }, LostFleetOptions(), 2, "must name each spaceship of the game once" },
+				new object[] { "a tile on the Twilight", new DictatedSetup { Ships = ShipPieces(s => s[0].TechTile = StandardTechnologyTileType.Immediate1Ore3Knowledge) }, LostFleetOptions(), 2, "The Twilight has no place for a standard tech tile." },
+				new object[] { "no tile on the Eclipse", new DictatedSetup { Ships = ShipPieces(s => s[2].TechTile = null) }, LostFleetOptions(), 2, "The Eclipse needs one of the spaceships' standard tech tiles." },
+				new object[] { "a base tile on the Eclipse", new DictatedSetup { Ships = ShipPieces(s => s[2].TechTile = StandardTechnologyTileType.Immediate7Points) }, LostFleetOptions(), 2, "The Eclipse needs one of the spaceships' standard tech tiles." },
+				new object[] { "a tile on two ships", new DictatedSetup { Ships = ShipPieces(s => s[1].TechTile = StandardTechnologyTileType.PassiveRange1) }, LostFleetOptions(), 2, "The dictated ship pieces name PassiveRange1 twice." },
+				new object[] { "a base token", new DictatedSetup { Ships = ShipPieces(s => s[0].FederationToken = FederationTokenType.Credits) }, LostFleetOptions(), 2, "Credits is not one of the spaceships' federation tokens." },
+				new object[] { "a token on two ships", new DictatedSetup { Ships = ShipPieces(s => { s[0].FederationToken = FederationTokenType.ShipPoints; s[1].FederationToken = FederationTokenType.ShipPoints; }) }, LostFleetOptions(), 2, "The dictated ship pieces name ShipPoints twice." },
 			};
+		}
+
+		/// <summary>The pieces of the rule tests' 2-player board (the Twilight, the T F Mars, the Eclipse), spoiled.</summary>
+		private static DictatedShip[] ShipPieces(Action<DictatedShip[]> spoil)
+		{
+			var ships = Boards.LostFleetShips(2);
+			spoil(ships);
+			return ships;
 		}
 
 		[Theory]

@@ -64,7 +64,15 @@ const federationTokens = new Map<FederationTokenType, string>([
 	[FederationTokenType.PowerTokens, '8VP, 2 Power Tokens'],
 	[FederationTokenType.Qic, '8VP, 1 QIC'],
 	[FederationTokenType.Points, '12VP'],
-	[FederationTokenType.Gleens, '1 Ore, 1 Knowledge, 2 Credits']
+	[FederationTokenType.Gleens, '1 Ore, 1 Knowledge, 2 Credits'],
+	[FederationTokenType.ShipCredits, '8VP, 8 Credits'],
+	[FederationTokenType.ShipKnowledge, '4VP, 4 Knowledge'],
+	[FederationTokenType.ShipOresQic, '4VP, 2 Ores, 1 QIC'],
+	[FederationTokenType.ShipPowerTokens, '7VP, 2 Power Tokens in area III'],
+	[FederationTokenType.ShipPoints, '12VP'],
+	[FederationTokenType.ShipTechnologyTile, '1 Tech tile'],
+	[FederationTokenType.ShipMineAnyRange, 'Mine at any range'],
+	[FederationTokenType.ShipMineWith3Steps, 'Mine, 3 free steps']
 ]);
 
 const standardTiles = new Map<StandardTechnologyTileType, string>([
@@ -76,7 +84,10 @@ const standardTiles = new Map<StandardTechnologyTileType, string>([
 	[StandardTechnologyTileType.Income1Ore1Power, '+1 Ore +1 Power'],
 	[StandardTechnologyTileType.Income4Coins, '+4 Credits'],
 	[StandardTechnologyTileType.PassiveBigBuildingsWorth4Power, 'PI-AC: 4 Power'],
-	[StandardTechnologyTileType.Passive3PointsPerGaiaPlanet, 'Gaia -> 3VP']
+	[StandardTechnologyTileType.Passive3PointsPerGaiaPlanet, 'Gaia -> 3VP'],
+	[StandardTechnologyTileType.Immediate1Ore3Knowledge, '1 Ore 3 Knw'],
+	[StandardTechnologyTileType.ImmediateMineWith2Steps, 'Mine, 2 free steps'],
+	[StandardTechnologyTileType.PassiveRange1, '+1 Range']
 ]);
 
 const races = new Map<Race, string>([

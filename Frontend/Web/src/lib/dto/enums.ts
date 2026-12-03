@@ -54,6 +54,9 @@ export enum StandardTechnologyTileType {
 	Income4Coins,
 	PassiveBigBuildingsWorth4Power,
 	Passive3PointsPerGaiaPlanet,
+	Immediate1Ore3Knowledge,
+	ImmediateMineWith2Steps,
+	PassiveRange1,
 }
 
 export enum AdvancedTechnologyTileType {
@@ -98,6 +101,14 @@ export enum FederationTokenType {
 	Qic,
 	Points,
 	Gleens = 42,
+	ShipCredits = 43,
+	ShipKnowledge = 44,
+	ShipOresQic = 45,
+	ShipPowerTokens = 46,
+	ShipPoints = 47,
+	ShipTechnologyTile = 48,
+	ShipMineAnyRange = 49,
+	ShipMineWith3Steps = 50,
 }
 
 export enum ResearchTrackType {

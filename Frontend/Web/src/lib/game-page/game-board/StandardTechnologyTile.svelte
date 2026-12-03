@@ -11,7 +11,10 @@
 		[StandardTechnologyTileType.Income1Knowledge1Coin, 'TECknw'],
 		[StandardTechnologyTileType.Income4Coins, 'TECcre'],
 		[StandardTechnologyTileType.PassiveBigBuildingsWorth4Power, 'TECpia'],
-		[StandardTechnologyTileType.Passive3PointsPerGaiaPlanet, 'TECgai']
+		[StandardTechnologyTileType.Passive3PointsPerGaiaPlanet, 'TECgai'],
+		[StandardTechnologyTileType.Immediate1Ore3Knowledge, 'TEClfOreKnw'],
+		[StandardTechnologyTileType.ImmediateMineWith2Steps, 'TEClfTer'],
+		[StandardTechnologyTileType.PassiveRange1, 'TEClfNav']
 	]);
 </script>
 

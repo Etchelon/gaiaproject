@@ -2,8 +2,7 @@ import { Spaceship } from '#lib/dto/enums.js';
 
 /**
  * Where things sit on each ship's picture, in percentages of the picture (x of its width, y of its height), measured by
- * eye on a test page that draws each piece over the four pictures. Later parts add the tech stack, the federation token
- * and the artifacts here.
+ * eye on a test page that draws each piece over the four pictures. Later parts add the artifacts here.
  */
 export interface ShipLayout {
 	/** under Boards/Ships/ */
@@ -15,6 +14,17 @@ export interface ShipLayout {
 	actionSpaces: [[number, number], [number, number], [number, number]];
 	/** an action space's width, in percentages of the picture's width: the space is square */
 	actionSpaceSize: number;
+	/** the stack of standard tech tiles, on the grey panel at the right: the Twilight has none (its right side holds the artifacts) */
+	techTile?: PiecePlace;
+	/** the federation token, on the shield under the action spaces */
+	federationToken: PiecePlace;
+}
+
+/** A piece's centre (x, y) and width, in percentages of the picture, as the action spaces are given */
+export interface PiecePlace {
+	x: number;
+	y: number;
+	width: number;
 }
 
 /** A shuttle's height, in percentages of the ship's picture: it fits inside a space on all four ships */
@@ -30,7 +40,8 @@ export const SHIP_LAYOUTS: Record<Spaceship, ShipLayout> = {
 			[44.4, 54.4],
 			[54.9, 54.4]
 		],
-		actionSpaceSize: 10.5
+		actionSpaceSize: 10.5,
+		federationToken: { x: 60.3, y: 77.0, width: 7.5 }
 	},
 	[Spaceship.Rebellion]: {
 		picture: 'Rebellion.webp',
@@ -41,7 +52,9 @@ export const SHIP_LAYOUTS: Record<Spaceship, ShipLayout> = {
 			[47.0, 59.3],
 			[57.5, 59.3]
 		],
-		actionSpaceSize: 9.5
+		actionSpaceSize: 9.5,
+		techTile: { x: 82.0, y: 50.0, width: 15.0 },
+		federationToken: { x: 68.0, y: 65.5, width: 8.0 }
 	},
 	[Spaceship.TFMars]: {
 		picture: 'TFMars.webp',
@@ -52,7 +65,9 @@ export const SHIP_LAYOUTS: Record<Spaceship, ShipLayout> = {
 			[48.8, 38.8],
 			[59.8, 38.8]
 		],
-		actionSpaceSize: 8.6
+		actionSpaceSize: 8.6,
+		techTile: { x: 80.5, y: 48.5, width: 15.5 },
+		federationToken: { x: 67.0, y: 75.0, width: 7.5 }
 	},
 	[Spaceship.Eclipse]: {
 		picture: 'Eclipse.webp',
@@ -63,6 +78,8 @@ export const SHIP_LAYOUTS: Record<Spaceship, ShipLayout> = {
 			[51.5, 43.5],
 			[62.5, 43.5]
 		],
-		actionSpaceSize: 9.5
+		actionSpaceSize: 9.5,
+		techTile: { x: 78.7, y: 35.0, width: 15.0 },
+		federationToken: { x: 68.5, y: 73.0, width: 9.5 }
 	}
 };

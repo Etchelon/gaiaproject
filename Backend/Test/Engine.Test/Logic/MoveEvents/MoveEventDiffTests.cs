@@ -65,6 +65,19 @@ namespace Engine.Test.Logic.MoveEvents
 		}
 
 		[Fact]
+		public void AShipsRangeTileChangesTheBasicRange()
+		{
+			// LF p.15: the range tile of a ship adds 1 to the basic range, which the log shows as a lasting change
+			var before = Before();
+			var after = before.Clone();
+			after.StandardTechnologyTiles.Add(new StandardTechnologyTile { Id = StandardTechnologyTileType.PassiveRange1 });
+
+			var range = Assert.Single(MoveEventDiff.Between(PlayerId, before, after, Source));
+
+			Assert.Equal((MoveEventKind.NavigationRangeChanged, 1, (bool?)null), (range.Kind, range.Amount!.Value, range.Temporary));
+		}
+
+		[Fact]
 		public void ARangeBoostIsTemporary()
 		{
 			var before = Before();

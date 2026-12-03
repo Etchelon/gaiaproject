@@ -80,8 +80,9 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			{
 				case ShipActionEffect.RescoreFederationToken:
 					{
-						var (gains, choice) = FederationTokenUtils.RescoreOwnToken(Player, game);
-						effects.AddRange(gains);
+						// LF p.13: with all the token's immediate effects, its mine or its tech tile included
+						var (again, choice) = FederationTokenUtils.RescoreOwnToken(Player, game);
+						effects.AddRange(again);
 						decision = choice;
 						break;
 					}

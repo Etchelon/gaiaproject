@@ -21,6 +21,12 @@ namespace GaiaProject.Engine.Logic.Catalog
 			return Members<T>.InPlay(expansion).List;
 		}
 
+		/// <summary>The members dealt to the Lost Fleet's spaceships (the set LostFleetShips), in the order of the enum; none in a base game.</summary>
+		public static IReadOnlyList<T> OnShips<T>(Expansion expansion) where T : struct, Enum
+		{
+			return Members<T>.OnShips(expansion);
+		}
+
 		public static bool IsInPlay<T>(Expansion expansion, T member) where T : struct, Enum
 		{
 			return Members<T>.InPlay(expansion).Set.Contains(member);
@@ -42,22 +48,46 @@ namespace GaiaProject.Engine.Logic.Catalog
 			};
 		}
 
+		private static IReadOnlyList<ComponentSet> SetsOnShips(Expansion expansion)
+		{
+			return expansion switch
+			{
+				Expansion.None => Array.Empty<ComponentSet>(),
+				Expansion.LostFleet => new[] { ComponentSet.LostFleetShips },
+				_ => throw new ArgumentOutOfRangeException(nameof(expansion), expansion, "Unknown expansion."),
+			};
+		}
+
 		/// <summary>The attributes of an enum are read once, the first time the enum is asked about, and the answer kept per expansion.</summary>
 		private static class Members<T> where T : struct, Enum
 		{
 			private static readonly Dictionary<Expansion, (IReadOnlyList<T> List, HashSet<T> Set)> ByExpansion =
 				Enum.GetValues<Expansion>().ToDictionary(e => e, e =>
 				{
-					var sets = SetsInPlay(e);
-					var list = Enum.GetValues<T>().Where(m => sets.Contains(SetOf(m))).ToList();
+					var list = Of(SetsInPlay(e));
 					return ((IReadOnlyList<T>)list.AsReadOnly(), new HashSet<T>(list));
 				});
+
+			private static readonly Dictionary<Expansion, IReadOnlyList<T>> ShipsByExpansion =
+				Enum.GetValues<Expansion>().ToDictionary(e => e, e => (IReadOnlyList<T>)Of(SetsOnShips(e)).AsReadOnly());
 
 			public static (IReadOnlyList<T> List, HashSet<T> Set) InPlay(Expansion expansion)
 			{
 				return ByExpansion.TryGetValue(expansion, out var members)
 					? members
 					: throw new ArgumentOutOfRangeException(nameof(expansion), expansion, "Unknown expansion.");
+			}
+
+			public static IReadOnlyList<T> OnShips(Expansion expansion)
+			{
+				return ShipsByExpansion.TryGetValue(expansion, out var members)
+					? members
+					: throw new ArgumentOutOfRangeException(nameof(expansion), expansion, "Unknown expansion.");
+			}
+
+			private static List<T> Of(IReadOnlyList<ComponentSet> sets)
+			{
+				return Enum.GetValues<T>().Where(m => sets.Contains(SetOf(m))).ToList();
 			}
 
 			private static ComponentSet SetOf(T member)

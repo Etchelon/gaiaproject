@@ -13,5 +13,6 @@
 		// Composite gains
 		FederationToken,
 		ResearchStep,
+		AreaThreePowerTokens,
 	}
 }
