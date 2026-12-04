@@ -4,6 +4,7 @@ using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Abstractions;
 using GaiaProject.Engine.Logic.Automa;
 using GaiaProject.Engine.Logic.Entities.Effects;
+using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Actions;
 
@@ -32,7 +33,7 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Setup
 				new BuildingDeployedEffect(BuildingType.Mine, hex.Id)
 			};
 
-			var nextPlayerId = PlaceInitialStructureActionHandler.DetermineNextPlayer(game, Player);
+			var nextPlayerId = StartingPlacement.Next(game);
 			if (nextPlayerId != null)
 			{
 				ret.Add(new PassTurnToPlayerEffect(nextPlayerId, ActionType.PlaceInitialStructure));

@@ -1,4 +1,5 @@
 ﻿using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
 
@@ -26,6 +27,8 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 				var player = game.GetPlayer(PlayerId);
 				player.RaceId = Race;
 				player.State = Factory.InitialPlayerState(Race, player.InitialOrder, game.Options.StartingVPs, expansion: game.Options.Expansion);
+				// Once the last faction is chosen (LF p.8); nothing before
+				TerraformingBoard.Assign(game);
 			}
 		}
 	}

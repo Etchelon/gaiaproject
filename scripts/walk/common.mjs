@@ -369,12 +369,31 @@ export async function checkTilePicturesOnPage(p, game, lostFleet) {
 // adjustment tile in the walks' games, which have 2 players with the Automa counted (LantidsInstituteSide.SoloAndTwoPlayers)
 const LANTIDS = 2, GLEENS = 5, IVITS = 7, BESCODS = 9;
 const LANTIDS_SOLO_AND_TWO_PLAYERS = 0;
+// The four new factions of the Lost Fleet (Race numbers, LF p.13)
+const DARKANIANS = 15, TINKEROIDS = 16, MOWEYDS = 17, SPACE_GIANTS = 18;
+const NEW_FACTIONS = [DARKANIANS, TINKEROIDS, MOWEYDS, SPACE_GIANTS];
+export const holdsNewFaction = (game) => (game.players ?? []).some((pl) => NEW_FACTIONS.includes(pl.raceId));
+const RESEARCH_AREAS = ["terraformation", "navigation", "artificialIntelligence", "gaiaformation", "economy", "science"];
+// What the new factions' boards print, with the bonus of their starting levels (LF art Races/Boards_original/<faction>.webp;
+// Navigation 1 adds a Q.I.C., RB p.6). The Darkanians' and the Moweyds' credits, ore and knowledge are provisional: their
+// pictures are cut above the resource track, and these are the other implementation's values until the owner's scans come
+const NEW_FACTION_START = {
+  [DARKANIANS]: { credits: 15, ores: 7, knowledge: 3, qic: 2, bowl1: 4, bowl2: 2, levels: ["navigation", "economy"] },
+  [TINKEROIDS]: { credits: 15, ores: 4, knowledge: 2, qic: 1, bowl1: 4, bowl2: 2, levels: ["science"] },
+  [MOWEYDS]: { credits: 15, ores: 6, knowledge: 5, qic: 2, bowl1: 4, bowl2: 4, levels: ["gaiaformation"] },
+  [SPACE_GIANTS]: { credits: 15, ores: 6, knowledge: 3, qic: 2, bowl1: 4, bowl2: 4, levels: ["navigation"] },
+};
+// The home planet type (a PlanetType number: 0 Terra, 1 Swamp, 2 Desert, 3 Oxide, 4 Titanium, 5 Volcanic, 6 Ice) of each of
+// the fourteen base factions by Race number (RB p.2): the colours of the terraforming board (LF p.8)
+const HOME_TYPE = { 1: 0, 2: 0, 3: 1, 4: 1, 5: 2, 6: 2, 7: 3, 8: 3, 9: 4, 10: 4, 11: 5, 12: 5, 13: 6, 14: 6 };
 // The base factions' changes in a game just created, before any income is paid (LF p.8, p.11): in a Lost Fleet game the
 // Ivits start with 2 and 2 power tokens, the Bescods with 3 knowledge, the Lantids have 1 power token of income and their
 // adjustment tile on its solo/2-player side, the Gleens a race action space; in a base game the Ivits start with 2 and 4,
 // the Bescods with 1 knowledge, the Lantids have no token income and no tile, the Gleens no action space, and no player has
-// the key lantidsInstituteTile. Every player with a state is checked (the Automa's matches none of the four). Throws on a
-// miss, as the walks' other creation checks do; answers the line for the log.
+// the key lantidsInstituteTile. The new factions (LF p.13) start with what their boards print (NEW_FACTION_START), level 1
+// in their areas and 0 in the others; the Tinkeroids and the Moweyds have threeStepPlanetTypes, 3 different standard types
+// holding the home type of every base faction in the game, the Automa's included (LF p.8); no other player has that key.
+// Every player with a state is checked. Throws on a miss, as the walks' other creation checks do; answers the line for the log.
 export function checkFactions(game, lostFleet) {
   const players = (game.players ?? []).filter((pl) => pl.state);
   const misses = [];
@@ -399,15 +418,80 @@ export function checkFactions(game, lostFleet) {
       const space = st.raceActionSpace ?? null;
       if (lostFleet ? !(space?.kind === "race" && space.type === GLEENS) : space !== null)
         misses.push(who + ": raceActionSpace " + JSON.stringify(space) + ", not " + (lostFleet ? '{ kind: "race", type: ' + GLEENS + " }" : "null"));
+    } else if (NEW_FACTIONS.includes(pl.raceId)) {
+      const start = NEW_FACTION_START[pl.raceId];
+      for (const key of ["credits", "ores", "knowledge", "qic"]) want(key, st.resources?.[key], start[key]);
+      want("power tokens in area I", st.resources?.power?.bowl1, start.bowl1);
+      want("power tokens in area II", st.resources?.power?.bowl2, start.bowl2);
+      for (const area of RESEARCH_AREAS) want("level in " + area, st.researchAdvancements?.[area], start.levels.includes(area) ? 1 : 0);
     }
+    // the key is tested with `in`: it is left out for every faction but the two of the terraforming board
+    const threeStep = "threeStepPlanetTypes" in st ? st.threeStepPlanetTypes : "no such key";
+    if (pl.raceId === TINKEROIDS || pl.raceId === MOWEYDS) {
+      const homes = players.map((o) => HOME_TYPE[o.raceId]).filter((t) => t !== undefined);
+      const good =
+        Array.isArray(threeStep) &&
+        threeStep.length === 3 &&
+        new Set(threeStep).size === 3 &&
+        threeStep.every((t) => Number.isInteger(t) && t >= 0 && t <= 6) &&
+        homes.every((t) => threeStep.includes(t));
+      if (!good) misses.push(who + ": threeStepPlanetTypes " + JSON.stringify(threeStep) + ", not 3 different standard types holding the base factions' home types " + JSON.stringify([...new Set(homes)]));
+    } else if (threeStep !== "no such key") misses.push(who + ": the key threeStepPlanetTypes " + JSON.stringify(threeStep));
+  }
+  // with both factions of the terraforming board, they share only the base factions' colours (the duplicate cubes, LF p.8):
+  // the rest of each one's types come from the row, a cube to one or the other, so nothing else is in both
+  const tinkeroids = players.find((pl) => pl.raceId === TINKEROIDS)?.state.threeStepPlanetTypes;
+  const moweyds = players.find((pl) => pl.raceId === MOWEYDS)?.state.threeStepPlanetTypes;
+  if (Array.isArray(tinkeroids) && Array.isArray(moweyds)) {
+    const shared = [...new Set(tinkeroids.filter((t) => moweyds.includes(t)))].sort((a, b) => a - b);
+    const homes = [...new Set(players.map((o) => HOME_TYPE[o.raceId]).filter((t) => t !== undefined))].sort((a, b) => a - b);
+    if (JSON.stringify(shared) !== JSON.stringify(homes))
+      misses.push("the Tinkeroids' and the Moweyds' three-step types share " + JSON.stringify(shared) + ", not exactly the base factions' home types " + JSON.stringify(homes));
   }
   if (misses.length) throw new Error("the factions of the game read back: " + misses.join("; "));
   return "factions: " + players.length + " checked";
 }
+// BuildingType and PlanetType numbers, and the T F Mars' Spaceship number, for the new factions' starting structures
+const MINE = 0, PLANETARY_INSTITUTE = 2, ASTEROIDS = 10, PROTOPLANET = 11, TF_MARS = 2;
+// The starting structure of each new faction (LF p.7, p.13): its planet type and its building
+const STARTING_STRUCTURE = {
+  [DARKANIANS]: { planet: ASTEROIDS, building: MINE },
+  [TINKEROIDS]: { planet: ASTEROIDS, building: PLANETARY_INSTITUTE },
+  [MOWEYDS]: { planet: PROTOPLANET, building: MINE },
+  [SPACE_GIANTS]: { planet: PROTOPLANET, building: MINE },
+};
+// The new factions' starting structures once the rounds begin, before any move of round 1 (LF p.7, p.8, p.13): each has
+// exactly one structure on the map, on asteroids for the Darkanians and the Tinkeroids, on a protoplanet for the Moweyds and
+// the Space Giants, a planetary institute for the Tinkeroids and a mine for the others; the Moweyds have exactly one shuttle,
+// on the T F Mars, and no other new faction has one; their points are still the starting VP (nothing is gained on a
+// protoplanet nor paid for the shuttle). Throws on a miss; answers the line for the log.
+export function checkStartingStructures(game, startingVPs = 10) {
+  const hexes = (game.boardState?.map?.sectors ?? []).flatMap((s) => s.hexes ?? []);
+  const ships = game.boardState?.ships ?? [];
+  const news = (game.players ?? []).filter((pl) => NEW_FACTIONS.includes(pl.raceId));
+  const misses = [];
+  for (const pl of news) {
+    const who = pl.username + " (race " + pl.raceId + ")";
+    const want = STARTING_STRUCTURE[pl.raceId];
+    const own = hexes.filter((h) => h.building?.raceId === pl.raceId).map((h) => ({ hex: h.id, planetType: h.planetType, building: h.building.type }));
+    if (own.length !== 1 || own[0].planetType !== want.planet || own[0].building !== want.building)
+      misses.push(who + ": the structures " + JSON.stringify(own) + ", not one building " + want.building + " on the planet type " + want.planet);
+    const shuttles = ships.flatMap((s) => (s.shuttles ?? []).filter((sh) => sh.playerId === pl.id).map(() => s.id));
+    const wantShuttles = pl.raceId === MOWEYDS ? [TF_MARS] : [];
+    if (JSON.stringify(shuttles) !== JSON.stringify(wantShuttles))
+      misses.push(who + ": shuttles on the ships " + JSON.stringify(shuttles) + ", not " + JSON.stringify(wantShuttles));
+    if (pl.state?.points !== startingVPs) misses.push(who + ": " + JSON.stringify(pl.state?.points) + " points, not " + startingVPs);
+  }
+  if (misses.length) throw new Error("the new factions' starting structures: " + misses.join("; "));
+  return "starting structures: " + news.length + " checked";
+}
 // The same changes on the page of a game just created: with the Gleens in a Lost Fleet game the tab "Ships" holds exactly one
 // drawn [data-exploration-action="5"]; with the Lantids their player area, opened by a click on their box as a person opens
 // it, holds exactly one drawn [data-lantids-institute="0"] (in a Lost Fleet game) or none at all (in a base game); a base
-// game has neither anywhere (it has no tab "Ships"). Then the area is closed and the tab is "Map" again. Answers an ERROR line
+// game has neither anywhere (it has no tab "Ships"). Each new faction's area, opened the same way, holds exactly one drawn
+// [data-faction-board="<raceId>"] (no other), its picture loaded, and, for the Tinkeroids and the Moweyds, exactly three drawn
+// [data-three-step-type], the API's threeStepPlanetTypes in its order (none for the other two). Then the area is closed and
+// the tab is "Map" again. Answers an ERROR line
 // on a miss, else a line for the log. A tab is clicked by a dispatched event, as checkBoardPiecesOnPage does
 export async function checkFactionsOnPage(p, game, lostFleet) {
   const tab = (label) => p.locator("button.tab", { hasText: new RegExp("^\\s*" + label + "\\s*$") }).dispatchEvent("click");
@@ -426,7 +510,9 @@ export async function checkFactionsOnPage(p, game, lostFleet) {
     if (!ok) misses.push("the tab Ships holds " + JSON.stringify(seen.gleens) + ", not one action space of the Gleens");
     await tab("Map");
   }
-  const lantids = (game.players ?? []).find((pl) => pl.raceId === LANTIDS);
+  // the Automa's box shows "Automa · <faction> · ...", not a username, and solo.mjs runs this check too: an Automa playing the
+  // Lantids is left out (its tile is checked through the API by checkFactions)
+  const lantids = (game.players ?? []).find((pl) => pl.raceId === LANTIDS && pl.id !== "Automa");
   if (lantids) {
     // the Lantids' box in the column of players, known by the username it shows
     const name = new RegExp("^\\s*" + lantids.username.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*$");
@@ -440,6 +526,37 @@ export async function checkFactionsOnPage(p, game, lostFleet) {
     }, 10000);
     if (!ok) misses.push("the Lantids' area holds " + JSON.stringify(seen.lantids) + ", not " + (lostFleet ? "one tile of side " + LANTIDS_SOLO_AND_TWO_PLAYERS : "no tile"));
     // a second click on the box closes the area
+    await box.click({ timeout: 10000 }).catch(() => {});
+    await tab("Map");
+  }
+  // each new faction's area, opened as the Lantids' is: its original board, and the three-step types the API lists (the
+  // Tinkeroids and the Moweyds) in the API's order
+  for (const pl of (game.players ?? []).filter((o) => NEW_FACTIONS.includes(o.raceId))) {
+    const name = new RegExp("^\\s*" + pl.username.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*$");
+    const box = p.locator(".player-box").filter({ has: p.locator("p", { hasText: name }) }).first();
+    await box.click({ timeout: 10000 });
+    await p.locator("[data-faction-board]").first().waitFor({ state: "visible", timeout: 10000 }).catch(() => {});
+    const threeStep = pl.raceId === TINKEROIDS || pl.raceId === MOWEYDS;
+    const types = threeStep ? pl.state?.threeStepPlanetTypes ?? [] : [];
+    let shown = null;
+    const ok = await until(async () => {
+      shown = {
+        boards: await drawn("[data-faction-board]"),
+        ofRace: await drawn('[data-faction-board="' + pl.raceId + '"]'),
+        // the picture itself has loaded, as checkTilePicturesOnPage asks of the boards' pictures
+        loaded: await p.evaluate(
+          (s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length > 0).some((e) => e.complete && e.naturalWidth > 0),
+          '[data-faction-board="' + pl.raceId + '"]'
+        ),
+        threeStepTypes: await p.evaluate(() =>
+          [...document.querySelectorAll("[data-three-step-type]")].filter((e) => e.getClientRects().length > 0).map((e) => Number(e.getAttribute("data-three-step-type")))
+        ),
+      };
+      const typesOk = JSON.stringify(shown.threeStepTypes) === JSON.stringify(types) && shown.threeStepTypes.length === (threeStep ? 3 : 0);
+      return shown.boards === 1 && shown.ofRace === 1 && shown.loaded && typesOk;
+    }, 10000);
+    seen["race " + pl.raceId] = shown;
+    if (!ok) misses.push(pl.username + "'s area (race " + pl.raceId + ") holds " + JSON.stringify(shown) + ", not one loaded board of race " + pl.raceId + " and the three-step types " + JSON.stringify(types));
     await box.click({ timeout: 10000 }).catch(() => {});
     await tab("Map");
   }

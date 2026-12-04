@@ -407,7 +407,7 @@ namespace Server.Test
 			{
 				return GleensStartingHexes.First(id => !game.BoardState.Map.Hexes.Single(h => h.Id == id).Buildings.Any());
 			}
-			return new MapService(game.BoardState.Map).GetColonizableHexesOfType(RaceUtils.GetRacePlanetType(player.RaceId!.Value)).First().Id;
+			return new MapService(game.BoardState.Map).GetColonizableHexesOfType(StartingPlacement.StartingPlanetType(player.RaceId!.Value)).First().Id;
 		}
 
 		private InMemoryUserData UserData() => new((JArray)users.Created["players"]!);

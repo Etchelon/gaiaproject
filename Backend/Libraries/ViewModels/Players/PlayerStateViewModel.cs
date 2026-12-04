@@ -45,5 +45,8 @@ namespace GaiaProject.ViewModels.Players
 		/// <summary>The side of the Lantids' adjustment tile over their planetary institute's ability (LF p.8): only for the Lantids of a Lost Fleet game with fewer than 4 players.</summary>
 		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public LantidsInstituteSide? LantidsInstituteTile { get; set; }
+		/// <summary>The three standard planet types the Moweyds or the Tinkeroids need 3 terraforming steps for (LF p.8): only for those two factions.</summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public List<PlanetType> ThreeStepPlanetTypes { get; set; }
 	}
 }

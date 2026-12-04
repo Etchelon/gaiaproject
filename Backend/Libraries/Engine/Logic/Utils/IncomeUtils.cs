@@ -76,13 +76,13 @@ namespace GaiaProject.Engine.Logic.Utils
 			{
 				ret.Add(new PowerTokenIncome { SourceType = IncomeSource.Base, PowerTokens = powerTokens });
 			}
-			var initialStep = RaceUtils.GetInitialResearchStep(race);
-			if (initialStep == ResearchTrackType.Economy)
+			var initialSteps = RaceUtils.GetInitialResearchSteps(race);
+			if (initialSteps.Contains(ResearchTrackType.Economy))
 			{
 				ret.Add(new ResourceIncome { Credits = 2, SourceType = IncomeSource.EconomyTrack });
 				ret.Add(new PowerIncome { Power = 1, SourceType = IncomeSource.EconomyTrack });
 			}
-			if (initialStep == ResearchTrackType.Science)
+			if (initialSteps.Contains(ResearchTrackType.Science))
 			{
 				ret.Add(new ResourceIncome { Knowledge = 1, SourceType = IncomeSource.ScienceTrack });
 			}
@@ -162,7 +162,8 @@ namespace GaiaProject.Engine.Logic.Utils
 				var powerIncomes = new List<PowerIncome>();
 				if (buildings.PlanetaryInstitute)
 				{
-					powerIncomes.Add(new PowerIncome { SourceType = IncomeSource.Buildings, Power = 4 });
+					// LF art Races/Boards_original/SpaceGiants.webp: their institute charges 6 power
+					powerIncomes.Add(new PowerIncome { SourceType = IncomeSource.Buildings, Power = race == Race.SpaceGiants ? 6 : 4 });
 				}
 				var isNevlas = race == Race.Nevlas;
 				if (isNevlas)
@@ -195,6 +196,10 @@ namespace GaiaProject.Engine.Logic.Utils
 					{ Race.Taklons, 1 },
 					{ Race.Terrans, 1 },
 					{ Race.Xenos, 0 },
+					{ Race.Darkanians, 1 },
+					{ Race.Moweyds, 1 },
+					{ Race.SpaceGiants, 1 },
+					{ Race.Tinkeroids, 1 },
 				};
 				if (buildings.PlanetaryInstitute)
 				{

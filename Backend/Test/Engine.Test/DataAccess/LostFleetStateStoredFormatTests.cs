@@ -2,11 +2,15 @@ using System.Collections.Generic;
 using GaiaProject.Engine.DataAccess;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Model.Board;
+using GaiaProject.Engine.Model.Players;
 using Xunit;
 
 namespace Engine.Test.DataAccess
 {
-	/// <summary>How the Lost Fleet's ships and shuttles are stored: a base board is written as before.</summary>
+	/// <summary>
+	/// How the Lost Fleet's ships and shuttles, and the new factions' three-step types, are stored: a base board and a
+	/// player without those types are written as before.
+	/// </summary>
 	public class LostFleetStateStoredFormatTests
 	{
 		[Fact]
@@ -37,6 +41,7 @@ namespace Engine.Test.DataAccess
 					},
 					Extension = new ScoringBoardExtension { Side = ExtensionSide.Shuttles, AdvancedTile = AdvancedTechnologyTileType.ActionGain3Ores, IsAdvancedTileAvailable = true },
 					EconomyTile = EconomyTileSide.VictoryPoints,
+					TerraformingRow = new List<PlanetType> { PlanetType.Ice, PlanetType.Terra, PlanetType.Swamp, PlanetType.Desert, PlanetType.Oxide, PlanetType.Titanium, PlanetType.Volcanic },
 				}
 			};
 
@@ -67,6 +72,10 @@ namespace Engine.Test.DataAccess
 			Assert.Equal((ExtensionSide.Shuttles, AdvancedTechnologyTileType.ActionGain3Ores), (clone.LostFleet.Extension.Side, clone.LostFleet.Extension.AdvancedTile));
 			Assert.True(board.LostFleet.Extension.IsAdvancedTileAvailable);
 			Assert.Equal(EconomyTileSide.VictoryPoints, clone.LostFleet.EconomyTile);
+			var row = new[] { PlanetType.Ice, PlanetType.Terra, PlanetType.Swamp, PlanetType.Desert, PlanetType.Oxide, PlanetType.Titanium, PlanetType.Volcanic };
+			Assert.Equal(row, read.LostFleet.TerraformingRow);
+			Assert.Equal(row, clone.LostFleet.TerraformingRow);
+			Assert.NotSame(board.LostFleet.TerraformingRow, clone.LostFleet.TerraformingRow);
 		}
 
 		[Fact]
@@ -76,6 +85,29 @@ namespace Engine.Test.DataAccess
 
 			Assert.Null(read.LostFleet.Extension);
 			Assert.Null(read.LostFleet.EconomyTile);
+			Assert.Null(read.LostFleet.TerraformingRow);
+		}
+
+		[Fact]
+		public void APlayerWithoutThreeStepTypesIsWrittenWithoutThem()
+		{
+			var json = GameDocumentSerializer.ToJson(new PlayerState());
+
+			Assert.DoesNotContain("ThreeStepPlanetTypes", json);
+		}
+
+		[Fact]
+		public void TheThreeStepTypesRoundTripAndCloneDeeply()
+		{
+			var types = new[] { PlanetType.Terra, PlanetType.Swamp, PlanetType.Titanium };
+			var state = new PlayerState { ThreeStepPlanetTypes = new List<PlanetType>(types) };
+
+			var read = GameDocumentSerializer.FromJson<PlayerState>(GameDocumentSerializer.ToJson(state));
+			var clone = state.Clone();
+
+			Assert.Equal(types, read.ThreeStepPlanetTypes);
+			Assert.Equal(types, clone.ThreeStepPlanetTypes);
+			Assert.NotSame(state.ThreeStepPlanetTypes, clone.ThreeStepPlanetTypes);
 		}
 
 		[Fact]

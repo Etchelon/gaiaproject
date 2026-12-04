@@ -35,6 +35,8 @@ namespace GaiaProject.Engine.Commands
 		public AdvancedTechnologyTileType? ExtraAdvancedTile { get; set; }
 		/// <summary>The artifacts on the Twilight, in the order of its places: as many as players, all different. A Lost Fleet game with the Twilight only.</summary>
 		public ArtifactType[] Artifacts { get; set; }
+		/// <summary>The terraforming board's row of colours (LF p.8): the seven standard planet types, each once, spaces 1 to 7. A Lost Fleet game only.</summary>
+		public PlanetType[] TerraformingRow { get; set; }
 	}
 
 	/// <summary>The pieces on one spaceship (LF p.6).</summary>

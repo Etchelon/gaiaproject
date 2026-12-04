@@ -47,7 +47,8 @@ namespace GaiaProject.Engine.Commands
 				?? ValidateShips(setup.Ships, options)
 				?? ValidateEconomyTile(setup.EconomyTile, options)
 				?? ValidateExtraAdvancedTile(setup.ExtraAdvancedTile, setup.AdvancedTiles, options)
-				?? ValidateArtifacts(setup.Artifacts, seats, options);
+				?? ValidateArtifacts(setup.Artifacts, seats, options)
+				?? ValidateTerraformingRow(setup.TerraformingRow, options);
 		}
 
 		/// <summary>The reason a dictated map that puts two planets of a standard type side by side is refused.</summary>
@@ -263,6 +264,23 @@ namespace GaiaProject.Engine.Commands
 			return twice != null ? $"The dictated artifacts name {twice.Key} twice." : null;
 		}
 
+		/// <summary>The terraforming board's row (LF p.8), which only a Lost Fleet game has: one cube of each standard colour.</summary>
+		private static string ValidateTerraformingRow(PlanetType[] row, GameOptions options)
+		{
+			if (row == null)
+			{
+				return null;
+			}
+			if (options.Expansion != Expansion.LostFleet)
+			{
+				return "A dictated terraforming row needs a Lost Fleet game.";
+			}
+			var standard = TerraformingBoard.StandardTypes;
+			return row.OrderBy(t => t).SequenceEqual(standard.OrderBy(t => t))
+				? null
+				: "The dictated terraforming row names the seven standard planet types, each once.";
+		}
+
 		private static string ValidateMapLength<T>(T[] list, int count, string name)
 		{
 			return list?.Length == count ? null : $"A dictated map names exactly {count} {name}.";
@@ -338,7 +356,7 @@ namespace GaiaProject.Engine.Commands
 			{
 				return $"A dictated setup names one faction per seat: {seats}.";
 			}
-			var inPlay = GameCatalog.Factions(options.Expansion);
+			var inPlay = GameCatalog.DictatableFactions(options.Expansion);
 			foreach (var faction in factions)
 			{
 				if (!inPlay.Contains(faction))

@@ -57,18 +57,12 @@ namespace GaiaProject.Engine.Logic.Utils
 				if (options.FactionSelectionMode == RaceSelectionMode.Random)
 				{
 					subPhase = SetupSubPhase.InitialPlacement;
-					var orderedPlayers = players.OrderBy(p => p.InitialOrder).ToArray();
-					var isIvits = firstPlayer.RaceId == Race.Ivits;
-					if (isIvits)
-					{
-						firstPlayer = orderedPlayers.Skip(1).First();
-					}
-					firstPlayer.Actions = ActionState.FromAction(ActionType.PlaceInitialStructure);
+					var first = StartingPlacement.First(players.Select(p => new SeatedFaction(p.Id, p.RaceId!.Value, p.TurnOrder)));
+					players.Single(p => p.Id == first).Actions = ActionState.FromAction(ActionType.PlaceInitialStructure);
 				}
 				else
 				{
 					subPhase = SetupSubPhase.SelectRaces;
-					var orderedPlayers = players.OrderBy(p => p.InitialOrder);
 					firstPlayer.Actions = ActionState.FromAction(ActionType.SelectRace);
 				}
 			}
@@ -128,16 +122,12 @@ namespace GaiaProject.Engine.Logic.Utils
 
 		private static PlayerResources InitialResources(Race race)
 		{
-			var initialStep = RaceUtils.GetInitialResearchStep(race);
+			var initialSteps = RaceUtils.GetInitialResearchSteps(race);
 			var isGleen = race == Race.Gleens;
-			var bonusInitialOres = initialStep == ResearchTrackType.Terraformation
-				? 2
-				// Gleens don't get the Qic from navigation at start, they get an ore instead
-				: isGleen
-				? 1
-				: 0;
-			var bonusInitialQic = initialStep == ResearchTrackType.ArtificialIntelligence
-				|| (initialStep == ResearchTrackType.Navigation && !isGleen) ? 1 : 0;
+			// Gleens don't get the Qic from navigation at start, they get an ore instead
+			var bonusInitialOres = (initialSteps.Contains(ResearchTrackType.Terraformation) ? 2 : 0) + (isGleen ? 1 : 0);
+			var bonusInitialQic = (initialSteps.Contains(ResearchTrackType.ArtificialIntelligence) ? 1 : 0)
+				+ (initialSteps.Contains(ResearchTrackType.Navigation) && !isGleen ? 1 : 0);
 			return new PlayerResources
 			{
 				Credits = RaceUtils.GetRaceInitialLevel(race, RaceUtils.Feature.InitialCredits),
@@ -157,7 +147,7 @@ namespace GaiaProject.Engine.Logic.Utils
 
 		private static List<ResearchAdvancement> GetInitialResearchAdvancements(Race race)
 		{
-			var initialStep = RaceUtils.GetInitialResearchStep(race);
+			var initialSteps = RaceUtils.GetInitialResearchSteps(race);
 			var enumValues = typeof(ResearchTrackType)
 				.GetEnumValues()
 				.Cast<ResearchTrackType>()
@@ -165,7 +155,7 @@ namespace GaiaProject.Engine.Logic.Utils
 			var ret = new List<ResearchAdvancement>(enumValues.Length);
 			foreach (var val in enumValues)
 			{
-				var steps = initialStep == val ? 1 : 0;
+				var steps = initialSteps.Contains(val) ? 1 : 0;
 				ret.Add(new ResearchAdvancement { Track = val, Steps = steps });
 			}
 			return ret;
@@ -173,8 +163,8 @@ namespace GaiaProject.Engine.Logic.Utils
 
 		private static Gaiaformer InitialGaiaformerState(int index, Race race)
 		{
-			var initialStep = RaceUtils.GetInitialResearchStep(race);
-			return initialStep == ResearchTrackType.Gaiaformation && index == 0
+			var initialSteps = RaceUtils.GetInitialResearchSteps(race);
+			return initialSteps.Contains(ResearchTrackType.Gaiaformation) && index == 0
 				? new Gaiaformer
 				{
 					Id = index,

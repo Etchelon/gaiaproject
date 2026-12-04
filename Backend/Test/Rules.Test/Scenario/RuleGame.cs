@@ -315,7 +315,7 @@ namespace Rules.Test.Scenario
 
 		/// <summary>
 		/// SkipSetup with the defaults of Boards, chosen by seat: each placement takes the next default hex of the race's
-		/// home planet type still free, each booster pick the first booster still free.
+		/// starting planet type still free, each booster pick the first booster still free.
 		/// </summary>
 		public RuleGame SkipSetupWithDefaults()
 		{
@@ -324,14 +324,14 @@ namespace Rules.Test.Scenario
 			return PlaySetup(
 				race =>
 				{
-					var home = TerraformationUtils.GetRaceNativePlanetType(race);
-					var hexes = Boards.DefaultStartingHexes(nPlayers, home);
-					var k = taken.GetValueOrDefault(home);
+					var type = FactionBoards.StartingPlanet(race);
+					var hexes = Boards.DefaultStartingHexes(nPlayers, type);
+					var k = taken.GetValueOrDefault(type);
 					if (k >= hexes.Count)
 					{
-						throw Failure($"{race} needs default {home} hex {k + 1}, the {nPlayers}-player board lists {hexes.Count}");
+						throw Failure($"{race} needs default {type} hex {k + 1}, the {nPlayers}-player board lists {hexes.Count}");
 					}
-					taken[home] = k + 1;
+					taken[type] = k + 1;
 					return hexes[k];
 				},
 				_ => FirstFreeBooster(Game));

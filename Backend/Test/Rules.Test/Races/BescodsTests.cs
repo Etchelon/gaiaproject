@@ -30,7 +30,7 @@ namespace Rules.Test.Races
 
 			ExpectResources(g, Race.Bescods, ore: 4, credits: 15, knowledge: 1, qic: 1);
 			ExpectStartingPower(g, Race.Bescods, 2, 4, 0);
-			ExpectResearchLevels(g, Race.Bescods, null);
+			ExpectResearchLevels(g, Race.Bescods);
 		}
 
 		[Fact]

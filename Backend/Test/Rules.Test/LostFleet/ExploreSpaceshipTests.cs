@@ -139,6 +139,11 @@ namespace Rules.Test.LostFleet
 		[InlineData(Race.Bescods)]
 		[InlineData(Race.Firaks)]
 		[InlineData(Race.Geodens)]
+		// LF art Races/Exploration: the four new boards ask 5 VP
+		[InlineData(Race.Darkanians)]
+		[InlineData(Race.Tinkeroids)]
+		[InlineData(Race.Moweyds)]
+		[InlineData(Race.SpaceGiants)]
 		public void DeployingAShuttleCostsFiveVictoryPoints(Race race)
 		{
 			// LF p.9: 5 VP; the author's call: points cannot go below 0, so 4 VP are not enough

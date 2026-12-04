@@ -1,0 +1,22 @@
+{
+  "storage": {
+    "recording": "solo-moweyds-lost-fleet",
+    "line": 9,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/AllGames?kind=finished",
+    "user": "05e7ab63-22a6-4d65-b9fc-cbd9f747e053",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": {
+      "items": [],
+      "hasMore": false
+    }
+  }
+}

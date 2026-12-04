@@ -65,6 +65,10 @@ namespace Rules.Test.Scenario
 			[PlanetType.Titanium] = new[] { "2-0", "3-10", "4-0", "7outlined-18" },
 			[PlanetType.Volcanic] = new[] { "1-17", "5outlined-16", "2-1", "4-11" },
 			[PlanetType.Ice] = new[] { "5outlined-0", "2-7", "3-12", "4-8" },
+			// The starting planets of the new factions (LF p.13): these hexes exist only on Boards.LostFleet(1 or 2), and only a
+			// Lost Fleet game has the new factions
+			[PlanetType.Asteroids] = new[] { "I2-0", "I6-0" },
+			[PlanetType.Protoplanet] = new[] { "I4-0" },
 		};
 
 		/// <summary>3-4 player introductory map, 3 players; RB p.7 places the Terrans, the Taklons (Swamp) and the Geodens (Volcanic).</summary>
@@ -196,8 +200,8 @@ namespace Rules.Test.Scenario
 			};
 		}
 
-		/// <summary>The home-planet hexes of a type, in the order the default setup takes them.</summary>
-		public static IReadOnlyList<string> DefaultStartingHexes(int players, PlanetType home)
+		/// <summary>The starting hexes of a planet type, in the order the default setup takes them.</summary>
+		public static IReadOnlyList<string> DefaultStartingHexes(int players, PlanetType type)
 		{
 			var hexes = players switch
 			{
@@ -205,9 +209,9 @@ namespace Rules.Test.Scenario
 				3 => StartingHexes3P,
 				_ => StartingHexes4P,
 			};
-			return hexes.TryGetValue(home, out var ids)
+			return hexes.TryGetValue(type, out var ids)
 				? ids
-				: throw new ArgumentException($"{home} is no faction's home planet type", nameof(home));
+				: throw new ArgumentException($"{type} is no faction's starting planet type on the {players}-player board", nameof(type));
 		}
 
 		private static ScoringBoard ScoringBoard(string[] playerIds)

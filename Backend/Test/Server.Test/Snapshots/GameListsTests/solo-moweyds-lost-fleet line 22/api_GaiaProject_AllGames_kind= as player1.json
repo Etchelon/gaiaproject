@@ -1,0 +1,18 @@
+{
+  "storage": {
+    "recording": "solo-moweyds-lost-fleet",
+    "line": 22,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/AllGames?kind=",
+    "user": "05e7ab63-22a6-4d65-b9fc-cbd9f747e053",
+    "body": null
+  },
+  "response": {
+    "status": 400,
+    "contentType": "application/problem+json; charset=utf-8",
+    "bodyNotStored": "a framework problem carries a trace id that changes per request"
+  }
+}

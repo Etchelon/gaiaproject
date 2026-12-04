@@ -74,9 +74,9 @@ namespace GaiaProject.Engine.Logic.Entities.Effects.Costs
 			return new ResourcesCost(new Resources { Ores = ores });
 		}
 
-		public static ResourcesCost TerraformationOfGaiaPlanetCost()
+		public static ResourcesCost TerraformationOfGaiaPlanetCost(int qic = 1)
 		{
-			return new ResourcesCost(new Resources { Qic = 1 });
+			return new ResourcesCost(new Resources { Qic = qic });
 		}
 
 		public override string ToString()

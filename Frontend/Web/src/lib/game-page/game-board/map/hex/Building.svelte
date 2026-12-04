@@ -65,6 +65,12 @@
 			case Race.Nevlas:
 			case Race.Itars:
 				return 'white';
+			case Race.Darkanians:
+			case Race.Tinkeroids:
+				return 'pink';
+			case Race.Moweyds:
+			case Race.SpaceGiants:
+				return 'turquoise';
 		}
 	}
 

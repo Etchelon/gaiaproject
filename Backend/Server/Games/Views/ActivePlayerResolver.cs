@@ -562,14 +562,14 @@ namespace GaiaProject.Server.Games.Views
 					case ActionType.PlaceInitialStructure:
 						{
 							Debug.Assert(player.RaceId != null, "player.RaceId != null");
-							var racePlanetType = RaceUtils.GetRacePlanetType(player.RaceId.Value);
+							var race = player.RaceId.Value;
 							return new AvailableActionViewModel
 							{
 								Type = type,
-								Description = player.RaceId == Race.Ivits ? "must place the Planetary Institute" : "must place a mine",
+								Description = StartingPlacement.StartingStructure(race) == BuildingType.PlanetaryInstitute ? "must place the Planetary Institute" : "must place a mine",
 								InteractionState = new InteractionStateViewModel
 								{
-									ClickableHexes = mapService.GetColonizableHexesOfType(racePlanetType).Select(h => new InteractionStateViewModel.ColonizableHexViewModel { Id = h.Id }).ToList()
+									ClickableHexes = mapService.GetColonizableHexesOfType(StartingPlacement.StartingPlanetType(race)).Select(h => new InteractionStateViewModel.ColonizableHexViewModel { Id = h.Id }).ToList()
 								}
 							};
 						}

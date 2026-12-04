@@ -10,7 +10,7 @@ namespace Engine.Test.Logic.Utils
 	public class RaceUtilsTests
 	{
 		[Fact]
-		public void InitialResearchStep()
+		public void InitialResearchSteps()
 		{
 			var races = Enum.GetValues(typeof(Race));
 			foreach (var raceObj in races)
@@ -20,30 +20,30 @@ namespace Engine.Test.Logic.Utils
 				{
 					continue;
 				}
-				var initialStep = RaceUtils.GetInitialResearchStep(race);
+				var initialSteps = RaceUtils.GetInitialResearchSteps(race);
 				switch (race)
 				{
 					default:
 						throw new Exception($"Race {race} not handled.");
 					case Race.Geodens:
-						Assert.Equal(ResearchTrackType.Terraformation, initialStep);
+						Assert.Equal(new[] { ResearchTrackType.Terraformation }, initialSteps);
 						break;
 					case Race.Ambas:
 					case Race.Gleens:
-						Assert.Equal(ResearchTrackType.Navigation, initialStep);
+						Assert.Equal(new[] { ResearchTrackType.Navigation }, initialSteps);
 						break;
 					case Race.Xenos:
-						Assert.Equal(ResearchTrackType.ArtificialIntelligence, initialStep);
+						Assert.Equal(new[] { ResearchTrackType.ArtificialIntelligence }, initialSteps);
 						break;
 					case Race.BalTaks:
 					case Race.Terrans:
-						Assert.Equal(ResearchTrackType.Gaiaformation, initialStep);
+						Assert.Equal(new[] { ResearchTrackType.Gaiaformation }, initialSteps);
 						break;
 					case Race.HadschHallas:
-						Assert.Equal(ResearchTrackType.Economy, initialStep);
+						Assert.Equal(new[] { ResearchTrackType.Economy }, initialSteps);
 						break;
 					case Race.Nevlas:
-						Assert.Equal(ResearchTrackType.Science, initialStep);
+						Assert.Equal(new[] { ResearchTrackType.Science }, initialSteps);
 						break;
 					case Race.Bescods:
 					case Race.Firaks:
@@ -51,7 +51,20 @@ namespace Engine.Test.Logic.Utils
 					case Race.Ivits:
 					case Race.Lantids:
 					case Race.Taklons:
-						Assert.Null(initialStep);
+						Assert.Empty(initialSteps);
+						break;
+					// LF art Races/Boards_original/Darkanians.webp: the only board with two areas at level 1
+					case Race.Darkanians:
+						Assert.Equal(new[] { ResearchTrackType.Navigation, ResearchTrackType.Economy }, initialSteps);
+						break;
+					case Race.Tinkeroids:
+						Assert.Equal(new[] { ResearchTrackType.Science }, initialSteps);
+						break;
+					case Race.Moweyds:
+						Assert.Equal(new[] { ResearchTrackType.Gaiaformation }, initialSteps);
+						break;
+					case Race.SpaceGiants:
+						Assert.Equal(new[] { ResearchTrackType.Navigation }, initialSteps);
 						break;
 				}
 			}
@@ -72,6 +85,20 @@ namespace Engine.Test.Logic.Utils
 			}
 
 			Assert.Equal(14, drawn.Count);
+		}
+
+		[Fact]
+		public void ALostFleetDrawHoldsNoNewFaction()
+		{
+			// The four new factions (LF p.13) are not finished: no draw offers them
+			var newFactions = new[] { Race.Darkanians, Race.Tinkeroids, Race.Moweyds, Race.SpaceGiants };
+			for (var draw = 0; draw < 300; draw++)
+			{
+				var factions = RaceUtils.RandomizeRaces(2, Expansion.LostFleet);
+
+				Assert.Equal(2, factions.Count);
+				Assert.Empty(factions.Intersect(newFactions));
+			}
 		}
 	}
 }

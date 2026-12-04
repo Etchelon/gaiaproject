@@ -218,6 +218,10 @@ export enum Race {
 	BalTaks,
 	Nevlas,
 	Itars,
+	Darkanians,
+	Tinkeroids,
+	Moweyds,
+	SpaceGiants,
 }
 
 export enum PlanetType {

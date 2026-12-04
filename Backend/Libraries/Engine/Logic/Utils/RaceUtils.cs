@@ -60,29 +60,11 @@ namespace GaiaProject.Engine.Logic.Utils
 				Race.Itars => "white",
 				Race.Bescods => "gray",
 				Race.Firaks => "gray",
+				Race.Darkanians => "pink",
+				Race.Tinkeroids => "pink",
+				Race.Moweyds => "turquoise",
+				Race.SpaceGiants => "turquoise",
 				_ => "transparent"
-			};
-		}
-
-		public static PlanetType GetRacePlanetType(Race race)
-		{
-			return race switch
-			{
-				Race.Terrans => PlanetType.Terra,
-				Race.Lantids => PlanetType.Terra,
-				Race.Ambas => PlanetType.Swamp,
-				Race.Taklons => PlanetType.Swamp,
-				Race.Geodens => PlanetType.Volcanic,
-				Race.BalTaks => PlanetType.Volcanic,
-				Race.Ivits => PlanetType.Oxide,
-				Race.HadschHallas => PlanetType.Oxide,
-				Race.Xenos => PlanetType.Desert,
-				Race.Gleens => PlanetType.Desert,
-				Race.Nevlas => PlanetType.Ice,
-				Race.Itars => PlanetType.Ice,
-				Race.Bescods => PlanetType.Titanium,
-				Race.Firaks => PlanetType.Titanium,
-				_ => throw new Exception("Remove race \"None\"")
 			};
 		}
 
@@ -91,38 +73,25 @@ namespace GaiaProject.Engine.Logic.Utils
 			return HardcodedValuesForRaces[race][feature];
 		}
 
-		public static ResearchTrackType? GetInitialResearchStep(Race race)
+		/// <summary>
+		/// The research areas the faction board shows at level 1, in the order of the board: none, one, or for the Darkanians
+		/// two, Navigation and Economy (LF art Races/Boards_original/Darkanians.webp).
+		/// </summary>
+		public static IReadOnlyList<ResearchTrackType> GetInitialResearchSteps(Race race)
 		{
-			var trackFeatures = new[]
-			{
-				Feature.InitialTerraformationSteps,
-				Feature.InitialNavigationSteps,
-				Feature.InitialArtificialIntelligenceSteps,
-				Feature.InitialGaiaformationSteps,
-				Feature.InitialEconomySteps,
-				Feature.InitialScienceSteps,
-			};
 			var raceValues = HardcodedValuesForRaces[race];
-			var trackWithStep = raceValues
-				.Where(kvp => trackFeatures.Any(f => f == kvp.Key))
-				.Cast<KeyValuePair<Feature, byte>?>()
-				.FirstOrDefault(kvp => kvp?.Value == 1);
-			if (!trackWithStep.HasValue)
-			{
-				return null;
-			}
-
-			return trackWithStep.Value.Key switch
-			{
-				Feature.InitialTerraformationSteps => ResearchTrackType.Terraformation,
-				Feature.InitialNavigationSteps => ResearchTrackType.Navigation,
-				Feature.InitialArtificialIntelligenceSteps => ResearchTrackType.ArtificialIntelligence,
-				Feature.InitialGaiaformationSteps => ResearchTrackType.Gaiaformation,
-				Feature.InitialEconomySteps => ResearchTrackType.Economy,
-				Feature.InitialScienceSteps => ResearchTrackType.Science,
-				_ => throw new Exception("Impossible")
-			};
+			return StartingLevelFeatures.Where(f => raceValues[f.Feature] == 1).Select(f => f.Track).ToList();
 		}
+
+		private static readonly (Feature Feature, ResearchTrackType Track)[] StartingLevelFeatures =
+		{
+			(Feature.InitialTerraformationSteps, ResearchTrackType.Terraformation),
+			(Feature.InitialNavigationSteps, ResearchTrackType.Navigation),
+			(Feature.InitialArtificialIntelligenceSteps, ResearchTrackType.ArtificialIntelligence),
+			(Feature.InitialGaiaformationSteps, ResearchTrackType.Gaiaformation),
+			(Feature.InitialEconomySteps, ResearchTrackType.Economy),
+			(Feature.InitialScienceSteps, ResearchTrackType.Science),
+		};
 
 		public static ActionInfo GetPlanetaryInstituteActionInfo(PlayerInGame player)
 		{
@@ -573,6 +542,120 @@ namespace GaiaProject.Engine.Logic.Utils
 					{ Feature.BaseQicIncome, 0 },
 					{ Feature.BasePowerIncome, 0 },
 					{ Feature.BasePowerTokensIncome, 1 },
+				}
+			},
+			// LF art Races/Boards_original/Darkanians.webp: the picture is cut above the resource track, so the
+			// credits, ore and knowledge are the other implementation's, for the owner to confirm
+			{
+				Race.Darkanians,
+				new Dictionary<Feature, byte>
+				{
+					{ Feature.InitialTerraformingCost, 3 },
+					{ Feature.InitialNavigationRange, 1 },
+					{ Feature.InitialTerraformationSteps, 0 },
+					{ Feature.InitialNavigationSteps, 1 },
+					{ Feature.InitialArtificialIntelligenceSteps, 0 },
+					{ Feature.InitialGaiaformationSteps, 0 },
+					{ Feature.InitialEconomySteps, 1 },
+					{ Feature.InitialScienceSteps, 0 },
+					{ Feature.InitialCredits, 15 },
+					{ Feature.InitialOres, 7 },
+					{ Feature.InitialKnowledge, 3 },
+					{ Feature.InitialQic, 1 },
+					{ Feature.InitialPowerBowl1, 4 },
+					{ Feature.InitialPowerBowl2, 2 },
+					{ Feature.InitialPowerBowl3, 0 },
+					{ Feature.BaseCreditsIncome, 0 },
+					{ Feature.BaseOresIncome, 1 },
+					{ Feature.BaseKnowledgeIncome, 1 },
+					{ Feature.BaseQicIncome, 0 },
+					{ Feature.BasePowerIncome, 0 },
+					{ Feature.BasePowerTokensIncome, 0 },
+				}
+			},
+			// LF art Races/Boards_original/Tinkeroids.webp
+			{
+				Race.Tinkeroids,
+				new Dictionary<Feature, byte>
+				{
+					{ Feature.InitialTerraformingCost, 3 },
+					{ Feature.InitialNavigationRange, 1 },
+					{ Feature.InitialTerraformationSteps, 0 },
+					{ Feature.InitialNavigationSteps, 0 },
+					{ Feature.InitialArtificialIntelligenceSteps, 0 },
+					{ Feature.InitialGaiaformationSteps, 0 },
+					{ Feature.InitialEconomySteps, 0 },
+					{ Feature.InitialScienceSteps, 1 },
+					{ Feature.InitialCredits, 15 },
+					{ Feature.InitialOres, 4 },
+					{ Feature.InitialKnowledge, 2 },
+					{ Feature.InitialQic, 1 },
+					{ Feature.InitialPowerBowl1, 4 },
+					{ Feature.InitialPowerBowl2, 2 },
+					{ Feature.InitialPowerBowl3, 0 },
+					{ Feature.BaseCreditsIncome, 0 },
+					{ Feature.BaseOresIncome, 1 },
+					{ Feature.BaseKnowledgeIncome, 1 },
+					{ Feature.BaseQicIncome, 0 },
+					{ Feature.BasePowerIncome, 0 },
+					{ Feature.BasePowerTokensIncome, 0 },
+				}
+			},
+			// LF art Races/Boards_original/Moweyds.webp: the picture is cut above the resource track, so the
+			// credits, ore and knowledge are the other implementation's, for the owner to confirm
+			{
+				Race.Moweyds,
+				new Dictionary<Feature, byte>
+				{
+					{ Feature.InitialTerraformingCost, 3 },
+					{ Feature.InitialNavigationRange, 1 },
+					{ Feature.InitialTerraformationSteps, 0 },
+					{ Feature.InitialNavigationSteps, 0 },
+					{ Feature.InitialArtificialIntelligenceSteps, 0 },
+					{ Feature.InitialGaiaformationSteps, 1 },
+					{ Feature.InitialEconomySteps, 0 },
+					{ Feature.InitialScienceSteps, 0 },
+					{ Feature.InitialCredits, 15 },
+					{ Feature.InitialOres, 6 },
+					{ Feature.InitialKnowledge, 5 },
+					{ Feature.InitialQic, 2 },
+					{ Feature.InitialPowerBowl1, 4 },
+					{ Feature.InitialPowerBowl2, 4 },
+					{ Feature.InitialPowerBowl3, 0 },
+					{ Feature.BaseCreditsIncome, 0 },
+					{ Feature.BaseOresIncome, 1 },
+					{ Feature.BaseKnowledgeIncome, 1 },
+					{ Feature.BaseQicIncome, 0 },
+					{ Feature.BasePowerIncome, 0 },
+					{ Feature.BasePowerTokensIncome, 0 },
+				}
+			},
+			// LF art Races/Boards_original/SpaceGiants.webp
+			{
+				Race.SpaceGiants,
+				new Dictionary<Feature, byte>
+				{
+					{ Feature.InitialTerraformingCost, 3 },
+					{ Feature.InitialNavigationRange, 1 },
+					{ Feature.InitialTerraformationSteps, 0 },
+					{ Feature.InitialNavigationSteps, 1 },
+					{ Feature.InitialArtificialIntelligenceSteps, 0 },
+					{ Feature.InitialGaiaformationSteps, 0 },
+					{ Feature.InitialEconomySteps, 0 },
+					{ Feature.InitialScienceSteps, 0 },
+					{ Feature.InitialCredits, 15 },
+					{ Feature.InitialOres, 6 },
+					{ Feature.InitialKnowledge, 3 },
+					{ Feature.InitialQic, 1 },
+					{ Feature.InitialPowerBowl1, 4 },
+					{ Feature.InitialPowerBowl2, 4 },
+					{ Feature.InitialPowerBowl3, 0 },
+					{ Feature.BaseCreditsIncome, 0 },
+					{ Feature.BaseOresIncome, 1 },
+					{ Feature.BaseKnowledgeIncome, 1 },
+					{ Feature.BaseQicIncome, 0 },
+					{ Feature.BasePowerIncome, 0 },
+					{ Feature.BasePowerTokensIncome, 0 },
 				}
 			},
 		};

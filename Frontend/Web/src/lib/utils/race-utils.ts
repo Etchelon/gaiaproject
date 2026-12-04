@@ -17,6 +17,10 @@ const raceNames = new Map<Race, string>([
 	[12, "BalTaks"],
 	[13, "Nevlas"],
 	[14, "Itars"],
+	[15, "Darkanians"],
+	[16, "Tinkeroids"],
+	[17, "Moweyds"],
+	[18, "SpaceGiants"],
 ]);
 
 const raceColors = new Map<Race, string>([
@@ -34,6 +38,10 @@ const raceColors = new Map<Race, string>([
 	[12, "#EC6706"],
 	[13, "#FFFFFF"],
 	[14, "#FFFFFF"],
+	[15, "#C8478F"],
+	[16, "#C8478F"],
+	[17, "#1FA3A8"],
+	[18, "#1FA3A8"],
 ]);
 
 export function getRaceName(raceId: Race | null): string {

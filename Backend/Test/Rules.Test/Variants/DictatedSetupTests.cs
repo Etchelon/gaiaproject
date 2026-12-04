@@ -8,8 +8,10 @@ using GaiaProject.Engine.DataAccess;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Board.Map;
 using GaiaProject.Engine.Logic.Catalog;
+using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
+using GaiaProject.Engine.Model.Actions;
 using GaiaProject.Engine.Model.Board;
 using Rules.Test.Guard;
 using Rules.Test.Scenario;
@@ -150,6 +152,7 @@ namespace Rules.Test.Variants
 				new object[] { "one faction for two seats", new DictatedSetup { Factions = new[] { Race.Terrans } }, Options(), 2, "one faction per seat: 2" },
 				new object[] { "no faction", new DictatedSetup { Factions = new[] { Race.None, Race.Terrans } }, Options(), 2, "is not one of the game's factions" },
 				new object[] { "two factions of a colour", new DictatedSetup { Factions = new[] { Race.Terrans, Race.Lantids } }, Options(), 2, "share a faction board" },
+				new object[] { "a new faction in a base game", new DictatedSetup { Factions = new[] { Race.Darkanians, Race.Terrans } }, Options(), 2, "Darkanians is not one of the game's factions." },
 				new object[] { "factions chosen in turn order", new DictatedSetup { Factions = new[] { Race.Terrans, Race.Xenos } }, turnOrder, 2, "dealt at random" },
 				new object[] { "factions in an auction", new DictatedSetup { Factions = new[] { Race.Terrans, Race.Xenos } }, auction, 2, "in an auction" },
 				new object[] { "an Automa ship in a 2-player game", new DictatedSetup { AutomaShip = Spaceship.Eclipse }, LostFleetOptions(), 2, "needs a solo Lost Fleet game" },
@@ -177,8 +180,19 @@ namespace Rules.Test.Variants
 				new object[] { "an undefined artifact", new DictatedSetup { Artifacts = new[] { ArtifactType.AsteroidMine, (ArtifactType)99 } }, LostFleetOptions(), 2, "99 is not one of the artifacts." },
 				new object[] { "the asteroid tile with a map of 5 asteroids", new DictatedSetup { Map = MapWithDeepSpace("11a", "12a", "13a", "14a", "15a", "16a"), FinalScoringTiles = new[] { FinalScoringTileType.Asteroids, FinalScoringTileType.GaiaPlanets } }, LostFleetOptions(), 2, "needs at least 6" },
 				new object[] { "an artifact twice", new DictatedSetup { Artifacts = new[] { ArtifactType.AsteroidMine, ArtifactType.AsteroidMine } }, LostFleetOptions(), 2, "The dictated artifacts name AsteroidMine twice." },
-			};
+				new object[] { "a terraforming row in a base game", new DictatedSetup { TerraformingRow = TerraformingBoard.StandardTypes.ToArray() }, Options(), 2, "A dictated terraforming row needs a Lost Fleet game." },
+				new object[] { "a terraforming row of six", new DictatedSetup { TerraformingRow = TerraformingBoard.StandardTypes.Take(6).ToArray() }, LostFleetOptions(), 2, "names the seven standard planet types, each once" },
+				new object[] { "Gaia in the terraforming row", new DictatedSetup { TerraformingRow = TerraformingBoard.StandardTypes.Take(6).Append(PlanetType.Gaia).ToArray() }, LostFleetOptions(), 2, "names the seven standard planet types, each once" },
+				new object[] { "Terra twice in a terraforming row of seven", new DictatedSetup { TerraformingRow = TerraformingBoard.StandardTypes.Where(t => t != PlanetType.Ice).Append(PlanetType.Terra).ToArray() }, LostFleetOptions(), 2, "names the seven standard planet types, each once" },
+			}.Concat(NewColourSetups());
 		}
+
+		/// <summary>The new factions of a colour share a faction board, as the base factions of a colour do.</summary>
+		private static IEnumerable<object[]> NewColourSetups() => new[]
+		{
+			new object[] { "two pink factions", new DictatedSetup { Factions = new[] { Race.Darkanians, Race.Tinkeroids } }, LostFleetOptions(), 2, "share a faction board" },
+			new object[] { "two turquoise factions", new DictatedSetup { Factions = new[] { Race.Moweyds, Race.SpaceGiants } }, LostFleetOptions(), 2, "share a faction board" },
+		};
 
 		/// <summary>The rule tests' 2-player board with these deep space faces, in its turns.</summary>
 		private static DictatedMap MapWithDeepSpace(params string[] deepSpace)
@@ -203,6 +217,64 @@ namespace Rules.Test.Variants
 		{
 			Assert.False(string.IsNullOrEmpty(name));
 			Assert.Contains(reason, Assert.ThrowsAny<Exception>(() => Create(setup, options, players)).Message);
+		}
+
+		[Fact]
+		[Trait("Rule", "LF-FACTION-01")]
+		public void TwoFactionsOfANewColourAreRefused()
+		{
+			// LF p.7, LF art Races/Boards_original: the Darkanians and the Tinkeroids share the pink board, the Moweyds and the Space Giants the turquoise one
+			foreach (var row in NewColourSetups())
+			{
+				AnIllegalSetupIsRefusedWithItsReason((string)row[0], (DictatedSetup)row[1], (GameOptions)row[2], (int)row[3], (string)row[4]);
+			}
+		}
+
+		[Fact]
+		[Trait("Rule", "LF-FACTION-01")]
+		public void OneNewFactionOfEachColourIsAccepted()
+		{
+			// LF p.7: the colour rule refuses only two factions of a colour, so a pink one beside a turquoise one is legal
+			var pairs = new[]
+			{
+				new[] { Race.Darkanians, Race.Moweyds },
+				new[] { Race.Darkanians, Race.SpaceGiants },
+				new[] { Race.Tinkeroids, Race.Moweyds },
+				new[] { Race.Tinkeroids, Race.SpaceGiants },
+			};
+			foreach (var pair in pairs)
+			{
+				var setup = new DictatedSetup { Factions = pair };
+				Assert.Null(DictatedSetupValidator.Validate(new CreateGameCommand { PlayerIds = new[] { RuleGame.SeatId(2) }, Options = LostFleetOptions(), Setup = setup }));
+
+				var g = Create(setup, LostFleetOptions());
+				g.Expect($"factions of the game dictated with {pair[0]} and {pair[1]}", string.Join(", ", pair.OrderBy(f => f)),
+					string.Join(", ", g.Game.Players.Select(p => p.RaceId!.Value).OrderBy(f => f)));
+			}
+		}
+
+		[Theory]
+		[Trait("Kind", "Other")]
+		[InlineData(Race.Darkanians)]
+		[InlineData(Race.Tinkeroids)]
+		[InlineData(Race.Moweyds)]
+		[InlineData(Race.SpaceGiants)]
+		public void ANewFactionCanBeDictatedIntoALostFleetGame(Race faction)
+		{
+			// The only way a new faction comes into a game until the part that finishes it makes it pickable
+			var g = Create(new DictatedSetup { Factions = new[] { faction, Race.Terrans } }, LostFleetOptions());
+
+			g.Expect($"seat of the {faction}", 1, g.Game.Players.Count(p => p.RaceId == faction));
+
+			// Whatever the drawn turn order and board, the Terrans place both their mines first and the new faction its one
+			// structure after them (LF p.8), on a planet of its starting type (LF p.13)
+			foreach (var race in new[] { Race.Terrans, Race.Terrans, faction })
+			{
+				var type = FactionBoards.StartingPlanet(race);
+				var free = g.Game.BoardState.Map.Hexes.First(h => h.PlanetType == type && !h.Buildings.Any());
+				g.Play(race, new PlaceInitialStructureAction { TargetHexId = free.Id });
+			}
+			g.Expect("setup step after the last structure", SetupSubPhase.SelectRoundBoosters, g.Game.Setup.SubPhase);
 		}
 
 		[Fact]

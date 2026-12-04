@@ -12,6 +12,8 @@ namespace GaiaProject.Engine.Model.Board
 		public ScoringBoardExtension Extension { get; set; }
 		/// <summary>The side of the adjusted Economy tile (LF p.6); null in a game stored before it was laid: the board's printed income holds.</summary>
 		public EconomyTileSide? EconomyTile { get; set; }
+		/// <summary>The terraforming board's row of colours, spaces 1 to 7 as planet types (LF p.8); null in a game stored before it was laid.</summary>
+		public List<PlanetType> TerraformingRow { get; set; }
 
 		public LostFleetState Clone()
 		{
@@ -20,6 +22,7 @@ namespace GaiaProject.Engine.Model.Board
 				Ships = Ships.Select(s => s.Clone()).ToList(),
 				Extension = Extension?.Clone(),
 				EconomyTile = EconomyTile,
+				TerraformingRow = TerraformingRow?.ToList(),
 			};
 		}
 	}

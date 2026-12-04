@@ -38,6 +38,16 @@ namespace GaiaProject.Engine.Logic.Catalog
 			return InPlay<Race>(expansion).Where(r => r != Race.None).ToList();
 		}
 
+		/// <summary>
+		/// The factions a dictated setup may name: the game's factions and, in a Lost Fleet game, those of LostFleetUnfinished,
+		/// which only the development server's dictated setups bring into a game (the robot, the rule tests).
+		/// </summary>
+		public static IReadOnlyList<Race> DictatableFactions(Expansion expansion)
+		{
+			var factions = Factions(expansion);
+			return expansion == Expansion.LostFleet ? factions.Concat(Members<Race>.Unfinished).ToList() : factions;
+		}
+
 		private static IReadOnlyList<ComponentSet> SetsInPlay(Expansion expansion)
 		{
 			return expansion switch
@@ -70,6 +80,9 @@ namespace GaiaProject.Engine.Logic.Catalog
 
 			private static readonly Dictionary<Expansion, IReadOnlyList<T>> ShipsByExpansion =
 				Enum.GetValues<Expansion>().ToDictionary(e => e, e => (IReadOnlyList<T>)Of(SetsOnShips(e)).AsReadOnly());
+
+			/// <summary>The members of LostFleetUnfinished, which no general draw holds.</summary>
+			public static readonly IReadOnlyList<T> Unfinished = Of(new[] { ComponentSet.LostFleetUnfinished }).AsReadOnly();
 
 			public static (IReadOnlyList<T> List, HashSet<T> Set) InPlay(Expansion expansion)
 			{

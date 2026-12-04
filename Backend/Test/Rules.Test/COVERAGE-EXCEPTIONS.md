@@ -59,8 +59,7 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/ActionHandlers/Rounds/UseRoundBoosterActionHandler.cs | HandleImpl | dead | The `default` throw: only boosters with an action reach this handler |
 | Logic/ActionHandlers/Rounds/UseTechnologyTileActionHandler.cs | HandleImpl | dead | The `default` throws: only tiles with an action reach this handler |
 | Logic/ActionHandlers/Setup/BidForRaceActionHandler.cs | HandleImpl | not a rule | Defensive: the short-circuit of line 65 meets the bidder only when every other player already holds a race, and then the auction has ended |
-| Logic/ActionHandlers/Setup/BidForRaceActionHandler.cs | Validate | dead | Lines 88-89: `HasEnoughPoints` always returns true (its check is commented out; no rule caps a bid, LATER.md line 39). Lines 80-85 are defensive: a player holding a race is never active again in the auction |
-| Logic/ActionHandlers/Setup/PlaceInitialStructureActionHandler.cs | DetermineNextPlayer | dead | The branch of line 58 for an Ivits planetary institute already placed: the Ivits place it last (RACE-IVITS-04), so it is never counted placed while a next player is sought |
+| Logic/ActionHandlers/Setup/BidForRaceActionHandler.cs | Validate | dead | Lines 92-93: `HasEnoughPoints` always returns true (its check is commented out; no rule caps a bid, LATER.md line 39). Lines 80-81 and 84-85 are defensive: a player holding a race is never active again in the auction |
 | Logic/ActionHandlers/Setup/SelectRaceActionHandler.cs | Validate | not a rule | Defensive: a player who chose a race is not asked again (VAR-04) |
 | Logic/Automa/AutomaShipTiles.cs | .ctor | not a rule | Compiler-generated plumbing of the record AutomaShipTile: its init accessors and copy constructor, which nothing calls (a tile is built once by `Of` and read) |
 | Logic/Automa/AutomaShipTiles.cs | ActionSide | not a rule | Compiler-generated plumbing of the record AutomaShipTile: its init accessors and copy constructor, which nothing calls (a tile is built once by `Of` and read) |
@@ -190,10 +189,10 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/GameManager.cs | GetPlayerNotes | not a rule | Notes (spec: not a rule) |
 | Logic/GameManager.cs | GetUserFinishedGames | not a rule | Game lists (spec: not a rule) |
 | Logic/GameManager.cs | GetUserGames | not a rule | Game lists (spec: not a rule) |
-| Logic/GameManager.cs | HandleAction | not a rule | Defensive: the null-conditional branches of line 300 are for a pending decision effect without a decision, which no handler creates |
+| Logic/GameManager.cs | HandleAction | not a rule | Defensive: the null-conditional branches of line 430 are for a pending decision effect without a decision, which no handler creates |
 | Logic/GameManager.cs | LoadGame | not a rule | Defensive: a move on an ended game; after the game end nobody is the active player, so no valid move reaches it |
-| Logic/GameManager.cs | PerformFinalScoring | not a rule | PENDING OWNER: lines 705-708 move the Taklons' brainstone for the leftover-power count of the resource scoring, a convenience RB p.18 does not have (LATER.md lines 23 and 29) |
-| Logic/GameManager.cs | PerformUpkeep | dead | The `default` throw (line 369) and the `GaiaDecisions` subphase (lines 538-546), which nothing sets (the Gaia phase decisions use `IncomeDecisions`); the `?? throw` of line 567 is defensive |
+| Logic/GameManager.cs | PerformFinalScoring | not a rule | PENDING OWNER: lines 962-965 move the Taklons' brainstone for the leftover-power count of the resource scoring, a convenience RB p.18 does not have (LATER.md lines 23 and 29) |
+| Logic/GameManager.cs | PerformUpkeep | dead | The `default` throw (lines 585-586) and the `GaiaDecisions` subphase (lines 795-803), which nothing sets (the Gaia phase decisions use `IncomeDecisions`); the `?? throw` of line 826 is defensive |
 | Logic/GameManager.cs | SavePlayerNotes | not a rule | Notes (spec: not a rule) |
 | Logic/GameManager.cs | ValidateCreateGameCommand | not a rule | Create-game validation (spec: not a rule) |
 | Logic/HandleActionResult.cs | NewState | not a rule | Read by the server, not by the engine |
@@ -207,6 +206,9 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/LostFleet/LostFleetRules.cs | Points | not a rule | Compiler-generated plumbing of the record ExplorationCost: its init accessor and copy constructor, which nothing calls (the cost is built once and read) |
 | Logic/LostFleet/LostFleetRules.cs | PowerTokensDiscarded | not a rule | Compiler-generated plumbing of the record ExplorationCost: its init accessor and copy constructor, which nothing calls (the cost is built once and read) |
 | Logic/LostFleet/LostFleetRules.cs | ShipsExploredBy | dead | The `?? 0` arm of `LostFleet?`: it is asked only for a scoring board extension's tile, and an extension exists only on a Lost Fleet board |
+| Logic/LostFleet/NewFactions.cs | StartingPlanetType | dead | The `_` throw for a base faction: its one caller, `StartingPlacement.StartingPlanetType`, asks only for a new faction |
+| Logic/LostFleet/NewFactions.cs | StartingStructure | dead | The `_` throw for a base faction: its one caller, `StartingPlacement.StartingStructure`, asks only for a new faction |
+| Logic/LostFleet/NewFactions.cs | StepsToStandardPlanet | dead | The `_` throw for a base faction (line 63), and the null arm of `ThreeStepPlanetTypes?` (line 62): its callers ask only for a new faction, and `TerraformingBoard.Assign` sets the Moweyds' and the Tinkeroids' types when the game is created, before anyone terraforms |
 | Logic/LostFleet/ShipActions.cs | .ctor | not a rule | Compiler-generated plumbing of the record ShipActionSpace: its init accessor and copy constructor, which nothing calls (the twelve spaces are built once and read) |
 | Logic/LostFleet/ShipActions.cs | Cost | not a rule | Compiler-generated plumbing of the record ShipActionSpace: its init accessor and copy constructor, which nothing calls (the twelve spaces are built once and read) |
 | Logic/LostFleet/ShipActions.cs | Effect | not a rule | Compiler-generated plumbing of the record ShipActionSpace: its init accessor and copy constructor, which nothing calls (the twelve spaces are built once and read) |
@@ -215,14 +217,13 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/PlanetaryInstituteActionAttribute.cs | Race | dead | The attribute is checked for presence only; its race is never read |
 | Logic/Utils/BuildingUtils.cs | HasSpareBuildingsOfType | dead | Asked only for mines and the upgrade targets: the Gaiaformer, satellite, Lost Planet, space station and `default` arms never run |
 | Logic/Utils/ColonizationUtils.cs | OwesTheEclipsesMine | not a rule | Defensive: the null-conditional on the player's state, which a player in a started game always has |
-| Logic/Utils/Factory.cs | InitialSetupPhase | dead | Line 68 is an unused local |
 | Logic/Utils/FederationTokenUtils.cs | GetFederationBonuses | dead | The `default` throw: every federation token type has a case |
 | Logic/Utils/FederationTokenUtils.cs | SpendFederationToken | dead | No caller |
 | Logic/Utils/GaiaformingUtils.cs | CanStartGaiaProject | not a rule | Called only by the server's view of what the active player may do (`ActivePlayerResolver`): what the website offers, not a rule |
 | Logic/Utils/GaiaformingUtils.cs | GetActualCostForGaiaProject | not a rule | Defensive: the `default` throw is for a player with no Gaiaformer unlocked, refused before (ACT-GAIA-04) |
 | Logic/Utils/GaiaformingUtils.cs | UnlockGaiaformer | dead | No caller |
 | Logic/Utils/IncomeUtils.cs | FromBooster | dead | The `default` throw: every booster has a case |
-| Logic/Utils/IncomeUtils.cs | FromEconomyTrack | dead | The `steps == 0` half of line 320: the Economy income is recomputed only after a step up, never at level 0 |
+| Logic/Utils/IncomeUtils.cs | FromEconomyTrack | dead | The `steps == 0` half of line 325: the Economy income is recomputed only after a step up, never at level 0 |
 | Logic/Utils/IncomeUtils.cs | FromStandardTechnologyTile | dead | The `default` throw: only income tiles are asked |
 | Logic/Utils/IncomeUtils.cs | UpdateIncomeFrom | not a rule | Defensive: the `default` and base-income throws and the player without a booster cannot happen in a valid game |
 | Logic/Utils/IncomeUtils.cs | UpdateIncomeFromArtifacts | not a rule | Defensive: the `?? new List` arm for a player with no artifacts; `IncomeVariationEffect(IncomeSource.Artifact)` is added only by the move that takes an artifact, after `ArtifactTakenEffect` has given the player one |
@@ -233,12 +234,10 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/Utils/PowerManagementUtils.cs | ChargeablePowerByPlayer | not a rule | PENDING OWNER: the offer to a player who passed and whose next income fills the cycle anyway is dropped, a convenience since charging then changes nothing (LATER.md line 38) |
 | Logic/Utils/PowerManagementUtils.cs | ChargeablePowerByPlayerAfterIncomes | not a rule | PENDING OWNER: part of the convenience of `ChargeablePowerByPlayer`: the power cycle after the next income of a player who passed, used to drop an offer that charging could not change (LATER.md line 38) |
 | Logic/Utils/PowerManagementUtils.cs | GetChargePowerEffects | not a rule | PENDING OWNER: lines 39-41 and 55-63, in round 6 for a player who passed: an offer of more than 1 power is dropped (no decision, nothing charged), an offer of 1 power is charged at once (for the Taklons with their institute, the token and the power); the remaining branch of line 89 is the Itars' 1 power after passing, charged at once. Conveniences, since RB p.18 gives power no value at the end (LATER.md line 38) |
-| Logic/Utils/RaceUtils.cs | GetColor | not a rule | Called only by the server's views (`ActivePlayerResolver`, `GameInfoViews`): display and what the website offers |
-| Logic/Utils/RaceUtils.cs | GetInitialResearchStep | dead | The `default` throw (every starting level is one of the six areas) and the null-conditional of line 111 |
+| Logic/Utils/RaceUtils.cs | GetColor | not a rule | The `None` arm (line 48) is reached only by the server's game lists: `GameInfoViews.PlayerInfo` asks the colour of `player.RaceId ?? Race.None` for a seat with no faction yet, and no test, rule or server, reaches it (no snapshot holds "transparent"). The `_` arm (line 67) is dead: every defined faction has an arm. The callers are `RaceUtils.RandomizeRaces`, `DictatedSetupValidator`, `SelectRaceActionHandler`, `GameManager` (the solo factions) and the server's views (`GameInfoViews`; `ActivePlayerResolver`'s race offer, which drops `None` before it asks); the rule tests reach every other arm through them |
 | Logic/Utils/RaceUtils.cs | GetName | not a rule | Called only by the server's views (`ActivePlayerResolver`, `GameInfoViews`): display and what the website offers |
 | Logic/Utils/RaceUtils.cs | GetPlanetaryInstituteActionInfo | not a rule | Called only by the server's views (`ActivePlayerResolver`, `GameInfoViews`): display and what the website offers |
 | Logic/Utils/RaceUtils.cs | GetRaceActionInfo | not a rule | Called only by the server's views (`ActivePlayerResolver`, `PlayerViews`), with `(player, game)`: display and what the website offers |
-| Logic/Utils/RaceUtils.cs | GetRacePlanetType | not a rule | Called only by the server's views (`ActivePlayerResolver`, `GameInfoViews`): display and what the website offers |
 | Logic/Utils/RaceUtils.cs | GetRightAcademyActionInfo | not a rule | Called only by the server's views (`ActivePlayerResolver`, `GameInfoViews`): display and what the website offers |
 | Logic/Utils/RaceUtils.cs | Id | not a rule | Called only by the server's views (`ActivePlayerResolver`, `GameInfoViews`): display and what the website offers |
 | Logic/Utils/RaceUtils.cs | Name | not a rule | Called only by the server's views (`ActivePlayerResolver`, `GameInfoViews`): display and what the website offers |
@@ -248,6 +247,9 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/Utils/ResourceUtils.cs | ApplyGain | not a rule | PENDING OWNER: lines 360-364 give the Taklons' brainstone back with the first power token gained after it was discarded, which the rulebook does not settle (LATER.md line 37). Dead or defensive otherwise: the `default` throw (334), a return after a charge already spent (437-438), a terraforming cost below 1 (473-474) and null defaults (373, 529) |
 | Logic/Utils/ResourceUtils.cs | CanPayCost | dead | The Gaia project and federation token cost arms (lines 57-58, 207-231) are never asked (the token arm would even call itself); no resource cost carries power (lines 95-114); the brainstone outside the bowls (lines 197-202) is never part of a cost |
 | Logic/Utils/ResourceUtils.cs | GetBaseResources | dead | No caller |
+| Logic/Utils/SeatedFaction.cs | PlayerId | not a rule | Compiler-generated plumbing of the record struct SeatedFaction: its init accessors, which nothing calls (a seat is built once by its constructor and read) |
+| Logic/Utils/SeatedFaction.cs | Race | not a rule | Compiler-generated plumbing of the record struct SeatedFaction: its init accessors, which nothing calls (a seat is built once by its constructor and read) |
+| Logic/Utils/SeatedFaction.cs | TurnOrder | not a rule | Compiler-generated plumbing of the record struct SeatedFaction: its init accessors, which nothing calls (a seat is built once by its constructor and read) |
 | Logic/Utils/TerraformationUtils.cs | GetActualTerraformationCost | dead | The `default` throw: every terraforming cost has a case (the Transdim mine fails before, LATER.md) |
 | Logic/Utils/TurnOrderUtils.cs | GetNextPlayer | dead | No caller passes `onlyActive: false` or `backwards: true`; lines 47-49 are defensive |
 | Model/Actions/NullAction.cs | Type | not a rule | The type tag of the class, for serialization and the website |

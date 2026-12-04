@@ -47,7 +47,9 @@
 // holding the player's Gaiaformer and that no power token went to the Gaia area. At the end it prints the booster actions
 // used. WALK_EXPECT_BOOSTER_ACTION=1: the walk fails when that number is 0.
 // The game created must start its base factions as their Exploration boards say (checkFactions: the Ivits' and the
-// Bescods' starting values, the Lantids' token income and adjustment tile, the Gleens' action space; none in a base game).
+// Bescods' starting values, the Lantids' token income and adjustment tile, the Gleens' action space; none in a base game;
+// the new factions' starting values and three-step planet types), and, when the rounds begin, the new factions' starting
+// structures (checkStartingStructures: one each on its planet type, the Moweyds' shuttle on the T F Mars, no VP gained).
 // WALK_PREFER=race-action chooses the Gleens' special action ("... +2 Range") whenever it is offered, before the other
 // preferences, confirms it and makes the move it owes at once: the owed exploration with WALK_PREFER=ships (a ship only the
 // action's 2 bring in reach first, one the plain "Explore" did not offer), else the first owed move on the first hex
@@ -59,7 +61,7 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import { W, APP, API, chromium, open, finish, api, accessToken, userId, until, checkShipPieces, checkBoardPieces, checkBoardPiecesOnPage, checkArtifacts, checkTiles, checkTilePicturesOnPage, checkFactions } from "./common.mjs";
+import { W, APP, API, chromium, open, finish, api, accessToken, userId, until, checkShipPieces, checkBoardPieces, checkBoardPiecesOnPage, checkArtifacts, checkTiles, checkTilePicturesOnPage, checkFactions, checkFactionsOnPage, checkStartingStructures, holdsNewFaction } from "./common.mjs";
 
 const STEPS = Number(process.env.STEPS ?? 8);
 const FULL = process.env.WALK_FULL === "1";
@@ -249,7 +251,7 @@ async function kind() {
   return null;
 }
 
-let gameId = null, done = 0, setupMoves = 0, ended = null, boardChecked = false;
+let gameId = null, done = 0, setupMoves = 0, ended = null, boardChecked = false, structuresChecked = false;
 const token = accessToken("p1");
 const me = userId("p1");
 const game = async () => (await api("api/GaiaProject/Game/" + gameId, { token })).json;
@@ -692,6 +694,11 @@ async function play() {
     }
     if (!k) throw new Error("the turn did not come back to the player within 60 s: active " + JSON.stringify(g.activePlayer) + ', status "' + (await status()) + '"');
     const inRounds = g.currentPhase === ROUNDS;
+    // the new factions' starting structures, once, on the first read of the game in the rounds, before the player's first move
+    if (inRounds && !structuresChecked) {
+      structuresChecked = true;
+      logs.push(checkStartingStructures(g, startingVPs));
+    }
     if (inRounds && !boardChecked && k !== "dialog") {
       boardChecked = true;
       if (lostFleet) {
@@ -700,6 +707,8 @@ async function play() {
       }
       // the extension and the Economy tile on their tabs (a base game has neither)
       logs.push(await checkBoardPiecesOnPage(p, g, lostFleet));
+      // each faction's own pieces in its player area or on its Exploration board: the Gleens', the Lantids', the new factions'
+      logs.push(await checkFactionsOnPage(p, g, lostFleet));
       // the tiles' pictures on the tabs Map, Research Board and Scoring Board: loaded, the revised ones in a Lost Fleet game
       logs.push(await checkTilePicturesOnPage(p, g, lostFleet));
       if (wantedBooster !== null) {
@@ -1029,6 +1038,18 @@ let newPlanets = null, shuttles = null, automaTiles = null, automaExplored = nul
 try {
   await create();
   await play();
+  // the last step may have been the setup's last move: the rounds then begin after the loop. A walk that never reached them
+  // checked no starting structure, which is an error when the game holds a new faction
+  if (!structuresChecked) {
+    const g = await game();
+    if (g.currentPhase === ROUNDS) {
+      structuresChecked = true;
+      logs.push(checkStartingStructures(g, startingVPs));
+    } else {
+      const line = "starting structures: not checked, the rounds did not begin";
+      logs.push(holdsNewFaction(g) ? "ERROR " + line : line);
+    }
+  }
   if (lostFleet) {
     automaTiles = await checkAutomaTilesAtEnd();
     automaExplored = await automaShips();

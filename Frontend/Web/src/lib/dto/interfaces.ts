@@ -417,6 +417,8 @@ export interface PlayerStateDto {
 	artifacts?: ArtifactType[];
 	/** The side of the Lantids' adjustment tile; only for the Lantids of a Lost Fleet game with fewer than 4 players. */
 	lantidsInstituteTile?: LantidsInstituteSide;
+	/** The three standard planet types the Moweyds or the Tinkeroids need 3 terraforming steps for (LF p.8); only for those two factions. */
+	threeStepPlanetTypes?: PlanetType[];
 }
 
 export interface PlayerInGameDto {

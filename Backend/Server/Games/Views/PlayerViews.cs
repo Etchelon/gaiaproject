@@ -109,6 +109,7 @@ public static partial class GameViews
 			ShuttlesLeft = game.BoardState?.LostFleet == null ? null : LostFleetRules.ShuttlesLeft(game, player),
 			Artifacts = state.Artifacts is { Count: > 0 } artifacts ? artifacts.ToList() : null,
 			LantidsInstituteTile = player.RaceId == Race.Lantids ? BaseFactionChanges.LantidsInstituteTile(game) : null,
+			ThreeStepPlanetTypes = state.ThreeStepPlanetTypes?.ToList(),
 		};
 	}
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Entities.Effects.Costs;
+using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Model;
 
 namespace GaiaProject.Engine.Logic.Utils
@@ -195,6 +196,7 @@ namespace GaiaProject.Engine.Logic.Utils
 			},
 		};
 
+		/// <summary>The home planet type of a base faction. A new faction has no home planet (LF p.7): ask StartingPlacement.StartingPlanetType.</summary>
 		public static PlanetType GetRaceNativePlanetType(Race race)
 		{
 			var raceData = TerraformingCostsByRace[race];
@@ -213,16 +215,27 @@ namespace GaiaProject.Engine.Logic.Utils
 			};
 		}
 
+		/// <summary>The steps (or Q.I.C.) a player's faction needs for a planet type: a new faction's own for a standard type.</summary>
+		public static TerraformationCost GetBaseTerraformingCost(PlayerInGame player, PlanetType targetPlanetType)
+		{
+			var race = player.RaceId.Value;
+			// LF p.7: asteroids and protoplanets cost a new faction what they cost any faction. A Gaia planet keeps the Q.I.C.
+			// arm, whose count comes from NewFactions.GaiaPlanetQic (LF p.13)
+			return NewFactions.IsNew(race) && TerraformingBoard.StandardTypes.Contains(targetPlanetType)
+				? NewFactions.StepsToStandardPlanet(player, targetPlanetType)
+				: GetBaseTerraformingCost(race, targetPlanetType);
+		}
+
 		public static ResourcesCost GetActualTerraformationCost(PlayerInGame player, PlanetType targetPlanetType, out int nSteps)
 		{
 			var race = player.RaceId.Value;
-			var baseCost = GetBaseTerraformingCost(race, targetPlanetType);
+			var baseCost = GetBaseTerraformingCost(player, targetPlanetType);
 			switch (baseCost)
 			{
 				case TerraformationCost.OneQic:
 					var isGleenWithoutQicAcademy = race == Race.Gleens && !player.State.Buildings.AcademyRight;
 					nSteps = 0;
-					return isGleenWithoutQicAcademy ? ResourcesCost.TerraformationCost(1) : ResourcesCost.TerraformationOfGaiaPlanetCost();
+					return isGleenWithoutQicAcademy ? ResourcesCost.TerraformationCost(1) : ResourcesCost.TerraformationOfGaiaPlanetCost(NewFactions.GaiaPlanetQic(race));
 				case TerraformationCost.ZeroSteps:
 					nSteps = 0;
 					return ResourcesCost.TerraformationCost(0);

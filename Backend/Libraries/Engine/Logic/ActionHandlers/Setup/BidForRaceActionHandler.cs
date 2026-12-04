@@ -3,6 +3,7 @@ using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Abstractions;
 using GaiaProject.Engine.Logic.Entities.Effects;
+using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Actions;
 using GaiaProject.Engine.Model.Setup;
@@ -30,10 +31,9 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Setup
 			if (wasLastRace)
 			{
 				effects.Add(new AuctionEndedEffect());
-				var firstRaceToPlace = auction.AvailableRaces.First(r => r != Race.Ivits);
-				var firstPlayerToPlace = action.Race == firstRaceToPlace
-					? action.PlayerId
-					: auction.Auctions.Single(o => o.Race == firstRaceToPlace).PlayerId;
+				// The turn order of an auction is the races' order (AuctionEndedEffect); the race bid for now has no auction yet
+				var firstPlayerToPlace = StartingPlacement.First(auction.AvailableRaces.Select((race, k) => new SeatedFaction(
+					race == action.Race ? action.PlayerId : auction.Auctions.Single(o => o.Race == race).PlayerId, race, k + 1)));
 				effects.Add(new PassTurnToPlayerEffect(firstPlayerToPlace, ActionType.PlaceInitialStructure));
 				effects.Add(new GotoSubphaseEffect(SetupSubPhase.InitialPlacement));
 			}

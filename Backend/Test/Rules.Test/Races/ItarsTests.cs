@@ -29,7 +29,7 @@ namespace Rules.Test.Races
 
 			ExpectResources(g, Race.Itars, ore: 5, credits: 15, knowledge: 3, qic: 1);
 			ExpectStartingPower(g, Race.Itars, 4, 4, 0);
-			ExpectResearchLevels(g, Race.Itars, null);
+			ExpectResearchLevels(g, Race.Itars);
 		}
 
 		[Fact]

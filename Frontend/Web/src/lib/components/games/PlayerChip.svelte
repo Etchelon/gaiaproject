@@ -14,7 +14,7 @@
 
 	let { player, isYou = false, ended = false }: Props = $props();
 
-	const prettyNames: Record<string, string> = { HadschHallas: 'Hadsch Hallas', BalTaks: "Bal T'aks" };
+	const prettyNames: Record<string, string> = { HadschHallas: 'Hadsch Hallas', BalTaks: "Bal T'aks", SpaceGiants: 'Space Giants' };
 	const hasRace = $derived(!!player.raceId);
 	const image = $derived(hasRace ? assetUrl(`Races/${getRaceImage(player.raceId)}`) : player.avatarUrl || DEFAULT_AVATAR);
 	const raceName = $derived(player.raceName ? (prettyNames[player.raceName] ?? player.raceName) : '');

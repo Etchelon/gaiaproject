@@ -103,6 +103,7 @@ const races = new Map<Race, string>([
 	[Race.Ambas, 'Ambas'],
 	[Race.BalTaks, 'BalTaks'],
 	[Race.Bescods, 'Bescods'],
+	[Race.Darkanians, 'Darkanians'],
 	[Race.Firaks, 'Firaks'],
 	[Race.Geodens, 'Geodens'],
 	[Race.Gleens, 'Gleens'],
@@ -110,9 +111,12 @@ const races = new Map<Race, string>([
 	[Race.Itars, 'Itars'],
 	[Race.Ivits, 'Ivits'],
 	[Race.Lantids, 'Lantids'],
+	[Race.Moweyds, 'Moweyds'],
 	[Race.Nevlas, 'Nevlas'],
+	[Race.SpaceGiants, 'Space Giants'],
 	[Race.Taklons, 'Taklons'],
 	[Race.Terrans, 'Terrans'],
+	[Race.Tinkeroids, 'Tinkeroids'],
 	[Race.Xenos, 'Xenos']
 ]);
 

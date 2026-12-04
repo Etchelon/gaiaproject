@@ -1,0 +1,18 @@
+{
+  "storage": {
+    "recording": "opening-2p-new-factions-lost-fleet",
+    "line": 23,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/UserGames?kind=",
+    "user": "5b0bcd73-2b9c-4859-af70-b6f45de1c560",
+    "body": null
+  },
+  "response": {
+    "status": 400,
+    "contentType": "application/problem+json; charset=utf-8",
+    "bodyNotStored": "a framework problem carries a trace id that changes per request"
+  }
+}

@@ -44,8 +44,8 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Setup
 				{
 					effects.Add(new LogEffect("All players have picked a race."));
 					// The current player's race is the one being selected: a solo person picking Ivits lets the Automa place first
-					var firstToPlace = sortedPlayers.First(p => (p.Id == Player.Id ? action.Race : p.RaceId) != Race.Ivits);
-					effects.Add(new PassTurnToPlayerEffect(firstToPlace.Id, ActionType.PlaceInitialStructure));
+					var firstToPlace = StartingPlacement.First(sortedPlayers.Select(p => new SeatedFaction(p.Id, p.Id == Player.Id ? action.Race : p.RaceId!.Value, p.TurnOrder)));
+					effects.Add(new PassTurnToPlayerEffect(firstToPlace, ActionType.PlaceInitialStructure));
 					effects.Add(new GotoSubphaseEffect(SetupSubPhase.InitialPlacement));
 				}
 				else

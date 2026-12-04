@@ -1,0 +1,22 @@
+{
+  "storage": {
+    "recording": "opening-2p-new-factions-lost-fleet",
+    "line": 5,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/AllGames?kind=finished",
+    "user": "8b16fde3-00ca-4740-b355-2c9ebfa0e406",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": {
+      "items": [],
+      "hasMore": false
+    }
+  }
+}

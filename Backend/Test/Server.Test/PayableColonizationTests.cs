@@ -311,7 +311,7 @@ namespace Server.Test
 				PlayerAction action = player.Actions.PossibleActions.Contains(ActionType.PlaceInitialStructure)
 					? new PlaceInitialStructureAction
 					{
-						TargetHexId = new MapService(game.BoardState.Map).GetColonizableHexesOfType(RaceUtils.GetRacePlanetType(player.RaceId!.Value)).First().Id,
+						TargetHexId = new MapService(game.BoardState.Map).GetColonizableHexesOfType(StartingPlacement.StartingPlanetType(player.RaceId!.Value)).First().Id,
 					}
 					: new SelectStartingRoundBoosterAction { Booster = game.BoardState.RoundBoosters.AvailableRoundBooster.First(b => !b.IsTaken).Id };
 				action.PlayerId = player.Id;

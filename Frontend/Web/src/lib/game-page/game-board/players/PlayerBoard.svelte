@@ -1,37 +1,7 @@
 <script lang="ts" module>
-	import { BuildingType, LantidsInstituteSide, Race } from '#lib/dto/enums.js';
+	import { BuildingType, LantidsInstituteSide, PlanetType, Race } from '#lib/dto/enums.js';
 
-	const boardVersion = 'rework';
-	const WIDTH_TO_HEIGHT_RATIO = 1.577;
-
-	//#region Resources
-
-	const resourceGeometry = new Map<number, { base: number; multiplier: number }>([
-		[0, { base: 5, multiplier: 1 }],
-		[1, { base: 13, multiplier: 0.5 }],
-		[2, { base: 19, multiplier: 0.5 }],
-		[3, { base: 25, multiplier: 0.5 }],
-		[4, { base: 32, multiplier: 0.5 }],
-		[5, { base: 38, multiplier: 0.5 }],
-		[6, { base: 44, multiplier: 0.5 }],
-		[7, { base: 50.5, multiplier: 0.5 }],
-		[8, { base: 56.5, multiplier: 0.5 }],
-		[9, { base: 62.5, multiplier: 0.5 }],
-		[10, { base: 69.5, multiplier: 0.5 }],
-		[11, { base: 75, multiplier: 0.5 }],
-		[12, { base: 80, multiplier: 0.5 }],
-		[13, { base: 85, multiplier: 0.5 }],
-		[14, { base: 89.5, multiplier: 0.5 }],
-		[15, { base: 94.5, multiplier: 0.5 }]
-	]);
-	const resourceX = (qty: number, offset = 0) => {
-		const { base, multiplier } = resourceGeometry.get(qty) ?? { base: 0, multiplier: 0 };
-		return `${base + offset * multiplier}%`;
-	};
-
-	//#endregion
-
-	//#region Items geometry
+	//#region Layouts
 
 	interface BuildingGeometry {
 		w: number;
@@ -41,27 +11,140 @@
 		spacing?: number;
 	}
 
-	const resourcesH = 0.055;
-	const buildingGeometries: Record<string, BuildingGeometry> = {
-		mine: { w: 0.0381, h: 0.085, x: 0.1315, y: 0.865, spacing: 0.0502 },
-		ts: { w: 0.0381, h: 0.0984, x: 0.1315, y: 0.68, spacing: 0.0502 },
-		rl: { w: 0.0623, h: 0.0984, x: 0.4758, y: 0.68, spacing: 0.0727 },
-		pi: { w: 0.083, h: 0.1311, x: 0.1384, y: 0.459 },
-		piBescods: { w: 0.083, h: 0.1311, x: 0.45, y: 0.459 },
-		piAsAmbas: { w: 0.08, h: 0.098, x: 0.235, y: 0.4875 },
-		piAsFiraks: { w: 0.08, h: 0.098, x: 0.2075, y: 0.49 },
-		piAsIvits: { w: 0.07, h: 0.098, x: 0.2375, y: 0.48 },
-		acl: { w: 0.0692, h: 0.153, x: 0.4814, y: 0.4481 },
-		aclBescods: { w: 0.0692, h: 0.153, x: 0.11, y: 0.4481 },
-		acr: { w: 0.0692, h: 0.153, x: 0.5955, y: 0.4481 },
-		acrBescods: { w: 0.0692, h: 0.153, x: 0.22, y: 0.4481 },
-		acrAs: { w: 0.06, h: 0.098, x: 0.61, y: 0.5 },
-		acrAsBescods: { w: 0.06, h: 0.098, x: 0.24, y: 0.5 },
-		gf: { w: 0.0623, h: 0.0984, x: 0.75, y: 0.305, spacing: 0.0775 },
-		raceAsBescods: { w: 0.07, h: 0.098, x: 0.885, y: 0.1675 },
-		// the box of the planetary institute's ability on the Lantids' board, which their adjustment tile covers
-		lantidsInstitute: { w: 0.197, h: 0.16, x: 0.136, y: 0.446 }
+	/** Where a board's printed spaces lie, in fractions of the board's width and height (the track's in % of the width) */
+	interface BoardLayout {
+		/** the folder of the board pictures under Races/ */
+		folder: 'Boards_rework' | 'Boards_original';
+		widthToHeightRatio: number;
+		/** a token on the space qty, moved by offset to keep two tokens on one space apart, is at base + offset * multiplier % */
+		resourceGeometry: Map<number, { base: number; multiplier: number }>;
+		/** the height of the strip at the top of the board the tokens sit in */
+		resourcesH: number;
+		/** the top of a token in % of that strip */
+		tokenTop: number;
+		buildingGeometries: Record<string, BuildingGeometry>;
+		/** the first Gaiaformer in the Gaia area is at (gfgaX, gfgaY + gfgaSpacing), the next ones gfgaSpacing lower */
+		gfgaX: number;
+		gfgaY: number;
+		gfgaSpacing: number;
+	}
+
+	// the base factions' reworked boards
+	const rework: BoardLayout = {
+		folder: 'Boards_rework',
+		widthToHeightRatio: 1.577,
+		resourceGeometry: new Map([
+			[0, { base: 5, multiplier: 1 }],
+			[1, { base: 13, multiplier: 0.5 }],
+			[2, { base: 19, multiplier: 0.5 }],
+			[3, { base: 25, multiplier: 0.5 }],
+			[4, { base: 32, multiplier: 0.5 }],
+			[5, { base: 38, multiplier: 0.5 }],
+			[6, { base: 44, multiplier: 0.5 }],
+			[7, { base: 50.5, multiplier: 0.5 }],
+			[8, { base: 56.5, multiplier: 0.5 }],
+			[9, { base: 62.5, multiplier: 0.5 }],
+			[10, { base: 69.5, multiplier: 0.5 }],
+			[11, { base: 75, multiplier: 0.5 }],
+			[12, { base: 80, multiplier: 0.5 }],
+			[13, { base: 85, multiplier: 0.5 }],
+			[14, { base: 89.5, multiplier: 0.5 }],
+			[15, { base: 94.5, multiplier: 0.5 }]
+		]),
+		resourcesH: 0.055,
+		tokenTop: 15,
+		buildingGeometries: {
+			mine: { w: 0.0381, h: 0.085, x: 0.1315, y: 0.865, spacing: 0.0502 },
+			ts: { w: 0.0381, h: 0.0984, x: 0.1315, y: 0.68, spacing: 0.0502 },
+			rl: { w: 0.0623, h: 0.0984, x: 0.4758, y: 0.68, spacing: 0.0727 },
+			pi: { w: 0.083, h: 0.1311, x: 0.1384, y: 0.459 },
+			piBescods: { w: 0.083, h: 0.1311, x: 0.45, y: 0.459 },
+			piAsAmbas: { w: 0.08, h: 0.098, x: 0.235, y: 0.4875 },
+			piAsFiraks: { w: 0.08, h: 0.098, x: 0.2075, y: 0.49 },
+			piAsIvits: { w: 0.07, h: 0.098, x: 0.2375, y: 0.48 },
+			acl: { w: 0.0692, h: 0.153, x: 0.4814, y: 0.4481 },
+			aclBescods: { w: 0.0692, h: 0.153, x: 0.11, y: 0.4481 },
+			acr: { w: 0.0692, h: 0.153, x: 0.5955, y: 0.4481 },
+			acrBescods: { w: 0.0692, h: 0.153, x: 0.22, y: 0.4481 },
+			acrAs: { w: 0.06, h: 0.098, x: 0.61, y: 0.5 },
+			acrAsBescods: { w: 0.06, h: 0.098, x: 0.24, y: 0.5 },
+			gf: { w: 0.0623, h: 0.0984, x: 0.75, y: 0.305, spacing: 0.0775 },
+			raceAsBescods: { w: 0.07, h: 0.098, x: 0.885, y: 0.1675 },
+			// the box of the planetary institute's ability on the Lantids' board, which their adjustment tile covers
+			lantidsInstitute: { w: 0.197, h: 0.16, x: 0.136, y: 0.446 }
+		},
+		gfgaX: 0.01,
+		gfgaY: 0.01,
+		gfgaSpacing: 0.085
 	};
+
+	// the original boards of the Lost Fleet's new factions, measured on Boards_original/Tinkeroids.webp (2000 x 1267)
+	const original: BoardLayout = {
+		folder: 'Boards_original',
+		widthToHeightRatio: 1.5785,
+		resourceGeometry: new Map([
+			[0, { base: 4.5, multiplier: 1 }],
+			[1, { base: 12.8, multiplier: 0.5 }],
+			[2, { base: 19, multiplier: 0.5 }],
+			[3, { base: 25.3, multiplier: 0.5 }],
+			[4, { base: 31.5, multiplier: 0.5 }],
+			[5, { base: 37.8, multiplier: 0.5 }],
+			[6, { base: 44, multiplier: 0.5 }],
+			[7, { base: 50.3, multiplier: 0.5 }],
+			[8, { base: 56.5, multiplier: 0.5 }],
+			[9, { base: 62.8, multiplier: 0.5 }],
+			[10, { base: 69, multiplier: 0.5 }],
+			[11, { base: 74.7, multiplier: 0.5 }],
+			[12, { base: 79.7, multiplier: 0.5 }],
+			[13, { base: 84.7, multiplier: 0.5 }],
+			[14, { base: 89.9, multiplier: 0.5 }],
+			[15, { base: 95, multiplier: 0.5 }]
+		]),
+		resourcesH: 0.148,
+		tokenTop: 38,
+		buildingGeometries: {
+			mine: { w: 0.03, h: 0.075, x: 0.1365, y: 0.865, spacing: 0.05 },
+			ts: { w: 0.03, h: 0.08, x: 0.1375, y: 0.685, spacing: 0.05 },
+			rl: { w: 0.055, h: 0.085, x: 0.4775, y: 0.685, spacing: 0.075 },
+			// on the institute's income (4 power, 1 power token), as on the reworked boards
+			pi: { w: 0.085, h: 0.11, x: 0.14, y: 0.475 },
+			acl: { w: 0.07, h: 0.14, x: 0.485, y: 0.445 },
+			acr: { w: 0.07, h: 0.14, x: 0.6025, y: 0.445 },
+			acrAs: { w: 0.05, h: 0.09, x: 0.611, y: 0.5 },
+			gf: { w: 0.05, h: 0.08, x: 0.781, y: 0.316, spacing: 0.0775 },
+			// the three square spaces of the terraforming column, where the Moweyds and the Tinkeroids put their 3-step types
+			threeStep: { w: 0.022, h: 0.035, x: 0.7458, y: 0.5705, spacing: 0.03275 }
+		},
+		// the green Gaia area of the power cycle
+		gfgaX: 0.08,
+		gfgaY: 0.1,
+		gfgaSpacing: 0.06
+	};
+
+	// one table per board: the four new factions' printed spaces lie in the same places today, so they share one
+	const boardLayouts = new Map<Race, BoardLayout>([
+		[Race.Darkanians, original],
+		[Race.Tinkeroids, original],
+		[Race.Moweyds, original],
+		[Race.SpaceGiants, original]
+	]);
+	const boardLayoutOf = (race: Race) => boardLayouts.get(race) ?? rework;
+
+	// the four factions of The Lost Fleet (LF p.13)
+	const newFactions = new Set<Race>([Race.Darkanians, Race.Tinkeroids, Race.Moweyds, Race.SpaceGiants]);
+
+	// The Darkanians' and the Moweyds' pictures are cut above their name: until scans of the whole boards exist, they lie
+	// over the whole board of their pair, whose resource track shows above them. The box (fractions of the board) is where
+	// the cut picture's spaces fall on the pair's: it was fitted on both pairs alike, and its height follows from the
+	// picture's own ratio.
+	const cutBoardBox = { top: 0.1042, left: 0.009, width: 0.984 };
+	const cutBoards = new Map<Race, Race>([
+		[Race.Darkanians, Race.Tinkeroids],
+		[Race.Moweyds, Race.SpaceGiants]
+	]);
+
+	//#endregion
+
 	const lantidsInstituteTiles: Record<LantidsInstituteSide, { picture: string; title: string }> = {
 		[LantidsInstituteSide.SoloAndTwoPlayers]: {
 			picture: 'Boards/Overlays/LantidsInstitute2P.webp',
@@ -73,21 +156,40 @@
 		}
 	};
 
-	const gfgaX = 0.01;
-	const gfgaSpacing = 0.085;
+	const resourceX = (layout: BoardLayout, qty: number, offset = 0) => {
+		const { base, multiplier } = layout.resourceGeometry.get(qty) ?? { base: 0, multiplier: 0 };
+		return `${base + offset * multiplier}%`;
+	};
 
-	//#endregion
-
-	const boardElementStyle = (type: string, left?: number) => `
-		width: ${buildingGeometries[type].w * 100}%;
-		height: ${buildingGeometries[type].h * 100}%;
-		top: ${buildingGeometries[type].y * 100}%;
-		left: ${left ?? buildingGeometries[type].x * 100}%;
+	// no style for a space the layout does not have
+	const boardElementStyle = (layout: BoardLayout, type: string, left?: number) => {
+		const geometry = layout.buildingGeometries[type];
+		if (!geometry) {
+			return undefined;
+		}
+		return `
+		width: ${geometry.w * 100}%;
+		height: ${geometry.h * 100}%;
+		top: ${geometry.y * 100}%;
+		left: ${left ?? geometry.x * 100}%;
 	`;
+	};
 
 	// the n-th of the buildings still on the board, counted from the right (the board fills from the left)
-	const remainingBuildingStyle = (type: 'ts' | 'rl' | 'mine', max: number, n: number) =>
-		boardElementStyle(type, (buildingGeometries[type].x + (buildingGeometries[type].spacing ?? 0) * (max - 1 - n)) * 100);
+	const remainingBuildingStyle = (layout: BoardLayout, type: 'ts' | 'rl' | 'mine', max: number, n: number) =>
+		boardElementStyle(
+			layout,
+			type,
+			(layout.buildingGeometries[type].x + (layout.buildingGeometries[type].spacing ?? 0) * (max - 1 - n)) * 100
+		);
+
+	// the n-th of the square spaces of the terraforming column
+	const threeStepStyle = (layout: BoardLayout, n: number) =>
+		boardElementStyle(
+			layout,
+			'threeStep',
+			(layout.buildingGeometries.threeStep.x + (layout.buildingGeometries.threeStep.spacing ?? 0) * n) * 100
+		);
 </script>
 
 <script lang="ts">
@@ -102,31 +204,54 @@
 
 	const isBescods = $derived(player?.raceId === Race.Bescods);
 	const race = $derived(player?.raceId ?? Race.None);
+	const layout = $derived(boardLayoutOf(race));
+	// the base factions' boards carry no data-faction-board: their markup stays as it was
+	const isNewFaction = $derived(newFactions.has(race));
+	const pairBoard = $derived(cutBoards.get(race));
+	const piActionKey = $derived(race === Race.Ambas ? 'piAsAmbas' : race === Race.Firaks ? 'piAsFiraks' : 'piAsIvits');
 </script>
 
 {#if player?.state}
-	<div style={withAspectRatioW(WIDTH_TO_HEIGHT_RATIO)}>
+	<div style={withAspectRatioW(layout.widthToHeightRatio)}>
 		<div class="wh-full absolute top-0 left-0 flex items-center justify-center">
-			<img class="wh-full" src={assetUrl(`Races/Boards_${boardVersion}/${getRaceBoard(player.raceId)}`)} alt="" />
-			<div class="absolute top-0 left-0 w-full" style:height={`${resourcesH * 100}%`}>
-				<div class="token" style:left={resourceX(player.state.resources.ores, -1)}>
+			{#if pairBoard}
+				<img class="wh-full" src={assetUrl(`Races/${layout.folder}/${getRaceBoard(pairBoard)}`)} alt="" />
+				<img
+					class="cut-board"
+					style:top={`${cutBoardBox.top * 100}%`}
+					style:left={`${cutBoardBox.left * 100}%`}
+					style:width={`${cutBoardBox.width * 100}%`}
+					src={assetUrl(`Races/${layout.folder}/${getRaceBoard(race)}`)}
+					alt=""
+					data-faction-board={race}
+				/>
+			{:else}
+				<img
+					class="wh-full"
+					src={assetUrl(`Races/${layout.folder}/${getRaceBoard(player.raceId)}`)}
+					alt=""
+					data-faction-board={isNewFaction ? race : undefined}
+				/>
+			{/if}
+			<div class="absolute top-0 left-0 w-full" style:height={`${layout.resourcesH * 100}%`}>
+				<div class="token" style:top={`${layout.tokenTop}%`} style:left={resourceX(layout, player.state.resources.ores, -1)}>
 					<ResourceToken type="Ores" />
 				</div>
-				<div class="token" style:left={resourceX(player.state.resources.knowledge)}>
+				<div class="token" style:top={`${layout.tokenTop}%`} style:left={resourceX(layout, player.state.resources.knowledge)}>
 					<ResourceToken type="Knowledge" />
 				</div>
-				<div class="token" style:left={resourceX(Math.min(player.state.resources.credits, 15), 1)}>
+				<div class="token" style:top={`${layout.tokenTop}%`} style:left={resourceX(layout, Math.min(player.state.resources.credits, 15), 1)}>
 					<ResourceToken type="Credits" />
 				</div>
 				{#if player.state.resources.credits > 15}
-					<div class="token" style:left={resourceX(player.state.resources.credits - 15, -2)}>
+					<div class="token" style:top={`${layout.tokenTop}%`} style:left={resourceX(layout, player.state.resources.credits - 15, -2)}>
 						<ResourceToken type="Credits" />
 					</div>
 				{/if}
 			</div>
 			<!-- only the Bescods' race action lies on the faction board: the Gleens' is on their Exploration board (Ships.svelte) -->
 			{#if player.state.raceActionSpace && isBescods}
-				<div class="action-space" style={boardElementStyle('raceAsBescods')}>
+				<div class="action-space" style={boardElementStyle(layout, 'raceAsBescods')}>
 					<ActionSpace space={player.state.raceActionSpace} />
 				</div>
 			{/if}
@@ -134,7 +259,7 @@
 			{#if player.state.lantidsInstituteTile != null}
 				<img
 					class="lantids-institute"
-					style={boardElementStyle('lantidsInstitute')}
+					style={boardElementStyle(layout, 'lantidsInstitute')}
 					src={assetUrl(lantidsInstituteTiles[player.state.lantidsInstituteTile].picture)}
 					alt=""
 					title={lantidsInstituteTiles[player.state.lantidsInstituteTile].title}
@@ -142,42 +267,43 @@
 				/>
 			{/if}
 			{#if !player.state.buildings.planetaryInstitute}
-				<div class="action-space" style={isBescods ? boardElementStyle('piBescods') : boardElementStyle('pi')}>
+				<div class="action-space" style={boardElementStyle(layout, isBescods ? 'piBescods' : 'pi')}>
 					<Building type={BuildingType.PlanetaryInstitute} raceId={race} />
 				</div>
 			{/if}
-			{#if player.state.planetaryInstituteActionSpace}
-				<div class="action-space" style={boardElementStyle(race === Race.Ambas ? 'piAsAmbas' : race === Race.Firaks ? 'piAsFiraks' : 'piAsIvits')}>
+			<!-- drawn only where the board's layout has a space for the institute action -->
+			{#if player.state.planetaryInstituteActionSpace && layout.buildingGeometries[piActionKey]}
+				<div class="action-space" style={boardElementStyle(layout, piActionKey)}>
 					<ActionSpace space={player.state.planetaryInstituteActionSpace} />
 				</div>
 			{/if}
 			{#if !player.state.buildings.academyLeft}
-				<div class="action-space" style={isBescods ? boardElementStyle('aclBescods') : boardElementStyle('acl')}>
+				<div class="action-space" style={boardElementStyle(layout, isBescods ? 'aclBescods' : 'acl')}>
 					<Building type={BuildingType.AcademyLeft} raceId={race} />
 				</div>
 			{/if}
 			{#if !player.state.buildings.academyRight}
-				<div class="action-space" style={isBescods ? boardElementStyle('acrBescods') : boardElementStyle('acr')}>
+				<div class="action-space" style={boardElementStyle(layout, isBescods ? 'acrBescods' : 'acr')}>
 					<Building type={BuildingType.AcademyRight} raceId={race} />
 				</div>
 			{/if}
 			{#if player.state.rightAcademyActionSpace}
-				<div class="action-space" style={isBescods ? boardElementStyle('acrAsBescods') : boardElementStyle('acrAs')}>
+				<div class="action-space" style={boardElementStyle(layout, isBescods ? 'acrAsBescods' : 'acrAs')}>
 					<ActionSpace space={player.state.rightAcademyActionSpace} />
 				</div>
 			{/if}
 			{#each { length: 4 - player.state.buildings.tradingStations }, n (n)}
-				<div class="building-wrapper" style={remainingBuildingStyle('ts', 4, n)}>
+				<div class="building-wrapper" style={remainingBuildingStyle(layout, 'ts', 4, n)}>
 					<Building type={BuildingType.TradingStation} raceId={race} />
 				</div>
 			{/each}
 			{#each { length: 3 - player.state.buildings.researchLabs }, n (n)}
-				<div class="building-wrapper" style={remainingBuildingStyle('rl', 3, n)}>
+				<div class="building-wrapper" style={remainingBuildingStyle(layout, 'rl', 3, n)}>
 					<Building type={BuildingType.ResearchLab} raceId={race} />
 				</div>
 			{/each}
 			{#each { length: 8 - player.state.buildings.mines }, n (n)}
-				<div class="building-wrapper" style={remainingBuildingStyle('mine', 8, n)}>
+				<div class="building-wrapper" style={remainingBuildingStyle(layout, 'mine', 8, n)}>
 					<Building type={BuildingType.Mine} raceId={race} />
 				</div>
 			{/each}
@@ -186,13 +312,26 @@
 					class="building-wrapper"
 					class:retired={gf.retired}
 					title={gf.retired ? 'Retired on asteroids' : undefined}
-					style:top={`${(gf.available || gf.retired ? buildingGeometries.gf.y : gfgaX + gfgaSpacing * (index + 1)) * 100}%`}
-					style:left={`${(gf.available || gf.retired ? buildingGeometries.gf.x + (buildingGeometries.gf.spacing ?? 0) * index : gfgaX) * 100}%`}
-					style:height={`${buildingGeometries.gf.h * 80}%`}
+					style:top={`${(gf.available || gf.retired ? layout.buildingGeometries.gf.y : layout.gfgaY + layout.gfgaSpacing * (index + 1)) * 100}%`}
+					style:left={`${(gf.available || gf.retired ? layout.buildingGeometries.gf.x + (layout.buildingGeometries.gf.spacing ?? 0) * index : layout.gfgaX) * 100}%`}
+					style:height={`${layout.buildingGeometries.gf.h * 80}%`}
 				>
 					<Building type={BuildingType.Gaiaformer} raceId={race} />
 				</div>
 			{/each}
+			<!-- the Moweyds' and the Tinkeroids' planet types that cost 3 terraforming steps, from the terraforming board -->
+			{#if player.state.threeStepPlanetTypes && layout.buildingGeometries.threeStep}
+				{#each player.state.threeStepPlanetTypes as type, n (n)}
+					<img
+						class="three-step-type"
+						style={threeStepStyle(layout, n)}
+						src={assetUrl(`Markers/Planets/${PlanetType[type]}.webp`)}
+						alt={PlanetType[type]}
+						title="3 terraforming steps (the terraforming board, LF p.8)"
+						data-three-step-type={type}
+					/>
+				{/each}
+			{/if}
 		</div>
 	</div>
 {/if}
@@ -200,8 +339,20 @@
 <style>
 	.token {
 		position: absolute;
-		top: 15%;
 		width: 3%;
+	}
+
+	/* a cut board over the whole board of its pair, its height following its picture */
+	.cut-board {
+		position: absolute;
+		height: auto;
+		pointer-events: none;
+	}
+
+	/* no pointer-events: none here, so that the title shows on hover */
+	.three-step-type {
+		position: absolute;
+		object-fit: contain;
 	}
 
 	.action-space {

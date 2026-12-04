@@ -39,14 +39,14 @@ namespace Rules.Test.Races
 			g.Expect($"{race} tokens in the Gaia area", 0, g.Player(race).State.Resources.Power.GaiaArea);
 		}
 
-		/// <summary>Checks that the race is at level 1 of the area given, if any, and at level 0 of every other area.</summary>
-		public static void ExpectResearchLevels(RuleGame g, Race race, ResearchTrackType? atLevelOne)
+		/// <summary>Checks that the race is at level 1 of each area given (none, one or more) and at level 0 of every other area.</summary>
+		public static void ExpectResearchLevels(RuleGame g, Race race, params ResearchTrackType[] atLevelOne)
 		{
 			var advancements = g.Player(race).State.ResearchAdvancements;
 			g.Expect($"{race} research areas", 6, advancements.Count);
 			foreach (var advancement in advancements)
 			{
-				g.Expect($"{race} level in {advancement.Track}", advancement.Track == atLevelOne ? 1 : 0, advancement.Steps);
+				g.Expect($"{race} level in {advancement.Track}", atLevelOne.Contains(advancement.Track) ? 1 : 0, advancement.Steps);
 			}
 		}
 

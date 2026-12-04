@@ -35,7 +35,7 @@ namespace Rules.Test.Races
 
 			ExpectResources(g, Race.Ivits, ore: 4, credits: 15, knowledge: 3, qic: 1);
 			ExpectStartingPower(g, Race.Ivits, 2, 4, 0);
-			ExpectResearchLevels(g, Race.Ivits, null);
+			ExpectResearchLevels(g, Race.Ivits);
 		}
 
 		[Fact]

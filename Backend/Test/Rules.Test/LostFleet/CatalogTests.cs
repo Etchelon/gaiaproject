@@ -64,6 +64,43 @@ namespace Rules.Test.LostFleet
 			Assert.All(byColour, colour => Assert.Equal(2, colour.Count()));
 		}
 
+		private static readonly Race[] NewFactions = { Race.Darkanians, Race.Tinkeroids, Race.Moweyds, Race.SpaceGiants };
+
+		[Fact]
+		[Trait("Kind", "Other")]
+		public void TheNewFactionsAreInNoDrawYet()
+		{
+			// Until a part of slice 7 finishes their abilities, only a dictated setup of a Lost Fleet game may name them
+			var lostFleet = GameCatalog.Factions(Expansion.LostFleet);
+			var baseGame = GameCatalog.Factions(Expansion.None);
+			var dictatableLostFleet = GameCatalog.DictatableFactions(Expansion.LostFleet);
+			var dictatableBase = GameCatalog.DictatableFactions(Expansion.None);
+
+			Assert.Equal(14, lostFleet.Count);
+			Assert.All(NewFactions, f => Assert.DoesNotContain(f, lostFleet));
+			Assert.Equal(baseGame, lostFleet);
+			Assert.Equal(18, dictatableLostFleet.Count);
+			Assert.Equal(lostFleet, dictatableLostFleet.Take(14));
+			Assert.Equal(NewFactions, dictatableLostFleet.Skip(14));
+			Assert.Equal(baseGame, dictatableBase);
+		}
+
+		[Fact]
+		[Trait("Rule", "LF-FACTION-01")]
+		public void TheNewFactionsArePinkAndTurquoise()
+		{
+			// LF p.7: two new sets of coloured components; LF art Races/Boards_original: the pair of a colour shares a board
+			var pink = RaceUtils.GetColor(Race.Darkanians);
+			var turquoise = RaceUtils.GetColor(Race.Moweyds);
+			var baseColours = GameCatalog.Factions(Expansion.None).Select(RaceUtils.GetColor).ToHashSet();
+
+			Assert.Equal(pink, RaceUtils.GetColor(Race.Tinkeroids));
+			Assert.Equal(turquoise, RaceUtils.GetColor(Race.SpaceGiants));
+			Assert.NotEqual(pink, turquoise);
+			Assert.DoesNotContain(pink, baseColours);
+			Assert.DoesNotContain(turquoise, baseColours);
+		}
+
 		[Fact]
 		[Trait("Rule", "LF-OPT-02")]
 		public void AnUnknownExpansionHasNoComponents()

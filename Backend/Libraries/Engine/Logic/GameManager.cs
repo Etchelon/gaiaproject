@@ -329,6 +329,8 @@ namespace GaiaProject.Engine.Logic
 				}
 				player.State = Factory.InitialPlayerState(player.RaceId.Value, ++i, command.Options.StartingVPs, expansion: command.Options.Expansion);
 			}
+			// Factions drawn or dictated are known now; chosen or auctioned ones are assigned when the last is (LF p.8)
+			TerraformingBoard.Assign(newGame);
 			await _gameDataProvider.CreateGame(newGame);
 			// A person dealt Ivits does not place first: the Automa may be the first to act
 			var played = PlayAutoma(newGame);

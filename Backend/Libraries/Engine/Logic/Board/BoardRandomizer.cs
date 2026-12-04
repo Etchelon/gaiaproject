@@ -51,6 +51,20 @@ namespace GaiaProject.Engine.Logic.Board
 			RandomizeFederations();
 			RandomizeShips();
 			LayExtensionAndEconomyTile();
+			LayTerraformingRow();
+		}
+
+		/// <summary>
+		/// The terraforming board's row of the seven standard colours, dictated or laid at random before anyone chooses a
+		/// faction (LF p.8), in every Lost Fleet game: it is stored whether or not the Moweyds or the Tinkeroids play.
+		/// </summary>
+		private void LayTerraformingRow()
+		{
+			if (Board.LostFleet == null)
+			{
+				return;
+			}
+			Board.LostFleet.TerraformingRow = _setup?.TerraformingRow?.ToList() ?? Shuffled(TerraformingBoard.StandardTypes);
 		}
 
 		/// <summary>

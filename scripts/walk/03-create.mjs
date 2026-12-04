@@ -57,7 +57,8 @@ try {
   logs.push('boards read back: '+checkBoardPieces(game, lostFleet, setup));
   // the boosters and the round, final and advanced tiles, as the setup laid them (a base game holds none of the Lost Fleet's)
   logs.push('tiles read back: '+checkTiles(game, lostFleet, setup));
-  // the base factions' changes of the Lost Fleet (the Ivits, the Bescods, the Lantids, the Gleens), before any income is paid
+  // the base factions' changes of the Lost Fleet (the Ivits, the Bescods, the Lantids, the Gleens) and the new factions'
+  // starting values and three-step planet types, before any income is paid
   logs.push(checkFactions(game, lostFleet));
   // the page marks a Lost Fleet game beside its title, and nothing else
   const marked = await p.getByText('Lost Fleet', {exact: true}).count() > 0;
@@ -80,7 +81,8 @@ try {
   if (lostFleet) logs.push(await checkArtifactsOnPage(p, game, lostFleet));
   // the tiles' pictures on the tabs Map, Research Board and Scoring Board: loaded, the revised ones in a Lost Fleet game
   logs.push(await checkTilePicturesOnPage(p, game, lostFleet));
-  // the Gleens' action on their Exploration board (tab "Ships") and the Lantids' tile in their player area; neither in a base game
+  // the Gleens' action on their Exploration board (tab "Ships") and the Lantids' tile in their player area; neither in a base game;
+  // each new faction's original board and three-step types in its player area
   logs.push(await checkFactionsOnPage(p, game, lostFleet));
 } catch(e){ logs.push('ERROR '+e.stack); await p.screenshot({path:W+'/p1-error.png'}); }
 await finish(logs, browser);

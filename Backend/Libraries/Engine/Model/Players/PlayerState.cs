@@ -57,6 +57,13 @@ namespace GaiaProject.Engine.Model.Players
 		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public List<ArtifactType> Artifacts { get; set; }
 
+		/// <summary>
+		/// The three standard planet types the Moweyds or the Tinkeroids need 3 terraforming steps for, from the terraforming
+		/// board (LF p.8): 1 step for the other four. Null for every other faction.
+		/// </summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public List<PlanetType> ThreeStepPlanetTypes { get; set; }
+
 		public PlayerState Clone()
 		{
 			return new PlayerState
@@ -83,6 +90,7 @@ namespace GaiaProject.Engine.Model.Players
 				PendingShipEffect = PendingShipEffect,
 				OwedMine = OwedMine,
 				Artifacts = Artifacts?.ToList(),
+				ThreeStepPlanetTypes = ThreeStepPlanetTypes?.ToList(),
 				Federations = Federations?.Select(fed => fed.Clone()).ToList(),
 				FederationTokens = FederationTokens.Select(fed => fed.Clone()).ToList()
 			};

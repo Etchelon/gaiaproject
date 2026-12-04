@@ -614,8 +614,8 @@ Sources: `LF p.N` is the rulebook of the expansion (English, v1.0, 2024); `LF ar
 | LF-PLANET-07 | Asteroids and protoplanets are planet types of their own: a player can have colonized up to 11 types | LF p.3; LF p.10 | tested |
 | LF-PLANET-08 | A mine on a new planet is in every other respect a normal mine: range and Q.I.C. for range, power for the neighbours, the round's scoring tile | LF p.10; RB p.11; RB p.17; RB p.24 | tested |
 | LF-PLANET-09 | The Automa counts asteroids as 2 terraforming steps and protoplanets as 3 when it chooses where to build a mine | LF p.12 | tested |
-| LF-PLANET-10 | A starting structure on a protoplanet gives no VP | LF p.10 | not-implemented |
-| LF-PLANET-11 | A faction that starts on asteroids uses up no Gaiaformer for its starting structure | LF p.7 | not-implemented |
+| LF-PLANET-10 | A starting structure on a protoplanet gives no VP | LF p.10 | tested |
+| LF-PLANET-11 | A faction that starts on asteroids uses up no Gaiaformer for its starting structure | LF p.7 | tested |
 | LF-PLANET-12 | The mine of a terraforming action cannot go on asteroids: asteroids take no terraforming | LF p.10; owner ruling 2026-12-03 | tested |
 
 ### Ships
@@ -634,7 +634,7 @@ Sources: `LF p.N` is the rulebook of the expansion (English, v1.0, 2024); `LF ar
 | LF-SHIP-10 | The Nevlas and the Itars must also discard 1 power token | LF p.9 | tested |
 | LF-SHIP-11 | Exploring a spaceship is an action of a turn like the others: afterwards the player may convert and ends the turn | LF p.9 | tested |
 | LF-SHIP-12 | The Gleens' special action lets them explore a spaceship with 2 more range | LF p.11 | tested |
-| LF-SHIP-13 | The Moweyds start with a shuttle on the T F Mars | LF p.13 | not-implemented |
+| LF-SHIP-13 | The Moweyds start with a shuttle on the T F Mars | LF p.13 | tested |
 | LF-SHIP-14 | The Automa explores a spaceship through its spaceship tiles, at no cost | LF p.11 | tested |
 | LF-SHIP-15 | A player with an Exploration Shuttle on a spaceship can use its action spaces; without a shuttle there they cannot | LF p.10 | tested |
 | LF-SHIP-16 | A spaceship's action space is covered by an action token when used and cannot be used again by anyone that round; the tokens leave at the end of the round | LF p.10; LF p.12 | tested |
@@ -755,3 +755,30 @@ Sources: `LF p.N` is the rulebook of the expansion (English, v1.0, 2024); `LF ar
 | LF-BASE-08 | With the expansion and fewer than 4 players the Lantids' adjustment tile covers the ability of their planetary institute: its solo/2-player side with 2 players and in the solo game, its 3-player side with 3; with 4 players the board's own ability stands | LF p.8 | tested |
 | LF-BASE-09 | Solo/2-player side: with the institute the Lantids gain 2 knowledge when they build a mine on a planet another player colonized and when they build a mine on a planet of their home type | LF p.8; LF art Boards/Overlays/LantidsInstitute2P.webp | tested |
 | LF-BASE-10 | 3-player side: with the institute a mine on a planet another player colonized gives the Lantids 2 knowledge and charges 1 power | LF p.8; LF art Boards/Overlays/LantidsInstitute3P.webp | tested |
+
+### New factions
+
+| Id | Rule | Source | Status |
+|----|------|--------|--------|
+| LF-FACTION-01 | The new factions come in two colours: the Darkanians and the Tinkeroids are pink, the Moweyds and the Space Giants turquoise; the two of a colour share a faction board, so a game holds at most one of them | LF p.7; LF p.16; LF art Races/Boards_original | tested |
+| LF-FACTION-02 | The Darkanians start with 15 credits, 7 ore, 3 knowledge and 2 Q.I.C., at level 1 of Navigation and of Economy, with 4 power tokens in area I and 2 in area II | LF art Races/Boards_original/Darkanians.webp (cut: credits, ore and knowledge from the other implementation, for the owner to confirm); RB p.6 | tested |
+| LF-FACTION-03 | The Tinkeroids start with 15 credits, 4 ore, 2 knowledge and 1 Q.I.C., at level 1 of Science, with 4 power tokens in area I and 2 in area II | LF art Races/Boards_original/Tinkeroids.webp; RB p.6 | tested |
+| LF-FACTION-04 | The Moweyds start with 15 credits, 6 ore, 5 knowledge and 2 Q.I.C., at level 1 of Gaia Project with its Gaiaformer, with 4 power tokens in area I and 4 in area II | LF art Races/Boards_original/Moweyds.webp (cut: credits, ore and knowledge from the other implementation, for the owner to confirm); RB p.6 | tested |
+| LF-FACTION-05 | The Space Giants start with 15 credits, 6 ore, 3 knowledge and 2 Q.I.C., at level 1 of Navigation, with 4 power tokens in area I and 4 in area II | LF art Races/Boards_original/SpaceGiants.webp; RB p.6 | tested |
+| LF-FACTION-06 | A new faction's income is its board's: 1 ore and 1 knowledge, the ore of its mines, and the income of its starting levels | LF art Races/Boards_original; RB p.10 | tested |
+| LF-FACTION-07 | A new faction's planetary institute gives 4 power and 1 power token, the Space Giants' 6 power and 1 power token | LF art Races/Boards_original | tested |
+| LF-FACTION-08 | The Darkanians and the Tinkeroids start on an asteroid, the Moweyds and the Space Giants on a protoplanet; another planet is refused | LF p.7; LF p.13 | tested |
+| LF-FACTION-09 | The Tinkeroids start with their planetary institute, the other three with 1 mine | LF p.7; LF p.13 | tested |
+| LF-FACTION-10 | The first structures are placed in 3 stages: the base factions except the Ivits place their 2 or 3 mines as usual, then the new factions place their structure in turn order from the first player, then the Ivits their planetary institute | LF p.8 | tested |
+| LF-FACTION-11 | Making a standard planet habitable costs the Darkanians 1 terraforming step | LF p.13; LF art Races/Boards_original/Darkanians.webp | tested |
+| LF-FACTION-12 | Making a standard planet habitable costs the Space Giants 2 terraforming steps | LF p.13; LF art Races/Boards_original/SpaceGiants.webp | tested |
+| LF-FACTION-13 | Making a Gaia planet habitable costs the Darkanians, the Tinkeroids and the Space Giants 2 Q.I.C., the Moweyds 1 | LF p.13; LF art Races/Boards_original | tested |
+| LF-FACTION-14 | The Moweyds and the Tinkeroids need 3 terraforming steps for the three standard planet types of their board and 1 step for the other four | LF p.7; LF p.13 | tested |
+| LF-FACTION-15 | The terraforming board's row of seven colours is laid at random before the factions are chosen | LF p.8 | tested |
+| LF-FACTION-16 | The Moweyds and the Tinkeroids take the colour of every base faction in the game, then, in turn order, fill their three spaces with the first colours left on the row; with both in the game each takes every base faction's colour | LF p.8 | tested |
+| LF-FACTION-17 | The Darkanians' planetary institute: the first time they colonize a planet in a space or deep-space sector they gain 2 credits and 1 knowledge; interspace tiles are no sectors | LF p.13 | not-implemented |
+| LF-FACTION-18 | The Space Giants' special action, once a round: one "Build a Mine" with 2 free terraforming steps, a third paid in ore if needed | LF p.11; LF p.13; LF art Races/Exploration/SpaceGiants.webp | not-implemented |
+| LF-FACTION-19 | The Space Giants' planetary institute gives one tech tile of their choice at once, by the rules of "Upgrade Existing Structures", once | LF p.13 | not-implemented |
+| LF-FACTION-20 | The Moweyds' planetary institute: once a round, as an action, a power ring on a planet of theirs without one; the structure's power value rises by 2 | LF p.13 | not-implemented |
+| LF-FACTION-21 | The Tinkeroids choose one of their tinkering tiles at the start of each round, three for rounds 1-3 and three for rounds 4-6, each used once and removed at the end of its round | LF p.13; LF art Races/Tinkering | not-implemented |
+| LF-FACTION-22 | The Tinkeroids' planetary institute: once a round, the action of their current tinkering tile as an action | LF p.13 | not-implemented |

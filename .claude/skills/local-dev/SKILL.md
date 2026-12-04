@@ -368,6 +368,41 @@ first such request after the stack is up. With the stack up the line is
   the other branches of the check (not recorded); the game M command with `WALK_FULL=1
   WALK_PREFER=race-action,ships,ship-actions` in place of `WALK_PREFER=race-action,ships WALK_EXPECT_RACE_ACTION=1
   WALK_EXPECT_SHUTTLE=1 STEPS=8` plays a whole game with the Gleens (not recorded).
+- The four new factions of the Lost Fleet (LF p.7, p.8, p.13: 15 the Darkanians, 16 the Tinkeroids, 17 the Moweyds, 18 the
+  Space Giants). No draw or picker offers them yet: only a dictated setup brings them into a Lost Fleet game. The setup key
+  `terraformingRow` dictates the terraforming board's row of colours (LF p.8): the seven standard `PlanetType` numbers
+  (0 Terra, 1 Swamp, 2 Desert, 3 Oxide, 4 Titanium, 5 Volcanic, 6 Ice), each once; without it the row is drawn. Four fixtures,
+  each its base fixture with only these keys changed or added: `scripts/fixtures/setups/lost-fleet-solo-darkanians.json`
+  (`"factions":[15]`), `lost-fleet-solo-moweyds.json` (`"factions":[17]`, `"terraformingRow":[0,1,2,3,4,5,6]`) and
+  `lost-fleet-solo-space-giants.json` (`"factions":[18]`), from `lost-fleet-solo-planets.json`; `lost-fleet-2p-new-factions.json`
+  (`"factions":[16,17]`, `"terraformingRow":[0,1,2,3,4,5,6]`), from `lost-fleet-2p.json`.
+  `checkFactions` (both walks, the game read back right after creating it) also checks each new faction's starting values:
+  the Darkanians 15 credits, 7 ore, 3 knowledge (the last three provisional: their board's picture is cut), 2 Q.I.C., power
+  4 / 2, level 1 in Navigation and Economy; the Tinkeroids 15, 4, 2, 1 Q.I.C., 4 / 2, Science 1; the Moweyds 15, 6, 5
+  (provisional), 2 Q.I.C., 4 / 4, Gaia Project 1; the Space Giants 15, 6, 3, 2 Q.I.C., 4 / 4, Navigation 1; every other area
+  at 0. The Tinkeroids and the Moweyds have `threeStepPlanetTypes`, 3 different standard types holding the home type of every
+  base faction in the game (the Automa's included); no other player has the key. Its line stays `factions: <n> checked`.
+  `checkStartingStructures` (`scripts/walk/common.mjs`) runs once per walk on the first read of the game in the rounds,
+  before any move of round 1 (`pnpm walk`: the first call of `06-round.mjs`; `pnpm walk:solo`: the first turn in the
+  rounds): each new faction has exactly one structure on the map, on asteroids (15, 16) or a protoplanet (17, 18), a
+  planetary institute for 16 and a mine for the others; the Moweyds have exactly one shuttle, on the T F Mars (ship 2), and no
+  other new faction has one; their points are still the starting VP. It prints `starting structures: <n> checked` (the new
+  factions in the game; 0 in any other game) and stops the walk on a miss; a two-player walk whose steps end before the
+  rounds logs `starting structures: not checked, the rounds did not begin`. `pnpm walk`'s `checkFactionsOnPage` also opens
+  each new faction's player area: exactly one drawn `[data-faction-board="<raceId>"]` and, for 16 and 17, exactly three
+  drawn `[data-three-step-type]`, the API's types in its order (none for 15 and 18); a miss is an ERROR line.
+  The commands (`WALK_API_URL`/`WALK_APP_URL` as needed; the Automa plays the Geodens, neither pink nor turquoise):
+  `WALK_EXPANSION=lost-fleet WALK_SETUP=scripts/fixtures/setups/lost-fleet-solo-darkanians.json WALK_AUTOMA_FACTION=11
+  WALK_START_HEXES=I2-0 STEPS=8 node scripts/walk/solo.mjs` (game R: the Darkanians' mine on the asteroids `I2-0`, after the
+  Automa's two mines), the recording `solo-darkanians-lost-fleet`;
+  `WALK_EXPANSION=lost-fleet WALK_SETUP=scripts/fixtures/setups/lost-fleet-solo-moweyds.json WALK_AUTOMA_FACTION=11
+  WALK_START_HEXES=I4-0 STEPS=8 node scripts/walk/solo.mjs` (game S: the Moweyds' mine on the protoplanet `I4-0`, their
+  shuttle on the T F Mars, three-step types Volcanic, Terra, Swamp), the recording `solo-moweyds-lost-fleet`;
+  `WALK_EXPANSION=lost-fleet WALK_SETUP=scripts/fixtures/setups/lost-fleet-2p-new-factions.json WALK_START_HEXES=I2-0,I4-0
+  node scripts/walk/walk.mjs` (game T: the Tinkeroids' institute on `I2-0` and the Moweyds' mine on `I4-0`; its 12 steps
+  pass, its live check 2 fails as on main), the recording `opening-2p-new-factions-lost-fleet`. Not recorded: the game R
+  command with `lost-fleet-solo-space-giants.json`, `WALK_START_HEXES=I4-0` and `STEPS=6` (the Space Giants' start), and
+  with `WALK_FULL=1 WALK_PREFER=new-planets,ships` in place of `STEPS=8` (a whole game with the Darkanians).
 - `pnpm container:smoke`, from the repository root, builds the server image
   (`docker build Backend`, tagged `gaiaproject-server:smoke`) and runs it against the local stack: it needs
   Docker and the running Supabase stack, uses port 5081 (and 9090 inside one

@@ -1,4 +1,4 @@
-import {chromium, open, W, APP, finish, api, accessToken, userId, watchRealtime, until, isAuthCookie, isGameRequest, expiredSessionCookies} from './common.mjs';
+import {chromium, open, W, APP, finish, api, accessToken, userId, watchRealtime, until, isAuthCookie, isGameRequest, expiredSessionCookies, checkStartingStructures} from './common.mjs';
 import fs from 'node:fs';
 const steps = +process.argv[2]; const prefix = process.argv[3] || 'r';
 const prefer = (process.argv[4]||'').split(',').filter(Boolean);
@@ -8,7 +8,10 @@ const startHexes = (process.env.WALK_START_HEXES ?? '').split(',').map(h=>h.trim
 // `examine` among the preferences (walk.mjs's WALK_PREFER=artifacts): an exploration aims at the Twilight, a full game examines
 // and explores before VARIETY, and the end logs the artifacts each player took (an ERROR with WALK_EXPECT_ARTIFACT=1 when none)
 const examine = prefer.includes('examine');
-const SETUP = 0, TWILIGHT = 0;
+const SETUP = 0, ROUNDS = 1, TWILIGHT = 0;
+// the new factions' starting structures are checked once per walk: by the first call (prefix "replay"), on its first read of
+// the game in the rounds, before any move of round 1
+let structuresChecked = prefix !== 'replay';
 const gameId = fs.readFileSync(W+'/game-id.txt','utf8').trim(); let done = 0;
 const gameSlug = fs.readFileSync(W+'/game-slug.txt','utf8').trim();
 // FULL=1: play until the game is over (at most `steps` steps): each player makes PER_ROUND moves a round, then passes;
@@ -151,6 +154,7 @@ try {
     logs.push('RELOAD '+t+': navs '+navs0+'->'+navs[t]+'; status before "'+st0+'" after "'+await status(p)+'"; session cookies: '+hasSession+'; url '+p.url()); }
   for (let i=1;i<=steps;i++){
     if (FULL) { const g = await game(); if (g.ended) { logs.push('ENDED after round '+g.currentRound+': '+g.players.map(p=>p.username+' '+p.state.points).join(', ')); break; } }
+    if (!structuresChecked) { const g = await game(); if (g.currentPhase === ROUNDS) { structuresChecked = true; logs.push(checkStartingStructures(g)); } }
     let active=null, k=null;
     for (let w=0;w<20 && !active;w++){ for (const t of ['p1','p2']) { k = await kind(P[t].p); if (k){ active=t; break; } } if(!active) await P.p1.p.waitForTimeout(500); }
     if (!active){ throw new Error('step '+i+': nobody can act; p1="'+await status(P.p1.p)+'" p2="'+await status(P.p2.p)+'"'); }
@@ -259,6 +263,8 @@ try {
     await o.screenshot({path:W+'/'+prefix+i+'-'+other+'-other.png'});
     logs.push('   mover now "'+await status(a)+'"; other before "'+before.st+'" after "'+await status(o)+'"; other game query GETs '+before.loads+'->'+gameLoads[other]+', navs '+before.navs+'->'+navs[other]);
   }
+  // the last step may have been the setup's last move: the rounds then begin after the loop
+  if (!structuresChecked) { const g = await game(); if (g.currentPhase === ROUNDS) { structuresChecked = true; logs.push(checkStartingStructures(g)); } else logs.push('starting structures: not checked, the rounds did not begin'); }
   if (LIVE && (armed || liveChecks.length)) throw new Error('live checks not run: '+[...(armed ? [armed.n] : []), ...liveChecks].join(', '));
 } catch(e){ logs.push('ERROR '+e.stack); for (const t of ['p1','p2']) await P[t].p.screenshot({path:W+'/'+prefix+'-error-'+t+'.png'}); }
 if (examine) {
