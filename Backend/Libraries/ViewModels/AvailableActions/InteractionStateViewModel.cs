@@ -67,5 +67,8 @@ namespace GaiaProject.ViewModels.AvailableActions
 		/// </summary>
 		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public bool? FreeAsteroidMine { get; set; }
+		/// <summary>The artifacts of the Twilight the player can take; only on that action.</summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public List<ArtifactType> ClickableArtifacts { get; set; }
 	}
 }

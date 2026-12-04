@@ -51,6 +51,8 @@ namespace GaiaProject.Engine.Logic.Utils
 						.Select(t => t.Id)
 						.ToList();
 					return UpdateIncomeFromStandardTiles(standardTiles, playerState);
+				case IncomeSource.Artifact:
+					return UpdateIncomeFromArtifacts(playerState);
 			}
 		}
 
@@ -410,6 +412,36 @@ namespace GaiaProject.Engine.Logic.Utils
 			var playerIncomes = playerState.Incomes.Where(inc => inc.SourceType != IncomeSource.StandardTechnologyTile).ToList();
 			playerIncomes.AddRange(tiles.SelectMany(t => FromStandardTechnologyTile(t)));
 			return playerIncomes;
+		}
+
+		private static List<Income> UpdateIncomeFromArtifacts(PlayerState playerState)
+		{
+			var playerIncomes = playerState.Incomes.Where(inc => inc.SourceType != IncomeSource.Artifact).ToList();
+			playerIncomes.AddRange((playerState.Artifacts ?? new List<ArtifactType>()).SelectMany(FromArtifact));
+			return playerIncomes;
+		}
+
+		/// <summary>The income of an artifact (LF p.15; LF art Boards/Artifacts): the other eleven give theirs at once, or none.</summary>
+		private static List<Income> FromArtifact(ArtifactType artifact)
+		{
+			var incomes = new List<Income>();
+			switch (artifact)
+			{
+				case ArtifactType.Income1Knowledge1Ore:
+					incomes.Add(new ResourceIncome { Knowledge = 1, Ores = 1 });
+					break;
+				case ArtifactType.IncomePowerTokensInAreaThree:
+					incomes.Add(new AreaThreePowerTokenIncome { PowerTokens = 2 });
+					break;
+			}
+			return incomes
+				.Select(inc =>
+				{
+					inc.SourceId = artifact.ToString();
+					inc.SourceType = IncomeSource.Artifact;
+					return inc;
+				})
+				.ToList();
 		}
 
 		#endregion

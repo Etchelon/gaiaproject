@@ -140,7 +140,13 @@ first such request after the stack is up. With the stack up the line is
   checks, `pnpm walk:solo` once when the rounds begin): in a Lost Fleet game the tab "Research Board" holds exactly one
   `[data-economy-tile="<the API's side>"]` and the tab "Scoring Board" exactly one `[data-scoring-extension]` with one
   `[data-extension-tile="<the API's tile>"]` inside; in a base game none of the three exists. A miss is an ERROR line.
-  Then back to "Map".
+  Then back to "Map". Both walks also check the Twilight's artifacts of the game read back (`checkArtifacts` in
+  `scripts/walk/common.mjs`): in a 2-player Lost Fleet game the Twilight (ship 0) holds `artifacts` with 2 entries, none
+  null, different, each an `ArtifactType` of 0 to 12 (the named ones, in order, with a setup that names `artifacts`); in
+  a solo Lost Fleet game (no Twilight, LF p.11) no ship has the key; no other ship and no player has it; a base game has
+  no `ships`. A miss stops the walk. `pnpm walk` then checks them on the page, in a Lost Fleet game only, after its
+  other page checks (`checkArtifactsOnPage`): the tab "Ships" holds one drawn `[data-artifact="<n>"]` for each artifact
+  the API lists and no other, else an ERROR line; then back to "Map".
 - `WALK_SETUP=<path of a JSON file holding a setup>`: the walk creates the game by the API with that setup (factions
   and tiles as named; the API takes it in Development only) instead of by the form, e.g.
   `scripts/fixtures/setups/base-2p.json` (Xenos for the creator, Terrans for the other player). In a solo Lost Fleet
@@ -154,7 +160,25 @@ first such request after the stack is up. With the stack up the line is
   `extraAdvancedTile` the advanced tile on the scoring board extension (an `AdvancedTechnologyTileType` number, none of
   `advancedTiles` when that is named too); without them they are drawn at random. `lost-fleet-2p.json` names the power
   side, `lost-fleet-solo-planets.json` the VP side, both the tile 3; `scripts/fixtures/setups/lost-fleet-solo-power.json`
-  is `lost-fleet-solo-planets.json` with the power side, nothing else changed.
+  is `lost-fleet-solo-planets.json` with the power side, nothing else changed. In a Lost Fleet game with the Twilight
+  only (not the solo game), the setup key `artifacts` lists the artifacts laid on the Twilight's places, in order: as
+  many `ArtifactType` numbers (0 to 12) as players, all different; without it they are drawn at random.
+  `lost-fleet-2p.json` names `[1,4]` (3 credits and 3 ore; the asteroid mine).
+- Three more variables aim the two-player walk (`pnpm walk`, `pnpm walk:full`; `scripts/walk/06-round.mjs` reads the
+  first and the last): `WALK_START_HEXES=<id,id,...>`: in the setup, the first hex of the list among the clickable ones
+  (their `data-hex-id`) is clicked (each player is offered only hexes of its own planet type, so one list serves both
+  players); `WALK_PREFER=artifacts` (the only value the two-player walk knows; another one exits 2): every round call
+  prefers `end turn,examine,explore,colonize,research,charge` in place of `end turn,colonize,research,charge`, an
+  "Explore" aims at the Twilight (the hex whose `spaceship` is 0) when it is offered, a whole game examines and
+  explores before its other moves, and "Examine an artifact" takes the first artifact offered on the Ships view; each
+  round call then logs `artifacts: p1 <n>, p2 <m>` (the length of each player's `state.artifacts`, read from the API),
+  and the walk prints `walk: artifacts: p1 <n>, p2 <m>` after the first one. `WALK_EXPECT_ARTIFACT=1` with `WALK_PREFER=artifacts`
+  makes a round call fail with an ERROR line when both are 0 (without `WALK_PREFER=artifacts` the walk exits 2). An artifact taken in round 1:
+  `WALK_EXPANSION=lost-fleet WALK_SETUP=scripts/fixtures/setups/lost-fleet-2p.json WALK_START_HEXES=1-7,3-16,1-8,2-10,3-18
+  WALK_PREFER=artifacts WALK_EXPECT_ARTIFACT=1 STEPS=20 node scripts/walk/walk.mjs` (the Xenos first, the Terrans
+  second, on the starting hexes of the rule tests' board, from which the Terrans reach the Twilight on `I1-0` with
+  their starting Q.I.C.); the recording `2p-artifact-lost-fleet` came from it. The same with `WALK_FULL=1` in place of
+  `WALK_EXPECT_ARTIFACT=1 STEPS=20` plays a whole game with the artifacts (not recorded).
 - `EXPANSION=lost-fleet`: `node scripts/web-play.mjs` makes its first game a Lost Fleet one.
 - Beside another checkout's apps on 5080 and 3000 (the same local Supabase), run this checkout's on 5090 and 3010, each
   as a background task, and put `WALK_API_URL=http://localhost:5090 WALK_APP_URL=http://localhost:3010` (walk) or
@@ -256,7 +280,12 @@ first such request after the stack is up. With the stack up the line is
   Economy tile existed, so every recorded game with ships holds both; `opening-solo-lost-fleet` and
   `solo-asteroid-lost-fleet` are older and hold neither. The extension's tile in a whole game: the asteroid command with
   `WALK_STARTING_VPS=25 WALK_FULL=1 WALK_PREFER=ships,ship-actions,ship-pieces,extension` in place of its last three
-  variables (not recorded); its boards line tells whether the tile was taken.
+  variables (not recorded); its boards line tells whether the tile was taken. `opening-2p-lost-fleet` was made again,
+  by the same command, once the artifacts existed (its 12 steps pass, its live check 2 fails as on main), so both
+  recorded 2-player games hold the Twilight's artifacts (`[1,4]`); the solo recordings hold none (the solo game has no
+  Twilight). The artifacts taken in a recorded game: `2p-artifact-lost-fleet` (the command of the two-player walk's
+  variables above, with `WALK_API_URL`/`WALK_APP_URL` as needed: its 20 steps pass, each player takes an artifact,
+  `walk: artifacts: p1 1, p2 1`; its live check 2 fails as on main).
 - `pnpm container:smoke`, from the repository root, builds the server image
   (`docker build Backend`, tagged `gaiaproject-server:smoke`) and runs it against the local stack: it needs
   Docker and the running Supabase stack, uses port 5081 (and 9090 inside one

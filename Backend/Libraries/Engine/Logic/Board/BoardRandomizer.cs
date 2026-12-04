@@ -80,8 +80,9 @@ namespace GaiaProject.Engine.Logic.Board
 		/// <summary>
 		/// One board for each ship on the map, none for a map without ships (a base game). Each ship holds one of the new
 		/// federation tokens, and each ship with a place for one a stack of one kind of the new standard tech tiles, all
-		/// dictated or dealt at random (LF p.6, p.11). In the solo game the Automa has already explored one ship, dictated or
-		/// drawn at random (LF p.11): its shuttle stands on that ship's first space.
+		/// dictated or dealt at random (LF p.6, p.11), and the Twilight as many artifacts as players. In the solo game the
+		/// Automa has already explored one ship, dictated or drawn at random (LF p.11): its shuttle stands on that ship's
+		/// first space.
 		/// </summary>
 		private void RandomizeShips()
 		{
@@ -110,6 +111,13 @@ namespace GaiaProject.Engine.Logic.Board
 					ship.TechTiles = LostFleetRules.HasATechTilePlace(ship.Id) ? NewStack(tiles.Dequeue()) : null;
 					ship.FederationToken = tokens.Dequeue();
 				}
+			}
+			// As many artifacts as players on the Twilight, the others back to the box (LF p.6); the solo board has no Twilight (LF p.11)
+			var twilight = Board.LostFleet.Ships.SingleOrDefault(s => s.Id == Spaceship.Twilight);
+			if (twilight != null)
+			{
+				var artifacts = _setup?.Artifacts ?? Shuffled(GameCatalog.OnShips<ArtifactType>(_expansion)).Take(_nPlayers).ToArray();
+				twilight.Artifacts = artifacts.Select(a => (ArtifactType?)a).ToList();
 			}
 			if (_soloAgainstAutoma)
 			{

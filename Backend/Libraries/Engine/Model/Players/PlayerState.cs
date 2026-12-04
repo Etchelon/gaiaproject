@@ -53,6 +53,10 @@ namespace GaiaProject.Engine.Model.Players
 		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public GrantedMine? OwedMine { get; set; }
 
+		/// <summary>The artifacts the player took from the Twilight, in the order taken (LF p.9); null until the first.</summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public List<ArtifactType> Artifacts { get; set; }
+
 		public PlayerState Clone()
 		{
 			return new PlayerState
@@ -78,6 +82,7 @@ namespace GaiaProject.Engine.Model.Players
 				RoundBooster = RoundBooster?.Clone(),
 				PendingShipEffect = PendingShipEffect,
 				OwedMine = OwedMine,
+				Artifacts = Artifacts?.ToList(),
 				Federations = Federations?.Select(fed => fed.Clone()).ToList(),
 				FederationTokens = FederationTokens.Select(fed => fed.Clone()).ToList()
 			};

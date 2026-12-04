@@ -1,6 +1,7 @@
 using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Model.Actions;
+using GaiaProject.Engine.Model.Decisions;
 using GaiaProject.Engine.Model.Players;
 using Rules.Test.Scenario;
 
@@ -84,6 +85,31 @@ namespace Rules.Test.Technology
 			SelectedSatellites = new() { "3-14" },
 			SelectedFederationToken = FederationTokenType.Credits,
 		};
+
+		/// <summary>
+		/// The race gets the standard tile Covered and a federation token green side up, then, in its own turn, upgrades the
+		/// trading station put on hexId (one of its starting mines) to a research lab with 3 ore and 5 credits given; the power
+		/// offers of the other players are accepted. With the tile choice pending its VP are set to points. The tiles, the
+		/// token, the trading station and the VP are shortcuts; the upgrade is played.
+		/// </summary>
+		public static RuleGame ReadyForATileAfterAnUpgrade(RuleGame g, Race race, string hexId, int points)
+		{
+			g.GiveTechnologyTile(race, (int)Covered, advanced: false)
+				.Edit(race, state => state.FederationTokens.Add(FederationToken.FromBonus(FederationTokenType.Credits)))
+				.PlaceBuilding(race, hexId, BuildingType.TradingStation)
+				.Edit(race, state =>
+				{
+					state.Resources.Ores += 3;
+					state.Resources.Credits += 5;
+				});
+			g.Play(race, RuleSteps.UpgradeTo(hexId, BuildingType.ResearchLab));
+			while (g.Game.ActivePlayer?.Actions.PendingDecision is ChargePowerDecision)
+			{
+				g.Play(g.ActiveRace, new ChargePowerAction { Accepted = true });
+			}
+			g.Expect($"{race} decision after the upgrade", PendingDecisionType.ChooseTechnologyTile, g.Player(race).Actions.PendingDecision?.Type);
+			return g.Edit(race, state => state.Points = points);
+		}
 
 		/// <summary>Gives an advanced tile by the shortcut, covering a standard tile given first. No rule runs.</summary>
 		public static RuleGame GiveAdvancedTile(RuleGame g, Race race, AdvancedTechnologyTileType tile, StandardTechnologyTileType covered = Covered)

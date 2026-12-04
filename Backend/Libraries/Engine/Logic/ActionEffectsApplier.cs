@@ -36,6 +36,7 @@ namespace GaiaProject.Engine.Logic
 			effectsOnPlayer.OfType<BuildingDeployedEffect>().ToList().ForEach(eff => eff.ApplyTo(newGameState));
 			effectsOnPlayer.OfType<PlanetTurnedGaiaEffect>().SingleOrDefault()?.ApplyTo(newGameState);
 			effectsOnPlayer.OfType<ShuttlePlacedEffect>().SingleOrDefault()?.ApplyTo(newGameState);
+			effectsOnPlayer.OfType<ArtifactTakenEffect>().SingleOrDefault()?.ApplyTo(newGameState);
 			effectsOnPlayer.OfType<GaiaformerRetiredEffect>().SingleOrDefault()?.ApplyTo(newGameState);
 			effectsOnPlayer.OfType<AmbasBuildingsSwappedEffect>().SingleOrDefault()?.ApplyTo(newGameState);
 			effectsOnPlayer.OfType<BescodsIncreasePowerValueOfBuildingsOnTitaniumPlanetsEffect>().SingleOrDefault()?.ApplyTo(newGameState);

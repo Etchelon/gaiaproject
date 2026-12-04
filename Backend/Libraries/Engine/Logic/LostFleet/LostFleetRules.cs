@@ -120,6 +120,24 @@ namespace GaiaProject.Engine.Logic.LostFleet
 		}
 
 		/// <summary>
+		/// The deep space sector tiles on which the player has colonized a planet: a structure of theirs on a planet, or their
+		/// Lost Planet; a Gaiaformer, a satellite or a space station colonizes nothing. 0 on a map without deep space tiles.
+		/// </summary>
+		public static int DeepSpaceSectorsColonizedBy(GaiaProjectGame game, string playerId)
+		{
+			return game.BoardState.Map.Hexes
+				.Where(h => h.TileKind == TileKind.DeepSpace && h.Buildings.Any(b => b.PlayerId == playerId && Colonizes(b.Type)))
+				.Select(h => h.SectorId)
+				.Distinct()
+				.Count();
+		}
+
+		private static bool Colonizes(BuildingType type)
+		{
+			return type is not (BuildingType.Gaiaformer or BuildingType.Satellite or BuildingType.IvitsSpaceStation);
+		}
+
+		/// <summary>
 		/// Null when the player meets what the extension's side asks in place of the research level (LF p.10): at least 25 VP,
 		/// or a shuttle on 3 different spaceships; otherwise the refusal's text.
 		/// </summary>

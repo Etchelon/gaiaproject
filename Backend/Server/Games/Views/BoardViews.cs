@@ -30,6 +30,8 @@ public static partial class GameViews
 					// A ship of a game set up before the pieces holds none: its view stays as it was
 					TechTiles = ship.TechTiles is { } pile ? TechnologyTilePile(pile) : null,
 					FederationToken = ship.FederationToken,
+					// The Twilight's places with their empty ones; none on the other ships and on a Twilight set up before the artifacts
+					Artifacts = ship.Artifacts?.ToList(),
 				})
 				.ToList(),
 			// A game set up before the extension has none: its view stays as it was

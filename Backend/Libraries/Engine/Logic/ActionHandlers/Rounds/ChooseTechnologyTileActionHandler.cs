@@ -38,7 +38,7 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 				var pointsGain = tile switch
 				{
 					AdvancedTechnologyTileType.Immediate2PointsPerGaiaPlanet => new PointsGain(Player.State.GaiaPlanets * 2, $"advanced tile {tile}"),
-					AdvancedTechnologyTileType.Immediate2PointsPerMine => new PointsGain((playersBuildings.Mines + (playersBuildings.HasLostPlanet ? 1 : 0)) * 2, $"advanced tile {tile}"),
+					AdvancedTechnologyTileType.Immediate2PointsPerMine => new PointsGain((playersBuildings.Mines + (playersBuildings.HasLostPlanet ? 1 : 0) + ArtifactRules.Mines(Player.State)) * 2, $"advanced tile {tile}"),
 					AdvancedTechnologyTileType.Immediate4PointsPerTradingStation => new PointsGain(playersBuildings.TradingStations * 4, $"advanced tile {tile}"),
 					AdvancedTechnologyTileType.Immediate2PointsPerSector => new PointsGain(numPlayersSectors * 2, $"advanced tile {tile}"),
 					AdvancedTechnologyTileType.Immediate5PointsPerFederation => new PointsGain(Player.State.FederationTokens.Count * 5, $"advanced tile {tile}"),

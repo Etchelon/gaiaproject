@@ -11,6 +11,8 @@ namespace GaiaProject.Engine.Enums
 		ScienceTrack,
 		RoundBooster,
 		StandardTechnologyTile,
+		/// <summary>The artifacts of the Twilight with an income (LF p.15; LF art Boards/Artifacts/1k1o.webp, pwt.webp).</summary>
+		Artifact,
 	}
 
 	public static partial class EnumFormatters

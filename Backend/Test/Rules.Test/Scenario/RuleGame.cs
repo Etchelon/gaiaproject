@@ -85,8 +85,8 @@ namespace Rules.Test.Scenario
 		/// <summary>
 		/// A 2-player Lost Fleet game on the board of Boards.LostFleet, made by GameManager.CreateGame with these races in
 		/// this turn order, in the initial placement of the setup. The ships hold the pieces of Boards.LostFleetShips, the
-		/// Economy tile shows the side of Boards.LostFleetEconomyTile and the scoring board extension holds
-		/// Boards.LostFleetExtensionTile.
+		/// Twilight the artifacts of Boards.LostFleetArtifacts, the Economy tile shows the side of Boards.LostFleetEconomyTile
+		/// and the scoring board extension holds Boards.LostFleetExtensionTile.
 		/// </summary>
 		public static RuleGame StartLostFleet(params Race[] racesInTurnOrder)
 		{
@@ -101,8 +101,8 @@ namespace Rules.Test.Scenario
 
 		/// <summary>
 		/// StartLostFleet with more of the setup named: dictate changes the setup the helper would send (the factions, the map of
-		/// Boards.LostFleet(2), Boards.LostFleetShips(2), Boards.LostFleetEconomyTile, Boards.LostFleetExtensionTile) before the
-		/// game is created.
+		/// Boards.LostFleet(2), Boards.LostFleetShips(2), Boards.LostFleetEconomyTile, Boards.LostFleetExtensionTile,
+		/// Boards.LostFleetArtifacts) before the game is created.
 		/// </summary>
 		public static RuleGame StartLostFleet(Action<DictatedSetup> dictate, params Race[] racesInTurnOrder)
 		{
@@ -131,6 +131,7 @@ namespace Rules.Test.Scenario
 					Ships = Boards.LostFleetShips(2),
 					EconomyTile = Boards.LostFleetEconomyTile,
 					ExtraAdvancedTile = Boards.LostFleetExtensionTile,
+					Artifacts = Boards.LostFleetArtifacts,
 				},
 			};
 			dictate(command.Setup);

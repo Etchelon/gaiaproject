@@ -1,6 +1,7 @@
 import {
 	ActionSpaceKind,
 	type AdvancedTechnologyTileType,
+	type ArtifactType,
 	BuildingType,
 	MoveEventKind,
 	type Race,
@@ -19,7 +20,8 @@ export type SpriteSpec =
 	| { kind: 'standard-tile'; tile: StandardTechnologyTileType }
 	| { kind: 'advanced-tile'; tile: AdvancedTechnologyTileType }
 	| { kind: 'federation-token'; token: FederationTokenType }
-	| { kind: 'booster'; booster: RoundBoosterType };
+	| { kind: 'booster'; booster: RoundBoosterType }
+	| { kind: 'artifact'; artifact: ArtifactType };
 
 export interface EventTargets {
 	/** the keys of what the event changed: they glow */
@@ -148,6 +150,11 @@ export function targetsOf(event: MoveEventDto, game: GameStateDto): EventTargets
 				fly({ kind: 'booster', booster: event.booster }, animKey.booster(event.booster), box);
 				changed(playerId ? animKey.playerBooster(playerId, event.booster) : null);
 			}
+			changed(box);
+			break;
+		case MoveEventKind.ArtifactTaken:
+			// from the Twilight, drawn on the Ships view (found only while that view is shown)
+			if (event.artifact !== undefined) fly({ kind: 'artifact', artifact: event.artifact }, animKey.artifact(event.artifact), box);
 			changed(box);
 			break;
 		case MoveEventKind.ActionSpacesReset:

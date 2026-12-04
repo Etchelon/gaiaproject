@@ -2,7 +2,7 @@ import { Spaceship } from '#lib/dto/enums.js';
 
 /**
  * Where things sit on each ship's picture, in percentages of the picture (x of its width, y of its height), measured by
- * eye on a test page that draws each piece over the four pictures. Later parts add the artifacts here.
+ * eye on a test page that draws each piece over the four pictures.
  */
 export interface ShipLayout {
 	/** under Boards/Ships/ */
@@ -18,6 +18,11 @@ export interface ShipLayout {
 	techTile?: PiecePlace;
 	/** the federation token, on the shield under the action spaces */
 	federationToken: PiecePlace;
+	/**
+	 * the Twilight's artifacts: their places, the ovals on its right, in their order (upper left, upper right, lower left,
+	 * lower right), and an artifact's width in percentages of the picture's width; one field so neither comes without the other
+	 */
+	artifacts?: { places: [number, number][]; width: number };
 }
 
 /** A piece's centre (x, y) and width, in percentages of the picture, as the action spaces are given */
@@ -41,7 +46,17 @@ export const SHIP_LAYOUTS: Record<Spaceship, ShipLayout> = {
 			[54.9, 54.4]
 		],
 		actionSpaceSize: 10.5,
-		federationToken: { x: 60.3, y: 77.0, width: 7.5 }
+		federationToken: { x: 60.3, y: 77.0, width: 7.5 },
+		// the right column of ovals sits a little lower at the top and higher at the bottom than the left one
+		artifacts: {
+			places: [
+				[74.1, 28.5],
+				[90.1, 31.0],
+				[74.1, 69.9],
+				[90.1, 67.2]
+			],
+			width: 11.2
+		}
 	},
 	[Spaceship.Rebellion]: {
 		picture: 'Rebellion.webp',

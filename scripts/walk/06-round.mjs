@@ -1,7 +1,14 @@
-import {chromium, open, W, APP, finish, api, accessToken, watchRealtime, until, isAuthCookie, isGameRequest, expiredSessionCookies} from './common.mjs';
+import {chromium, open, W, APP, finish, api, accessToken, userId, watchRealtime, until, isAuthCookie, isGameRequest, expiredSessionCookies} from './common.mjs';
 import fs from 'node:fs';
 const steps = +process.argv[2]; const prefix = process.argv[3] || 'r';
 const prefer = (process.argv[4]||'').split(',').filter(Boolean);
+// WALK_START_HEXES=<id,id,...>: in the setup, the first of these hexes among the clickable ones is clicked (each player is
+// offered only hexes of its own planet type, so one list serves both), as solo.mjs aims its starting structures
+const startHexes = (process.env.WALK_START_HEXES ?? '').split(',').map(h=>h.trim()).filter(Boolean);
+// `examine` among the preferences (walk.mjs's WALK_PREFER=artifacts): an exploration aims at the Twilight, a full game examines
+// and explores before VARIETY, and the end logs the artifacts each player took (an ERROR with WALK_EXPECT_ARTIFACT=1 when none)
+const examine = prefer.includes('examine');
+const SETUP = 0, TWILIGHT = 0;
 const gameId = fs.readFileSync(W+'/game-id.txt','utf8').trim(); let done = 0;
 const gameSlug = fs.readFileSync(W+'/game-slug.txt','utf8').trim();
 // FULL=1: play until the game is over (at most `steps` steps): each player makes PER_ROUND moves a round, then passes;
@@ -50,6 +57,17 @@ let guard=0, attempt=0, lastN=1, chosen=null, noProg=0; const excluded=new Set()
 const avoid=new Set(); const forcePass={};
 // the game as the API shows it to p1, without its timestamps: a step counts only when this changed
 const snap = async () => JSON.stringify(await game(), (k,v) => k==='timestamp' ? undefined : v);
+// the hex to click, by the id its clickable shape carries (data-hex-id), with the reason; null to click as usual
+async function aim(a) {
+  if (!startHexes.length && !examine) return null;
+  const g = await game();
+  const ids = await clickables(a).evaluateAll(els => els.map(e => e.getAttribute('data-hex-id')));
+  if (g.currentPhase === SETUP) { const h = startHexes.find(id => ids.includes(id)); return h ? {index: ids.indexOf(h), why: 'starting hex '+h} : null; }
+  if (!examine || !/^explore/i.test(chosen ?? '')) return null;
+  const twilight = g.boardState.map.sectors.flatMap(s => s.hexes).find(h => h.spaceship === TWILIGHT)?.id;
+  const index = twilight ? ids.indexOf(twilight) : -1;
+  return index >= 0 ? {index, why: 'the Twilight '+twilight} : null;
+}
 const statuses = async () => 'p1="'+await status(P.p1.p)+'" p2="'+await status(P.p2.p)+'"';
 let prevSnap = null;
 // check 2: tab switches fire visibilitychange, and the page calls Connect each time: nothing new may be fetched or joined
@@ -174,7 +192,7 @@ try {
         const own = g.players.find(p=>p.id===g.activePlayer.id).state.resources, poor = own.credits < 6 || own.ores < 6;
         const passing = forcePass[active]===g.currentRound;
         if ((moves[key]??0) < PER_ROUND && guard < 4 && !passing) {
-          const order = [...VARIETY].sort((x,y)=>(used[x]??0)-(used[y]??0)).filter(pr=>!(poor && (pr==='power action' || pr==='booster')));
+          const order = [...(examine ? ['examine','explore'] : []), ...[...VARIETY].sort((x,y)=>(used[x]??0)-(used[y]??0))].filter(pr=>!(poor && (pr==='power action' || pr==='booster')));
           for (const pr of order){ idx = texts.findIndex(t=>!excluded.has(t) && !avoid.has(t) && t.toLowerCase().includes(pr)); if (idx>=0) { used[pr]=(used[pr]??0)+1; break; } }
           if (idx>=0) moves[key]=(moves[key]??0)+1;
         } }
@@ -187,8 +205,10 @@ try {
       if (++guard>(FULL?12:8)) throw new Error('stuck choosing actions'); i--; continue;
     } else if (k==='click'){
       const n = await clickables(a).count(); lastN = n;
-      await clickables(a).nth(attempt % n).click({force:true}); await a.waitForTimeout(800);
-      logs.push('   clicked #'+(attempt % n)+' of '+n+' -> "'+await status(a)+'"');
+      // an aimed click on the first attempt only: a refused one is followed by the usual ones
+      const target = attempt === 0 ? await aim(a) : null; const index = target ? target.index : attempt % n;
+      await clickables(a).nth(index).click({force:true}); await a.waitForTimeout(800);
+      logs.push('   clicked #'+index+' of '+n+(target ? ' ('+target.why+')' : '')+' -> "'+await status(a)+'"');
       const conf = primaryBtn(a).filter({hasNotText:/^\s*Actions\s*$/});
       // a choice between commands before the confirmation (what to upgrade to, the satellites' Done)
       const choice = cmdBtns(a).filter({hasNotText:/^\s*(cancel|abort|reset)\s*$/i});
@@ -241,5 +261,13 @@ try {
   }
   if (LIVE && (armed || liveChecks.length)) throw new Error('live checks not run: '+[...(armed ? [armed.n] : []), ...liveChecks].join(', '));
 } catch(e){ logs.push('ERROR '+e.stack); for (const t of ['p1','p2']) await P[t].p.screenshot({path:W+'/'+prefix+'-error-'+t+'.png'}); }
+if (examine) {
+  try {
+    const g = await game(); const taken = tag => g.players.find(pl => pl.id === userId(tag))?.state?.artifacts?.length ?? 0;
+    const n1 = taken('p1'), n2 = taken('p2');
+    logs.push('artifacts: p1 '+n1+', p2 '+n2);
+    if (process.env.WALK_EXPECT_ARTIFACT === '1' && n1 + n2 === 0) logs.push('ERROR no player took an artifact (WALK_EXPECT_ARTIFACT=1)');
+  } catch(e){ logs.push('ERROR reading the artifacts taken: '+e.stack); }
+}
 logs.push('DONE '+done);
 await finish(logs, browser);

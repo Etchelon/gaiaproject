@@ -1,5 +1,6 @@
 import {
 	AdvancedTechnologyTileType,
+	ArtifactType,
 	BuildingType,
 	FederationTokenType,
 	PowerActionType,
@@ -24,6 +25,7 @@ type LocalizableEnum =
 	| 'QicActionType'
 	| 'RoundBoosterType'
 	| 'Spaceship'
+	| 'ArtifactType'
 	| 'ActiveView';
 
 const advancedTiles = new Map<AdvancedTechnologyTileType, string>([
@@ -169,6 +171,23 @@ const shipActions = new Map<number, string>([
 	[shipActionId(Spaceship.Eclipse, 3), 'a free mine on asteroids']
 ]);
 
+// The engine's [Description] of each artifact (LF p.15; LF art Boards/Artifacts)
+const artifacts = new Map<ArtifactType, string>([
+	[ArtifactType.Income1Knowledge1Ore, '+1 Knw +1 Ore'],
+	[ArtifactType.Immediate3Credits3Ores, '3 Credits 3 Ores'],
+	[ArtifactType.Immediate3Knowledge1Qic, '3 Knw 1 Qic'],
+	[ArtifactType.Immediate5Credits2Ores, '5 Credits 2 Ores'],
+	[ArtifactType.AsteroidMine, '7VP, a mine on asteroids'],
+	[ArtifactType.Immediate3PointsPerDeepSpaceSector, '3VP x Deep space sector'],
+	[ArtifactType.RescoreFederationToken, 'Rescore Federation Token'],
+	[ArtifactType.Immediate3PointsPerGaiaformationLevel, '3VP x Gaiaformation level'],
+	[ArtifactType.Immediate3PointsPlus1PerPlanetType, '3VP + 1VP x Planet type'],
+	[ArtifactType.ProtoplanetMine, '7VP, a mine on a protoplanet'],
+	[ArtifactType.IncomePowerTokensInAreaThree, '+2 Tokens in area III'],
+	[ArtifactType.Immediate3PointsPerScienceLevel, '3VP x Science level'],
+	[ArtifactType.Immediate3PointsPerAreaAtLevel3, '3VP x Area at level 3+']
+]);
+
 const activeViews = new Map<ActiveView, string>([
 	[ActiveView.ConversionDialog, 'Conversions'],
 	[ActiveView.SortIncomesDialog, 'Sort Power Incomes'],
@@ -191,6 +210,7 @@ const dictionaries = new Map<LocalizableEnum, Map<number, string>>([
 	['QicActionType', qicActions],
 	['RoundBoosterType', roundBoosters],
 	['Spaceship', spaceships],
+	['ArtifactType', artifacts],
 	['ActiveView', activeViews]
 ]);
 

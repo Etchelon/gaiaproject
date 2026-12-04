@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ActionSpaceKind, type FederationTokenType } from '#lib/dto/enums.js';
+	import { ActionSpaceKind, type ArtifactType, type FederationTokenType } from '#lib/dto/enums.js';
 	import type { PlayerInGameDto, ShipDto } from '#lib/dto/interfaces.js';
 	import { assetUrl, interactiveElementClass, shipActionId } from '#lib/utils/miscellanea.js';
 	import { localizeEnum, localizeShipAction } from '#lib/utils/localization.js';
@@ -8,6 +8,7 @@
 	import { animTarget } from '../../animation/anim-target.svelte.js';
 	import { getGamePageContext } from '../../GamePage.context.js';
 	import { interactionState } from '../../store/selectors.js';
+	import Artifact from '../Artifact.svelte';
 	import FederationToken from '../FederationToken.svelte';
 	import { getBuildingColor } from '../map/hex/Building.svelte';
 	import StandardTechnologyTile from '../StandardTechnologyTile.svelte';
@@ -15,8 +16,8 @@
 
 	/**
 	 * A ship's picture, as wide as its parent, with the players' shuttles on their spaces, its three action spaces, its stack
-	 * of tech tiles and its federation token. The tile is clicked through StandardTechnologyTile, the token through a click
-	 * layer like a stack of the supply: the server says which are clickable.
+	 * of tech tiles, its federation token and the Twilight's artifacts. The tile is clicked through StandardTechnologyTile, the
+	 * token and the artifacts through a click layer like a stack of the supply: the server says which are clickable.
 	 */
 	let { ship, players }: { ship: ShipDto; players: PlayerInGameDto[] } = $props();
 
@@ -46,6 +47,18 @@
 	);
 	const tokenClicked = (type: FederationTokenType) => {
 		if (tokenState.clickable) elementSelected(type, InteractiveElementType.FederationToken);
+	};
+	// each artifact on the place of its index; a taken one leaves its place empty (null)
+	const artifacts = $derived(
+		(ship.artifacts ?? []).flatMap((type, index) => {
+			const place = layout.artifacts?.places[index];
+			if (type === null || place === undefined) return [];
+			const [x, y] = place;
+			return [{ type, x, y, ...interactionState(store, InteractiveElementType.Artifact, type) }];
+		})
+	);
+	const artifactClicked = (type: ArtifactType, clickable: boolean) => {
+		if (clickable) elementSelected(type, InteractiveElementType.Artifact);
 	};
 </script>
 
@@ -106,6 +119,20 @@
 			<div class={interactiveElementClass(tokenState.clickable, tokenState.selected)} onclick={() => tokenClicked(token)}></div>
 		</div>
 	{/if}
+	{#each artifacts as { type, x, y, clickable, selected } (type)}
+		<div
+			class="piece"
+			style:left={`${x}%`}
+			style:top={`${y}%`}
+			style:width={`${layout.artifacts?.width}%`}
+			data-artifact={type}
+			{@attach animTarget(animKey.artifact(type))}
+		>
+			<Artifact {type} />
+			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+			<div class={interactiveElementClass(clickable, selected)} onclick={() => artifactClicked(type, clickable)}></div>
+		</div>
+	{/each}
 </div>
 
 <style>

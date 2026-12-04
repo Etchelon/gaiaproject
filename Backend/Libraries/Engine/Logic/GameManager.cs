@@ -612,6 +612,13 @@ namespace GaiaProject.Engine.Logic
 							{
 								ApplyIncome(game, new PointsGain(points, "Income") { PlayerId = p.Id });
 							}
+							// The artifact's new tokens of area III (LF p.15) come with the resources too: they are not charged and
+							// change no charge, so they are never part of the order of the power incomes
+							var areaThreeTokens = p.State.Incomes.OfType<AreaThreePowerTokenIncome>().Sum(income => income.PowerTokens);
+							if (areaThreeTokens > 0)
+							{
+								ApplyIncome(game, new AreaThreePowerTokensGain(areaThreeTokens) { PlayerId = p.Id });
+							}
 							var powerIncomes = p.State.Incomes.OfType<PowerIncome>().ToList();
 							var powerTokenIncomes = p.State.Incomes.OfType<PowerTokenIncome>().ToList();
 							var mustDecideOrder = powerIncomes.Any() && powerTokenIncomes.Any();
@@ -861,7 +868,8 @@ namespace GaiaProject.Engine.Logic
 					(player.State.Buildings.PlanetaryInstitute ? 1 : 0) +
 					(player.State.Buildings.AcademyLeft ? 1 : 0) +
 					(player.State.Buildings.AcademyRight ? 1 : 0) +
-					(player.State.Buildings.HasLostPlanet ? 1 : 0),
+					(player.State.Buildings.HasLostPlanet ? 1 : 0) +
+					ArtifactRules.Mines(player.State),
 				FinalScoringTileType.GaiaPlanets => player.State.GaiaPlanets,
 				FinalScoringTileType.KnownPlanetTypes => player.State.KnownPlanetTypes.Count,
 				FinalScoringTileType.Satellites => player.State.Buildings.Satellites + player.State.Buildings.IvitsSpaceStations,

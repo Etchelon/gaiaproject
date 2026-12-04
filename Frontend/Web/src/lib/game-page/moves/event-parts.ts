@@ -1,6 +1,7 @@
 import { ActionSpaceKind, BrainstoneLocation, BuildingType, MoveEventKind, MoveResource, type Race, Spaceship } from '#lib/dto/enums.js';
 import type {
 	AdvancedTechnologyTileType,
+	ArtifactType,
 	FederationTokenType,
 	RoundBoosterType,
 	StandardTechnologyTileType
@@ -36,6 +37,7 @@ export type EntryPart =
 	| { advancedTile: AdvancedTechnologyTileType }
 	| { token: FederationTokenType }
 	| { booster: RoundBoosterType }
+	| { artifact: ArtifactType }
 	| { player: string; race: Race | null };
 
 export type PlayerLookup = Map<string, { username: string; race: Race | null }>;
@@ -186,6 +188,8 @@ function clauseOf(event: MoveEventDto, playerId: string, raceOfPlayer: Race | nu
 			const ship = ships.get(event.hexId ?? '');
 			return [text('Explored'), text(ship === undefined ? 'a spaceship' : localizeEnum(ship, 'Spaceship'))];
 		}
+		case MoveEventKind.ArtifactTaken:
+			return [text('Took'), { artifact: event.artifact! }];
 		default:
 			return null;
 	}

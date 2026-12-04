@@ -45,7 +45,8 @@ namespace GaiaProject.Engine.Commands
 				?? ValidateAutomaShip(setup.AutomaShip, options)
 				?? ValidateShips(setup.Ships, options)
 				?? ValidateEconomyTile(setup.EconomyTile, options)
-				?? ValidateExtraAdvancedTile(setup.ExtraAdvancedTile, setup.AdvancedTiles, options);
+				?? ValidateExtraAdvancedTile(setup.ExtraAdvancedTile, setup.AdvancedTiles, options)
+				?? ValidateArtifacts(setup.Artifacts, seats, options);
 		}
 
 		/// <summary>The reason a dictated map that puts two planets of a standard type side by side is refused.</summary>
@@ -208,6 +209,41 @@ namespace GaiaProject.Engine.Commands
 				return $"{tile.Value} is not one of the game's advanced tech tiles.";
 			}
 			return advancedTiles?.Contains(tile.Value) == true ? $"The dictated advanced tech tiles name {tile.Value} twice." : null;
+		}
+
+		/// <summary>
+		/// The artifacts on the Twilight (LF p.6): as many as players, each one of the 13 once. The solo game has no Twilight
+		/// and no artifacts (LF p.11).
+		/// </summary>
+		private static string ValidateArtifacts(ArtifactType[] artifacts, int seats, GameOptions options)
+		{
+			if (artifacts == null)
+			{
+				return null;
+			}
+			if (options.Expansion != Expansion.LostFleet)
+			{
+				return "Dictated artifacts need a Lost Fleet game.";
+			}
+			if (!MapService.ShapeDataOf(LostFleetShape(options)).Interspace.Ships.Contains(nameof(Spaceship.Twilight)))
+			{
+				return "This game has no Twilight: its artifacts cannot be dictated.";
+			}
+			if (artifacts.Length != seats)
+			{
+				return $"A dictated setup names exactly {seats} artifacts.";
+			}
+			var all = GameCatalog.OnShips<ArtifactType>(options.Expansion);
+			// An undefined value is in no list of the catalog
+			foreach (var artifact in artifacts)
+			{
+				if (!all.Contains(artifact))
+				{
+					return $"{artifact} is not one of the artifacts.";
+				}
+			}
+			var twice = artifacts.GroupBy(a => a).FirstOrDefault(g => g.Count() > 1);
+			return twice != null ? $"The dictated artifacts name {twice.Key} twice." : null;
 		}
 
 		private static string ValidateMapLength<T>(T[] list, int count, string name)

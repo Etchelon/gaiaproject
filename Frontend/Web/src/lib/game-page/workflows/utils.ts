@@ -9,6 +9,7 @@ import { type ChargePowerDecisionDto, ChargePowerWorkflow } from './rounds-phase
 import { ChooseTechnologyTileWorkflow } from './rounds-phase/choose-technology-tile.workflow.js';
 import { ColonizePlanetWorkflow } from './rounds-phase/colonize-planet.workflow.js';
 import { ConversionsWorkflow } from './rounds-phase/conversions.workflow.js';
+import { ExamineArtifactWorkflow } from './rounds-phase/examine-artifact.workflow.js';
 import { ExploreSpaceshipWorkflow } from './rounds-phase/explore-spaceship.workflow.js';
 import { FormFederationWorkflow } from './rounds-phase/form-federation.workflow.js';
 import { GenericActionWorkflow } from './rounds-phase/generic-action.workflow.js';
@@ -120,6 +121,8 @@ function fromRoundsAction(playerId: string, game: GameStateDto, action: Availabl
 			return new PowerOrQicActionWorkflow(action.interactionState, false);
 		case ActionType.ShipAction:
 			return new ShipActionWorkflow(action.interactionState);
+		case ActionType.ExamineArtifact:
+			return new ExamineArtifactWorkflow(action.interactionState);
 		case ActionType.UseTechnologyTile:
 			return new UseTechnologyTileWorkflow(action.interactionState);
 		case ActionType.UseRoundBooster:

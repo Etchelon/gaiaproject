@@ -5,6 +5,7 @@ using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Automa;
 using GaiaProject.Engine.Logic.Entities.Effects.Gains;
+using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Board;
 
@@ -145,7 +146,7 @@ namespace GaiaProject.Engine.Logic.Utils
 			var playerBuildings = player.State.Buildings;
 			return booster switch
 			{
-				RoundBoosterType.PassPointsPerMineGainOre => playerBuildings.Mines + (playerBuildings.HasLostPlanet ? 1 : 0),
+				RoundBoosterType.PassPointsPerMineGainOre => playerBuildings.Mines + (playerBuildings.HasLostPlanet ? 1 : 0) + ArtifactRules.Mines(player.State),
 				RoundBoosterType.PassPointsPerTradingStationsGainOre => (2 * playerBuildings.TradingStations),
 				RoundBoosterType.PassPointsPerResearchLabsGainKnowledge => (3 * playerBuildings.ResearchLabs),
 				RoundBoosterType.PassPointsPerBigBuildingsGainPower => (
@@ -214,7 +215,8 @@ namespace GaiaProject.Engine.Logic.Utils
 					(player.State.Buildings.PlanetaryInstitute ? 1 : 0) +
 					(player.State.Buildings.AcademyLeft ? 1 : 0) +
 					(player.State.Buildings.AcademyRight ? 1 : 0) +
-					(player.State.Buildings.HasLostPlanet ? 1 : 0),
+					(player.State.Buildings.HasLostPlanet ? 1 : 0) +
+					ArtifactRules.Mines(player.State),
 				FinalScoringTileType.GaiaPlanets => player.State.GaiaPlanets,
 				FinalScoringTileType.KnownPlanetTypes => player.State.KnownPlanetTypes.Count,
 				FinalScoringTileType.Satellites => player.State.Buildings.Satellites + player.State.Buildings.IvitsSpaceStations,

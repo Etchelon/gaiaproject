@@ -55,5 +55,7 @@ export enum InteractiveElementType {
 	RightAcademy,
 	RaceAction,
 	/** a spaceship's action space: its id is ship * 10 + space */
-	ShipAction
+	ShipAction,
+	/** an artifact on the Twilight: its id is the ArtifactType */
+	Artifact
 }

@@ -156,6 +156,7 @@ export enum ActionType {
 	AutomaTurn,
 	ExploreSpaceship,
 	ShipAction,
+	ExamineArtifact,
 }
 
 export enum PendingDecisionType {
@@ -320,6 +321,7 @@ export enum MoveEventKind {
 	SectorsAdjusted,
 	GaiaformerRetired,
 	ShuttlePlaced,
+	ArtifactTaken,
 }
 
 export enum MoveResource {
@@ -370,4 +372,21 @@ export enum ExtensionSide {
 export enum EconomyTileSide {
 	Power,
 	VictoryPoints,
+}
+
+/** The 13 Artifact tokens of the Twilight, in the engine's order. */
+export enum ArtifactType {
+	Income1Knowledge1Ore,
+	Immediate3Credits3Ores,
+	Immediate3Knowledge1Qic,
+	Immediate5Credits2Ores,
+	AsteroidMine,
+	Immediate3PointsPerDeepSpaceSector,
+	RescoreFederationToken,
+	Immediate3PointsPerGaiaformationLevel,
+	Immediate3PointsPlus1PerPlanetType,
+	ProtoplanetMine,
+	IncomePowerTokensInAreaThree,
+	Immediate3PointsPerScienceLevel,
+	Immediate3PointsPerAreaAtLevel3,
 }

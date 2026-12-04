@@ -45,6 +45,7 @@ namespace GaiaProject.Engine.Model.Actions
 	[JsonDerivedType(typeof(AutomaTurnAction), nameof(AutomaTurnAction))]
 	[JsonDerivedType(typeof(ExploreSpaceshipAction), nameof(ExploreSpaceshipAction))]
 	[JsonDerivedType(typeof(ShipActionAction), nameof(ShipActionAction))]
+	[JsonDerivedType(typeof(ExamineArtifactAction), nameof(ExamineArtifactAction))]
 	public abstract class PlayerAction
 	{
 		/// <summary>

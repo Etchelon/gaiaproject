@@ -147,6 +147,7 @@ public static partial class GameViews
 			VpPaid = e.VpPaid,
 			Race = e.Race,
 			Source = e.Source,
+			Artifact = e.Artifact,
 		})
 		.ToList() ?? [];
 	}

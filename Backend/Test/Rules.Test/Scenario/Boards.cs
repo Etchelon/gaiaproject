@@ -27,6 +27,9 @@ namespace Rules.Test.Scenario
 		/// <summary>The advanced tech tile on the scoring board extension of every Lost Fleet game of the rule tests.</summary>
 		public const AdvancedTechnologyTileType LostFleetExtensionTile = AdvancedTechnologyTileType.Immediate2PointsPerMine;
 
+		/// <summary>The artifacts on the Twilight of every 2-player Lost Fleet game of the rule tests, in the order of its places.</summary>
+		public static readonly ArtifactType[] LostFleetArtifacts = { ArtifactType.Immediate3Credits3Ores, ArtifactType.AsteroidMine };
+
 		// The home-planet hexes of each planet type, in the order the default setup takes them: first the hexes where the
 		// rulebook's first game places its factions for that player count (RB p.7), then one hex per sector in the map's
 		// sector order, so that the other starting mines never stand next to each other.

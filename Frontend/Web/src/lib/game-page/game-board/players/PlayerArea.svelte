@@ -4,6 +4,7 @@
 
 <script lang="ts">
 	import type { PlayerInGameDto } from '#lib/dto/interfaces.js';
+	import Artifact from '../Artifact.svelte';
 	import FederationToken from '../FederationToken.svelte';
 	import RoundBooster from '../RoundBooster.svelte';
 	import PlayerBoard from './PlayerBoard.svelte';
@@ -43,11 +44,25 @@
 				{/each}
 			</div>
 		{/if}
+		<!-- the artifacts taken from the Twilight (LF p.9) -->
+		{#if player.state.artifacts && player.state.artifacts.length > 0}
+			<div class="mt-1 flex flex-wrap md:mt-3">
+				{#each player.state.artifacts as artifact (artifact)}
+					<div class="artifact-wrapper mr-1 md:mr-3" data-own-artifact={artifact}>
+						<Artifact type={artifact} />
+					</div>
+				{/each}
+			</div>
+		{/if}
 	</div>
 {/if}
 
 <style>
 	.tech-tile-wrapper {
 		width: 10%;
+	}
+
+	.artifact-wrapper {
+		width: 8%;
 	}
 </style>

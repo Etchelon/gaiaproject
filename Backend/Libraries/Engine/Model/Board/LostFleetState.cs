@@ -48,6 +48,11 @@ namespace GaiaProject.Engine.Model.Board
 		public TechnologyTilePile TechTiles { get; set; }
 		/// <summary>The new federation token on this ship (LF p.6): null once a player took it, and on a ship of a game stored before the tokens were dealt.</summary>
 		public FederationTokenType? FederationToken { get; set; }
+		/// <summary>
+		/// The Twilight's artifact places in their order (LF p.6): the artifact lying on each, null once a player took it. The
+		/// list itself is null on the other ships and on a Twilight stored before the artifacts were dealt.
+		/// </summary>
+		public List<ArtifactType?> Artifacts { get; set; }
 
 		public ShipState Clone()
 		{
@@ -58,6 +63,7 @@ namespace GaiaProject.Engine.Model.Board
 				UsedActions = UsedActions.ToList(),
 				TechTiles = TechTiles == null ? null : new TechnologyTilePile { Type = TechTiles.Type, Total = TechTiles.Total, Remaining = TechTiles.Remaining },
 				FederationToken = FederationToken,
+				Artifacts = Artifacts?.ToList(),
 			};
 		}
 	}

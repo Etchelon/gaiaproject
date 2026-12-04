@@ -676,6 +676,26 @@ Sources: `LF p.N` is the rulebook of the expansion (English, v1.0, 2024); `LF ar
 | LF-SHIP-52 | Spaceship federation token: at once and once, 1 tech tile of the player's choice, by the rules of an upgrade | LF p.15; LF art Boards/Federations/FEDlfTec.webp | tested |
 | LF-SHIP-53 | Spaceship federation token: at once and once, a "Build a Mine" action of limitless range without the mine's cost; terraforming is paid in ore and a Gaia planet in Q.I.C. | LF p.15; LF art Boards/Federations/FEDlfNav.webp | tested |
 | LF-SHIP-54 | Spaceship federation token: at once and once, a "Build a Mine" action with up to 3 free terraforming steps and without the mine's cost; Q.I.C. may extend the range | LF p.15; LF art Boards/Federations/FEDlfTer.webp | tested |
+| LF-SHIP-55 | As many of the 13 Artifact tokens as there are players are drawn at random and lie face up on the Twilight; the others are out of the game | LF p.2; LF p.6 | tested |
+| LF-SHIP-56 | The solo game uses neither the Twilight nor the artifacts | LF p.11 | tested |
+| LF-SHIP-57 | A player with an Exploration Shuttle on the Twilight can examine an artifact there, as the action of a turn; without a shuttle on the Twilight they cannot | LF p.9 | tested |
+| LF-SHIP-58 | Examining an artifact costs 6 power tokens, discarded to the supply from any of the areas I, II and III | LF p.9; LF art Boards/Ships/Twilight.webp | tested |
+| LF-SHIP-59 | The player gains 1 artifact from the Twilight: it is gone for everyone, and a player may take several, each with its own action | LF p.9 | tested |
+| LF-SHIP-60 | Artifact: gain 3 credits and 3 ore at once | LF art Boards/Artifacts/3c3o.webp | tested |
+| LF-SHIP-61 | Artifact: gain 3 knowledge and 1 Q.I.C. at once | LF art Boards/Artifacts/3k1q.webp | tested |
+| LF-SHIP-62 | Artifact: gain 5 credits and 2 ore at once | LF art Boards/Artifacts/5c2o.webp | tested |
+| LF-SHIP-63 | Artifact: gain at once 3 VP for each deep space sector in which you have colonized a planet | LF art Boards/Artifacts/deep.webp | tested |
+| LF-SHIP-64 | Artifact: score one of your federation tokens again, with all its immediate effects | LF art Boards/Artifacts/fed.webp; LF p.13 | tested |
+| LF-SHIP-65 | Artifact: gain at once 3 VP for each level you have reached in the Gaia Project research area | LF p.15; LF art Boards/Artifacts/gaia.webp | tested |
+| LF-SHIP-66 | Artifact: gain at once 3 VP for each level you have reached in the Science research area | LF p.15; LF art Boards/Artifacts/sci.webp | tested |
+| LF-SHIP-67 | Artifact: gain at once 3 VP and 1 VP for each planet type you have colonized | LF art Boards/Artifacts/planet.webp | tested |
+| LF-SHIP-68 | Artifact: gain at once 3 VP for each research area in which you have reached at least level 3 | LF p.15; LF art Boards/Artifacts/track.webp | tested |
+| LF-SHIP-69 | Artifact: gain 7 VP at once; it counts as if a mine were being built on asteroids | LF p.15; LF art Boards/Artifacts/asteroid.webp | tested |
+| LF-SHIP-70 | Artifact: gain 7 VP at once; it counts as if a mine were being built on a protoplanet | LF p.15; LF art Boards/Artifacts/proto.webp | tested |
+| LF-SHIP-71 | The mine of such an artifact is not placed and belongs to no sector: no new sector is colonized, and a protoplanet's 6 VP are not gained | LF p.15 | tested |
+| LF-SHIP-72 | For the rest of the game such an artifact counts for all purposes as a mine on asteroids or on a protoplanet | LF p.15 | tested |
+| LF-SHIP-73 | Artifact: 1 knowledge and 1 ore in each income phase | LF art Boards/Artifacts/1k1o.webp | tested |
+| LF-SHIP-74 | Artifact: 2 power tokens in each income phase, placed in area III | LF p.15; LF art Boards/Artifacts/pwt.webp | tested |
 
 ### Boards
 

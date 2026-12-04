@@ -17,6 +17,9 @@ namespace GaiaProject.ViewModels.Board
 		/// <summary>The federation token on the ship; null once taken or without one, and then left out.</summary>
 		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public FederationTokenType? FederationToken { get; set; }
+		/// <summary>The Twilight's artifact places in order: the artifact on each, null once taken. Null, and left out, on a ship without the list.</summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public List<ArtifactType?> Artifacts { get; set; }
 	}
 
 	public class ShuttleViewModel

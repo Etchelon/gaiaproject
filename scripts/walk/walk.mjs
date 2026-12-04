@@ -3,6 +3,10 @@
 // WALK_APP_URL (http://localhost:3000 by default). Usage: pnpm walk (STEPS=12 by default).
 // WALK_EXPANSION=lost-fleet creates a Lost Fleet game; WALK_SETUP=<a JSON file holding a setup> creates it by the API with
 // that setup (03-create.mjs).
+// WALK_PREFER=artifacts: every round call (06-round.mjs) examines an artifact and explores (the Twilight first) whenever it
+// can, before its usual choices, and the walk prints "walk: artifacts: p1 <n>, p2 <m>" after the first one; with
+// WALK_EXPECT_ARTIFACT=1 that call fails when no player took one. WALK_START_HEXES=<id,id,...>: the hexes the starting
+// structures go on (06-round.mjs).
 // pnpm walk:full (WALK_FULL=1) rolls back once after those turns, then plays on until the game is over.
 // pnpm walk also runs the live-update checks (06-round.mjs with LIVE=1, then 12-live.mjs); both modes run 13-refused.mjs (the
 // page after a move the server refuses).
@@ -13,6 +17,17 @@ import { W, APP, API, gameId } from "./common.mjs";
 
 const STEPS = Number(process.env.STEPS ?? 12);
 const FULL = process.env.WALK_FULL === "1";
+const PREFER = process.env.WALK_PREFER || null;
+if (PREFER !== null && PREFER !== "artifacts") {
+  console.error("walk: WALK_PREFER knows the value artifacts only, not " + JSON.stringify(PREFER));
+  process.exit(2);
+}
+// 06-round.mjs checks the artifact only when it plays for artifacts, so the check alone would pass without testing anything
+if (process.env.WALK_EXPECT_ARTIFACT === "1" && PREFER !== "artifacts") {
+  console.error("walk: WALK_EXPECT_ARTIFACT=1 needs WALK_PREFER=artifacts, or no artifact is ever sought");
+  process.exit(2);
+}
+const PREFS = PREFER === "artifacts" ? "end turn,examine,explore,colonize,research,charge" : "end turn,colonize,research,charge";
 // Hard limits, so a walk that goes wrong cannot run or fill the disk for hours: a wall-clock limit for the whole walk
 // (WALK_TIMEOUT_MIN), a cap on the turns of a full game, and a cap on screenshots (WALK_MAX_SCREENSHOTS, in common.mjs).
 const LIMIT_MIN = Number(process.env.WALK_TIMEOUT_MIN ?? (FULL ? 40 : 12));
@@ -76,22 +91,27 @@ step("01-signin.mjs", ["p2", "walk2-" + ts + "@example.com", "x"]);
 step("02-profile.mjs", ["p2", "bob" + ts]);
 step("03-create.mjs", ["bob" + ts, name]);
 step("08-reject.mjs");
-const played = step("06-round.mjs", [String(STEPS), "replay", "end turn,colonize,research,charge"]).match(/^DONE (\d+)$/m);
+const round = step("06-round.mjs", [String(STEPS), "replay", PREFS]);
+if (PREFER === "artifacts") {
+  const artifacts = round.match(/^artifacts: (p1 \d+, p2 \d+)\r?$/m);
+  console.log("walk: artifacts: " + (artifacts ? artifacts[1] : "not logged"));
+}
+const played = round.match(/^DONE (\d+)$/m);
 const n = played ? Number(played[1]) : -1;
 console.log("walk: " + n + " steps");
 if (n !== STEPS) {
   console.error("walk: played " + n + " steps, expected " + STEPS);
   process.exit(1);
 }
-if (!FULL) step("06-round.mjs", ["2", "replay-reload", "end turn,colonize,research,charge"], { RELOAD: "p1" });
-if (!FULL) step("06-round.mjs", ["3", "live", "end turn,colonize,research,charge"], { LIVE: "1" });
+if (!FULL) step("06-round.mjs", ["2", "replay-reload", PREFS], { RELOAD: "p1" });
+if (!FULL) step("06-round.mjs", ["3", "live", PREFS], { LIVE: "1" });
 // each player finds the game in their games list (active games only) and opens it from there
 step("07-list.mjs", ["p1", name]);
 step("07-list.mjs", ["p2", name]);
 if (FULL) {
   // an ended game cannot be rolled back: roll back mid-game, then play until the game is over
   step("09-rollback.mjs");
-  const ended = step("06-round.mjs", [String(FULL_MAX_STEPS), "full", "end turn,colonize,research,charge"], { FULL: "1" }).match(/^ENDED .*$/m);
+  const ended = step("06-round.mjs", [String(FULL_MAX_STEPS), "full", PREFS], { FULL: "1" }).match(/^ENDED .*$/m);
   if (!ended) {
     console.error("walk: the game did not end");
     process.exit(1);

@@ -8,7 +8,7 @@
 </script>
 
 <script lang="ts">
-	import { BuildingType, Race } from '#lib/dto/enums.js';
+	import { ArtifactType, BuildingType, Race } from '#lib/dto/enums.js';
 	import type { PlayerInGameDto } from '#lib/dto/interfaces.js';
 	import { assetUrl, countActivatableActions } from '#lib/utils/miscellanea.js';
 	import { getRaceColors, getRaceImage, getRaceName } from '#lib/utils/race-utils.js';
@@ -25,6 +25,10 @@
 	const playerState = $derived(player.state);
 	const hasLostPlanet = $derived(playerState.researchAdvancements.navigation === MAX_RESEARCH_STEPS);
 	const showNextRoundTurnOrder = $derived(playerState.hasPassed && playerState.nextRoundTurnOrder !== null);
+	// the artifacts that count as a mine without being on the map (LF p.15)
+	const artifactMines = $derived(
+		(playerState.artifacts ?? []).filter((a) => a === ArtifactType.AsteroidMine || a === ArtifactType.ProtoplanetMine).length
+	);
 </script>
 
 <div class="player-box" {@attach animTarget(animKey.box(player.id))} class:has-passed={playerState.hasPassed} style:background-color={color}>
@@ -101,7 +105,7 @@
 			</div>
 			<div class="resource-indicator">
 				<ResourceToken type="Hand" />
-				<span class="gaia-font"><TweenedNumber value={playerState.income.power} /> (+<TweenedNumber value={playerState.income.powerTokens} />)</span>
+				<span class="gaia-font"><TweenedNumber value={playerState.income.power} /> (+<TweenedNumber value={playerState.income.powerTokens} />){#if playerState.income.areaThreePowerTokens !== undefined}<span data-income-area3>{' '}(+<TweenedNumber value={playerState.income.areaThreePowerTokens} /> III)</span>{/if}</span>
 			</div>
 		</div>
 		<hr />
@@ -162,6 +166,9 @@
 					<span class="gaia-font"><TweenedNumber value={playerState.buildings.mines} /></span>
 					{#if hasLostPlanet}
 						<span class="gaia-font">+LP</span>
+					{/if}
+					{#if artifactMines > 0}
+						<span class="gaia-font" data-artifact-mines={artifactMines} title="Artifacts that count as a mine">{'+A'.repeat(artifactMines)}</span>
 					{/if}
 				</div>
 				<div class="resource-indicator fixed-height" class:maxed-out={playerState.buildings.tradingStations === MAX_DEPLOYABLE_TRADING_STATIONS}>

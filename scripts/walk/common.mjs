@@ -232,6 +232,57 @@ export async function checkBoardPiecesOnPage(p, game, lostFleet) {
   if (economyOk && scoringOk) return "   boards on the page: " + seen;
   return "ERROR the boards on the page: " + seen + "; expected " + (lostFleet ? "one Economy tile of side " + side + " and one extension holding the tile " + tile : "no Economy tile and no extension");
 }
+// The Twilight's artifacts of a game just created (LF p.6, p.11): in a 2-player Lost Fleet game the Twilight (ship 0) holds
+// `artifacts` with 2 entries, none null, all different, each an ArtifactType of 0 to 12; in a solo Lost Fleet game (no
+// Twilight) no ship has the key; no other ship and no player has it; with a setup that names `artifacts`, those in that
+// order. A base game has no ships. Throws on a miss, as the walks' other creation checks do; answers what it saw, for the log.
+export function checkArtifacts(game, lostFleet, setup) {
+  const board = game.boardState ?? {};
+  if (!lostFleet) {
+    if ("ships" in board) throw new Error("the base game read back has ships");
+    return "no ships";
+  }
+  const TWILIGHT = 0;
+  const ships = board.ships ?? [];
+  const twilight = ships.find((s) => s.id === TWILIGHT);
+  const holders = ships.filter((s) => "artifacts" in s).map((s) => s.id);
+  const players = (game.players ?? []).filter((pl) => pl.state && "artifacts" in pl.state).map((pl) => pl.username);
+  const seen = JSON.stringify({ twilight: twilight ? twilight.artifacts ?? null : "no Twilight", shipsWithArtifacts: holders, playersWithArtifacts: players });
+  if (players.length) throw new Error("players of the game just created hold artifacts: " + seen);
+  if (!twilight) {
+    if (holders.length) throw new Error("a ship of the Lost Fleet game without the Twilight holds artifacts: " + seen);
+    return seen;
+  }
+  if (holders.some((id) => id !== TWILIGHT)) throw new Error("a ship other than the Twilight holds artifacts: " + seen);
+  const artifacts = twilight.artifacts;
+  const seats = (game.players ?? []).length;
+  const good = Array.isArray(artifacts) && artifacts.length === seats && artifacts.every((a) => Number.isInteger(a) && a >= 0 && a <= 12) && new Set(artifacts).size === artifacts.length;
+  if (!good) throw new Error("the Twilight read back does not hold " + seats + " different artifacts of 0 to 12: " + seen);
+  if (setup?.artifacts && JSON.stringify(artifacts) !== JSON.stringify(setup.artifacts))
+    throw new Error("the Twilight read back holds " + JSON.stringify(artifacts) + ", not the artifacts the setup names " + JSON.stringify(setup.artifacts));
+  return seen;
+}
+// The same artifacts on the page, in a Lost Fleet game only (a base game has no tab "Ships"): the tab "Ships" holds one
+// drawn [data-artifact="<n>"] for each artifact the API lists on its ships and no other. Then back to "Map". Answers an
+// ERROR line on a miss, else a line for the log. The tab is clicked by a dispatched event, as checkBoardPiecesOnPage does
+export async function checkArtifactsOnPage(p, game, lostFleet) {
+  if (!lostFleet) return "   artifacts on the page: not checked in a base game";
+  const tab = (label) => p.locator("button.tab", { hasText: new RegExp("^\\s*" + label + "\\s*$") }).dispatchEvent("click");
+  const want = (game.boardState.ships ?? []).flatMap((s) => s.artifacts ?? []).filter((a) => a !== null).sort((a, b) => a - b);
+  let page = null;
+  await tab("Ships");
+  // the ships first, so that a count of 0 is not taken before the view is drawn
+  await p.locator(".ship").first().waitFor({ state: "attached", timeout: 10000 }).catch(() => {});
+  const ok = await until(async () => {
+    page = await p.evaluate(() =>
+      [...document.querySelectorAll("[data-artifact]")].filter((e) => e.getClientRects().length > 0).map((e) => Number(e.getAttribute("data-artifact"))).sort((a, b) => a - b)
+    );
+    return JSON.stringify(page) === JSON.stringify(want);
+  }, 10000);
+  await tab("Map");
+  if (ok) return "   artifacts on the page: " + JSON.stringify(page);
+  return "ERROR the artifacts on the page: " + JSON.stringify(page) + "; the API lists " + JSON.stringify(want);
+}
 export const gameId = () =>fs.readFileSync(W + "/game-id.txt", "utf8").trim();
 export const gameSlug = () => fs.readFileSync(W + "/game-slug.txt", "utf8").trim();
 export { chromium, latestLink };

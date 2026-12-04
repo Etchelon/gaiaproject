@@ -41,7 +41,7 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import { W, APP, API, chromium, open, finish, api, accessToken, userId, until, checkShipPieces, checkBoardPieces, checkBoardPiecesOnPage } from "./common.mjs";
+import { W, APP, API, chromium, open, finish, api, accessToken, userId, until, checkShipPieces, checkBoardPieces, checkBoardPiecesOnPage, checkArtifacts } from "./common.mjs";
 
 const STEPS = Number(process.env.STEPS ?? 8);
 const FULL = process.env.WALK_FULL === "1";
@@ -277,6 +277,8 @@ async function create() {
   if (marked !== lostFleet) throw new Error(lostFleet ? 'the game page does not show "Lost Fleet"' : 'the page of a base game shows "Lost Fleet"');
   logs.push("ships read back: " + checkShipPieces(g, lostFleet, setup));
   logs.push("boards read back: " + checkBoardPieces(g, lostFleet, setup));
+  // the solo game has no Twilight, so no artifact anywhere (LF p.11)
+  logs.push("artifacts read back: " + checkArtifacts(g, lostFleet, setup));
   logs.push("created " + gameId + " (" + slug + "): players " + JSON.stringify(g.players.map((pl) => pl.id + " race " + pl.raceId)) + ", expansion " + JSON.stringify(g.expansion) + ", map shape " + g.boardState.map.shape);
   await p.screenshot({ path: W + "/solo-02-game-created.png" });
 }

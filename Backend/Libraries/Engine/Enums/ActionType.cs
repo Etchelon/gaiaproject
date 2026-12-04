@@ -169,7 +169,11 @@ namespace GaiaProject.Engine.Enums
 
 		[AvailableInPhase(GamePhase.Rounds)]
 		[Description("use a spaceship's action")]
-		ShipAction
+		ShipAction,
+
+		[AvailableInPhase(GamePhase.Rounds)]
+		[Description("examine an artifact")]
+		ExamineArtifact
 	}
 
 	public static partial class EnumFormatters

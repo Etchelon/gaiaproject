@@ -106,6 +106,7 @@ public static partial class GameViews
 			GaiaPlanets = state.GaiaPlanets,
 			AdditionalInfo = AdditionalInfo(player, game),
 			ShuttlesLeft = game.BoardState?.LostFleet == null ? null : LostFleetRules.ShuttlesLeft(game, player),
+			Artifacts = state.Artifacts is { Count: > 0 } artifacts ? artifacts.ToList() : null,
 		};
 	}
 
@@ -176,6 +177,8 @@ public static partial class GameViews
 			PowerTokens = incomes.OfType<PowerTokenIncome>().Sum(income => income.PowerTokens),
 			// Only the VP side of the Economy tile gives any: every other game leaves the key out
 			Points = incomes.OfType<PointsIncome>().Sum(income => income.Points) is > 0 and var points ? points : null,
+			// Only an artifact gives any: every other game leaves the key out
+			AreaThreePowerTokens = incomes.OfType<AreaThreePowerTokenIncome>().Sum(income => income.PowerTokens) is > 0 and var tokens ? tokens : null,
 		};
 	}
 

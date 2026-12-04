@@ -3,6 +3,7 @@
 	import { assetUrl } from '#lib/utils/miscellanea.js';
 	import ActionToken from '../game-board/ActionToken.svelte';
 	import AdvancedTechnologyTile from '../game-board/AdvancedTechnologyTile.svelte';
+	import Artifact from '../game-board/Artifact.svelte';
 	import FederationToken from '../game-board/FederationToken.svelte';
 	import Building from '../game-board/map/hex/Building.svelte';
 	import LostPlanet from '../game-board/map/hex/LostPlanet.svelte';
@@ -63,6 +64,8 @@
 		<AdvancedTechnologyTile type={sprite.tile} />
 	{:else if sprite.kind === 'federation-token'}
 		<FederationToken type={sprite.token} />
+	{:else if sprite.kind === 'artifact'}
+		<Artifact type={sprite.artifact} />
 	{:else}
 		<RoundBooster booster={{ id: sprite.booster, used: false, inactive: false }} nonInteractive marked={false} />
 	{/if}

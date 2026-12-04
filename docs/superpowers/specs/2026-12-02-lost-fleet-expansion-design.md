@@ -609,3 +609,4 @@ randomizer site, the publisher's page and Board Game Arena, with the owner's sca
 - The scoring board extension's 25 VP are a threshold, not a cost; the Automa never takes the extension's tile; the
   extension's side is always the 25 VP one until 3 and 4 seats exist (slice 9); the Economy tile covers the income of
   levels 3 and 4 only, and its VP are gained with the income (slice 4e's plan lists these calls in full).
+- The 6 power tokens of an artifact are discarded from area I first, then II, then III, the Taklons' brainstone last; the federation artifact is refused to a player without a federation token; the two mine artifacts count wherever a player's mines are counted without their place on the map (slice 4f's plan lists these calls in full).

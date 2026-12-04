@@ -37,6 +37,7 @@ namespace GaiaProject.Engine.Enums
 		SectorsAdjusted,
 		GaiaformerRetired,
 		ShuttlePlaced,
+		ArtifactTaken,
 	}
 
 	/// <summary>

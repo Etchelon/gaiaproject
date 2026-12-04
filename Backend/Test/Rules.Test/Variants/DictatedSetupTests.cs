@@ -169,6 +169,11 @@ namespace Rules.Test.Variants
 				new object[] { "an extension tile in a base game", new DictatedSetup { ExtraAdvancedTile = AdvancedTechnologyTileType.ActionGain3Ores }, Options(), 2, "A dictated extension tile needs a Lost Fleet game." },
 				new object[] { "an undefined extension tile", new DictatedSetup { ExtraAdvancedTile = (AdvancedTechnologyTileType)99 }, LostFleetOptions(), 2, "99 is not one of the game's advanced tech tiles." },
 				new object[] { "the extension tile above a research area too", new DictatedSetup { ExtraAdvancedTile = AdvancedTechnologyTileType.ActionGain1Qic5Credits, AdvancedTiles = Enum.GetValues<AdvancedTechnologyTileType>().Take(6).ToArray() }, LostFleetOptions(), 2, "The dictated advanced tech tiles name ActionGain1Qic5Credits twice." },
+				new object[] { "artifacts in a base game", new DictatedSetup { Artifacts = new[] { ArtifactType.AsteroidMine, ArtifactType.ProtoplanetMine } }, Options(), 2, "Dictated artifacts need a Lost Fleet game." },
+				new object[] { "artifacts in a solo Lost Fleet game", new DictatedSetup { Artifacts = new[] { ArtifactType.AsteroidMine } }, SoloLostFleetOptions(), 1, "This game has no Twilight: its artifacts cannot be dictated." },
+				new object[] { "one artifact for 2 players", new DictatedSetup { Artifacts = new[] { ArtifactType.AsteroidMine } }, LostFleetOptions(), 2, "A dictated setup names exactly 2 artifacts." },
+				new object[] { "an undefined artifact", new DictatedSetup { Artifacts = new[] { ArtifactType.AsteroidMine, (ArtifactType)99 } }, LostFleetOptions(), 2, "99 is not one of the artifacts." },
+				new object[] { "an artifact twice", new DictatedSetup { Artifacts = new[] { ArtifactType.AsteroidMine, ArtifactType.AsteroidMine } }, LostFleetOptions(), 2, "The dictated artifacts name AsteroidMine twice." },
 			};
 		}
 
@@ -275,6 +280,8 @@ namespace Rules.Test.Variants
 			Assert.Equal(expected.DeepSpace, setup.Map.DeepSpace);
 			Assert.Equal(expected.DeepSpaceTurns, setup.Map.DeepSpaceTurns);
 			Assert.Equal(expected.Interspace, setup.Map.Interspace);
+			// ... and its artifacts those of the rule tests, so that the two stay one board
+			Assert.Equal(Boards.LostFleetArtifacts, setup.Artifacts);
 		}
 
 		public static IEnumerable<object[]> IllegalMaps()

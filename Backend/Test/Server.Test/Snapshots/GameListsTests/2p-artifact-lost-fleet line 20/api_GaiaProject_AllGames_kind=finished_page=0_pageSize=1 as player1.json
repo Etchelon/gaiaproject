@@ -1,0 +1,22 @@
+{
+  "storage": {
+    "recording": "2p-artifact-lost-fleet",
+    "line": 20,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/AllGames?kind=finished&page=0&pageSize=1",
+    "user": "cd3bd0fa-2ac2-451c-b2f9-dd65a08774b1",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": {
+      "items": [],
+      "hasMore": false
+    }
+  }
+}

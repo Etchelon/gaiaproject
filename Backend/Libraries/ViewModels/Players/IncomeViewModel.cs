@@ -13,5 +13,8 @@ namespace GaiaProject.ViewModels.Players
         /// <summary>The VP of each income phase (the Economy tile's VP side); null when there are none, and then left out.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? Points { get; set; }
+        /// <summary>The power tokens placed in area III in each income phase (an artifact); null when there are none, and then left out.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? AreaThreePowerTokens { get; set; }
     }
 }

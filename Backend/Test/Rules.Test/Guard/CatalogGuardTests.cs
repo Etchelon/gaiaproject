@@ -21,7 +21,7 @@ namespace Rules.Test.Guard
 		}
 
 		private const string ComponentEnums =
-			"(Race|RoundScoringTileType|FinalScoringTileType|StandardTechnologyTileType|AdvancedTechnologyTileType|RoundBoosterType|FederationTokenType|PowerActionType|QicActionType)";
+			"(Race|RoundScoringTileType|FinalScoringTileType|StandardTechnologyTileType|AdvancedTechnologyTileType|RoundBoosterType|FederationTokenType|PowerActionType|QicActionType|ArtifactType)";
 
 		// Enum.GetValues/GetNames/GetValuesAsUnderlyingType, generic or with typeof, and typeof(X).GetEnumValues/GetEnumNames;
 		// whitespace may hold line breaks, so the pattern runs on the whole file
@@ -80,6 +80,7 @@ namespace Rules.Test.Guard
 		[InlineData("Enum.GetValuesAsUnderlyingType(typeof(FederationTokenType))")]
 		[InlineData("typeof(StandardTechnologyTileType).GetEnumValues()")]
 		[InlineData("typeof(AdvancedTechnologyTileType).GetEnumNames()")]
+		[InlineData("Enum.GetValues<ArtifactType>()")]
 		[InlineData("var all = Enum\n\t\t.GetValues(\n\t\t\ttypeof(RoundScoringTileType));")]
 		public void TheGuardFindsEveryWayOfListingAComponentEnum(string source)
 		{

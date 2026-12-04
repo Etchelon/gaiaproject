@@ -116,6 +116,33 @@ namespace Server.Test
 		}
 
 		[Fact]
+		public async Task InDevelopment_ArtifactsNotOnePerPlayerAreA400()
+		{
+			// LF p.6: as many artifacts as players
+			var setup = JsonNode.Parse(File.ReadAllText(Path.Combine(RepositoryRoot(), "scripts", "fixtures", "setups", "lost-fleet-2p.json")))!.AsObject();
+			setup["artifacts"] = new JsonArray(1);
+			var (gameData, response, _, body) = await Send("Development", $"\"setup\":{setup.ToJsonString()}", """
+				,"expansion":1
+				""", factionSelectionMode: 0);
+
+			Assert.Equal(HttpStatusCode.BadRequest, response);
+			Assert.Contains("exactly 2 artifacts", body);
+			Assert.Equal(0, await gameData.CountAllGames(true));
+		}
+
+		[Fact]
+		public async Task InDevelopment_ArtifactsInABaseGameAreA400()
+		{
+			var (gameData, response, body) = await Create("Development", """
+				"setup":{"artifacts":[1,4]}
+				""");
+
+			Assert.Equal(HttpStatusCode.BadRequest, response);
+			Assert.Contains("need a Lost Fleet game", body);
+			Assert.Equal(0, await gameData.CountAllGames(true));
+		}
+
+		[Fact]
 		public async Task InDevelopment_AnEconomyTileInABaseGameIsA400()
 		{
 			var (gameData, response, body) = await Create("Development", """

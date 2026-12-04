@@ -94,6 +94,7 @@ export abstract class ActionWorkflow {
 			ret.push(...(ids ?? []).map((id) => ({ id, type, state: InteractiveElementState.Enabled })));
 
 		enabled(InteractiveElementType.AdvancedTile, is?.clickableAdvancedTiles);
+		enabled(InteractiveElementType.Artifact, is?.clickableArtifacts);
 		enabled(InteractiveElementType.FederationToken, is?.clickableFederations);
 		ret.push(
 			...(is?.clickableHexes ?? []).map((h) => {

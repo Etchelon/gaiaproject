@@ -101,6 +101,9 @@ namespace GaiaProject.Engine.Model
 		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public string Source { get; set; }
 
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public ArtifactType? Artifact { get; set; }
+
 		public MoveEvent Clone()
 		{
 			var clone = (MoveEvent)MemberwiseClone();

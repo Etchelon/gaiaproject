@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Serialization;
+using GaiaProject.Engine.Enums;
 
 namespace GaiaProject.ViewModels.Players
 {
@@ -38,5 +39,8 @@ namespace GaiaProject.ViewModels.Players
 		/// <summary>The Exploration Shuttles not on a ship yet; null when the board has no Lost Fleet.</summary>
 		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public int? ShuttlesLeft { get; set; }
+		/// <summary>The artifacts the player took, in the order taken; null, and left out, when none.</summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public List<ArtifactType> Artifacts { get; set; }
 	}
 }

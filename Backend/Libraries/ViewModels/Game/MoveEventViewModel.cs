@@ -99,5 +99,8 @@ namespace GaiaProject.ViewModels.Game
 
 		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public string Source { get; set; }
+
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public ArtifactType? Artifact { get; set; }
 	}
 }

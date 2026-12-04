@@ -2,6 +2,7 @@ import type {
 	ActionSpaceKind,
 	ActionType,
 	AdvancedTechnologyTileType,
+	ArtifactType,
 	AutomaDifficulty,
 	BrainstoneLocation,
 	BuildingType,
@@ -109,6 +110,8 @@ export interface InteractionStateDto {
 	upgradeTarget?: BuildingType;
 	/** true on the mine owed by the Eclipse's credit action, free and with no Gaiaformer (LF p.14); absent otherwise */
 	freeAsteroidMine?: boolean;
+	/** the artifacts of the Twilight the player can take, only on that action */
+	clickableArtifacts?: ArtifactType[];
 }
 
 export interface ColonizableHexDto {
@@ -279,6 +282,8 @@ export interface ShipDto {
 	techTiles?: StandardTechnologyTileStackDto;
 	/** The federation token on the ship: absent once a player took it. */
 	federationToken?: FederationTokenType;
+	/** The Twilight's artifact places in order: the artifact on each, null once taken. Absent on the other ships and in a game set up before the artifacts. */
+	artifacts?: (ArtifactType | null)[];
 }
 
 export interface ShuttleDto {
@@ -333,6 +338,8 @@ export interface IncomeDto {
 	powerTokens: number;
 	/** The VP of each income phase (the Economy tile's VP side): absent when there are none. */
 	points?: number;
+	/** The power tokens placed in area III in each income phase (an artifact): absent when there are none. */
+	areaThreePowerTokens?: number;
 }
 
 export interface SortableIncomeDto {
@@ -405,6 +412,8 @@ export interface PlayerStateDto {
 	colonizedSectors: number;
 	gaiaPlanets: number;
 	additionalInfo: string;
+	/** The artifacts the player took from the Twilight: absent when none. */
+	artifacts?: ArtifactType[];
 }
 
 export interface PlayerInGameDto {
@@ -485,6 +494,7 @@ export interface MoveEventDto {
 	vpPaid?: number;
 	race?: Race;
 	source?: string;
+	artifact?: ArtifactType;
 }
 
 export interface GameSubLogDto {

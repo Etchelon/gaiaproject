@@ -341,6 +341,14 @@ internal static class ActionReader
 						Space = actionVm.Space
 					};
 				}
+			case ActionType.ExamineArtifact:
+				{
+					var actionVm = action.Deserialize<ExamineArtifactActionViewModel>(Options)!;
+					return new ExamineArtifactAction
+					{
+						Artifact = actionVm.Artifact
+					};
+				}
 		}
 	}
 }

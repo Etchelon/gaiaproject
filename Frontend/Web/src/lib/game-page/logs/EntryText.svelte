@@ -35,6 +35,7 @@
 	import { localizeEnum } from '#lib/utils/localization.js';
 	import { getRaceColors } from '#lib/utils/race-utils.js';
 	import AdvancedTechnologyTile from '../game-board/AdvancedTechnologyTile.svelte';
+	import Artifact from '../game-board/Artifact.svelte';
 	import FederationToken from '../game-board/FederationToken.svelte';
 	import RoundBooster from '../game-board/RoundBooster.svelte';
 	import StandardTechnologyTile from '../game-board/StandardTechnologyTile.svelte';
@@ -67,6 +68,8 @@
 			<span class="pointer-events-none inline-block w-5 shrink-0"><FederationToken type={part.token} /></span>
 		{:else if 'booster' in part}
 			<span class="pointer-events-none inline-block w-3 shrink-0"><RoundBooster booster={{ id: part.booster, used: false, inactive: false }} nonInteractive marked={false} /></span>
+		{:else if 'artifact' in part}
+			<span class="pointer-events-none inline-block w-7 shrink-0"><Artifact type={part.artifact} /></span>
 		{:else}
 			{@const [color, contrast] = getRaceColors(part.race)}
 			<span class="rounded px-1.5" style:background-color={color} style:color={contrast}>{part.player}</span>

@@ -8,6 +8,7 @@ namespace GaiaProject.Engine.Model.Players
 	[JsonDerivedType(typeof(PowerIncome), nameof(PowerIncome))]
 	[JsonDerivedType(typeof(PowerTokenIncome), nameof(PowerTokenIncome))]
 	[JsonDerivedType(typeof(PointsIncome), nameof(PointsIncome))]
+	[JsonDerivedType(typeof(AreaThreePowerTokenIncome), nameof(AreaThreePowerTokenIncome))]
 	public abstract class Income
 	{
 		public IncomeSource SourceType { get; set; }
@@ -84,6 +85,23 @@ namespace GaiaProject.Engine.Model.Players
 				SourceType = SourceType,
 				SourceId = SourceId,
 				Points = Points
+			};
+		}
+	}
+
+	/// <summary>New power tokens placed in area III in each income phase: the artifact of LF p.15. No game without a Twilight holds one.</summary>
+	public class AreaThreePowerTokenIncome : Income
+	{
+		public override IncomeType Type => IncomeType.AreaThreePowerToken;
+		public int PowerTokens { get; set; }
+
+		public override Income Clone()
+		{
+			return new AreaThreePowerTokenIncome
+			{
+				SourceType = SourceType,
+				SourceId = SourceId,
+				PowerTokens = PowerTokens
 			};
 		}
 	}

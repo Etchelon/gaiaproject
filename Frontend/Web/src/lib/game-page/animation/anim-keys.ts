@@ -1,6 +1,7 @@
 import type {
 	ActionSpaceKind,
 	AdvancedTechnologyTileType,
+	ArtifactType,
 	FederationTokenType,
 	Race,
 	ResearchTrackType,
@@ -35,7 +36,9 @@ export const animKey = {
 	booster: (booster: RoundBoosterType) => `booster:${booster}`,
 	/** a player's booster, also its action space */
 	playerBooster: (playerId: string, booster: RoundBoosterType) => `booster:${playerId}:${booster}`,
-	box: (playerId: string) => `box:${playerId}`
+	box: (playerId: string) => `box:${playerId}`,
+	/** an artifact on the Twilight (drawn on the Ships view) */
+	artifact: (artifact: ArtifactType) => `artifact:${artifact}`
 };
 
 const isOnScreen = (rect: DOMRect) =>

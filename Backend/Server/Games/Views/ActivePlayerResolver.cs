@@ -316,6 +316,21 @@ namespace GaiaProject.Server.Games.Views
 					availableActions.Add(shipAction);
 				}
 
+				// LF p.9: the turn's action, never owed; offered exactly as the handler accepts it
+				var examinableArtifacts = ExamineArtifactActionHandler.ExaminableArtifacts(game, player);
+				if (examinableArtifacts.Any())
+				{
+					availableActions.Add(new AvailableActionViewModel
+					{
+						Type = ActionType.ExamineArtifact,
+						Description = "Examine an artifact",
+						InteractionState = new InteractionStateViewModel
+						{
+							ClickableArtifacts = examinableArtifacts.ToList(),
+						}
+					});
+				}
+
 				var usableOwnStandardTiles = player.State.StandardTechnologyTiles
 					.Where(st => st.HasAction && !st.CoveredByAdvancedTile && !st.Used)
 					.Select(st => st.Id)
