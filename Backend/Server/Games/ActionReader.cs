@@ -264,6 +264,14 @@ internal static class ActionReader
 						HexId = actionVm.HexId
 					};
 				}
+			case ActionType.MoweydsPlacePowerRing:
+				{
+					var actionVm = action.Deserialize<MoweydsPlacePowerRingActionViewModel>(Options)!;
+					return new MoweydsPlacePowerRingAction
+					{
+						HexId = actionVm.HexId
+					};
+				}
 			case ActionType.ItarsBurnPowerForTechnologyTile:
 				{
 					var actionVm = action.Deserialize<ItarsBurnPowerForTechnologyTileActionViewModel>(Options)!;

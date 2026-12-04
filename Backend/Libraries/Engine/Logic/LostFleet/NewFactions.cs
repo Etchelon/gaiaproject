@@ -1,8 +1,10 @@
 using System;
+using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Entities;
 using GaiaProject.Engine.Logic.Entities.Effects.Gains;
 using GaiaProject.Engine.Model;
+using GaiaProject.Engine.Model.Board;
 
 namespace GaiaProject.Engine.Logic.LostFleet
 {
@@ -16,6 +18,69 @@ namespace GaiaProject.Engine.Logic.LostFleet
 	{
 		/// <summary>The free terraforming steps of the Space Giants' special action (LF p.11; LF art Races/Exploration/SpaceGiants.webp).</summary>
 		public const int SpaceGiantsFreeSteps = 2;
+
+		/// <summary>
+		/// The Moweyds' power rings: 6 in the box (LF p.2), each raising a structure's power value by
+		/// Building.PowerRingValue (LF p.13).
+		/// </summary>
+		public const int PowerRings = 6;
+
+		public static bool HasPowerRing(PlayerInGame player, string hexId)
+		{
+			return player.State.HasPowerRing(hexId);
+		}
+
+		/// <summary>
+		/// The player's structure on the hex that a power ring raises, or null (a null hex has none): a structure, the Lost
+		/// Planet included ("a planet with a mine", RB p.22); not a Gaiaformer, a satellite or a space station; never another
+		/// player's, such as the Lantids' mine on a Moweyds planet. PowerRingRefusal and PowerRingPlacedEffect both find it here.
+		/// </summary>
+		public static Building StructureToRing(PlayerInGame player, Hex hex)
+		{
+			return hex?.Buildings.FirstOrDefault(b => b.PlayerId == player.Id
+				&& b.Type is not (BuildingType.Gaiaformer or BuildingType.Satellite or BuildingType.IvitsSpaceStation));
+		}
+
+		public static int PowerRingsLeft(PlayerInGame player)
+		{
+			return PowerRings - (player.State.PowerRingHexIds?.Count ?? 0);
+		}
+
+		/// <summary>
+		/// Why the Moweyds may not put a ring on this hex now, or null when they may (LF p.2, p.13). The checks, in order:
+		/// the Moweyds; their institute; the ring of this round unused; a ring left; one of their structures on the hex (not a
+		/// Gaiaformer, a satellite or a space station; a null hex has none); no ring there yet. The handler's Validate returns
+		/// the message, the server offers a hex only where it is null, and the institute's action space is available only
+		/// where some hex has it null: one function, so the offer and the engine cannot drift apart.
+		/// </summary>
+		public static string PowerRingRefusal(PlayerInGame player, Hex hex)
+		{
+			if (player.RaceId != Race.Moweyds)
+			{
+				return "Only the Moweyds place power rings";
+			}
+			if (!player.State.Buildings.PlanetaryInstitute)
+			{
+				return "You need your planetary institute to place a power ring";
+			}
+			if (player.Actions.HasUsedPlanetaryInstitute)
+			{
+				return "You have already placed a power ring in this round";
+			}
+			if (PowerRingsLeft(player) <= 0)
+			{
+				return "You have no power rings left";
+			}
+			if (StructureToRing(player, hex) == null)
+			{
+				return "A power ring goes on a planet with one of your structures";
+			}
+			if (HasPowerRing(player, hex.Id))
+			{
+				return "This planet already has a power ring";
+			}
+			return null;
+		}
 
 		public static bool IsNew(Race race)
 		{

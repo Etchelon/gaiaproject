@@ -183,7 +183,12 @@ namespace GaiaProject.Engine.Enums
 		[AvailableInPhase(GamePhase.Rounds)]
 		[RaceAction(Race.SpaceGiants)]
 		[Description("use the Space Giants' special action")]
-		SpaceGiantsBuildMine
+		SpaceGiantsBuildMine,
+
+		[AvailableInPhase(GamePhase.Rounds)]
+		[PlanetaryInstituteAction(Race.Moweyds)]
+		[Description("place a Moweyds power ring")]
+		MoweydsPlacePowerRing
 	}
 
 	public static partial class EnumFormatters

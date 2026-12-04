@@ -6,10 +6,11 @@
 // (at most 400 turns) and prints the scores. Its turns are logged live to .walk/solo.log.
 // WALK_SETUP=<a JSON file holding a setup>: the game is created by the API with that setup instead of by the form, the
 // Automa's faction being WALK_AUTOMA_FACTION (a Race number; random without it). WALK_PICK=<raceId> (with WALK_SETUP only;
-// 15 the Darkanians or 18 the Space Giants): the game is created with the factions picked (the setup sent without its
-// `factions`), and in the dialog "Select a race" the player picks that faction; before confirming, the walk checks that the
-// dialog draws its original board (Boards_original/<name>.webp, loaded), and after the pick that the API gives the player
-// that faction; the factions are checked once, on the first read of the game after the pick.
+// 15 the Darkanians, 17 the Moweyds or 18 the Space Giants): the game is created with the factions picked (the setup sent
+// without its `factions`), and in the dialog "Select a race" the player picks that faction; before confirming, the walk
+// checks that the dialog draws its original board (Boards_original/<name>.webp, loaded) and the terraforming board (LF p.8:
+// seven spaces, the API's boardState.terraformingRow in order), and after the pick that the API gives the player that
+// faction; the factions are checked once, on the first read of the game after the pick.
 // WALK_START_HEXES=<id,id,...>: the hexes the player's starting structures go on, in order, when they are offered.
 // WALK_PREFER=new-planets: among the hexes offered for a mine, an asteroid hex first, then a protoplanet hex, and at the end the walk prints the player's mines on
 // asteroids and on protoplanets. WALK_EXPECT_ASTEROID=1: the walk fails when the player has no mine on asteroids.
@@ -67,6 +68,16 @@
 // when that number is 0. WALK_PREFER=xenos-power: once a round, on the player's first turn with ore, it opens "Conversions",
 // turns 1 ore into a power token in area III (the Xenos' free action) and checks it through the API; the exchange is no
 // step. At the end it prints the exchanges made. WALK_EXPECT_XENOS_EXCHANGE=1: the walk fails when that number is 0.
+// WALK_PREFER=ring (the Moweyds, LF p.13): until the player's planetary institute stands, "Upgrade" is chosen whenever it is
+// offered and the player can pay it, aimed at its trading station, else at its mine, and the institute is chosen over the
+// research lab; once it stands, "PI - Power Ring" is chosen before every other preference, aimed at the first hex offered.
+// After the ring the walk checks in the game read from the API that the institute's action space is used, that the hex's
+// building has the ring and a power value 2 higher, and that no other building gained one; on the page, one
+// [data-power-ring="<hex>"] on the map and the action token on the Moweyds' institute action ([data-institute-action="17"]).
+// It logs the round the institute was built in, and each ring; at the end it prints the rings placed.
+// WALK_EXPECT_RING=1: the walk fails when no ring was placed.
+// When the rounds begin (checkFactionsOnPage), a Lost Fleet game shows the terraforming board on the tab "Ships" with the
+// API's row; a Lost Fleet game the walk created without the row, or without the board, is an ERROR line.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -78,7 +89,7 @@ const lostFleet = process.env.WALK_EXPANSION === "lost-fleet";
 const setup = process.env.WALK_SETUP ? JSON.parse(fs.readFileSync(process.env.WALK_SETUP, "utf8")) : null;
 // WALK_PICK: the faction the player picks in the dialog, by its Race number, and the name the dialog's avatar carries
 // (getRaceName); only the new factions a picker offers are known here
-const PICKABLE = { 15: "Darkanians", 18: "SpaceGiants" };
+const PICKABLE = { 15: "Darkanians", 17: "Moweyds", 18: "SpaceGiants" };
 const pickRace = process.env.WALK_PICK ? Number(process.env.WALK_PICK) : null;
 if (pickRace !== null && !PICKABLE[pickRace]) {
   console.error("walk:solo: WALK_PICK takes " + Object.keys(PICKABLE).join(" or ") + ", not " + JSON.stringify(process.env.WALK_PICK));
@@ -93,7 +104,7 @@ const sentSetup = pickRace !== null ? Object.fromEntries(Object.entries(setup).f
 const automaFaction = process.env.WALK_AUTOMA_FACTION ? Number(process.env.WALK_AUTOMA_FACTION) : null;
 const startHexes = (process.env.WALK_START_HEXES ?? "").split(",").map((h) => h.trim()).filter(Boolean);
 const preferences = (process.env.WALK_PREFER ?? "").split(",").map((w) => w.trim()).filter(Boolean);
-const PREFERENCES = ["new-planets", "ships", "ship-actions", "ship-pieces", "extension", "booster-action", "race-action", "xenos-power"];
+const PREFERENCES = ["new-planets", "ships", "ship-actions", "ship-pieces", "extension", "booster-action", "race-action", "xenos-power", "ring"];
 const preferNewPlanets = preferences.includes("new-planets");
 const preferShips = preferences.includes("ships");
 const preferShipActions = preferences.includes("ship-actions");
@@ -102,6 +113,9 @@ const preferExtension = preferences.includes("extension");
 const preferBoosterAction = preferences.includes("booster-action");
 const preferRaceAction = preferences.includes("race-action");
 const preferXenosPower = preferences.includes("xenos-power");
+const preferRing = preferences.includes("ring");
+const expectRing = process.env.WALK_EXPECT_RING === "1";
+const countRings = preferRing || expectRing;
 const expectRaceAction = process.env.WALK_EXPECT_RACE_ACTION === "1";
 const expectXenosExchange = process.env.WALK_EXPECT_XENOS_EXCHANGE === "1";
 const countRaceActions = preferRaceAction || expectRaceAction;
@@ -179,6 +193,9 @@ const GAIA = 7;
 const TRANSDIM = 8;
 // Race.SpaceGiants, whose special action owes a mine (LF p.11)
 const SPACE_GIANTS = 18;
+// Race.Moweyds, whose institute places power rings (LF p.13); the BuildingType names, in order
+const MOWEYDS = 17;
+const BUILDING_NAMES = ["mine", "trading station", "planetary institute", "research lab", "academy", "academy", "Gaiaformer", "satellite", "Lost Planet", "space station"];
 
 async function apiOk() {
   try {
@@ -416,7 +433,24 @@ let raceConverted = false;
 // WALK_PREFER=xenos-power: the round of the last exchange tried (once a round), the player's ore and power in area III
 // before the exchange being made, and the exchanges seen in the game
 let xenosRound = null, xenosBefore = null, xenosExchanges = 0;
+// WALK_PREFER=ring: the Moweyds' institute action as the actions sheet names it ("PI - Power Ring"), the round the
+// institute was first seen standing, the hex the ring aimed at with its building before the click, the hexes whose building
+// had a ring before it, and the rings seen placed
+const isRingAction = (t) => /Power Ring$/.test(t ?? "");
+let instituteRound = null, ringHex = null, ringBefore = null, ringedBefore = [], ringsPlaced = 0;
 const own = (g) => g.players.find((pl) => pl.id === me);
+const hexesOf = (g) => g.boardState.map.sectors.flatMap((sector) => sector.hexes);
+// the player's buildings of a type on the map
+const ownBuildings = (g, type) => hexesOf(g).filter((h) => h.building?.username === own(g).username && h.building.type === type);
+const instituteStands = (g) => !!own(g).state.buildings.planetaryInstitute;
+// WALK_PREFER=ring: the next upgrade on the way to the institute can be paid (RB p.13; LF art: the Moweyds' institute costs
+// 6 credits and 4 ore): from a trading station the institute, else from a mine a trading station at its full price (6
+// credits, 2 ore; a neighbour within 2 makes it cheaper, which is not counted)
+const ringUpgradePayable = (g) => {
+  const res = own(g).state.resources;
+  if (ownBuildings(g, TRADING_STATION).length) return res.credits >= 6 && res.ores >= 4;
+  return ownBuildings(g, MINE).length > 0 && res.credits >= 6 && res.ores >= 2;
+};
 // the player's mines on the map
 const ownMines = (g) =>
   g.boardState.map.sectors.flatMap((sector) => sector.hexes).filter((h) => h.building?.username === own(g).username && h.building.type === MINE).length;
@@ -489,7 +523,7 @@ async function shipSpacesOffered(g) {
 // WALK_START_HEXES and WALK_PREFER: which of the clickables to aim at, read by the hex id the clickable shape of a hex
 // carries, with the reason; null to click as usual
 async function aim(g, inRounds) {
-  if (!startHexes.length && !preferNewPlanets && !preferShips && !preferShipActions && !preferShipPieces && wantedBooster === null && !afterBoosterAction && !afterRaceAction) return null;
+  if (!startHexes.length && !preferNewPlanets && !preferShips && !preferShipActions && !preferShipPieces && !preferRing && wantedBooster === null && !afterBoosterAction && !afterRaceAction) return null;
   if (wantedBooster !== null) {
     // WALK_BOOSTER: a booster on offer is known by the picture beside its clickable layer
     const boosters = await clickables().evaluateAll((els) =>
@@ -540,6 +574,19 @@ async function aim(g, inRounds) {
     const wanted = tileShip === undefined ? -1 : ids.findIndex((id) => id !== null && ships.get(id) === tileShip);
     const index = wanted >= 0 ? wanted : ids.findIndex((id) => id !== null && ships.has(id));
     return index >= 0 ? { index, why: "ship " + ids[index] + (wanted >= 0 ? " (it holds tile " + shipTile + ")" : "") } : null;
+  }
+  if (preferRing && isRingAction(chosen)) {
+    const index = ids.findIndex((id) => id !== null);
+    return index >= 0 ? { index, why: "the power ring on " + ids[index] + " (the first offered)" } : null;
+  }
+  if (preferRing && chosen === "Upgrade" && !instituteStands(g)) {
+    // on the way to the institute: the trading station first (to the institute), else the mine (to a trading station)
+    const stations = new Set(ownBuildings(g, TRADING_STATION).map((h) => h.id));
+    const mines = new Set(ownBuildings(g, MINE).map((h) => h.id));
+    const station = ids.findIndex((id) => id !== null && stations.has(id));
+    const mine = ids.findIndex((id) => id !== null && mines.has(id));
+    const index = station >= 0 ? station : mine;
+    if (index >= 0) return { index, why: (station >= 0 ? "own trading station " : "own mine ") + ids[index] };
   }
   if (preferShipPieces && chosen === "Upgrade") {
     // a trading station first: its upgrade to a research lab takes a ship's tile
@@ -747,6 +794,53 @@ async function checkSpaceGiantsMine(k) {
   else logs.push("   the tab Ships shows the action token on the Space Giants' Exploration board");
 }
 
+// After the Moweyds' ring (LF p.13), in the game read from the API: the institute's action space is used, the building on the
+// hex clicked has the ring and a power value 2 higher than before the click, and no other building gained a ring; on the
+// page, exactly one [data-power-ring="<hex>"] on the map, and the Moweyds' board (their player area, opened by a click on
+// their box) shows the action token on [data-institute-action="17"]. Screenshots of the hex and of the board are kept for
+// the look. A miss is an ERROR line. k is the kind of the move: the ring is a click on a hex
+async function checkRingMove(k) {
+  if (k !== "click") return logs.push("ERROR the power ring: the move was a " + k + ", not a click on a hex");
+  const g = await game();
+  const pl = own(g);
+  const hexes = hexesOf(g);
+  const building = hexes.find((h) => h.id === ringHex)?.building ?? null;
+  const ringed = hexes.filter((h) => h.building?.powerRing).map((h) => h.id);
+  const gained = ringed.filter((id) => !ringedBefore.includes(id));
+  if (building?.powerRing) ringsPlaced++;
+  const rings = hexesOf(g).filter((h) => h.building?.username === pl.username && h.building.powerRing).length;
+  logs.push("power ring: on " + ringHex + " (" + (BUILDING_NAMES[ringBefore?.type] ?? JSON.stringify(ringBefore?.type)) + ", power value " + ringBefore?.powerValue + " -> " + building?.powerValue + "), rings " + rings);
+  const misses = [];
+  if (pl.state.planetaryInstituteActionSpace?.isAvailable !== false) misses.push("planetaryInstituteActionSpace " + JSON.stringify(pl.state.planetaryInstituteActionSpace ?? null) + ", not used");
+  if (building?.powerRing !== true) misses.push("the building there has powerRing " + JSON.stringify(building?.powerRing ?? null) + ", not true");
+  if (building?.powerValue !== (ringBefore?.powerValue ?? NaN) + 2) misses.push("its power value went " + ringBefore?.powerValue + " -> " + building?.powerValue + ", not up by 2");
+  if (JSON.stringify(gained) !== JSON.stringify([ringHex])) misses.push("the buildings that gained a ring are " + JSON.stringify(gained) + ", not only " + ringHex);
+  // the map: the ring drawn on its hex (the page gets a few seconds to catch up)
+  const onMap = '[data-power-ring="' + ringHex + '"]';
+  let drawn = 0;
+  await until(async () => (drawn = await p.locator(onMap).count()) === 1, 10000);
+  if (drawn !== 1) misses.push("the map holds " + drawn + " " + onMap + ", not 1");
+  else {
+    // the hex and its neighbours, for the look at the ring under the structure
+    const box = await p.locator(onMap).locator("xpath=..").boundingBox().catch(() => null);
+    if (box) await p.screenshot({ path: W + "/solo-ring-map.png", clip: { x: Math.max(0, box.x - box.width), y: Math.max(0, box.y - box.height), width: box.width * 3, height: box.height * 3 } });
+  }
+  await p.screenshot({ path: W + "/solo-ring-page.png" });
+  // the Moweyds' board in their player area: the institute's action space with its token
+  const name = new RegExp("^\\s*" + pl.username.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*$");
+  const playerBox = p.locator(".player-box").filter({ has: p.locator("p", { hasText: name }) }).first();
+  await playerBox.click({ timeout: 10000 }).catch((e) => logs.push("ERROR the Moweyds' player box could not be opened after the power ring: " + e.message.split("\n")[0]));
+  const space = '[data-institute-action="' + MOWEYDS + '"]';
+  const tokenShown = await until(async () => (await p.locator(space + ' img[src*="ActionToken"]').filter({ visible: true }).count()) === 1, 10000);
+  const board = p.locator('[data-faction-board="' + MOWEYDS + '"]').locator("xpath=../..");
+  if (await board.count()) await board.first().screenshot({ path: W + "/solo-ring-board.png" }).catch(() => {});
+  if (!tokenShown) misses.push("the Moweyds' board shows no action token on " + space + " (" + (await p.locator(space).count()) + " such spaces)");
+  await playerBox.click({ timeout: 10000 }).catch(() => {});
+  await openTab("Map");
+  if (misses.length) logs.push("ERROR after the power ring on " + ringHex + ": " + misses.join("; "));
+  else logs.push("   after the power ring: the action space used, the ring on " + ringHex + " in the API and on the map, the token on the Moweyds' board");
+}
+
 async function play() {
   let prevSnap = null;
   const limit = FULL ? FULL_MAX_STEPS : STEPS;
@@ -777,7 +871,7 @@ async function play() {
       // the extension and the Economy tile on their tabs (a base game has neither)
       logs.push(await checkBoardPiecesOnPage(p, g, lostFleet));
       // each faction's own pieces in its player area or on its Exploration board: the Gleens', the Lantids', the new factions'
-      logs.push(await checkFactionsOnPage(p, g, lostFleet));
+      logs.push(...(await checkFactionsOnPage(p, g, lostFleet)));
       // the tiles' pictures on the tabs Map, Research Board and Scoring Board: loaded, the revised ones in a Lost Fleet game
       logs.push(await checkTilePicturesOnPage(p, g, lostFleet));
       if (wantedBooster !== null) {
@@ -825,6 +919,18 @@ async function play() {
           await p.screenshot({ path: W + "/solo-picked.png" });
           if (drawn) logs.push("picked: " + faction + ", board Boards_original");
           else logs.push('ERROR the dialog "Select a race" draws ' + JSON.stringify(board) + " for " + faction + ", not its loaded Boards_original/" + faction + ".webp");
+          // the terraforming board in the dialog (LF p.8: factions are chosen with it in view): seven spaces, the API's row in
+          // order. A Lost Fleet game the walk created always has a row, so its absence is a miss too
+          const row = (await game()).boardState?.terraformingRow;
+          let spaces = null;
+          const rowShown = await until(async () => {
+            spaces = await dlg
+              .locator("[data-terraforming-board]")
+              .evaluateAll((els) => els.map((e) => [...e.querySelectorAll("[data-terraforming-space]")].map((s) => Number(s.getAttribute("data-planet-type")))));
+            return Array.isArray(row) && row.length === 7 && spaces.length === 1 && JSON.stringify(spaces[0]) === JSON.stringify(row);
+          }, 10000);
+          if (rowShown) logs.push("terraforming board: 7 spaces checked");
+          else logs.push('ERROR the dialog "Select a race" shows the terraforming boards ' + JSON.stringify(spaces) + "; the API's row is " + JSON.stringify(row));
           pickedNow = true;
         } else await dlg.locator("button[aria-pressed]").first().click();
         await dlg.getByRole("button", { name: "Confirm" }).click();
@@ -876,6 +982,10 @@ async function play() {
       // after the Gleens' action with WALK_PREFER=ships, the owed exploration first
       const owedExplore = afterRaceAction && preferShips ? texts.findIndex((t) => isOwed(t) && /explore/i.test(t)) : -1;
       const owed = owedExplore >= 0 ? owedExplore : afterShipAction || afterBoosterAction || afterRaceAction ? texts.findIndex((t) => isOwed(t)) : -1;
+      // WALK_PREFER=ring: once the institute stands, its power ring before every other preference; until then an upgrade the
+      // player can pay, on the way to the institute
+      const ringAction = preferRing && inRounds && instituteStands(g) ? texts.findIndex((t) => isRingAction(t) && !excluded.has(t) && !avoid.has(t)) : -1;
+      const ringUpgrade = preferRing && inRounds && !instituteStands(g) && ringUpgradePayable(g) ? texts.findIndex((t) => t === "Upgrade" && !excluded.has(t) && !avoid.has(t)) : -1;
       // WALK_PREFER=race-action: the Gleens' or the Space Giants' special action before every other preference
       const raceAction = preferRaceAction ? texts.findIndex((t) => isRaceAction(t) && !excluded.has(t) && !avoid.has(t)) : -1;
       // WALK_PREFER=booster-action: the booster's action before every other preference
@@ -902,6 +1012,12 @@ async function play() {
         idx = build >= 0 ? build : giveUp;
       } else if (owed >= 0) {
         idx = owed;
+      } else if (ringAction >= 0 && !(FULL && forcePass === g.currentRound)) {
+        idx = ringAction;
+        if (FULL) moves[g.currentRound] = (moves[g.currentRound] ?? 0) + 1;
+      } else if (ringUpgrade >= 0 && !(FULL && forcePass === g.currentRound)) {
+        idx = ringUpgrade;
+        if (FULL) moves[g.currentRound] = (moves[g.currentRound] ?? 0) + 1;
       } else if (raceAction >= 0 && !(FULL && forcePass === g.currentRound)) {
         idx = raceAction;
         raceOresBefore = own(g).state.resources.ores;
@@ -980,6 +1096,13 @@ async function play() {
       const pick = aimed?.index ?? attempt % count;
       if (inRounds && countShipActions && isShipAction(chosen)) clickedSpace = (await shipSpacesOffered(g))[pick] ?? null;
       if (inRounds && countBoosterActions && afterBoosterAction && !piece) boosterHex = await clickables().nth(pick).getAttribute("data-hex-id");
+      if (inRounds && countRings && isRingAction(chosen) && !piece) {
+        // the building on the hex before the ring, and the hexes already ringed, read from the API
+        ringHex = await clickables().nth(pick).getAttribute("data-hex-id");
+        const b = hexesOf(g).find((h) => h.id === ringHex)?.building;
+        ringBefore = b ? { type: b.type, powerValue: b.powerValue } : null;
+        ringedBefore = hexesOf(g).filter((h) => h.building?.powerRing).map((h) => h.id);
+      }
       if (inRounds && countRaceActions && afterRaceAction && !piece) {
         raceHex = await clickables().nth(pick).getAttribute("data-hex-id");
         raceMoveExplores = /explore/i.test(chosen ?? "");
@@ -990,10 +1113,12 @@ async function play() {
       const conf = primaryBtn().filter({ hasNotText: /^\s*Actions\s*$/ });
       // a choice between commands before the confirmation (what to upgrade to, the satellites' Done)
       const choice = cmdBtns().filter({ hasNotText: /^\s*(cancel|abort|reset)\s*$/i });
-      if ((FULL || preferShipPieces) && !(await conf.count()) && (await choice.count())) {
-        // WALK_PREFER=ship-pieces upgrades to a research lab, which takes a ship's tile, else to a trading station
+      if ((FULL || preferShipPieces || preferRing) && !(await conf.count()) && (await choice.count())) {
+        // WALK_PREFER=ship-pieces upgrades to a research lab, which takes a ship's tile, else to a trading station;
+        // WALK_PREFER=ring to the planetary institute, else to a trading station
         const named = (await choice.allInnerTexts()).map((t) => t.trim().toLowerCase());
-        const wanted = preferShipPieces ? ["research lab", "trading station"].map((b) => named.findIndex((t) => t.includes(b))).find((i) => i >= 0) : undefined;
+        const order = preferShipPieces ? ["research lab", "trading station"] : preferRing ? ["planetary institute", "trading station"] : [];
+        const wanted = order.map((b) => named.findIndex((t) => t.includes(b))).find((i) => i >= 0);
         const c = wanted ?? 0;
         logs.push("   choosing: " + (await choice.nth(c).innerText()).trim());
         await choice.nth(c).click();
@@ -1116,6 +1241,16 @@ async function play() {
         logs.push("   booster " + booster?.id + " " + (booster?.used ? "used" : "NOT seen used") + ", booster actions so far " + boosterUses);
       }
     }
+    if (inRounds && countRings) {
+      // the institute, once, in the round it was built; then each ring, checked right after its move
+      if (instituteRound === null && instituteStands(await game())) {
+        instituteRound = g.currentRound;
+        logs.push("institute: built in round " + instituteRound);
+      }
+      if (isRingAction(chosen)) await checkRingMove(k);
+      ringHex = null;
+      ringBefore = null;
+    }
     if (inRounds && countRaceActions) {
       // the move the race action owes is the next one made on the page; after it the bonus or the free steps must be gone (LF p.11)
       if (afterRaceAction) await checkRaceActionMove(k);
@@ -1184,6 +1319,7 @@ if (countShipActions) console.log("walk:solo: ship actions: " + shipUses.size + 
 if (countBoosterActions) console.log("walk:solo: booster actions: " + boosterUses);
 if (countRaceActions) console.log("walk:solo: race actions: " + raceUses);
 if (countXenosExchanges) console.log("walk:solo: xenos exchanges: " + xenosExchanges);
+if (countRings) console.log("walk:solo: power rings: " + ringsPlaced + (instituteRound !== null ? ", institute built in round " + instituteRound : ", no institute"));
 if (automaTiles !== null) console.log("walk:solo: automa tiles: " + automaTiles);
 if (automaExplored !== null) console.log("walk:solo: automa: " + automaExplored + " ships explored");
 if (boardsLine !== null) console.log("walk:solo: boards: " + boardsLine);
@@ -1219,6 +1355,10 @@ if (expectBoosterAction && !boosterUses) {
 }
 if (expectRaceAction && !raceUses) {
   console.error("walk:solo: WALK_EXPECT_RACE_ACTION=1, but the player used no race action");
+  process.exit(1);
+}
+if (expectRing && !ringsPlaced) {
+  console.error("walk:solo: WALK_EXPECT_RING=1, but the player placed no power ring");
   process.exit(1);
 }
 if (expectXenosExchange && !xenosExchanges) {

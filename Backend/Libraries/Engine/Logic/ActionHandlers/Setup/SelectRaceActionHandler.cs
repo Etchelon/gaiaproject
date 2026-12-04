@@ -97,15 +97,26 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Setup
 
 		private bool RaceHasBeenPickedAlready(GaiaProjectGame game, SelectRaceAction action)
 		{
-			var pickedRaces = game.Players.Select(p => p.RaceId).Where(race => race.HasValue);
-			return pickedRaces.Any(race => race == action.Race);
+			return TakenFactions(game).Any(race => race == action.Race);
 		}
 
 		private static bool OtherFactionOfTheBoardHasBeenPicked(GaiaProjectGame game, SelectRaceAction action)
 		{
-			// The two factions of a double-sided board share the board's colour
+			// The two factions of a double-sided board share the board's colour. The faction itself, once taken, was refused
+			// before (RaceHasBeenPickedAlready), so a taken faction of this colour is the other one of the board
 			var color = RaceUtils.GetColor(action.Race);
-			return game.Players.Any(p => p.RaceId.HasValue && p.RaceId != action.Race && RaceUtils.GetColor(p.RaceId.Value) == color);
+			return TakenFactions(game).Any(race => RaceUtils.GetColor(race) == color);
+		}
+
+		/// <summary>
+		/// The factions already in the game: the players' own, and in an auction game the ones picked for the auction, whose
+		/// players have no RaceId until the auction ends (RB p.6, p.19: one faction per board).
+		/// </summary>
+		private static IEnumerable<Race> TakenFactions(GaiaProjectGame game)
+		{
+			var ofPlayers = game.Players.Where(p => p.RaceId.HasValue).Select(p => p.RaceId!.Value);
+			var ofAuction = game.Setup.AuctionState?.AvailableRaces ?? Enumerable.Empty<Race>();
+			return ofPlayers.Concat(ofAuction).Distinct();
 		}
 
 		private static bool HasTheAutomasColour(GaiaProjectGame game, SelectRaceAction action)

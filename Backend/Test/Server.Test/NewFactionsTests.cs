@@ -27,11 +27,11 @@ namespace Server.Test
 	/// <summary>
 	/// The four new factions of The Lost Fleet through the routes (LF p.8, p.13): the starting structure offered on the
 	/// faction's starting planet type and placed, the Moweyds' shuttle on the T F Mars, the three-step planet types shown for
-	/// the Moweyds and the Tinkeroids only, and the Darkanians and the Space Giants offered where factions are chosen or
-	/// auctioned, one per colour. The Space Giants' special action (LF p.11) shown on their Exploration board, offered only when
-	/// its owed mine could be paid, and played; their institute's tile and the Darkanians' institute gain (LF p.13). Each game is
-	/// created from a robot fixture with its keys changed, or with no setup, and the setup is left to each test, or played
-	/// through the routes in a solo game.
+	/// the Moweyds and the Tinkeroids only, and the Darkanians, the Moweyds and the Space Giants offered where factions are
+	/// chosen or auctioned, one per colour. The Space Giants' special action (LF p.11) shown on their Exploration board,
+	/// offered only when its owed mine could be paid, and played; their institute's tile and the Darkanians' institute gain
+	/// (LF p.13). Each game is created from a robot fixture with its keys changed, or with no setup, and the setup is left to
+	/// each test, or played through the routes in a solo game.
 	/// </summary>
 	public class NewFactionsTests : IAsyncLifetime
 	{
@@ -114,6 +114,39 @@ namespace Server.Test
 		}
 
 		[Fact]
+		public async Task TheTerraformingRowIsShownToEveryViewer()
+		{
+			// LF p.8: players choose their factions with the terraforming board in view, and it stays reachable from the game
+			// page (the plan's call 10). The robot's fixture names the row Terra, Swamp, Desert, Oxide, Titanium, Volcanic, Ice
+			var row = new[] { 0, 1, 2, 3, 4, 5, 6 };
+			await Create("lost-fleet-2p-new-factions.json", null, TwoPlayerOptions + LostFleet);
+			var game = await server.GameData.GetGame(gameId);
+			// Each player and an anonymous visitor (call 15): every viewer sees the row and both factions' three-step types
+			foreach (var viewer in new[] { game.Players[0].Id, game.Players[1].Id, null })
+			{
+				var view = await View(viewer);
+				Assert.Equal(row, TerraformingRow(view));
+				Assert.Equal(new[] { PlanetType.Terra, PlanetType.Swamp, PlanetType.Desert }, ThreeStepTypes(view, Race.Tinkeroids));
+				Assert.Equal(new[] { PlanetType.Oxide, PlanetType.Titanium, PlanetType.Volcanic }, ThreeStepTypes(view, Race.Moweyds));
+			}
+
+			// While the factions are still to be picked, the row is already in view
+			await Create("lost-fleet-2p.json", setup =>
+			{
+				setup.Remove("factions");
+				setup["terraformingRow"] = new JsonArray(0, 1, 2, 3, 4, 5, 6);
+			}, ChosenInTurnOrder + LostFleet);
+			var picker = (await server.GameData.GetGame(gameId)).ActivePlayer.Id;
+			Assert.NotNull(Offered(await ActivePlayer(picker), ActionType.SelectRace));
+			Assert.Equal(row, TerraformingRow(await View(picker)));
+
+			// A base game has no terraforming board: the key is left out
+			await Create("base-2p.json", null, TwoPlayerOptions);
+			var baseView = await View((await server.GameData.GetGame(gameId)).Players[0].Id);
+			Assert.False(((JObject)baseView["boardState"]!).ContainsKey("terraformingRow"));
+		}
+
+		[Fact]
 		public async Task TheDarkaniansPlaceAfterTheAutomaInASoloGame()
 		{
 			// The Automa's faction in the options, as solo.mjs sends it: the Geodens, a base faction, place in stage 1 (LF p.8)
@@ -137,18 +170,23 @@ namespace Server.Test
 		public async Task TheFinishedNewFactionsAreOffered()
 		{
 			await Create(null, null, ChosenInTurnOrder + LostFleet);
-			// The fourteen base factions, Terrans (1) to Itars (14), the Darkanians (15) and the Space Giants (18): the
-			// Tinkeroids and the Moweyds are not finished
-			Assert.Equal(Enumerable.Range((int)Race.Terrans, 14).Append((int)Race.Darkanians).Append((int)Race.SpaceGiants), await OfferedRaces());
+			// The fourteen base factions, Terrans (1) to Itars (14), the Darkanians (15), the Moweyds (17) and the Space Giants
+			// (18): the Tinkeroids are not finished
+			Assert.Equal(Enumerable.Range((int)Race.Terrans, 14).Append((int)Race.Darkanians).Append((int)Race.Moweyds).Append((int)Race.SpaceGiants), await OfferedRaces());
 
 			await Create(null, null, ChosenInTurnOrder);
 			Assert.Equal(Enumerable.Range((int)Race.Terrans, 14), await OfferedRaces());
 		}
 
 		[Theory]
-		[InlineData(Race.Darkanians)]
-		[InlineData(Race.SpaceGiants)]
-		public async Task APickedNewFactionTakesItsColourOutOfTheOffer(Race picked)
+		// Pink: the Tinkeroids are not offered, so only the Darkanians leave the 17. The second post of the pair proves nothing
+		// for this row: the Tinkeroids are refused as factions not in the game, whatever the colour (part 7d gives the pink pair
+		// its own proof)
+		[InlineData(Race.Darkanians, Race.Tinkeroids, 16)]
+		// Turquoise: both factions of the board leave the 17
+		[InlineData(Race.SpaceGiants, Race.Moweyds, 15)]
+		[InlineData(Race.Moweyds, Race.SpaceGiants, 15)]
+		public async Task APickedNewFactionTakesItsColourOutOfTheOffer(Race picked, Race pair, int left)
 		{
 			// LF p.7: the two factions of a colour share a board, so a game holds one faction of each colour
 			await Create(null, null, ChosenInTurnOrder + LostFleet);
@@ -158,9 +196,37 @@ namespace Server.Test
 			var second = (await server.GameData.GetGame(gameId)).ActivePlayer.Id;
 			Assert.NotEqual(first, second);
 			var offered = await OfferedRaces();
-			Assert.Equal(15, offered.Count);
+			Assert.Equal(left, offered.Count);
 			Assert.DoesNotContain(offered, r => RaceUtils.GetColor((Race)r) == RaceUtils.GetColor(picked));
 			await Play(second, SelectRace(picked), handled: false);
+			await Play(second, SelectRace(pair), handled: false);
+		}
+
+		[Fact]
+		public async Task TheTurquoisePairLeavesTheOfferTogether()
+		{
+			// LF p.16: the Moweyds and the Space Giants share the turquoise board, so neither is offered once one is picked,
+			// whichever comes first, and whether the factions are chosen in turn order or picked for an auction
+			foreach (var (game, options, picked) in new[]
+			{
+				("chosen in turn order", ChosenInTurnOrder, Race.Moweyds),
+				("chosen in turn order", ChosenInTurnOrder, Race.SpaceGiants),
+				("picked for the auction", PickedForTheAuction, Race.Moweyds),
+			})
+			{
+				await Create(null, null, options + LostFleet);
+				var first = (await server.GameData.GetGame(gameId)).ActivePlayer.Id;
+				await Play(first, SelectRace(picked));
+
+				var second = (await server.GameData.GetGame(gameId)).ActivePlayer.Id;
+				Assert.NotEqual(first, second);
+				var offered = await OfferedRaces();
+				Assert.False(offered.Contains((int)Race.Moweyds) || offered.Contains((int)Race.SpaceGiants),
+					$"factions {game}, the {picked} picked first: the second player is still offered a turquoise faction");
+				// The engine refuses what the offer leaves out (in an auction since Task 3 of part 7c)
+				var other = picked == Race.Moweyds ? Race.SpaceGiants : Race.Moweyds;
+				await Play(second, SelectRace(other), handled: false);
+			}
 		}
 
 		[Fact]
@@ -191,25 +257,31 @@ namespace Server.Test
 		[Fact]
 		public async Task AnAuctionCanOfferTheFinishedNewFactions()
 		{
-			// The auction's factions are drawn as the random ones are, one per colour (LF p.7): the draw is random, so the game
-			// is made again until it holds a new faction
+			// The auction's factions are drawn as the random ones are, one per colour (LF p.7): the draw is random, so 30 games
+			// are made, and each is checked. LF p.16: the turquoise pair never meets in an auction
 			var finished = GameCatalog.Factions(Expansion.LostFleet);
-			var tries = 0;
-			var withANewFaction = false;
-			while (!withANewFaction && tries < 30)
+			const int auctions = 30;
+			var withANewFaction = 0;
+			for (var auction = 1; auction <= auctions; auction++)
 			{
-				tries++;
-				await Create(null, null,
-					"\"factionSelectionMode\":0,\"turnOrderSelectionMode\":0,\"auction\":true,\"rotateSectorsInSetup\":false,\"mapShape\":1,\"startingVPs\":10" + LostFleet);
-				var viewer = (await server.GameData.GetGame(gameId)).Players[0].Id;
-				var auctioned = (await View(viewer))["auctionState"]!["auctionedRaces"]!.Select(a => (Race)(int)a["race"]!).ToList();
+				var auctioned = await DrawnAuction();
 
 				Assert.Equal(2, auctioned.Count);
 				Assert.All(auctioned, r => Assert.Contains(r, finished));
 				Assert.Equal(2, auctioned.Select(RaceUtils.GetColor).Distinct().Count());
-				withANewFaction = auctioned.Any(NewFactions.IsNew);
+				Assert.False(auctioned.Contains(Race.Moweyds) && auctioned.Contains(Race.SpaceGiants), $"auction {auction} holds both the Moweyds and the Space Giants");
+				withANewFaction += auctioned.Any(NewFactions.IsNew) ? 1 : 0;
 			}
-			Assert.True(withANewFaction, $"none of {tries} auctions drew the Darkanians or the Space Giants");
+			Assert.True(withANewFaction > 0, $"none of {auctions} auctions drew a new faction");
+		}
+
+		/// <summary>A new auction game of 2 whose factions are drawn; the two factions up for auction.</summary>
+		private async Task<List<Race>> DrawnAuction()
+		{
+			await Create(null, null,
+				"\"factionSelectionMode\":0,\"turnOrderSelectionMode\":0,\"auction\":true,\"rotateSectorsInSetup\":false,\"mapShape\":1,\"startingVPs\":10" + LostFleet);
+			var viewer = (await server.GameData.GetGame(gameId)).Players[0].Id;
+			return (await View(viewer))["auctionState"]!["auctionedRaces"]!.Select(a => (Race)(int)a["race"]!).ToList();
 		}
 
 		[Fact]
@@ -400,6 +472,130 @@ namespace Server.Test
 			Assert.Equal((10 - 4, 10 - 2 + 2, 0 + 1), ((int)resources["ores"]!, (int)resources["credits"]!, (int)resources["knowledge"]!));
 		}
 
+		[Fact]
+		public async Task TheMoweydsRingIsOfferedShownAndPlayed()
+		{
+			var person = await StartSolo(Race.Moweyds);
+			await ArrangeTheMoweydsInstitute(person);
+
+			// LF p.13: the ring is the action of the Moweyds' planetary institute
+			var space = State(await View(person), Race.Moweyds)["planetaryInstituteActionSpace"]!;
+			Assert.Equal(("planetary-institute", (int)Race.Moweyds, true), ((string)space["kind"]!, (int)space["type"]!, (bool)space["isAvailable"]!));
+			var offer = Offered(await ActivePlayer(person), ActionType.MoweydsPlacePowerRing);
+			Assert.Equal("PI - Power Ring", (string)offer["description"]!);
+			// Their two planets, the institute's and the mine's, and no other hex
+			Assert.Equal(new[] { RingedMine, RingedInstitute }, ClickableHexes(offer));
+
+			await Play(person, PowerRingOn(RingedMine), handled: true);
+
+			var view = await View(person);
+			var ringed = Hex(view, RingedMine)["building"]!;
+			Assert.True((bool)ringed["powerRing"]!);
+			// RB p.14: a mine is worth 1; LF p.13: the ring adds 2
+			Assert.Equal(1 + 2, (int)ringed["powerValue"]!);
+			Assert.False(((JObject)Hex(view, RingedInstitute)["building"]!).ContainsKey("powerRing"));
+			// Once a round (LF p.13): the space is used, and the action is not offered again this round
+			Assert.False((bool)State(view, Race.Moweyds)["planetaryInstituteActionSpace"]!["isAvailable"]!);
+			// The ring owes no further move: only the free conversions and the end of the turn follow
+			Assert.Equal((int)PendingDecisionType.PerformConversionOrPassTurn, (int)(await ActivePlayer(person))["pendingDecision"]!["type"]!);
+			await Play(person, $$"""{"Type":{{(int)ActionType.PassTurn}}}""", handled: true);
+			// The Automa's turn is played with the end of the person's, who is active again in the same round once any charge
+			// of power the Automa's structure offers them is declined
+			// An Automa card turn builds or upgrades at most one structure, so more than 3 offers would mean a loop
+			var declines = 0;
+			while ((await ActivePlayer(person))["pendingDecision"] is JObject decision && (int)decision["type"]! == (int)PendingDecisionType.ChargePower)
+			{
+				Assert.True(++declines <= 3, "the person is still asked to charge power after 3 declines");
+				await Play(person, $$"""{"Type":{{(int)ActionType.ChargePower}},"Accepted":false}""", handled: true);
+			}
+			var game = await server.GameData.GetGame(gameId);
+			Assert.Equal((person, 1), (game.ActivePlayerId, game.Rounds.CurrentRound));
+			AssertNoRingIsOffered(await ActivePlayer(person));
+		}
+
+		[Fact]
+		public async Task OfferedExactlyWhereTheEngineAccepts()
+		{
+			var person = await StartSolo(Race.Moweyds);
+			await ArrangeTheMoweydsInstitute(person);
+
+			var offered = ClickableHexes(Offered(await ActivePlayer(person), ActionType.MoweydsPlacePowerRing));
+			// Every hex of the map, free or taken (the Automa's mines included), posted to a copy of the game
+			var game = await server.GameData.GetGame(gameId);
+			var accepted = new List<string>();
+			foreach (var hex in game.BoardState.Map.Hexes)
+			{
+				if (await AcceptedOnACopy(person, new MoweydsPlacePowerRingAction { HexId = hex.Id }))
+				{
+					accepted.Add(hex.Id);
+				}
+			}
+			Assert.Equal(accepted.OrderBy(id => id, StringComparer.Ordinal), offered);
+			Assert.NotEmpty(offered);
+		}
+
+		[Fact]
+		public async Task NotOfferedWhenNoPlanetCanTakeARing()
+		{
+			var person = await StartSolo(Race.Moweyds);
+			var started = GameDocumentSerializer.ToJson(await server.GameData.GetGame(gameId));
+
+			// No institute: nothing offered and no space drawn
+			Assert.Equal(JTokenType.Null, State(await View(person), Race.Moweyds)["planetaryInstituteActionSpace"]!.Type);
+			AssertNoRingIsOffered(await ActivePlayer(person));
+
+			// Both planets of theirs ringed
+			await ArrangeTheMoweydsInstitute(person, (_, player) => player.State.PowerRingHexIds = new List<string> { RingedInstitute, RingedMine });
+			await AssertTheSpaceIsUnavailableAndNothingOffered(person);
+
+			// LF p.2: six rings, all placed elsewhere
+			await server.GameData.SaveGame(GameDocumentSerializer.FromJson<GaiaProjectGame>(started));
+			await ArrangeTheMoweydsInstitute(person, (game, player) => player.State.PowerRingHexIds = game.BoardState.Map.Hexes
+				.Select(h => h.Id)
+				.Where(id => id != RingedInstitute && id != RingedMine)
+				.Take(6)
+				.ToList());
+			await AssertTheSpaceIsUnavailableAndNothingOffered(person);
+		}
+
+		private const string RingedInstitute = "I4-0";
+		private const string RingedMine = "5outlined-0";
+
+		private static string PowerRingOn(string hexId) => $$"""{"Type":{{(int)ActionType.MoweydsPlacePowerRing}},"HexId":"{{hexId}}"}""";
+
+		/// <summary>
+		/// The Moweyds' starting mine on the protoplanet I4-0 becomes their planetary institute, and a mine of theirs stands on
+		/// 5outlined-0: two planets that can take a ring. Then the further change.
+		/// </summary>
+		private Task ArrangeTheMoweydsInstitute(string person, Action<GaiaProjectGame, PlayerInGame>? then = null) =>
+			Arrange(person, (game, player) =>
+			{
+				Replace(game, player, RingedInstitute, BuildingType.PlanetaryInstitute);
+				var hex = game.BoardState.Map.Hexes.Single(h => h.Id == RingedMine);
+				Assert.Empty(hex.Buildings);
+				hex.Buildings.Add(Building.Factory.Create(BuildingType.Mine, player, hex.Id, hex.PlanetType));
+				player.State.Buildings.Mines++;
+				then?.Invoke(game, player);
+			});
+
+		private static void AssertNoRingIsOffered(JToken activePlayer)
+		{
+			Assert.NotEmpty((JArray)activePlayer["availableActions"]!);
+			Assert.DoesNotContain((JArray)activePlayer["availableActions"]!, a => (int)a["type"]! == (int)ActionType.MoweydsPlacePowerRing);
+		}
+
+		/// <summary>The ring of this round is unused, yet the action is not offered and its space reads unavailable.</summary>
+		private async Task AssertTheSpaceIsUnavailableAndNothingOffered(string person)
+		{
+			Assert.False((await server.GameData.GetGame(gameId)).GetPlayer(person).Actions.HasUsedPlanetaryInstitute);
+			AssertNoRingIsOffered(await ActivePlayer(person));
+			var space = State(await View(person), Race.Moweyds)["planetaryInstituteActionSpace"]!;
+			Assert.Equal(("planetary-institute", (int)Race.Moweyds, false), ((string)space["kind"]!, (int)space["type"]!, (bool)space["isAvailable"]!));
+		}
+
+		private static JToken Hex(JToken view, string hexId) =>
+			view["boardState"]!["map"]!["sectors"]!.SelectMany(s => s["hexes"]!).Single(h => (string)h["id"]! == hexId);
+
 		private static readonly PlanetType[] StandardTypes =
 		{
 			PlanetType.Terra, PlanetType.Swamp, PlanetType.Desert, PlanetType.Oxide, PlanetType.Titanium, PlanetType.Volcanic, PlanetType.Ice,
@@ -414,14 +610,17 @@ namespace Server.Test
 
 		/// <summary>
 		/// A solo game of the robot's fixture for this faction, the Geodens as the Automa: the faction's mine on its starting
-		/// planet (the protoplanet I4-0 for the Space Giants, the asteroids I2-0 for the Darkanians), then a booster. Returns the
-		/// person, who plays first in round 1.
+		/// planet (the protoplanet I4-0 for the Space Giants and the Moweyds, the asteroids I2-0 for the Darkanians), then a
+		/// booster. Returns the person, who plays first in round 1.
 		/// </summary>
 		private async Task<string> StartSolo(Race race)
 		{
-			var (fixture, startingHex) = race == Race.SpaceGiants
-				? ("lost-fleet-solo-space-giants.json", "I4-0")
-				: ("lost-fleet-solo-darkanians.json", "I2-0");
+			var (fixture, startingHex) = race switch
+			{
+				Race.SpaceGiants => ("lost-fleet-solo-space-giants.json", "I4-0"),
+				Race.Moweyds => ("lost-fleet-solo-moweyds.json", "I4-0"),
+				_ => ("lost-fleet-solo-darkanians.json", "I2-0"),
+			};
 			await Create(fixture, null,
 				"\"factionSelectionMode\":0,\"turnOrderSelectionMode\":0,\"auction\":false,\"rotateSectorsInSetup\":false,\"mapShape\":2,\"startingVPs\":10"
 				+ LostFleet + ",\"automa\":{\"faction\":11,\"difficulty\":1}",
@@ -568,6 +767,10 @@ namespace Server.Test
 		private const string ChosenInTurnOrder =
 			"\"factionSelectionMode\":1,\"turnOrderSelectionMode\":0,\"auction\":false,\"rotateSectorsInSetup\":false,\"mapShape\":1,\"startingVPs\":10";
 
+		/// <summary>The factions picked in turn order and put up for auction.</summary>
+		private const string PickedForTheAuction =
+			"\"factionSelectionMode\":1,\"turnOrderSelectionMode\":0,\"auction\":true,\"rotateSectorsInSetup\":false,\"mapShape\":1,\"startingVPs\":10";
+
 		private static string SelectRace(Race race) => $$"""{"Type":{{(int)ActionType.SelectRace}},"Race":{{(int)race}}}""";
 
 		/// <summary>The factions the active player is offered to pick, in order of their numbers.</summary>
@@ -589,13 +792,16 @@ namespace Server.Test
 		private static PlanetType[] ThreeStepTypes(JToken view, Race race) =>
 			State(view, race)["threeStepPlanetTypes"]!.Select(t => (PlanetType)(int)t).ToArray();
 
+		private static int[] TerraformingRow(JToken view) =>
+			view["boardState"]!["terraformingRow"]!.Select(t => (int)t).ToArray();
+
 		private static void AssertNoStateHasTheKey(JToken view)
 		{
 			Assert.All((JArray)view["players"]!, p => Assert.False(((JObject)p["state"]!).ContainsKey("threeStepPlanetTypes"), (string)p["id"]!));
 		}
 
-		/// <summary>The game view, as this user sees it.</summary>
-		private async Task<JToken> View(string viewer)
+		/// <summary>The game view, as this user sees it; null for an anonymous visitor.</summary>
+		private async Task<JToken> View(string? viewer)
 		{
 			using var response = await server.Send(HttpMethod.Get, $"{Games}/Game/{gameId}", viewer);
 			var body = await response.Content.ReadAsStringAsync();

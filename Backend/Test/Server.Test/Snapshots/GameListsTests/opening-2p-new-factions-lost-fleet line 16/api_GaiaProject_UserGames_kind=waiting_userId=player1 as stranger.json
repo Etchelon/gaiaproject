@@ -1,0 +1,61 @@
+{
+  "storage": {
+    "recording": "opening-2p-new-factions-lost-fleet",
+    "line": 16,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/UserGames?kind=waiting&userId=cdb110d6-9d4b-4008-9382-97af87d2da7a",
+    "user": "00000000-0000-4000-8000-00000000c0de",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": [
+      {
+        "players": [
+          {
+            "id": "cdb110d6-9d4b-4008-9382-97af87d2da7a",
+            "username": "alice9b0c34",
+            "avatarUrl": "https://lorempixel.com/150/150",
+            "raceId": 16,
+            "raceName": "Tinkeroids",
+            "color": "pink",
+            "points": 10,
+            "isActive": true,
+            "placement": null
+          },
+          {
+            "id": "1caaf0cb-8f87-4132-a7b4-a832253a75a0",
+            "username": "bob9b0c34",
+            "avatarUrl": "https://lorempixel.com/150/150",
+            "raceId": 17,
+            "raceName": "Moweyds",
+            "color": "turquoise",
+            "points": 10,
+            "isActive": false,
+            "placement": null
+          }
+        ],
+        "id": "18f6117d54c658491e86d773",
+        "name": "Walk game 9b0c34",
+        "slug": "walk-game-9b0c34-101306",
+        "createdBy": {
+          "id": "cdb110d6-9d4b-4008-9382-97af87d2da7a",
+          "username": "alice9b0c34",
+          "avatar": null,
+          "firstName": "Walk",
+          "lastName": null,
+          "memberSince": "2026-12-04T18:15:18.637125+00:00"
+        },
+        "created": "2026-12-04T18:15:27.404+00:00",
+        "ended": null,
+        "currentPhase": 1,
+        "expansion": 1
+      }
+    ]
+  }
+}

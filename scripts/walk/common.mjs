@@ -491,14 +491,46 @@ export function checkStartingStructures(game, startingVPs = 10) {
   if (misses.length) throw new Error("the new factions' starting structures: " + misses.join("; "));
   return "starting structures: " + news.length + " checked";
 }
+// The terraforming board (LF p.8) on the tab "Ships": in a Lost Fleet game one drawn [data-terraforming-board] holding seven
+// [data-terraforming-space] whose data-planet-type, in order, are the API's boardState.terraformingRow. Every Lost Fleet game
+// the robot creates has a row (GameManager.CreateGame lays one, every fixture too), so a Lost Fleet game without the row in
+// the API, or without the board on the tab, is a miss, never "a game without a row". A base game has neither the key nor a
+// board anywhere. Then back to "Map". Answers an ERROR line on a miss, else the line "terraforming board on Ships: checked".
+// The tab is clicked by a dispatched event, as checkBoardPiecesOnPage does
+export async function checkTerraformingBoardOnPage(p, game, lostFleet) {
+  const tab = (label) => p.locator("button.tab", { hasText: new RegExp("^\\s*" + label + "\\s*$") }).dispatchEvent("click");
+  const row = game.boardState?.terraformingRow;
+  if (!lostFleet) {
+    const boards = await p.locator("[data-terraforming-board]").count();
+    if (row !== undefined || boards) return "ERROR the terraforming board of a base game: row " + JSON.stringify(row) + ", " + boards + " boards on the page; expected neither";
+    return "   terraforming board on Ships: checked, none in a base game";
+  }
+  if (!Array.isArray(row) || row.length !== 7) return "ERROR the terraforming board: the API's boardState.terraformingRow is " + JSON.stringify(row) + " in a Lost Fleet game the robot created, not a row of 7";
+  await tab("Ships");
+  let shown = null;
+  const ok = await until(async () => {
+    shown = await p.evaluate(() => {
+      const boards = [...document.querySelectorAll("[data-terraforming-board]")].filter((e) => e.getClientRects().length > 0);
+      return {
+        boards: boards.length,
+        types: boards.length ? [...boards[0].querySelectorAll("[data-terraforming-space]")].map((e) => Number(e.getAttribute("data-planet-type"))) : [],
+      };
+    });
+    return shown.boards === 1 && JSON.stringify(shown.types) === JSON.stringify(row);
+  }, 10000);
+  await tab("Map");
+  if (!ok) return "ERROR the terraforming board on the tab Ships: " + JSON.stringify(shown) + "; expected one board with the API's row " + JSON.stringify(row);
+  return "   terraforming board on Ships: checked, row " + JSON.stringify(row);
+}
 // The same changes on the page of a game just created: with the Gleens or the Space Giants in a Lost Fleet game the tab
 // "Ships" holds exactly one drawn [data-exploration-action="<raceId>"] for each of them (5, 18); with the Lantids their
 // player area, opened by a click on their box as a person opens it, holds exactly one drawn [data-lantids-institute="0"]
 // (in a Lost Fleet game) or none at all (in a base game); a base game has neither anywhere (it has no tab "Ships"). Each new faction's area, opened the same way, holds exactly one drawn
 // [data-faction-board="<raceId>"] (no other), its picture loaded, and, for the Tinkeroids and the Moweyds, exactly three drawn
 // [data-three-step-type], the API's threeStepPlanetTypes in its order (none for the other two). Then the area is closed and
-// the tab is "Map" again. Answers an ERROR line
-// on a miss, else a line for the log. A tab is clicked by a dispatched event, as checkBoardPiecesOnPage does
+// the tab is "Map" again. Last, the terraforming board on the tab "Ships" (checkTerraformingBoardOnPage). Answers the lines for
+// the log: one ERROR line on a miss, else the factions' line and the terraforming board's. A tab is clicked by a dispatched
+// event, as checkBoardPiecesOnPage does
 export async function checkFactionsOnPage(p, game, lostFleet) {
   const tab = (label) => p.locator("button.tab", { hasText: new RegExp("^\\s*" + label + "\\s*$") }).dispatchEvent("click");
   const drawn = (selector) => p.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length > 0).length, selector);
@@ -574,8 +606,11 @@ export async function checkFactionsOnPage(p, game, lostFleet) {
     seen.anywhere = { actions: await p.locator("[data-exploration-action]").count(), tiles: await p.locator("[data-lantids-institute]").count() };
     if (seen.anywhere.actions + seen.anywhere.tiles) misses.push("the page of a base game holds " + JSON.stringify(seen.anywhere));
   }
-  if (misses.length) return "ERROR the factions on the page: " + misses.join("; ");
-  return "   factions on the page: " + JSON.stringify(seen);
+  // the terraforming board on the tab Ships (LF p.8), its own line on success
+  const terraforming = await checkTerraformingBoardOnPage(p, game, lostFleet);
+  if (terraforming.startsWith("ERROR ")) misses.push(terraforming.slice("ERROR ".length));
+  if (misses.length) return ["ERROR the factions on the page: " + misses.join("; ")];
+  return ["   factions on the page: " + JSON.stringify(seen), terraforming];
 }
 export const gameId = () =>fs.readFileSync(W + "/game-id.txt", "utf8").trim();
 export const gameSlug = () => fs.readFileSync(W + "/game-slug.txt", "utf8").trim();

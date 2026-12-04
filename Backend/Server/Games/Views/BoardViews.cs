@@ -1,5 +1,6 @@
 using GaiaProject.Core.Model;
 using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Board;
 using GaiaProject.ViewModels.Board;
@@ -42,6 +43,9 @@ public static partial class GameViews
 					AdvancedTile = extension.IsAdvancedTileAvailable ? extension.AdvancedTile : null,
 				}
 				: null,
+			// Shown to every viewer: players choose their factions with the board in view (LF p.8). A game stored before
+			// the row was laid has none, and its view stays as it was
+			TerraformingRow = board.LostFleet?.TerraformingRow?.ToList(),
 		};
 	}
 
@@ -189,6 +193,7 @@ public static partial class GameViews
 			PowerValueInFederation = building.PowerValueInFederation,
 			FederationId = player.State.Federations.SingleOrDefault(fed => fed.HexIds.Contains(hex.Id))?.Id,
 			ShowFederationMarker = building.ShowFederationMarker,
+			PowerRing = NewFactions.HasPowerRing(player, hex.Id),
 		};
 	}
 }

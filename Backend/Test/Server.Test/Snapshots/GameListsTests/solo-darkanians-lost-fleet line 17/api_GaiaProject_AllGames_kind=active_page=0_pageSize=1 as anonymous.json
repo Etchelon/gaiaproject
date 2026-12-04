@@ -1,0 +1,64 @@
+{
+  "storage": {
+    "recording": "solo-darkanians-lost-fleet",
+    "line": 17,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/AllGames?kind=active&page=0&pageSize=1",
+    "user": null,
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": {
+      "items": [
+        {
+          "players": [
+            {
+              "id": "b14fc584-d07e-4b67-9860-0062d9bd11c1",
+              "username": "solo9auuyq",
+              "avatarUrl": "https://lorempixel.com/150/150",
+              "raceId": 15,
+              "raceName": "Darkanians",
+              "color": "pink",
+              "points": 10,
+              "isActive": true,
+              "placement": null
+            },
+            {
+              "id": "Automa",
+              "username": "Automa",
+              "avatarUrl": null,
+              "raceId": 11,
+              "raceName": "Geodens",
+              "color": "orange",
+              "points": 16,
+              "isActive": false,
+              "placement": null
+            }
+          ],
+          "id": "e4afa657c8bacdb27ead9d18",
+          "name": "Solo walk 9auuyq",
+          "slug": "solo-walk-9auuyq-452798",
+          "createdBy": {
+            "id": "b14fc584-d07e-4b67-9860-0062d9bd11c1",
+            "username": "solo9auuyq",
+            "avatar": null,
+            "firstName": "Walk",
+            "lastName": null,
+            "memberSince": "2026-12-04T18:11:05.958789+00:00"
+          },
+          "created": "2026-12-04T18:11:08.475+00:00",
+          "ended": null,
+          "currentPhase": 1,
+          "expansion": 1
+        }
+      ],
+      "hasMore": false
+    }
+  }
+}

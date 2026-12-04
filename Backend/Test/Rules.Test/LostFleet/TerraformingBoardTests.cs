@@ -1,9 +1,11 @@
 using System.Collections.Generic;
 using System.Linq;
+using GaiaProject.Engine.Commands;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
+using GaiaProject.Engine.Model.Actions;
 using Rules.Test.Scenario;
 using Xunit;
 using static Rules.Test.Races.RaceSteps;
@@ -58,6 +60,80 @@ namespace Rules.Test.LostFleet
 
 			ExpectTypes("Moweyds", new[] { PlanetType.Terra, PlanetType.Swamp, PlanetType.Desert }, g.Player(Race.Moweyds).State.ThreeStepPlanetTypes);
 		}
+
+		[Fact]
+		[Trait("Rule", "LF-FACTION-16")]
+		public void ABaseOpponentsColourInTheMiddleOfTheRow()
+		{
+			// LF p.8: the Moweyds first take the cube of the Taklons' brown (Swamp), which lies on space 2 of the row R. Then "the
+			// first Satellite cube remaining": space 1's blue (Terra), then space 3's yellow (Desert), since space 2's cube is
+			// already taken
+			var g = RuleGame.StartLostFleet(s => s.TerraformingRow = R, Race.Taklons, Race.Moweyds);
+
+			ExpectTypes("Moweyds", new[] { PlanetType.Swamp, PlanetType.Terra, PlanetType.Desert }, g.Player(Race.Moweyds).State.ThreeStepPlanetTypes);
+		}
+
+		[Fact]
+		[Trait("Rule", "LF-FACTION-16")]
+		public void TheTypesComeWithTheLastFactionChosen()
+		{
+			// LF p.8: "After choosing factions", the Moweyds take the base opponent's colour, then the first two colours left on
+			// the row. Before the other faction is known they have none
+			var moweydsFirst = ChosenWithTheRow(auction: false);
+			moweydsFirst.PlayAs(RuleGame.SeatId(1), new SelectRaceAction { Race = Race.Moweyds });
+			Assert.Null(moweydsFirst.Player(Race.Moweyds).State.ThreeStepPlanetTypes);
+
+			// The Firaks' gray: Titanium first
+			moweydsFirst.PlayAs(RuleGame.SeatId(2), new SelectRaceAction { Race = Race.Firaks });
+			ExpectTypes("Moweyds after the Firaks", new[] { PlanetType.Titanium, PlanetType.Terra, PlanetType.Swamp }, moweydsFirst.Player(Race.Moweyds).State.ThreeStepPlanetTypes);
+
+			// The Nevlas' white: Ice first
+			var moweydsSecond = ChosenWithTheRow(auction: false);
+			moweydsSecond.PlayAs(RuleGame.SeatId(1), new SelectRaceAction { Race = Race.Nevlas });
+			moweydsSecond.PlayAs(RuleGame.SeatId(2), new SelectRaceAction { Race = Race.Moweyds });
+			ExpectTypes("Moweyds after the Nevlas", new[] { PlanetType.Ice, PlanetType.Terra, PlanetType.Swamp }, moweydsSecond.Player(Race.Moweyds).State.ThreeStepPlanetTypes);
+			Assert.Null(moweydsSecond.Player(Race.Nevlas).State.ThreeStepPlanetTypes);
+		}
+
+		[Fact]
+		[Trait("Rule", "LF-FACTION-16")]
+		public void TheTypesComeWhenTheAuctionEnds()
+		{
+			// LF p.8 with the auction (game option): the picks only put the factions up for auction, so nobody holds a faction
+			// or a state until every bid is in
+			var g = ChosenWithTheRow(auction: true);
+			g.PlayAs(RuleGame.SeatId(1), new SelectRaceAction { Race = Race.Moweyds });
+			g.PlayAs(RuleGame.SeatId(2), new SelectRaceAction { Race = Race.Nevlas });
+			Assert.All(g.Game.Players, p => Assert.Null(p.State));
+
+			g.PlayAs(RuleGame.SeatId(1), new BidForRaceAction { Race = Race.Nevlas, Points = 0 });
+			g.PlayAs(RuleGame.SeatId(2), new BidForRaceAction { Race = Race.Moweyds, Points = 0 });
+
+			// The Nevlas' white: Ice first
+			g.Expect("faction won by P2", Race.Moweyds, g.PlayerById(RuleGame.SeatId(2)).RaceId);
+			ExpectTypes("Moweyds won in the auction", new[] { PlanetType.Ice, PlanetType.Terra, PlanetType.Swamp }, g.Player(Race.Moweyds).State.ThreeStepPlanetTypes);
+			g.Expect("faction won by P1", Race.Nevlas, g.PlayerById(RuleGame.SeatId(1)).RaceId);
+			Assert.Null(g.Player(Race.Nevlas).State.ThreeStepPlanetTypes);
+		}
+
+		/// <summary>
+		/// A Lost Fleet game of 2 made by GameManager.CreateGame, its factions chosen in turn order (P1 first) or picked for the
+		/// auction, with the row R dictated: TerraformingBoard.Assign is reached through the effects of the picks and the bids.
+		/// </summary>
+		private static RuleGame ChosenWithTheRow(bool auction) =>
+			RuleGame.Create(new CreateGameCommand
+			{
+				PlayerIds = new[] { RuleGame.SeatId(2) },
+				Options = new GameOptions
+				{
+					GameName = "Chosen",
+					Expansion = Expansion.LostFleet,
+					FactionSelectionMode = RaceSelectionMode.TurnOrder,
+					TurnOrderSelectionMode = TurnOrderSelectionMode.Assigned,
+					Auction = auction,
+				},
+				Setup = new DictatedSetup { TerraformingRow = R },
+			}, RuleGame.SeatId(1));
 
 		[Fact]
 		[Trait("Rule", "LF-FACTION-16")]

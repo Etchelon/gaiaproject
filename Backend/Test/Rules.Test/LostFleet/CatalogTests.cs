@@ -70,8 +70,8 @@ namespace Rules.Test.LostFleet
 		[Trait("Kind", "Other")]
 		public void OnlyTheFinishedNewFactionsAreInTheDraws()
 		{
-			// Part 7b finishes the Darkanians and the Space Giants: every draw and picker of a Lost Fleet game holds them. The
-			// Tinkeroids and the Moweyds stay unfinished: only a dictated setup of a Lost Fleet game may name them
+			// Part 7b finishes the Darkanians and the Space Giants, part 7c the Moweyds: every draw and picker of a Lost Fleet
+			// game holds them. The Tinkeroids stay unfinished: only a dictated setup of a Lost Fleet game may name them
 			var lostFleet = GameCatalog.Factions(Expansion.LostFleet);
 			var baseGame = GameCatalog.Factions(Expansion.None);
 			var dictatableLostFleet = GameCatalog.DictatableFactions(Expansion.LostFleet);
@@ -79,14 +79,13 @@ namespace Rules.Test.LostFleet
 
 			Assert.Equal(14, baseGame.Count);
 			Assert.All(NewFactions, f => Assert.DoesNotContain(f, baseGame));
-			Assert.Equal(baseGame.Append(Race.Darkanians).Append(Race.SpaceGiants).ToHashSet(), lostFleet.ToHashSet());
-			Assert.Equal(16, lostFleet.Count);
+			Assert.Equal(baseGame.Append(Race.Darkanians).Append(Race.Moweyds).Append(Race.SpaceGiants).ToHashSet(), lostFleet.ToHashSet());
+			Assert.Equal(17, lostFleet.Count);
 			Assert.DoesNotContain(Race.Tinkeroids, lostFleet);
-			Assert.DoesNotContain(Race.Moweyds, lostFleet);
 			Assert.Equal(18, dictatableLostFleet.Count);
 			Assert.Equal(18, dictatableLostFleet.Distinct().Count());
 			Assert.Equal(lostFleet.ToHashSet(), dictatableLostFleet.Where(lostFleet.Contains).ToHashSet());
-			Assert.Equal(new[] { Race.Tinkeroids, Race.Moweyds }.ToHashSet(), dictatableLostFleet.Where(f => !lostFleet.Contains(f)).ToHashSet());
+			Assert.Equal(new[] { Race.Tinkeroids }.ToHashSet(), dictatableLostFleet.Where(f => !lostFleet.Contains(f)).ToHashSet());
 			Assert.Equal(baseGame, dictatableBase);
 		}
 

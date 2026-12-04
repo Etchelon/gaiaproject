@@ -1,0 +1,19 @@
+{
+  "storage": {
+    "recording": "solo-moweyds-ring-lost-fleet",
+    "line": 1,
+    "wallClockWritten": false
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/UserGames?kind=finished",
+    "user": "d4791b67-12d7-460c-ab86-327fdd70f735",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "strict",
+    "body": []
+  }
+}

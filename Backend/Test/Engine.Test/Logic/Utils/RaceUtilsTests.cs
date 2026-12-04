@@ -91,8 +91,8 @@ namespace Engine.Test.Logic.Utils
 		[Fact]
 		public void ALostFleetDrawIsOnePerColourAndReachesTheFinishedNewFactions()
 		{
-			// Part 7b finishes the Darkanians and the Space Giants (LF p.13): draws of any size reach them, one faction per
-			// colour (LF p.7), and never the unfinished Tinkeroids and Moweyds
+			// Part 7b finishes the Darkanians and the Space Giants, part 7c the Moweyds (LF p.13): draws of any size reach them,
+			// one faction per colour (LF p.7), and never the unfinished Tinkeroids
 			var drawn = new HashSet<Race>();
 			foreach (var players in new[] { 2, 4 })
 			{
@@ -103,13 +103,15 @@ namespace Engine.Test.Logic.Utils
 					Assert.Equal(players, factions.Count);
 					Assert.Equal(players, factions.Select(RaceUtils.GetColor).Distinct().Count());
 					Assert.DoesNotContain(Race.Tinkeroids, factions);
-					Assert.DoesNotContain(Race.Moweyds, factions);
+					// LF p.16: the Moweyds and the Space Giants share the turquoise board
+					Assert.False(factions.Contains(Race.Moweyds) && factions.Contains(Race.SpaceGiants), $"a draw holds both turquoise factions: {string.Join(", ", factions)}");
 					drawn.UnionWith(factions);
 				}
 			}
 
-			Assert.Equal(GameCatalog.Factions(Expansion.LostFleet).ToHashSet(), drawn);
-			Assert.Equal(16, drawn.Count);
+			var finished = GameCatalog.Factions(Expansion.None).Append(Race.Darkanians).Append(Race.Moweyds).Append(Race.SpaceGiants).ToHashSet();
+			Assert.Equal(finished, drawn);
+			Assert.Equal(17, drawn.Count);
 		}
 	}
 }

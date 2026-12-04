@@ -201,6 +201,37 @@ namespace Rules.Test.Setup
 			g.Expect("first player of round 1", Race.Taklons, g.ActiveRace);
 		}
 
+		[Fact]
+		[Trait("Rule", "SETUP-16")]
+		public void AFactionPickedForTheAuctionCannotBePickedAgain()
+		{
+			// RB p.6: one faction per player; in an auction the picks wait in the auction, their players have no faction yet
+			var g = AuctionPicks();
+			g.PlayAs("P1", new SelectRaceAction { Race = Race.Terrans });
+
+			var refusal = g.RefusesAs("P2", new SelectRaceAction { Race = Race.Terrans }, "already picked this race");
+
+			g.Expect("refused without an exception", true, refusal.Clean);
+		}
+
+		[Fact]
+		[Trait("Rule", "SETUP-16")]
+		public void TheOtherFactionOfAnAuctionedBoardCannotBePicked()
+		{
+			// RB p.19, RB p.20: the Terrans and the Lantids share the blue board
+			var g = AuctionPicks();
+			g.PlayAs("P1", new SelectRaceAction { Race = Race.Terrans });
+
+			var refusal = g.RefusesAs("P2", new SelectRaceAction { Race = Race.Lantids }, "other faction of this faction board");
+
+			g.Expect("refused without an exception", true, refusal.Clean);
+		}
+
+		private static RuleGame AuctionPicks()
+		{
+			return RuleGame.StartWithoutRaces(2, new GameOptions { GameName = "Auction", FactionSelectionMode = RaceSelectionMode.TurnOrder, Auction = true });
+		}
+
 		private static RuleGame FreeChoice(int players)
 		{
 			return RuleGame.StartWithoutRaces(players, new GameOptions { GameName = "Factions", FactionSelectionMode = RaceSelectionMode.TurnOrder });

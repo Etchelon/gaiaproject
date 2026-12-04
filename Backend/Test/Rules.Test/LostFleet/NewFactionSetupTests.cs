@@ -243,6 +243,23 @@ namespace Rules.Test.LostFleet
 			}
 		}
 
+		[Fact]
+		[Trait("Kind", "Other")]
+		public void TheStartingShuttleIsLoggedAsAStart()
+		{
+			// LF p.13: the Moweyds start the game with the shuttle on the T F Mars; it is a placement, not an exploration
+			// (the plan's call 11), so the log says so and never "Explores"
+			var a = AfterTheTerransMines(Race.Moweyds);
+			a.Play(Race.Moweyds, Mine("I4-0"));
+
+			var messages = a.Game.GameLogs
+				.SelectMany(log => new[] { log }.Concat(log.SubLogs ?? new List<GameLog>()))
+				.Select(log => log.Message)
+				.ToList();
+			Assert.Contains("Starts the game with an Exploration Shuttle on the T F Mars.", messages);
+			Assert.DoesNotContain(messages, m => m != null && m.Contains("Explores"));
+		}
+
 		/// <summary>A game of the faction, first in turn order, against the Terrans, who have placed their two mines (stage 1).</summary>
 		private static RuleGame AfterTheTerransMines(Race faction)
 		{

@@ -112,6 +112,12 @@
 			acr: { w: 0.07, h: 0.14, x: 0.6025, y: 0.445 },
 			acrAs: { w: 0.05, h: 0.09, x: 0.611, y: 0.5 },
 			gf: { w: 0.05, h: 0.08, x: 0.781, y: 0.316, spacing: 0.0775 },
+			// the Moweyds' institute action (the orange octagon with a ring), measured on their cut picture and carried onto the
+			// pair's board through cutBoardBox: the octagon is at x 0.229, y 0.446, w 0.128, h 0.163 of the board. The box is
+			// centred on it and sized as the reworked boards' piAsAmbas box is to the Ambas' octagon (about 1.14 times as
+			// wide, 1.03 times as high). Checked on screen in slice 7c's look (game AA): the used action's token sits inside the
+			// octagon, centred on it, the orange rim showing round it, so the values stay
+			piAsMoweyds: { w: 0.146, h: 0.168, x: 0.22, y: 0.444 },
 			// the three square spaces of the terraforming column, where the Moweyds and the Tinkeroids put their 3-step types
 			threeStep: { w: 0.022, h: 0.035, x: 0.7458, y: 0.5705, spacing: 0.03275 }
 		},
@@ -205,7 +211,9 @@
 	// the base factions' boards carry no data-faction-board: their markup stays as it was
 	const newFaction = $derived(isNewFaction(race));
 	const pairBoard = $derived(cutBoards.get(race));
-	const piActionKey = $derived(race === Race.Ambas ? 'piAsAmbas' : race === Race.Firaks ? 'piAsFiraks' : 'piAsIvits');
+	const piActionKey = $derived(
+		race === Race.Ambas ? 'piAsAmbas' : race === Race.Firaks ? 'piAsFiraks' : race === Race.Moweyds ? 'piAsMoweyds' : 'piAsIvits'
+	);
 </script>
 
 {#if player?.state}
@@ -270,7 +278,12 @@
 			{/if}
 			<!-- drawn only where the board's layout has a space for the institute action -->
 			{#if player.state.planetaryInstituteActionSpace && layout.buildingGeometries[piActionKey]}
-				<div class="action-space" style={boardElementStyle(layout, piActionKey)}>
+				<!-- data-institute-action for the Moweyds only, so that the base boards' markup stays as it was -->
+				<div
+					class="action-space"
+					style={boardElementStyle(layout, piActionKey)}
+					data-institute-action={race === Race.Moweyds ? race : undefined}
+				>
 					<ActionSpace space={player.state.planetaryInstituteActionSpace} />
 				</div>
 			{/if}

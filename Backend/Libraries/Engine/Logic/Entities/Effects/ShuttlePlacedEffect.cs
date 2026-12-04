@@ -11,9 +11,13 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 	{
 		public Spaceship Ship { get; }
 
-		public ShuttlePlacedEffect(Spaceship ship)
+		/// <summary>The Moweyds' starting shuttle (LF p.13): a placement at setup, not an exploration.</summary>
+		public bool AtStart { get; }
+
+		public ShuttlePlacedEffect(Spaceship ship, bool atStart = false)
 		{
 			Ship = ship;
+			AtStart = atStart;
 		}
 
 		public override void ApplyTo(GaiaProjectGame game)
@@ -22,7 +26,9 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 			ship.Shuttles.Add(new ShuttleOnShip { PlayerId = PlayerId, Space = LostFleetRules.LowestFreeSpace(ship) });
 			var hexId = game.BoardState.Map.Hexes.First(h => h.Spaceship == Ship).Id;
 			game.RecordEvent(ActionId, new MoveEvent { Kind = MoveEventKind.ShuttlePlaced, PlayerId = PlayerId, HexId = hexId });
-			game.LogEffect(this, $"Explores the {Ship}.");
+			game.LogEffect(this, AtStart
+				? $"Starts the game with an Exploration Shuttle on the {LostFleetRules.Name(Ship)}."
+				: $"Explores the {Ship}.");
 		}
 	}
 }

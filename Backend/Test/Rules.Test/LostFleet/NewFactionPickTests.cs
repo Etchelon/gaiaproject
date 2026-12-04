@@ -10,8 +10,9 @@ using Xunit;
 namespace Rules.Test.LostFleet
 {
 	/// <summary>
-	/// The Darkanians and the Space Giants dealt in games made by the engine itself (LF p.7, p.8): one faction per colour, and a
-	/// new faction dealt places on its own starting planet type. Properties over random games: no hex or tile is expected.
+	/// The finished new factions (the Darkanians, the Moweyds and the Space Giants) dealt in games made by the engine itself
+	/// (LF p.7, p.8): one faction per colour, and a new faction dealt places on its own starting planet type. Properties over
+	/// random games: no hex or tile is expected. And the turquoise pair picked: never both in one game (LF p.16).
 	/// </summary>
 	public class NewFactionPickTests
 	{
@@ -33,7 +34,7 @@ namespace Rules.Test.LostFleet
 				withANewFaction++;
 				PlaceTheStartingStructures(g);
 			}
-			Assert.True(withANewFaction > 0, $"none of the 60 games dealt the Darkanians or the Space Giants: {withANewFaction}");
+			Assert.True(withANewFaction > 0, $"none of the 60 games dealt a new faction: {withANewFaction}");
 
 			// The solo person's faction is dealt among the factions of another colour than the Automa's (LF p.11)
 			var personWithANewFaction = 0;
@@ -49,6 +50,32 @@ namespace Rules.Test.LostFleet
 				}
 			}
 			Assert.True(personWithANewFaction > 0, $"none of the 100 solo games dealt the person a new faction: {personWithANewFaction}");
+		}
+
+		[Fact]
+		[Trait("Rule", "LF-FACTION-01")]
+		public void TheMoweydsAndTheSpaceGiantsAreNeverBothPicked()
+		{
+			// LF p.16: the Moweyds and the Space Giants share the turquoise board, so a game holds at most one of them. Only the
+			// picks are played, so the introductory board of StartWithoutRaces is no obstacle
+			foreach (var auction in new[] { false, true })
+			{
+				foreach (var (first, second) in new[] { (Race.SpaceGiants, Race.Moweyds), (Race.Moweyds, Race.SpaceGiants) })
+				{
+					var g = RuleGame.StartWithoutRaces(2, new GameOptions
+					{
+						GameName = "Turquoise",
+						Expansion = Expansion.LostFleet,
+						FactionSelectionMode = RaceSelectionMode.TurnOrder,
+						Auction = auction,
+					});
+					g.PlayAs(RuleGame.SeatId(1), new SelectRaceAction { Race = first });
+
+					var refusal = g.RefusesAs(RuleGame.SeatId(2), new SelectRaceAction { Race = second }, "other faction of this faction board");
+
+					g.Expect($"{second} after {first}{(auction ? " in an auction" : "")} refused without an exception", true, refusal.Clean);
+				}
+			}
 		}
 
 		/// <summary>

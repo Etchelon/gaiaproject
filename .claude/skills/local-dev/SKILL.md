@@ -380,7 +380,7 @@ first such request after the stack is up. With the stack up the line is
   WALK_EXPECT_SHUTTLE=1 STEPS=8` plays a whole game with the Gleens (not recorded).
 - The four new factions of the Lost Fleet (LF p.7, p.8, p.13: 15 the Darkanians, 16 the Tinkeroids, 17 the Moweyds, 18 the
   Space Giants). The draws, the pickers, the auction and the solo player's random faction offer the Darkanians and the Space
-  Giants (part 7b); only a dictated setup brings the Tinkeroids and the Moweyds into a Lost Fleet game. The setup key
+  Giants (part 7b) and the Moweyds (part 7c); only a dictated setup brings the Tinkeroids into a Lost Fleet game. The setup key
   `terraformingRow` dictates the terraforming board's row of colours (LF p.8): the seven standard `PlanetType` numbers
   (0 Terra, 1 Swamp, 2 Desert, 3 Oxide, 4 Titanium, 5 Volcanic, 6 Ice), each once; without it the row is drawn. Four fixtures,
   each its base fixture with only these keys changed or added: `scripts/fixtures/setups/lost-fleet-solo-darkanians.json`
@@ -415,11 +415,13 @@ first such request after the stack is up. With the stack up the line is
   pass, its live check 2 fails as on main), the recording `opening-2p-new-factions-lost-fleet`. Not recorded: the game R
   command with `lost-fleet-solo-space-giants.json`, `WALK_START_HEXES=I4-0` and `STEPS=6` (the Space Giants' start), and
   with `WALK_FULL=1 WALK_PREFER=new-planets,ships` in place of `STEPS=8` (a whole game with the Darkanians).
-  `WALK_PICK=<raceId>` (`solo.mjs`, with `WALK_SETUP` only, else exit 2; 15 or 18, else exit 2): the game is created with
+  `WALK_PICK=<raceId>` (`solo.mjs`, with `WALK_SETUP` only, else exit 2; 15, 17 or 18, else exit 2): the game is created with
   `factionSelectionMode: 1` and the setup without its `factions` key, so the creation check compares no dictated faction.
   In the dialog "Select a race" the walk clicks the avatar whose `aria-label` is the faction's name (`Darkanians`,
-  `SpaceGiants`), checks that `[data-race-board]` has loaded `Boards_original/<name>.webp` (an ERROR line otherwise), logs
-  `picked: <name>, board Boards_original` and confirms. On the first read of the game after the pick, still in the setup,
+  `Moweyds`, `SpaceGiants`), checks that `[data-race-board]` has loaded `Boards_original/<name>.webp` (an ERROR line otherwise), logs
+  `picked: <name>, board Boards_original`; then it checks that the dialog's `[data-terraforming-board]` holds seven
+  `[data-terraforming-space]` whose `data-planet-type`, in order, are the API's `boardState.terraformingRow` (a missing row
+  is a miss too), logs `terraforming board: 7 spaces checked` (an ERROR line otherwise) and confirms. On the first read of the game after the pick, still in the setup,
   the player's `raceId` must be the one asked for (the walk fails otherwise), and `checkFactions` runs then, once. Without
   `WALK_PICK` the dialog's first avatar is clicked. The commands of part 7b (`WALK_API_URL`/`WALK_APP_URL` as needed; the
   Automa plays the Geodens):
@@ -434,6 +436,37 @@ first such request after the stack is up. With the stack up the line is
   WALK_PREFER=race-action,new-planets` in place of `WALK_PREFER=race-action WALK_EXPECT_RACE_ACTION=1 STEPS=10` (game W: a
   whole game of the Space Giants using their action; not recorded). A picked game is never recorded: its views hold the
   `SelectRace` offer, which changes as factions become pickable.
+  The board view carries the terraforming board's row (`boardState.terraformingRow`, part 7c) in every Lost Fleet game
+  that laid one, and the Moweyds' starting shuttle is logged "Starts the game with an Exploration Shuttle on the T F Mars."
+  So the four recordings whose games hold a row, `solo-darkanians-lost-fleet` (R), `solo-moweyds-lost-fleet` (S),
+  `opening-2p-new-factions-lost-fleet` (T) and `solo-space-giants-lost-fleet` (U), were made again in 7c by the same
+  commands; their views hold the row, and S's and T's logs hold the start's line.
+  Game T's turn order is drawn at random, and the new faction first in turn order takes the first cubes left on the row
+  (LF p.8), so a new recording of T can hold the Tinkeroids' and the Moweyds' three-step types swapped.
+  Both walks check the board on the page too (`checkTerraformingBoardOnPage` in `scripts/walk/common.mjs`, run by
+  `checkFactionsOnPage`: `pnpm walk` after its other page checks, `pnpm walk:solo` once when the rounds begin): in a Lost
+  Fleet game the tab "Ships" holds one drawn `[data-terraforming-board]` whose seven `[data-terraforming-space]` carry the
+  API's row in order. Every Lost Fleet game the robot creates has a row, so a Lost Fleet game whose API view has no
+  `boardState.terraformingRow`, or whose tab "Ships" has no board, is an ERROR line; a base game has neither the key nor a
+  board. It logs `terraforming board on Ships: checked`.
+  The Moweyds' power rings (LF p.13, part 7c): the solo walk's `WALK_PREFER=ring` upgrades until the player's planetary
+  institute stands (when "Upgrade" is offered and the player can pay it, aimed at its trading station, else its mine; among
+  the buildings then offered, "Planetary Institute", else "Trading Station"), then chooses "PI - Power Ring" before every
+  other preference, on the first hex offered. After the ring it checks in the game read from the API that the player's
+  `planetaryInstituteActionSpace.isAvailable` is false, that the building on the hex has `powerRing: true` and a
+  `powerValue` 2 higher than before the click, and that no other building gained `powerRing`; on the page, exactly one
+  `[data-power-ring="<hex>"]` on the map and the action token on the Moweyds' `[data-institute-action="17"]` in their player
+  area (an ERROR line otherwise). It logs `institute: built in round <r>` once and `power ring: on <hex> (<building type>,
+  power value <before> -> <after>), rings <n>` for each ring, keeps `.walk/solo-ring-map.png` (the hex),
+  `solo-ring-page.png` and `solo-ring-board.png` (the Moweyds' board), and at the end prints `walk:solo: power rings: <n>,
+  institute built in round <r>`. `WALK_EXPECT_RING=1` makes the walk exit 1 when no ring was placed. The commands
+  (`WALK_API_URL`/`WALK_APP_URL` as needed; the Automa plays the Geodens):
+  `WALK_EXPANSION=lost-fleet WALK_SETUP=scripts/fixtures/setups/lost-fleet-solo-moweyds.json WALK_AUTOMA_FACTION=11
+  WALK_START_HEXES=I4-0 WALK_PREFER=ring WALK_EXPECT_RING=1 STEPS=14 node scripts/walk/solo.mjs` (game AA: the Moweyds
+  dictated, their institute and a ring), the recording `solo-moweyds-ring-lost-fleet`; the same with `WALK_PICK=17`
+  (game AB: the Moweyds picked in the dialog, the terraforming board checked there, then a ring; not recorded); and the
+  game AA command with `WALK_FULL=1 WALK_PREFER=ring,new-planets` in place of `WALK_PREFER=ring WALK_EXPECT_RING=1
+  STEPS=14` (game AC: a whole solo game of the Moweyds placing rings; not recorded).
 - `pnpm container:smoke`, from the repository root, builds the server image
   (`docker build Backend`, tagged `gaiaproject-server:smoke`) and runs it against the local stack: it needs
   Docker and the running Supabase stack, uses port 5081 (and 9090 inside one

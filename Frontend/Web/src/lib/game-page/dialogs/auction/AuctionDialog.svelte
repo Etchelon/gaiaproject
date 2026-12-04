@@ -7,6 +7,7 @@
 	import { getGamePageContext } from '../../GamePage.context.js';
 	import { BidForRaceWorkflow, type CurrentAuction } from '../../workflows/setup-phase/bid-for-race.workflow.js';
 	import { CommonWorkflowStates } from '../../workflows/types.js';
+	import TerraformingBoard from '../../game-board/terraforming-board/TerraformingBoard.svelte';
 	import RaceBoard from '../RaceBoard.svelte';
 	import AuctionedRace from './AuctionedRace.svelte';
 
@@ -44,29 +45,37 @@
 </script>
 
 <Dialog open title="Select a race" size="large" dismissible={false}>
-	<div class="flex-auto p-1 md:p-2">
-		<div class="race-list flex w-full overflow-x-auto overflow-y-hidden">
-			{#each auctions as auction (auction.race)}
-				<AuctionedRace {auction} selected={auction.race === selectedRace} onSelected={select} />
-				<div class="mr-2"></div>
-			{/each}
-		</div>
-		<div class="my-2 w-full">
-			{#if selectedRace === null}
-				<h5 class="gaia-font">Select a race to view its board</h5>
-			{:else}
-				<RaceBoard race={selectedRace} />
+	<!-- players choose their factions with the terraforming board in view (LF p.8): a narrow column beside the races, under them on a phone -->
+	<div class="flex flex-auto flex-col gap-2 p-1 md:flex-row md:p-2">
+		<div class="min-w-0 flex-auto">
+			<div class="race-list flex w-full overflow-x-auto overflow-y-hidden">
+				{#each auctions as auction (auction.race)}
+					<AuctionedRace {auction} selected={auction.race === selectedRace} onSelected={select} />
+					<div class="mr-2"></div>
+				{/each}
+			</div>
+			<div class="my-2 w-full">
+				{#if selectedRace === null}
+					<h5 class="gaia-font">Select a race to view its board</h5>
+				{:else}
+					<RaceBoard race={selectedRace} />
+				{/if}
+			</div>
+			{#if selectedRace !== null}
+				<div class="mb-2 flex justify-center">
+					{#if canBid0Points}
+						<h6 class="gaia-font">Play {getRaceName(selectedRace)} for 0 VP</h6>
+					{:else}
+						<Button disabled={currentBid === minimumBidForSelectedRace} onclick={() => bid(-1)}>-1</Button>
+						<h6 class="gaia-font mx-2 pt-1">Bid {currentBid} VP for {getRaceName(selectedRace)}</h6>
+						<Button onclick={() => bid(1)}>+1</Button>
+					{/if}
+				</div>
 			{/if}
 		</div>
-		{#if selectedRace !== null}
-			<div class="mb-2 flex justify-center">
-				{#if canBid0Points}
-					<h6 class="gaia-font">Play {getRaceName(selectedRace)} for 0 VP</h6>
-				{:else}
-					<Button disabled={currentBid === minimumBidForSelectedRace} onclick={() => bid(-1)}>-1</Button>
-					<h6 class="gaia-font mx-2 pt-1">Bid {currentBid} VP for {getRaceName(selectedRace)}</h6>
-					<Button onclick={() => bid(1)}>+1</Button>
-				{/if}
+		{#if store.game.boardState.terraformingRow}
+			<div class="w-32 shrink-0 self-center md:self-start">
+				<TerraformingBoard row={store.game.boardState.terraformingRow} />
 			</div>
 		{/if}
 	</div>

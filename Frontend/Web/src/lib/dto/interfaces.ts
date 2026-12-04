@@ -266,6 +266,8 @@ export interface BoardStateDto {
 	ships?: ShipDto[];
 	/** The scoring board extension: only in a Lost Fleet game set up with it. */
 	extension?: ScoringBoardExtensionDto;
+	/** The terraforming board's row, spaces 1 to 7 (LF p.8): only in a Lost Fleet game that laid it. */
+	terraformingRow?: PlanetType[];
 }
 
 export interface ScoringBoardExtensionDto {
@@ -576,6 +578,8 @@ export interface BuildingDto {
 	powerValueInFederation: number;
 	federationId: string;
 	showFederationMarker: boolean;
+	/** The Moweyds' power ring under this structure (LF p.13); left out when false. */
+	powerRing?: boolean;
 }
 
 export interface HexDto {

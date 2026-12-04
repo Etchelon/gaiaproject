@@ -3,11 +3,17 @@
 	import { Race } from '#lib/dto/enums.js';
 	import { assetUrl } from '#lib/utils/miscellanea.js';
 	import { getRaceImage } from '#lib/utils/race-utils.js';
+	import { getGamePageContext } from '../../GamePage.context.js';
 	import ActionSpace from '../ActionSpace.svelte';
+	import TerraformingBoard from '../terraforming-board/TerraformingBoard.svelte';
 	import Ship from './Ship.svelte';
 
-	/** A Lost Fleet game's ships, one under the other, then every player's Exploration board */
+	/** A Lost Fleet game's ships, one under the other, then the terraforming board and every player's Exploration board */
 	let { ships, players }: { ships: ShipDto[]; players: PlayerInGameDto[] } = $props();
+
+	const { store } = getGamePageContext();
+	// the terraforming board stays reachable from the game page (LF p.8); only a Lost Fleet game that laid it has a row
+	const terraformingRow = $derived(store.game.boardState.terraformingRow);
 
 	/** What the special action of a faction's Exploration board does (LF p.11), by faction */
 	const explorationActionTitles: Partial<Record<Race, string>> = {
@@ -20,6 +26,14 @@
 	{#each ships as ship (ship.id)}
 		<Ship {ship} {players} />
 	{/each}
+	{#if terraformingRow}
+		<div class="flex flex-col items-start gap-1">
+			<p class="gaia-font text-base">Terraforming board</p>
+			<div class="w-40">
+				<TerraformingBoard row={terraformingRow} />
+			</div>
+		</div>
+	{/if}
 	<div class="flex flex-wrap gap-4">
 		{#each players as player (player.id)}
 			<div class="flex flex-col items-center gap-1">

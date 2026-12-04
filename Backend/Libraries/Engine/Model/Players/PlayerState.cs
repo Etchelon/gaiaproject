@@ -64,6 +64,16 @@ namespace GaiaProject.Engine.Model.Players
 		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public List<PlanetType> ThreeStepPlanetTypes { get; set; }
 
+		/// <summary>The hexes of the Moweyds' power rings (LF p.13), in the order placed; null until the first ring.</summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public List<string> PowerRingHexIds { get; set; }
+
+		/// <summary>Whether a Moweyds' power ring lies on this planet (LF p.13).</summary>
+		public bool HasPowerRing(string hexId)
+		{
+			return PowerRingHexIds?.Contains(hexId) == true;
+		}
+
 		public PlayerState Clone()
 		{
 			return new PlayerState
@@ -91,6 +101,7 @@ namespace GaiaProject.Engine.Model.Players
 				OwedMine = OwedMine,
 				Artifacts = Artifacts?.ToList(),
 				ThreeStepPlanetTypes = ThreeStepPlanetTypes?.ToList(),
+				PowerRingHexIds = PowerRingHexIds?.ToList(),
 				Federations = Federations?.Select(fed => fed.Clone()).ToList(),
 				FederationTokens = FederationTokens.Select(fed => fed.Clone()).ToList()
 			};

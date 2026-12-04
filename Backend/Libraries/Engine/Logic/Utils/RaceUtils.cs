@@ -100,6 +100,7 @@ namespace GaiaProject.Engine.Logic.Utils
 				Race.Ambas => new ActionInfo { Id = ActionType.AmbasSwapPlanetaryInstituteAndMine, Name = "Swap" },
 				Race.Firaks => new ActionInfo { Id = ActionType.FiraksDowngradeResearchLab, Name = "Downgrade" },
 				Race.Ivits => new ActionInfo { Id = ActionType.IvitsPlaceSpaceStation, Name = "Space Station" },
+				Race.Moweyds => new ActionInfo { Id = ActionType.MoweydsPlacePowerRing, Name = "Power Ring" },
 				_ => null
 			};
 		}

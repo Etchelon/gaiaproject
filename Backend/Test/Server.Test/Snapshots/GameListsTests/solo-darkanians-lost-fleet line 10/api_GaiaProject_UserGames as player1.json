@@ -1,0 +1,18 @@
+{
+  "storage": {
+    "recording": "solo-darkanians-lost-fleet",
+    "line": 10,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/UserGames",
+    "user": "b14fc584-d07e-4b67-9860-0062d9bd11c1",
+    "body": null
+  },
+  "response": {
+    "status": 400,
+    "contentType": "application/problem+json; charset=utf-8",
+    "bodyNotStored": "a framework problem carries a trace id that changes per request"
+  }
+}

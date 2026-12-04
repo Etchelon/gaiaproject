@@ -8,8 +8,8 @@ using Xunit;
 namespace Engine.Test.DataAccess
 {
 	/// <summary>
-	/// How the Lost Fleet's ships and shuttles, and the new factions' three-step types, are stored: a base board and a
-	/// player without those types are written as before.
+	/// How the Lost Fleet's ships and shuttles, the new factions' three-step types and the Moweyds' power rings are stored: a
+	/// base board, and a player without those types or rings, are written as before.
 	/// </summary>
 	public class LostFleetStateStoredFormatTests
 	{
@@ -108,6 +108,28 @@ namespace Engine.Test.DataAccess
 			Assert.Equal(types, read.ThreeStepPlanetTypes);
 			Assert.Equal(types, clone.ThreeStepPlanetTypes);
 			Assert.NotSame(state.ThreeStepPlanetTypes, clone.ThreeStepPlanetTypes);
+		}
+
+		[Fact]
+		public void APlayerWithoutRingsIsWrittenWithoutThem()
+		{
+			var json = GameDocumentSerializer.ToJson(new PlayerState());
+
+			Assert.DoesNotContain("PowerRingHexIds", json);
+		}
+
+		[Fact]
+		public void TheRingsRoundTripAndCloneDeeply()
+		{
+			var hexIds = new[] { "I4-0", "5outlined-0" };
+			var state = new PlayerState { PowerRingHexIds = new List<string>(hexIds) };
+
+			var read = GameDocumentSerializer.FromJson<PlayerState>(GameDocumentSerializer.ToJson(state));
+			var clone = state.Clone();
+
+			Assert.Equal(hexIds, read.PowerRingHexIds);
+			Assert.Equal(hexIds, clone.PowerRingHexIds);
+			Assert.NotSame(state.PowerRingHexIds, clone.PowerRingHexIds);
 		}
 
 		[Fact]

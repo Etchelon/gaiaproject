@@ -98,6 +98,15 @@
 	{#if hex.ivitsSpaceStation}
 		<img class="gaia-marker space-station" src={assetUrl('/Markers/SpaceStation.webp')} alt="" />
 	{/if}
+	<!-- LF p.13: the ring lies on the planet, under the structure (the Lost Planet's too), so it comes before both -->
+	{#if hex.building?.powerRing}
+		<img
+			class="power-ring"
+			src={assetUrl('Markers/PowerRing.webp')}
+			alt=""
+			data-power-ring={hex.id}
+		/>
+	{/if}
 	{#if hex.planetType === PlanetType.LostPlanet}
 		<div class="building-wrapper">
 			<LostPlanet raceId={hex.building.raceId} {width} />
@@ -164,6 +173,16 @@
 		width: 75%;
 		left: 12.5%;
 		top: 7.5%;
+	}
+
+	/* centred on the hex, under the structure's wrapper. Checked on screen in slice 7c's look: a mine leaves the ring and its
+	   two dots in view, an institute covers its middle and leaves its rim. Not hidden while a structure flies in (the rule
+	   above names the pieces only): the ring is already on the planet, so it stays drawn */
+	.power-ring {
+		width: 80%;
+		left: 50%;
+		top: 50%;
+		transform: translate(-50%, -50%);
 	}
 
 	.building-wrapper {

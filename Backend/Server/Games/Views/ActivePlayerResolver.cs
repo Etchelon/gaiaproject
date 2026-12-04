@@ -423,6 +423,12 @@ namespace GaiaProject.Server.Games.Views
 							.Where(o => o.hex.IsSpace && BuildingUtils.HasSpareBuildingsOfType(BuildingType.IvitsSpaceStation, player))
 							.Select(o => new InteractionStateViewModel.ColonizableHexViewModel { Id = o.hex.Id, RequiredQics = o.requiredQics })
 							.ToList(),
+						// The offer and the engine's check are one function, so a hex is offered exactly where the ring is
+						// accepted; the ring owes no further move, so nothing more has to be possible after it
+						Race.Moweyds => game.BoardState.Map.Hexes
+							.Where(h => NewFactions.PowerRingRefusal(player, h) is null)
+							.Select(h => new InteractionStateViewModel.ColonizableHexViewModel { Id = h.Id })
+							.ToList(),
 						_ => new List<InteractionStateViewModel.ColonizableHexViewModel>()
 					};
 					if (clickableHexes.Any())

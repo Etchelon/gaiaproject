@@ -34,7 +34,7 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Setup
 			if (startingShuttleShip.HasValue && LostFleetRules.Ship(game, startingShuttleShip.Value) != null)
 			{
 				// A placed shuttle, not an exploration: no VP, no power
-				ret.Add(new ShuttlePlacedEffect(startingShuttleShip.Value));
+				ret.Add(new ShuttlePlacedEffect(startingShuttleShip.Value, atStart: true));
 			}
 
 			var nextPlayerId = StartingPlacement.Next(game);

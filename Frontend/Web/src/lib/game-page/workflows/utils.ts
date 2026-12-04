@@ -131,6 +131,7 @@ function fromRoundsAction(playerId: string, game: GameStateDto, action: Availabl
 		case ActionType.AmbasSwapPlanetaryInstituteAndMine:
 		case ActionType.FiraksDowngradeResearchLab:
 		case ActionType.IvitsPlaceSpaceStation:
+		case ActionType.MoweydsPlacePowerRing:
 			return PlanetaryInstituteActionWorkflow.forRace(player.raceId!, action.interactionState);
 		case ActionType.UseRightAcademy:
 		case ActionType.BescodsResearchProgress:

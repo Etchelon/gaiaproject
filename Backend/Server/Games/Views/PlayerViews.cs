@@ -96,7 +96,7 @@ public static partial class GameViews
 			Buildings = state.Buildings is { } buildings ? DeployedBuildings(buildings) : null,
 			TechnologyTiles = Caught(() => TechnologyTiles(state)) ?? [],
 			RoundBooster = state.RoundBooster is { } booster ? new RoundBoosterViewModel { Id = booster.Id, Used = booster.Used } : null,
-			PlanetaryInstituteActionSpace = PlanetaryInstituteActionSpace(player),
+			PlanetaryInstituteActionSpace = PlanetaryInstituteActionSpace(player, game),
 			RightAcademyActionSpace = RightAcademyActionSpace(player),
 			RaceActionSpace = RaceActionSpace(player, game),
 			FederationTokens = (state.FederationTokens ?? [])
@@ -214,7 +214,7 @@ public static partial class GameViews
 		.ToList();
 	}
 
-	private static SpecialActionSpaceViewModel? PlanetaryInstituteActionSpace(PlayerInGame player)
+	private static SpecialActionSpaceViewModel? PlanetaryInstituteActionSpace(PlayerInGame player, GaiaProjectGame game)
 	{
 		if (player.IsAutoma || !player.State.Buildings.PlanetaryInstitute)
 		{
@@ -227,6 +227,15 @@ public static partial class GameViews
 				Kind = "planetary-institute",
 				Type = t.Value,
 				IsAvailable = !player.Actions.HasUsedPlanetaryInstitute,
+			},
+			// Available only when the ring is offered: the same function as the offer and the engine's check, so the space never
+			// reads available once the six rings are placed or every planet of theirs has one (LF p.2, p.13)
+			Race.Moweyds => new SpecialActionSpaceViewModel
+			{
+				Kind = "planetary-institute",
+				Type = Race.Moweyds,
+				IsAvailable = !player.Actions.HasUsedPlanetaryInstitute
+					&& game.BoardState.Map.Hexes.Any(h => NewFactions.PowerRingRefusal(player, h) is null),
 			},
 			_ => null,
 		};

@@ -6,6 +6,9 @@ namespace GaiaProject.Engine.Model.Board
 {
 	public class Building
 	{
+		/// <summary>What a Moweyds' power ring adds to the power value of their structure on its planet (LF p.13).</summary>
+		public const int PowerRingValue = 2;
+
 		public string Id { get; set; }
 		public BuildingType Type { get; set; }
 		public string PlayerId { get; set; }
@@ -34,11 +37,11 @@ namespace GaiaProject.Engine.Model.Board
 					PlayerId = player.Id,
 					RaceId = player.RaceId!.Value,
 					HexId = hexId,
-					PowerValue = GetActualPowerValue(type, planetType, player)
+					PowerValue = GetActualPowerValue(type, planetType, player, hexId)
 				};
 			}
 
-			private static int GetActualPowerValue(BuildingType type, PlanetType? planetType, PlayerInGame player)
+			private static int GetActualPowerValue(BuildingType type, PlanetType? planetType, PlayerInGame player, string hexId)
 			{
 				int value;
 				switch (type)
@@ -49,6 +52,10 @@ namespace GaiaProject.Engine.Model.Board
 					case BuildingType.IvitsSpaceStation:
 						return 0;
 					case BuildingType.LostPlanet:
+						// Returns before the power ring's 2 is added below. That cannot matter today: the Lost Planet is placed on
+						// empty space (RB p.22), never on a ringed hex, and a ring put on it later goes through
+						// PowerRingPlacedEffect, which adds to the stored value. A change that creates a Lost Planet on a ringed
+						// hex must add the ring here
 						return 1;
 					case BuildingType.Mine:
 						value = 1;
@@ -65,7 +72,10 @@ namespace GaiaProject.Engine.Model.Board
 						break;
 				}
 				var isBescodsWithPlanetaryInstitute = player.RaceId == Race.Bescods && player.State.Buildings.PlanetaryInstitute;
-				return value + (isBescodsWithPlanetaryInstitute && planetType == PlanetType.Titanium ? 1 : 0);
+				value += isBescodsWithPlanetaryInstitute && planetType == PlanetType.Titanium ? 1 : 0;
+				// The Moweyds' ring lies on the planet, under the structure (LF p.13), so a structure built on a ringed planet,
+				// an upgrade included, is worth 2 more
+				return value + (player.State.HasPowerRing(hexId) ? PowerRingValue : 0);
 			}
 		}
 

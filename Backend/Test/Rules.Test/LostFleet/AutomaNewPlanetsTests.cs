@@ -25,6 +25,9 @@ namespace Rules.Test.LostFleet
 		// A mine card at range 2 whose tie-break reads the top final scoring tile
 		private static readonly DecisionCard MineCard = AutomaCards.Get(6);
 
+		// A support card at range 2 whose tie-break reads no final scoring tile
+		private static readonly DecisionCard SupportCard = AutomaCards.Get(4);
+
 		[Fact]
 		[Trait("Rule", "LF-PLANET-09")]
 		public void TheAutomaCountsAsteroidsAsTwoStepsAndProtoplanetsAsThree()
@@ -73,6 +76,35 @@ namespace Rules.Test.LostFleet
 			g.Expect("the Automa's Gaia planets", 1, automa.GaiaPlanets);
 		}
 
+		/// <summary>
+		/// Not a rule test of .rulebook/: the Automa rulebook is not in the repository, so the expected values follow the Automa
+		/// spec's reading of it and of the Geodens' faction card (docs/superpowers/specs/2026-11-29-automa-solo-design.md,
+		/// "Build a mine" step 4: "A Transdim planet becomes a Gaia planet at once"; the faction cards: the Geodens score 2 VP
+		/// more after a mine that is the Automa's first on its planet type) and RB p.11 (a transformed Transdim planet is a
+		/// Gaia planet). So the planned turn counts a mine on a Transdim planet as one on a Gaia planet. Card 6 is the action
+		/// (Build a mine, 3 VP) and card 4 the support (range 2, no final tile); the Transdim planet on 3-18 is the only empty
+		/// planet in range.
+		/// </summary>
+		[Fact]
+		[Trait("Kind", "Other")]
+		public void TheGeodensAutomasMineOnATransdimPlanetCountsAsAGaiaPlanet()
+		{
+			var g = Arrange(Race.Geodens, "4-0", "3-6", ("3-18", PlanetType.Transdim));
+
+			// No Gaia planet yet: a new planet type, so the Geodens' 2 VP come with the card's 3
+			var plan = AutomaPlanner.PlanCardTurn(g.Game, MineCard, SupportCard);
+			Assert.Equal(new AutomaStep[] { new BuildMineStep("3-18") }, plan.Steps);
+			g.Expect("the VP of the Automa's first Gaia planet", "3 card 6, 2 Geodens ability", Vp(plan));
+
+			// A Gaia planet already colonized: the Transdim planet is no new planet type, so only the card's 3
+			g.Edit(Race.Geodens, state => state.KnownPlanetTypes.Add(PlanetType.Gaia));
+			plan = AutomaPlanner.PlanCardTurn(g.Game, MineCard, SupportCard);
+			Assert.Equal(new AutomaStep[] { new BuildMineStep("3-18") }, plan.Steps);
+			g.Expect("the VP of the Automa's second Gaia planet", "3 card 6", Vp(plan));
+		}
+
+		private static string Vp(AutomaTurnPlan plan) => string.Join(", ", plan.Vp.Select(v => $"{v.Points} {v.Source}"));
+
 		private static void BuildsItsMineOn(RuleGame g, string hexId, PlanetType type)
 		{
 			var before = g.Game.GetPlayer(PlayerInGame.AutomaId).State;
@@ -92,10 +124,13 @@ namespace Rules.Test.LostFleet
 		/// The Automa's one mine and the person's one mine, the candidates given their planet types and every other hex in the
 		/// mine card's range of the Automa's mine emptied of its planet.
 		/// </summary>
-		private static RuleGame Arrange(string automaMine, string personMine, params (string HexId, PlanetType Type)[] candidates)
+		private static RuleGame Arrange(string automaMine, string personMine, params (string HexId, PlanetType Type)[] candidates) =>
+			Arrange(Race.Terrans, automaMine, personMine, candidates);
+
+		private static RuleGame Arrange(Race automa, string automaMine, string personMine, params (string HexId, PlanetType Type)[] candidates)
 		{
-			var g = RuleGame.StartLostFleetSolo(Race.Xenos, Race.Terrans)
-				.PlaceBuilding(Race.Terrans, automaMine, BuildingType.Mine)
+			var g = RuleGame.StartLostFleetSolo(Race.Xenos, automa)
+				.PlaceBuilding(automa, automaMine, BuildingType.Mine)
 				.PlaceBuilding(Race.Xenos, personMine, BuildingType.Mine)
 				.EditGame(game =>
 				{

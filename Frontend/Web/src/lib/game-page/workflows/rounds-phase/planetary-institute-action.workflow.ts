@@ -11,7 +11,8 @@ const WaitingForConfirmation = 1;
 type GenericPlanetaryActionType =
 	| ActionType.AmbasSwapPlanetaryInstituteAndMine
 	| ActionType.FiraksDowngradeResearchLab
-	| ActionType.IvitsPlaceSpaceStation;
+	| ActionType.IvitsPlaceSpaceStation
+	| ActionType.MoweydsPlacePowerRing;
 interface GenericPlanetaryInstituteActionDto extends ActionDto {
 	Type: GenericPlanetaryActionType;
 	HexId: string;
@@ -20,7 +21,8 @@ interface GenericPlanetaryInstituteActionDto extends ActionDto {
 const piActionTypes = new Map<Race, GenericPlanetaryActionType>([
 	[Race.Ambas, ActionType.AmbasSwapPlanetaryInstituteAndMine],
 	[Race.Firaks, ActionType.FiraksDowngradeResearchLab],
-	[Race.Ivits, ActionType.IvitsPlaceSpaceStation]
+	[Race.Ivits, ActionType.IvitsPlaceSpaceStation],
+	[Race.Moweyds, ActionType.MoweydsPlacePowerRing]
 ]);
 
 const getPlanetaryInstituteAction = (race: Race, hexId: string): GenericPlanetaryInstituteActionDto => {
@@ -133,6 +135,13 @@ export class PlanetaryInstituteActionWorkflow extends ActionWorkflow {
 					race,
 					'Select a Space hex where to place your space station',
 					'Place the space station in the selected hex?'
+				);
+			case Race.Moweyds:
+				return new PlanetaryInstituteActionWorkflow(
+					interaction,
+					race,
+					'Select one of your planets without a power ring',
+					'Place a power ring on the selected planet? The power value of its structure rises by 2'
 				);
 			default:
 				throw new Error("This race doesn't have a Planetary Institute action");

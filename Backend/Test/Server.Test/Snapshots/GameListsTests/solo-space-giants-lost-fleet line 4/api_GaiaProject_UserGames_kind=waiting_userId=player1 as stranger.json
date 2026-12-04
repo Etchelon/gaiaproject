@@ -6,7 +6,7 @@
   },
   "request": {
     "method": "GET",
-    "path": "api/GaiaProject/UserGames?kind=waiting&userId=3476de65-0834-432f-8a85-7931047539e9",
+    "path": "api/GaiaProject/UserGames?kind=waiting&userId=74d27e2a-a3fc-466d-be8d-8ba594974031",
     "user": "00000000-0000-4000-8000-00000000c0de",
     "body": null
   },
@@ -18,8 +18,8 @@
       {
         "players": [
           {
-            "id": "3476de65-0834-432f-8a85-7931047539e9",
-            "username": "solo95bxms",
+            "id": "74d27e2a-a3fc-466d-be8d-8ba594974031",
+            "username": "solo9b3xjb",
             "avatarUrl": "https://lorempixel.com/150/150",
             "raceId": 18,
             "raceName": "SpaceGiants",
@@ -40,18 +40,18 @@
             "placement": null
           }
         ],
-        "id": "28e7aaa19209b033d39953ad",
-        "name": "Solo walk 95bxms",
-        "slug": "solo-walk-95bxms-920531",
+        "id": "897c467a8a136f4273cad847",
+        "name": "Solo walk 9b3xjb",
+        "slug": "solo-walk-9b3xjb-418162",
         "createdBy": {
-          "id": "3476de65-0834-432f-8a85-7931047539e9",
-          "username": "solo95bxms",
+          "id": "74d27e2a-a3fc-466d-be8d-8ba594974031",
+          "username": "solo9b3xjb",
           "avatar": null,
           "firstName": "Walk",
           "lastName": null,
-          "memberSince": "2026-12-04T15:36:26.564477+00:00"
+          "memberSince": "2026-12-04T18:18:07.208498+00:00"
         },
-        "created": "2026-12-04T15:36:29.355+00:00",
+        "created": "2026-12-04T18:18:09.92+00:00",
         "ended": null,
         "currentPhase": 1,
         "expansion": 1

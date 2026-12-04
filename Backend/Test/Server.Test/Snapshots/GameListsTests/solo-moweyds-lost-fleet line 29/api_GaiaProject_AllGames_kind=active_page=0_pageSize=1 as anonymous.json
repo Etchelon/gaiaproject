@@ -1,0 +1,64 @@
+{
+  "storage": {
+    "recording": "solo-moweyds-lost-fleet",
+    "line": 29,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/AllGames?kind=active&page=0&pageSize=1",
+    "user": null,
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": {
+      "items": [
+        {
+          "players": [
+            {
+              "id": "65de9d64-77c0-4754-b401-a0a5bb04a56d",
+              "username": "solo9ax0xg",
+              "avatarUrl": "https://lorempixel.com/150/150",
+              "raceId": 17,
+              "raceName": "Moweyds",
+              "color": "turquoise",
+              "points": 15,
+              "isActive": true,
+              "placement": null
+            },
+            {
+              "id": "Automa",
+              "username": "Automa",
+              "avatarUrl": null,
+              "raceId": 11,
+              "raceName": "Geodens",
+              "color": "orange",
+              "points": 21,
+              "isActive": false,
+              "placement": null
+            }
+          ],
+          "id": "73b867637ca2171e55a7da23",
+          "name": "Solo walk 9ax0xg",
+          "slug": "solo-walk-9ax0xg-218934",
+          "createdBy": {
+            "id": "65de9d64-77c0-4754-b401-a0a5bb04a56d",
+            "username": "solo9ax0xg",
+            "avatar": null,
+            "firstName": "Walk",
+            "lastName": null,
+            "memberSince": "2026-12-04T18:12:45.939859+00:00"
+          },
+          "created": "2026-12-04T18:12:48.222+00:00",
+          "ended": null,
+          "currentPhase": 1,
+          "expansion": 1
+        }
+      ],
+      "hasMore": false
+    }
+  }
+}

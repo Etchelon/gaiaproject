@@ -350,6 +350,44 @@ namespace Server.Test
 			Assert.Equal(2, (int)xenos["resources"]!["power"]!["bowl3"]!);
 		}
 
+		/// <summary>
+		/// The Moweyds' institute action joined the Ambas', the Firaks' and the Ivits' (slice 7c): the Firaks' space and offer in a
+		/// base game stay as they were.
+		/// </summary>
+		[Fact]
+		[Trait("Kind", "Other")]
+		public async Task TheOtherInstituteActionsAreUnchanged()
+		{
+			await Start(new[] { Race.Firaks, Race.Terrans }, lostFleet: false);
+			string lab = null!;
+			await Arrange(server.GameData, (game, player) =>
+			{
+				var mines = game.BoardState.Map.Hexes.Where(h => h.Buildings.Any(b => b.PlayerId == player.Id)).OrderBy(h => h.Id, StringComparer.Ordinal).ToList();
+				Assert.Equal(2, mines.Count);
+				foreach (var (hex, type) in new[] { (mines[0], BuildingType.PlanetaryInstitute), (mines[1], BuildingType.ResearchLab) })
+				{
+					hex.Buildings.Clear();
+					hex.Buildings.Add(Building.Factory.Create(type, player, hex.Id, hex.PlanetType));
+				}
+				player.State.Buildings.Mines -= 2;
+				player.State.Buildings.PlanetaryInstitute = true;
+				player.State.Buildings.ResearchLabs++;
+				lab = mines[1].Id;
+			});
+
+			var view = await View(server);
+			Assert.Equal<JToken>(
+				JObject.Parse($$"""{"kind":"planetary-institute","type":{{(int)Race.Firaks}},"isAvailable":true}"""),
+				State(view, Race.Firaks)["planetaryInstituteActionSpace"]!,
+				JToken.EqualityComparer);
+			var offer = Offered(await ActivePlayer(server), ActionType.FiraksDowngradeResearchLab)!;
+			Assert.Equal("PI - Downgrade", (string)offer["description"]!);
+			Assert.Equal(new[] { lab }, offer["interactionState"]!["clickableHexes"]!.Select(h => (string)h["id"]!));
+			Assert.True((bool)offer["interactionState"]!["canUsePlanetaryInstitute"]!);
+			Assert.Null(Offered(await ActivePlayer(server), ActionType.MoweydsPlacePowerRing));
+			Assert.DoesNotContain("powerRing", view.ToString(), StringComparison.Ordinal);
+		}
+
 		private static readonly string GleensBoostRange = $$"""{"Type":{{(int)ActionType.GleensBoostRange}}}""";
 
 		/// <summary>
