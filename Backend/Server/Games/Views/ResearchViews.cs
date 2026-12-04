@@ -28,6 +28,7 @@ public static partial class GameViews
 					Marked = t.Marked.Count > 0 ? t.Marked.ToList() : null,
 				}).ToList()
 				: null,
+			EconomyTile = game.BoardState.LostFleet?.EconomyTile,
 		};
 	}
 

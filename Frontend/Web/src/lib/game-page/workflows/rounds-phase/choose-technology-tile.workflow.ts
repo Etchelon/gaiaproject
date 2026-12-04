@@ -22,11 +22,15 @@ export class ChooseTechnologyTileWorkflow extends ActionWorkflow {
 	private _selectedAdvancedTile: AdvancedTechnologyTileType | null = null;
 	private _selectedStandardTileToCover: StandardTechnologyTileType | null = null;
 
-	/** ships: the game's (a Lost Fleet game's), to tell whether a clickable tile lies on one of them */
+	/**
+	 * ships: the game's (a Lost Fleet game's), to tell whether a clickable tile lies on one of them;
+	 * extensionTile: the advanced tile on the game's scoring board extension, if one lies there
+	 */
 	constructor(
 		interaction: InteractionStateDto,
 		private readonly _player: PlayerInGameDto,
-		private readonly _ships: ShipDto[] = []
+		private readonly _ships: ShipDto[] = [],
+		private readonly _extensionTile?: AdvancedTechnologyTileType
 	) {
 		super(interaction);
 		this.init();
@@ -36,7 +40,7 @@ export class ChooseTechnologyTileWorkflow extends ActionWorkflow {
 		this.states = [
 			{
 				id: WaitingForTile,
-				message: this.aShipsTileIsClickable() ? 'Select technology tile (the Ships view has more)' : 'Select technology tile',
+				message: this.firstMessage(),
 				view: ActiveView.ResearchBoard
 			},
 			{
@@ -54,9 +58,28 @@ export class ChooseTechnologyTileWorkflow extends ActionWorkflow {
 	}
 
 	// the page stays on the research board: the message says where else to look
+	private firstMessage(): string {
+		const ships = this.aShipsTileIsClickable();
+		const extension = this.theExtensionsTileIsClickable();
+		if (ships && extension) {
+			return 'Select technology tile (the Ships view and the Scoring Board have more)';
+		}
+		if (ships) {
+			return 'Select technology tile (the Ships view has more)';
+		}
+		if (extension) {
+			return 'Select technology tile (the Scoring Board has one more)';
+		}
+		return 'Select technology tile';
+	}
+
 	private aShipsTileIsClickable(): boolean {
 		const clickable = this.interactionState?.clickableStandardTiles ?? [];
 		return this._ships.some((ship) => ship.techTiles !== undefined && clickable.includes(ship.techTiles.type));
+	}
+
+	private theExtensionsTileIsClickable(): boolean {
+		return this._extensionTile !== undefined && (this.interactionState?.clickableAdvancedTiles ?? []).includes(this._extensionTile);
 	}
 
 	elementSelected(id: Identifier, type: InteractiveElementType): void {

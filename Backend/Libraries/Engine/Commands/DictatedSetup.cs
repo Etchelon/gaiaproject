@@ -29,6 +29,10 @@ namespace GaiaProject.Engine.Commands
 		public Spaceship? AutomaShip { get; set; }
 		/// <summary>The pieces on the spaceships of a Lost Fleet game: every ship of the game, each once, or no ship at all.</summary>
 		public DictatedShip[] Ships { get; set; }
+		/// <summary>The side of the adjusted Economy tile. A Lost Fleet game only.</summary>
+		public EconomyTileSide? EconomyTile { get; set; }
+		/// <summary>The advanced tech tile on the scoring board extension: none of AdvancedTiles. A Lost Fleet game only.</summary>
+		public AdvancedTechnologyTileType? ExtraAdvancedTile { get; set; }
 	}
 
 	/// <summary>The pieces on one spaceship (LF p.6).</summary>

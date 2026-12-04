@@ -1,0 +1,19 @@
+{
+  "storage": {
+    "recording": "solo-economy-power-lost-fleet",
+    "line": 9,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/UserGames?kind=finished",
+    "user": "90262fb4-5aea-46d6-9bd8-0de06adccee8",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": []
+  }
+}

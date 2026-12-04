@@ -174,6 +174,8 @@ public static partial class GameViews
 			Qic = resourceIncomes.Sum(income => income.Qic),
 			Power = incomes.OfType<PowerIncome>().Sum(income => income.Power),
 			PowerTokens = incomes.OfType<PowerTokenIncome>().Sum(income => income.PowerTokens),
+			// Only the VP side of the Economy tile gives any: every other game leaves the key out
+			Points = incomes.OfType<PointsIncome>().Sum(income => income.Points) is > 0 and var points ? points : null,
 		};
 	}
 

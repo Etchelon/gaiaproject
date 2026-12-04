@@ -48,8 +48,17 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 				var coveredTile = player.State.StandardTechnologyTiles.Single(st => st.Id == CoveredStandardTile);
 				coveredTile.CoveredByAdvancedTile = true;
 				coveredTile.Used = false;
-				var tilesTrack = game.BoardState.ResearchBoard.Tracks.Single(t => t.AdvancedTileType == newTile.Id);
-				tilesTrack.IsAdvancedTileAvailable = false;
+				// The tile of the scoring board extension (LF p.5), or else of a research area; neither is refilled (RB p.13)
+				var extension = LostFleetRules.ExtensionHolding(game, newTile.Id);
+				if (extension != null)
+				{
+					extension.IsAdvancedTileAvailable = false;
+				}
+				else
+				{
+					var tilesTrack = game.BoardState.ResearchBoard.Tracks.Single(t => t.AdvancedTileType == newTile.Id);
+					tilesTrack.IsAdvancedTileAvailable = false;
+				}
 				log = $"acquires advanced tile {newTile.Id.ToDescription()}, covering standard tile {CoveredStandardTile!.Value.ToDescription()}";
 			}
 			else

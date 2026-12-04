@@ -103,7 +103,7 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/Entities/ActionEffects.cs | Decisions | dead | Nothing creates an `ActionEffects` |
 | Logic/Entities/ActionEffects.cs | Description | dead | Nothing creates an `ActionEffects` |
 | Logic/Entities/ActionEffects.cs | Gains | dead | Nothing creates an `ActionEffects` |
-| Logic/Entities/Effects/AcquireTechnologyTileEffect.cs | ApplyTo | not a rule | Defensive: the `?? throw` of lines 74-76 (and the null ship before it), for a standard tile on neither the lower row nor a spaceship. The handler refuses such a tile as "not available" before any effect (`ATileThatLiesNowhereIsRefused`), so no valid move reaches it |
+| Logic/Entities/Effects/AcquireTechnologyTileEffect.cs | ApplyTo | not a rule | Defensive: the `?? throw` of lines 83-85 (and the null ship before it), for a standard tile on neither the lower row nor a spaceship. The handler refuses such a tile as "not available" before any effect (`ATileThatLiesNowhereIsRefused`), so no valid move reaches it |
 | Logic/Entities/Effects/AmbasBuildingsSwappedEffect.cs | ApplyTo | not a rule | Lines 42-45 raise the recorded power value of the federation holding the mine that becomes the institute. Only the Ivits' expansions read that value (RB p.20); for the Ambas the federation keeps its makeup (RACE-AMBAS-04) |
 | Logic/Entities/Effects/BuildingDeployedEffect.cs | ApplyTo | dead | The `default` throw: every building type deployed has a case |
 | Logic/Entities/Effects/ConversionEffect.cs | ApplyTo | not a rule | Line 152 is the null default of the range boost and line 153 the wording of the log line |
@@ -204,6 +204,7 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/LostFleet/LostFleetRules.cs | BrainstoneToGaiaArea | not a rule | Compiler-generated plumbing of the record ExplorationCost: its init accessor and copy constructor, which nothing calls (the cost is built once and read) |
 | Logic/LostFleet/LostFleetRules.cs | Points | not a rule | Compiler-generated plumbing of the record ExplorationCost: its init accessor and copy constructor, which nothing calls (the cost is built once and read) |
 | Logic/LostFleet/LostFleetRules.cs | PowerTokensDiscarded | not a rule | Compiler-generated plumbing of the record ExplorationCost: its init accessor and copy constructor, which nothing calls (the cost is built once and read) |
+| Logic/LostFleet/LostFleetRules.cs | ShipsExploredBy | dead | The `?? 0` arm of `LostFleet?`: it is asked only for a scoring board extension's tile, and an extension exists only on a Lost Fleet board |
 | Logic/LostFleet/ShipActions.cs | .ctor | not a rule | Compiler-generated plumbing of the record ShipActionSpace: its init accessor and copy constructor, which nothing calls (the twelve spaces are built once and read) |
 | Logic/LostFleet/ShipActions.cs | Cost | not a rule | Compiler-generated plumbing of the record ShipActionSpace: its init accessor and copy constructor, which nothing calls (the twelve spaces are built once and read) |
 | Logic/LostFleet/ShipActions.cs | Effect | not a rule | Compiler-generated plumbing of the record ShipActionSpace: its init accessor and copy constructor, which nothing calls (the twelve spaces are built once and read) |
@@ -219,7 +220,7 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/Utils/GaiaformingUtils.cs | GetActualCostForGaiaProject | not a rule | Defensive: the `default` throw is for a player with no Gaiaformer unlocked, refused before (ACT-GAIA-04) |
 | Logic/Utils/GaiaformingUtils.cs | UnlockGaiaformer | dead | No caller |
 | Logic/Utils/IncomeUtils.cs | FromBooster | dead | The `default` throw: every booster has a case |
-| Logic/Utils/IncomeUtils.cs | FromEconomyTrack | dead | The `steps == 0` half of line 306: the Economy income is recomputed only after a step up, never at level 0 |
+| Logic/Utils/IncomeUtils.cs | FromEconomyTrack | dead | The `steps == 0` half of line 307: the Economy income is recomputed only after a step up, never at level 0 |
 | Logic/Utils/IncomeUtils.cs | FromStandardTechnologyTile | dead | The `default` throw: only income tiles are asked |
 | Logic/Utils/IncomeUtils.cs | UpdateIncomeFrom | not a rule | Defensive: the `default` and base-income throws and the player without a booster cannot happen in a valid game |
 | Logic/Utils/PointUtils.cs | CountElements | dead | The `default` throw: every final scoring tile has a case |
@@ -249,6 +250,7 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Model/Actions/PlayerAction.cs | Clone | not a rule | Copy plumbing |
 | Model/Actions/PlayerAction.cs | SpawnedFromActionId | not a rule | Groups log lines under the move that caused them |
 | Model/Board/Building.cs | GetActualPowerValue | dead | The `default` label shares its body with the Gaiaformer, satellite and space station cases and is never reached by another type |
+| Model/Board/LostFleetState.cs | Clone | not a rule | Copy plumbing: the arm for a Lost Fleet board stored before the extension existed (no `Extension`); only such a stored game reaches it, and the rule tests start new games |
 | Model/Decisions/AcceptOrDeclineLastStepDecision.cs | Description | not a rule | Display text of the decision |
 | Model/Decisions/ChargePowerDecision.cs | Description | not a rule | Display text of the decision |
 | Model/Decisions/ChooseTechnologyTileDecision.cs | Description | not a rule | Display text of the decision |

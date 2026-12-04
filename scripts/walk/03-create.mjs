@@ -1,4 +1,4 @@
-import {chromium, open, W, APP, finish, api, accessToken, userId, checkShipPieces} from './common.mjs';
+import {chromium, open, W, APP, finish, api, accessToken, userId, checkShipPieces, checkBoardPieces, checkBoardPiecesOnPage} from './common.mjs';
 import fs from 'node:fs';
 const other = process.argv[2]; const gameName = process.argv[3];
 // WALK_EXPANSION=lost-fleet: a Lost Fleet game. WALK_SETUP=<a JSON file holding a setup>: the game is created by the API
@@ -51,6 +51,8 @@ try {
   }
   // the ships' tech tiles and federation tokens, as the setup laid them (a base game has no ships)
   logs.push('ships read back: '+checkShipPieces(game, lostFleet, setup));
+  // the scoring board extension with its tile and the Economy tile's side, as the setup laid them (a base game has neither)
+  logs.push('boards read back: '+checkBoardPieces(game, lostFleet, setup));
   // the page marks a Lost Fleet game beside its title, and nothing else
   const marked = await p.getByText('Lost Fleet', {exact: true}).count() > 0;
   if (marked !== lostFleet) throw new Error(lostFleet ? 'the game page does not show "Lost Fleet"' : 'the page of a base game shows "Lost Fleet"');
@@ -66,5 +68,7 @@ try {
   const overlays = await overlay.count();
   if ((overlays > 0) !== lostFleet) throw new Error(lostFleet ? 'the page of a Lost Fleet game has no colonization overlay' : 'the page of a base game has a colonization overlay');
   logs.push('game read back: expansion '+JSON.stringify(game.expansion)+', races '+JSON.stringify(game.players.map((pl) => pl.raceId))+', page mark '+marked+', Q.I.C. actions '+qics+', overlays '+overlays);
+  // the same two pieces on their tabs, the Research Board and the Scoring Board (a miss is an ERROR line)
+  logs.push(await checkBoardPiecesOnPage(p, game, lostFleet));
 } catch(e){ logs.push('ERROR '+e.stack); await p.screenshot({path:W+'/p1-error.png'}); }
 await finish(logs, browser);

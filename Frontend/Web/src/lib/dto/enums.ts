@@ -359,3 +359,15 @@ export enum Spaceship {
 	TFMars,
 	Eclipse,
 }
+
+/** The side of the scoring board extension: what stands in for the research level when its advanced tile is taken. */
+export enum ExtensionSide {
+	VictoryPoints,
+	Shuttles,
+}
+
+/** The side of the adjusted Economy tile: what levels 3 and 4 of the Economy area earn. */
+export enum EconomyTileSide {
+	Power,
+	VictoryPoints,
+}

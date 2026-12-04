@@ -21,6 +21,12 @@ namespace Rules.Test.Scenario
 		private const int NumberOfFreeStandardTechnologyTiles = 3;
 		private const int NumberOfFederationTokensPerType = 3;
 
+		/// <summary>The side of the adjusted Economy tile every Lost Fleet game of the rule tests is created with.</summary>
+		public const EconomyTileSide LostFleetEconomyTile = EconomyTileSide.Power;
+
+		/// <summary>The advanced tech tile on the scoring board extension of every Lost Fleet game of the rule tests.</summary>
+		public const AdvancedTechnologyTileType LostFleetExtensionTile = AdvancedTechnologyTileType.Immediate2PointsPerMine;
+
 		// The home-planet hexes of each planet type, in the order the default setup takes them: first the hexes where the
 		// rulebook's first game places its factions for that player count (RB p.7), then one hex per sector in the map's
 		// sector order, so that the other starting mines never stand next to each other.

@@ -132,7 +132,15 @@ first such request after the stack is up. With the stack up the line is
   exactly in a Lost Fleet game. Both walks (`pnpm walk` and `pnpm walk:solo`) check the ships' pieces of the game
   read back: in a Lost Fleet game every ship holds a `federationToken` (43 to 50), all different, and every ship but
   the Twilight (ship 0) a `techTiles` stack with `total` 4 and a `type` of 9 to 11, all different (the named ones
-  with a setup that names `ships`); a base game has no `ships` key. A miss stops the walk.
+  with a setup that names `ships`); a base game has no `ships` key. A miss stops the walk. Both walks also check the
+  scoring board extension and the adjusted Economy tile of the game read back: in a Lost Fleet game `boardState.extension`
+  has `side` 0 (the 25 VP side) and an `advancedTile` that none of `boardState.researchBoard.tracks[].advancedTileType`
+  holds, and `boardState.researchBoard.economyTile` is 0 or 1 (the named ones with a setup that names `economyTile` or
+  `extraAdvancedTile`); a base game has neither key. A miss stops the walk. Then on the page (`pnpm walk` after its page
+  checks, `pnpm walk:solo` once when the rounds begin): in a Lost Fleet game the tab "Research Board" holds exactly one
+  `[data-economy-tile="<the API's side>"]` and the tab "Scoring Board" exactly one `[data-scoring-extension]` with one
+  `[data-extension-tile="<the API's tile>"]` inside; in a base game none of the three exists. A miss is an ERROR line.
+  Then back to "Map".
 - `WALK_SETUP=<path of a JSON file holding a setup>`: the walk creates the game by the API with that setup (factions
   and tiles as named; the API takes it in Development only) instead of by the form, e.g.
   `scripts/fixtures/setups/base-2p.json` (Xenos for the creator, Terrans for the other player). In a solo Lost Fleet
@@ -141,7 +149,12 @@ first such request after the stack is up. With the stack up the line is
   `scripts/fixtures/setups/lost-fleet-solo-planets.json` names 3. In a Lost Fleet game the setup key `ships` dictates
   the pieces on the ships: one entry per ship of the game, all ships or none, each with `ship` (0 Twilight,
   1 Rebellion, 2 T F Mars, 3 Eclipse), `techTile` (9, 10 or 11; absent for the Twilight) and `federationToken`
-  (43 to 50); without it they are drawn at random. Both Lost Fleet fixtures name them.
+  (43 to 50); without it they are drawn at random. Both Lost Fleet fixtures name them. In a Lost Fleet game only, the
+  setup key `economyTile` is the side of the adjusted Economy tile (0 the power side, 1 the VP side) and
+  `extraAdvancedTile` the advanced tile on the scoring board extension (an `AdvancedTechnologyTileType` number, none of
+  `advancedTiles` when that is named too); without them they are drawn at random. `lost-fleet-2p.json` names the power
+  side, `lost-fleet-solo-planets.json` the VP side, both the tile 3; `scripts/fixtures/setups/lost-fleet-solo-power.json`
+  is `lost-fleet-solo-planets.json` with the power side, nothing else changed.
 - `EXPANSION=lost-fleet`: `node scripts/web-play.mjs` makes its first game a Lost Fleet one.
 - Beside another checkout's apps on 5080 and 3000 (the same local Supabase), run this checkout's on 5090 and 3010, each
   as a background task, and put `WALK_API_URL=http://localhost:5090 WALK_APP_URL=http://localhost:3010` (walk) or
@@ -169,7 +182,7 @@ first such request after the stack is up. With the stack up the line is
   turns of the rounds (`STEPS`), the server playing the Automa's turns, and prints `walk:solo: 8 steps` and
   `walk:solo: game <id>` (also in `.walk/game-id.txt`). It takes the walk's variables (`WALK_API_URL`,
   `WALK_APP_URL`, `WALK_EXPANSION=lost-fleet`, `WALK_TIMEOUT_MIN`); its turns are logged live to `.walk/solo.log`.
-  Thirteen more aim it: `WALK_SETUP=<file>` creates the game by the API with that setup (one faction, the player's) instead
+  Fourteen more aim it: `WALK_SETUP=<file>` creates the game by the API with that setup (one faction, the player's) instead
   of by the form; `WALK_AUTOMA_FACTION=<Race number>` is the Automa's faction in that game (random without it; it may not
   have the player's colour); `WALK_START_HEXES=<id,id,...>` names the hexes the player's starting structures go on, in
   order, when they are offered; `WALK_PREFER` takes a comma-separated list: `new-planets` picks, among the hexes
@@ -198,7 +211,15 @@ first such request after the stack is up. With the stack up the line is
   it up. At the end it prints `walk:solo: ship pieces: <t> tech tiles, <k> federation tokens, <m> given mines built`
   (the player's tiles 9 to 11 and tokens 43 to 50 from the API, and the mines a move added while "Give up the mine"
   was offered). `WALK_EXPECT_SHIP_TILE=1` makes the walk exit 1 when `<t>` is 0, `WALK_EXPECT_GIVEN_MINE=1` when
-  `<m>` is 0. In a Lost Fleet game the walk checks the research board twice on its tab
+  `<m>` is 0. `extension`: asked for a tech tile (the status bar holds "Select technology tile"), it opens the tab
+  "Scoring Board"; when the layer inside `[data-extension-tile]` is clickable it clicks it, clicks the first clickable
+  standard tile of its own that the page then asks for, confirms and makes the research step with its usual choice; when
+  it is not clickable it chooses as without this value (a ship's tile first with `ship-pieces`).
+  `WALK_STARTING_VPS=<n>` is the `startingVPs` of a game created with `WALK_SETUP` (10 without it; set without
+  `WALK_SETUP` the walk exits 2). At the end of a Lost Fleet game it prints `walk:solo: boards: economy tile <power|vp>,
+  Economy level <n>, income <v> VP, extension tile <there|taken>` (from the API: `researchBoard.economyTile`, the player's
+  `researchAdvancements.economy` and `income.points`, 0 without the key, and whether `boardState.extension` still has its
+  `advancedTile`). In a Lost Fleet game the walk checks the research board twice on its tab
   "Research Board", then goes back to "Map"; a miss is an ERROR line, so the walk fails. When the rounds begin: three
   `[data-automa-ship-tile]`, as many with `data-side="actions"` as the API's `automaShipTiles` have `actionSide`, and
   one visible `[data-colonization-overlay]`. At the end of the walk (an ended game too), where a tile the Automa turned
@@ -226,7 +247,16 @@ first such request after the stack is up. With the stack up the line is
   `solo-automa-ships-lost-fleet` came from it. A ship's tile with its research step and its given mine: the asteroid
   command with `WALK_PREFER=ships,ship-pieces WALK_SHIP_TILE=10 WALK_EXPECT_SHUTTLE=1 WALK_EXPECT_SHIP_TILE=1
   WALK_EXPECT_GIVEN_MINE=1 STEPS=14` in place of its last three variables; the recording `solo-ship-tile-lost-fleet`
-  came from it.
+  came from it. A solo game on the Economy tile's power side: `WALK_EXPANSION=lost-fleet
+  WALK_SETUP=scripts/fixtures/setups/lost-fleet-solo-power.json WALK_AUTOMA_FACTION=11 WALK_START_HEXES=1-7,3-16 STEPS=8
+  pnpm walk:solo` (its boards line reads "economy tile power"); the recording `solo-economy-power-lost-fleet` came from
+  it. The recordings `opening-2p-lost-fleet` (by the command above with `lost-fleet-2p.json`, the power side: its 12
+  steps pass; its live check 2 fails, as it does on main), `solo-explore-lost-fleet`, `solo-ship-action-lost-fleet`,
+  `solo-automa-ships-lost-fleet` and `solo-ship-tile-lost-fleet` were made again once the scoring board extension and the
+  Economy tile existed, so every recorded game with ships holds both; `opening-solo-lost-fleet` and
+  `solo-asteroid-lost-fleet` are older and hold neither. The extension's tile in a whole game: the asteroid command with
+  `WALK_STARTING_VPS=25 WALK_FULL=1 WALK_PREFER=ships,ship-actions,ship-pieces,extension` in place of its last three
+  variables (not recorded); its boards line tells whether the tile was taken.
 - `pnpm container:smoke`, from the repository root, builds the server image
   (`docker build Backend`, tagged `gaiaproject-server:smoke`) and runs it against the local stack: it needs
   Docker and the running Supabase stack, uses port 5081 (and 9090 inside one

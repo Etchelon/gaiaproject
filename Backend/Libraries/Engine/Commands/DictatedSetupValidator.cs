@@ -43,7 +43,9 @@ namespace GaiaProject.Engine.Commands
 				?? ValidateFactions(setup.Factions, seats, options)
 				?? ValidateMap(setup.Map, options)
 				?? ValidateAutomaShip(setup.AutomaShip, options)
-				?? ValidateShips(setup.Ships, options);
+				?? ValidateShips(setup.Ships, options)
+				?? ValidateEconomyTile(setup.EconomyTile, options)
+				?? ValidateExtraAdvancedTile(setup.ExtraAdvancedTile, setup.AdvancedTiles, options);
 		}
 
 		/// <summary>The reason a dictated map that puts two planets of a standard type side by side is refused.</summary>
@@ -171,6 +173,41 @@ namespace GaiaProject.Engine.Commands
 			}
 			var tokenTwice = ships.GroupBy(s => s.FederationToken).FirstOrDefault(g => g.Count() > 1);
 			return tokenTwice != null ? $"The dictated ship pieces name {tokenTwice.Key} twice." : null;
+		}
+
+		/// <summary>One of the two sides of the adjusted Economy tile, which only a Lost Fleet game has (LF p.6).</summary>
+		private static string ValidateEconomyTile(EconomyTileSide? side, GameOptions options)
+		{
+			if (!side.HasValue)
+			{
+				return null;
+			}
+			if (options.Expansion != Expansion.LostFleet)
+			{
+				return "A dictated Economy tile needs a Lost Fleet game.";
+			}
+			return Enum.IsDefined(side.Value) ? null : $"{side.Value} is not a side of the Economy tile.";
+		}
+
+		/// <summary>
+		/// The advanced tech tile on the scoring board extension, which only a Lost Fleet game has (LF p.5): one of the game's
+		/// advanced tiles, and not one of those dictated above the research areas, as the seven are different tiles.
+		/// </summary>
+		private static string ValidateExtraAdvancedTile(AdvancedTechnologyTileType? tile, AdvancedTechnologyTileType[] advancedTiles, GameOptions options)
+		{
+			if (!tile.HasValue)
+			{
+				return null;
+			}
+			if (options.Expansion != Expansion.LostFleet)
+			{
+				return "A dictated extension tile needs a Lost Fleet game.";
+			}
+			if (!GameCatalog.IsInPlay(options.Expansion, tile.Value))
+			{
+				return $"{tile.Value} is not one of the game's advanced tech tiles.";
+			}
+			return advancedTiles?.Contains(tile.Value) == true ? $"The dictated advanced tech tiles name {tile.Value} twice." : null;
 		}
 
 		private static string ValidateMapLength<T>(T[] list, int count, string name)

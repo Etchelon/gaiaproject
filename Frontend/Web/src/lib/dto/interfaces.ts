@@ -5,7 +5,9 @@ import type {
 	AutomaDifficulty,
 	BrainstoneLocation,
 	BuildingType,
+	EconomyTileSide,
 	Expansion,
+	ExtensionSide,
 	FederationTokenType,
 	FinalScoringTileType,
 	GamePhase,
@@ -224,6 +226,8 @@ export interface ResearchBoardDto {
 	qicActions: QicActionSpaceDto[];
 	/** The Automa's spaceship tiles, left to right over the Q.I.C. spaces: only in a solo Lost Fleet game. */
 	automaShipTiles?: AutomaShipTileDto[];
+	/** The side of the adjusted Economy tile: only in a Lost Fleet game set up with it. */
+	economyTile?: EconomyTileSide;
 }
 
 export interface AutomaShipTileDto {
@@ -256,6 +260,14 @@ export interface BoardStateDto {
 	availableFederations: FederationTokenStackDto[];
 	/** Only in a Lost Fleet game. */
 	ships?: ShipDto[];
+	/** The scoring board extension: only in a Lost Fleet game set up with it. */
+	extension?: ScoringBoardExtensionDto;
+}
+
+export interface ScoringBoardExtensionDto {
+	side: ExtensionSide;
+	/** The advanced tech tile on the extension: absent once a player took it. */
+	advancedTile?: AdvancedTechnologyTileType;
 }
 
 export interface ShipDto {
@@ -319,6 +331,8 @@ export interface IncomeDto {
 	qic: number;
 	power: number;
 	powerTokens: number;
+	/** The VP of each income phase (the Economy tile's VP side): absent when there are none. */
+	points?: number;
 }
 
 export interface SortableIncomeDto {

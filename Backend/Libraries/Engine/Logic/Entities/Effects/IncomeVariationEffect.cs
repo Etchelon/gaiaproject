@@ -16,7 +16,7 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
         public override void ApplyTo(GaiaProjectGame game)
         {
             var player = game.GetPlayer(PlayerId);
-            player.State.Incomes = IncomeUtils.UpdateIncomeFrom(Source, player);
+            player.State.Incomes = IncomeUtils.UpdateIncomeFrom(Source, player, game.BoardState.LostFleet?.EconomyTile);
             // The following log is arguably useless
             // game.LogEffect(this, "incomes have been updated");
         }

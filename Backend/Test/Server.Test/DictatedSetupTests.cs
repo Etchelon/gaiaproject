@@ -101,6 +101,32 @@ namespace Server.Test
 			Assert.Equal(0, await gameData.CountAllGames(true));
 		}
 
+		[Fact]
+		public async Task InDevelopment_AnExtensionTileThatIsNoAdvancedTileIsA400()
+		{
+			var setup = JsonNode.Parse(File.ReadAllText(Path.Combine(RepositoryRoot(), "scripts", "fixtures", "setups", "lost-fleet-2p.json")))!.AsObject();
+			setup["extraAdvancedTile"] = 99;
+			var (gameData, response, _, body) = await Send("Development", $"\"setup\":{setup.ToJsonString()}", """
+				,"expansion":1
+				""", factionSelectionMode: 0);
+
+			Assert.Equal(HttpStatusCode.BadRequest, response);
+			Assert.Contains("is not one of the game's advanced tech tiles", body);
+			Assert.Equal(0, await gameData.CountAllGames(true));
+		}
+
+		[Fact]
+		public async Task InDevelopment_AnEconomyTileInABaseGameIsA400()
+		{
+			var (gameData, response, body) = await Create("Development", """
+				"setup":{"economyTile":0}
+				""");
+
+			Assert.Equal(HttpStatusCode.BadRequest, response);
+			Assert.Contains("needs a Lost Fleet game", body);
+			Assert.Equal(0, await gameData.CountAllGames(true));
+		}
+
 		[Theory]
 		[InlineData("""
 			"setup":{"finalScoringTiles":[1,0]}

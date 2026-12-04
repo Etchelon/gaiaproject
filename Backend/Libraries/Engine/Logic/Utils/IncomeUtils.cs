@@ -16,7 +16,8 @@ namespace GaiaProject.Engine.Logic.Utils
 			StandardTechnologyTileType.Income4Coins,
 		};
 
-		public static List<Income> UpdateIncomeFrom(IncomeSource source, PlayerInGame player)
+		/// <param name="economyTile">The side of the adjusted Economy tile in play (LF p.6), null for a board without it.</param>
+		public static List<Income> UpdateIncomeFrom(IncomeSource source, PlayerInGame player, EconomyTileSide? economyTile)
 		{
 			var playerState = player.State.Clone();
 			switch (source)
@@ -30,7 +31,7 @@ namespace GaiaProject.Engine.Logic.Utils
 				case IncomeSource.EconomyTrack:
 					{
 						var steps = playerState.ResearchAdvancements.First(adv => adv.Track == ResearchTrackType.Economy).Steps;
-						return UpdateIncomeFromEconomyTrack(steps, playerState);
+						return UpdateIncomeFromEconomyTrack(steps, economyTile, playerState);
 					}
 				case IncomeSource.ScienceTrack:
 					{
@@ -300,7 +301,7 @@ namespace GaiaProject.Engine.Logic.Utils
 				.ToList();
 		}
 
-		private static List<Income> FromEconomyTrack(int steps)
+		private static List<Income> FromEconomyTrack(int steps, EconomyTileSide? economyTile)
 		{
 			var incomes = new List<Income>();
 			if (steps == 0 || steps == 5)
@@ -317,15 +318,42 @@ namespace GaiaProject.Engine.Logic.Utils
 				incomes.Add(new ResourceIncome { Credits = 2, Ores = 1 });
 				incomes.Add(new PowerIncome { Power = 2 });
 			}
+			// The adjusted Economy tile covers the income of levels 3 and 4 only (LF p.6; its sides are read from the pictures)
 			if (steps == 3)
 			{
-				incomes.Add(new ResourceIncome { Credits = 3, Ores = 1 });
-				incomes.Add(new PowerIncome { Power = 3 });
+				switch (economyTile)
+				{
+					case null:
+						incomes.Add(new ResourceIncome { Credits = 3, Ores = 1 });
+						incomes.Add(new PowerIncome { Power = 3 });
+						break;
+					case EconomyTileSide.Power:
+						incomes.Add(new ResourceIncome { Credits = 2, Ores = 1 });
+						incomes.Add(new PowerIncome { Power = 3 });
+						break;
+					case EconomyTileSide.VictoryPoints:
+						incomes.Add(new ResourceIncome { Credits = 3, Ores = 1 });
+						incomes.Add(new PointsIncome { Points = 1 });
+						break;
+				}
 			}
 			if (steps == 4)
 			{
-				incomes.Add(new ResourceIncome { Credits = 4, Ores = 2 });
-				incomes.Add(new PowerIncome { Power = 4 });
+				switch (economyTile)
+				{
+					case null:
+						incomes.Add(new ResourceIncome { Credits = 4, Ores = 2 });
+						incomes.Add(new PowerIncome { Power = 4 });
+						break;
+					case EconomyTileSide.Power:
+						incomes.Add(new ResourceIncome { Credits = 2, Ores = 2 });
+						incomes.Add(new PowerIncome { Power = 2 });
+						break;
+					case EconomyTileSide.VictoryPoints:
+						incomes.Add(new ResourceIncome { Credits = 4, Ores = 2 });
+						incomes.Add(new PointsIncome { Points = 1 });
+						break;
+				}
 			}
 			return incomes
 				.Select(inc =>
@@ -356,10 +384,10 @@ namespace GaiaProject.Engine.Logic.Utils
 			return playerIncomes;
 		}
 
-		private static List<Income> UpdateIncomeFromEconomyTrack(int steps, PlayerState playerState)
+		private static List<Income> UpdateIncomeFromEconomyTrack(int steps, EconomyTileSide? economyTile, PlayerState playerState)
 		{
 			var playerIncomes = playerState.Incomes.Where(inc => inc.SourceType != IncomeSource.EconomyTrack).ToList();
-			playerIncomes.AddRange(FromEconomyTrack(steps));
+			playerIncomes.AddRange(FromEconomyTrack(steps, economyTile));
 			return playerIncomes;
 		}
 

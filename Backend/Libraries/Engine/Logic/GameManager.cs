@@ -605,6 +605,13 @@ namespace GaiaProject.Engine.Logic
 								return acc;
 							});
 							ApplyIncome(game, new ResourcesGain(resources) { PlayerId = p.Id });
+							// The VP side of the adjusted Economy tile (LF p.6): its VP come with the resources, before any power
+							// income and whether or not the player must order those
+							var points = p.State.Incomes.OfType<PointsIncome>().Sum(income => income.Points);
+							if (points > 0)
+							{
+								ApplyIncome(game, new PointsGain(points, "Income") { PlayerId = p.Id });
+							}
 							var powerIncomes = p.State.Incomes.OfType<PowerIncome>().ToList();
 							var powerTokenIncomes = p.State.Incomes.OfType<PowerTokenIncome>().ToList();
 							var mustDecideOrder = powerIncomes.Any() && powerTokenIncomes.Any();

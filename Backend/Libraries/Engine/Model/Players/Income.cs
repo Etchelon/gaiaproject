@@ -7,6 +7,7 @@ namespace GaiaProject.Engine.Model.Players
 	[JsonDerivedType(typeof(ResourceIncome), nameof(ResourceIncome))]
 	[JsonDerivedType(typeof(PowerIncome), nameof(PowerIncome))]
 	[JsonDerivedType(typeof(PowerTokenIncome), nameof(PowerTokenIncome))]
+	[JsonDerivedType(typeof(PointsIncome), nameof(PointsIncome))]
 	public abstract class Income
 	{
 		public IncomeSource SourceType { get; set; }
@@ -66,6 +67,23 @@ namespace GaiaProject.Engine.Model.Players
 				SourceType = SourceType,
 				SourceId = SourceId,
 				PowerTokens = PowerTokens
+			};
+		}
+	}
+
+	/// <summary>Victory points of each income phase: the VP side of the adjusted Economy tile (LF p.6). No base game holds one.</summary>
+	public class PointsIncome : Income
+	{
+		public override IncomeType Type => IncomeType.Points;
+		public int Points { get; set; }
+
+		public override Income Clone()
+		{
+			return new PointsIncome
+			{
+				SourceType = SourceType,
+				SourceId = SourceId,
+				Points = Points
 			};
 		}
 	}

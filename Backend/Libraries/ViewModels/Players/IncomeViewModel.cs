@@ -1,4 +1,5 @@
-﻿
+﻿using System.Text.Json.Serialization;
+
 namespace GaiaProject.ViewModels.Players
 {
     public class IncomeViewModel
@@ -9,5 +10,8 @@ namespace GaiaProject.ViewModels.Players
         public int Qic { get; set; }
         public int Power { get; set; }
         public int PowerTokens { get; set; }
+        /// <summary>The VP of each income phase (the Economy tile's VP side); null when there are none, and then left out.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? Points { get; set; }
     }
 }

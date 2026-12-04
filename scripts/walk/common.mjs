@@ -175,6 +175,63 @@ export function checkShipPieces(game, lostFleet, setup) {
   }
   return seen;
 }
-export const gameId = () => fs.readFileSync(W + "/game-id.txt", "utf8").trim();
+// The scoring board extension and the adjusted Economy tile of a game just created (LF p.5, p.6): in a Lost Fleet game the
+// extension on its 25 VP side (side 0, the only one before the draw of slice 9) holding an advanced tile that none of the
+// research board's six areas holds, and the Economy tile on side 0 (power) or 1 (VP); with a setup that names
+// `economyTile` or `extraAdvancedTile`, those. A base game has neither key. Throws on a miss, as the walks' other creation
+// checks do; answers what it saw, for the log.
+export function checkBoardPieces(game, lostFleet, setup) {
+  const board = game.boardState ?? {};
+  const research = board.researchBoard ?? {};
+  if (!lostFleet) {
+    if ("extension" in board || "economyTile" in research) throw new Error("the base game read back has a scoring board extension or an Economy tile");
+    return "no extension, no Economy tile";
+  }
+  const extension = board.extension;
+  const onBoard = (research.tracks ?? []).map((t) => t.advancedTileType);
+  const seen = JSON.stringify({ extension, economyTile: research.economyTile, researchBoardAdvancedTiles: onBoard });
+  if (extension?.side !== 0 || extension.advancedTile == null || onBoard.includes(extension.advancedTile))
+    throw new Error("the Lost Fleet game read back has no extension on its 25 VP side with a seventh advanced tile: " + seen);
+  if (![0, 1].includes(research.economyTile)) throw new Error("the Lost Fleet game read back has no Economy tile of side 0 or 1: " + seen);
+  if (setup?.economyTile !== undefined && research.economyTile !== setup.economyTile)
+    throw new Error("the Economy tile read back is not the side " + setup.economyTile + " the setup names: " + seen);
+  if (setup?.extraAdvancedTile !== undefined && extension.advancedTile !== setup.extraAdvancedTile)
+    throw new Error("the extension's tile read back is not the tile " + setup.extraAdvancedTile + " the setup names: " + seen);
+  return seen;
+}
+// The same pieces on the page: in a Lost Fleet game the tab "Research Board" holds exactly one [data-economy-tile] of the
+// API's side, and the tab "Scoring Board" exactly one [data-scoring-extension] with one [data-extension-tile] of the API's
+// tile inside; a base game none of the three. Then back to "Map". Answers an ERROR line on a miss, else a line for the
+// log. A tab is clicked by a dispatched event, as solo.mjs clicks them; only what is drawn counts (the map's minimap of the
+// research board is not drawn on the other tabs)
+export async function checkBoardPiecesOnPage(p, game, lostFleet) {
+  const tab = (label) => p.locator("button.tab", { hasText: new RegExp("^\\s*" + label + "\\s*$") }).dispatchEvent("click");
+  const drawn = (selector) => p.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length > 0).length, selector);
+  const side = game.boardState.researchBoard?.economyTile;
+  const tile = game.boardState.extension?.advancedTile;
+  let economy = null, scoring = null;
+  await tab("Research Board");
+  // the board's own tracks first, so that a base game's count of 0 is not taken before the board is drawn
+  await p.locator(".research-board > .tracks").first().waitFor({ state: "attached", timeout: 10000 }).catch(() => {});
+  const economyOk = await until(async () => {
+    economy = { tiles: await drawn("[data-economy-tile]"), ofSide: await drawn('[data-economy-tile="' + side + '"]') };
+    return lostFleet ? economy.tiles === 1 && economy.ofSide === 1 : economy.tiles === 0;
+  }, 10000);
+  await tab("Scoring Board");
+  await p.locator(".scoring-board").first().waitFor({ state: "attached", timeout: 10000 }).catch(() => {});
+  const scoringOk = await until(async () => {
+    scoring = {
+      extensions: await drawn("[data-scoring-extension]"),
+      tiles: await drawn("[data-extension-tile]"),
+      ofTileInside: await drawn('[data-scoring-extension] [data-extension-tile="' + tile + '"]'),
+    };
+    return lostFleet ? scoring.extensions === 1 && scoring.tiles === 1 && scoring.ofTileInside === 1 : scoring.extensions + scoring.tiles === 0;
+  }, 10000);
+  await tab("Map");
+  const seen = "Economy tile " + JSON.stringify(economy) + ", scoring board " + JSON.stringify(scoring);
+  if (economyOk && scoringOk) return "   boards on the page: " + seen;
+  return "ERROR the boards on the page: " + seen + "; expected " + (lostFleet ? "one Economy tile of side " + side + " and one extension holding the tile " + tile : "no Economy tile and no extension");
+}
+export const gameId = () =>fs.readFileSync(W + "/game-id.txt", "utf8").trim();
 export const gameSlug = () => fs.readFileSync(W + "/game-slug.txt", "utf8").trim();
 export { chromium, latestLink };

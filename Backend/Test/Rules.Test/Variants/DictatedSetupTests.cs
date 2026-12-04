@@ -164,6 +164,11 @@ namespace Rules.Test.Variants
 				new object[] { "a tile on two ships", new DictatedSetup { Ships = ShipPieces(s => s[1].TechTile = StandardTechnologyTileType.PassiveRange1) }, LostFleetOptions(), 2, "The dictated ship pieces name PassiveRange1 twice." },
 				new object[] { "a base token", new DictatedSetup { Ships = ShipPieces(s => s[0].FederationToken = FederationTokenType.Credits) }, LostFleetOptions(), 2, "Credits is not one of the spaceships' federation tokens." },
 				new object[] { "a token on two ships", new DictatedSetup { Ships = ShipPieces(s => { s[0].FederationToken = FederationTokenType.ShipPoints; s[1].FederationToken = FederationTokenType.ShipPoints; }) }, LostFleetOptions(), 2, "The dictated ship pieces name ShipPoints twice." },
+				new object[] { "an Economy tile in a base game", new DictatedSetup { EconomyTile = EconomyTileSide.Power }, Options(), 2, "A dictated Economy tile needs a Lost Fleet game." },
+				new object[] { "an undefined side of the Economy tile", new DictatedSetup { EconomyTile = (EconomyTileSide)2 }, LostFleetOptions(), 2, "2 is not a side of the Economy tile." },
+				new object[] { "an extension tile in a base game", new DictatedSetup { ExtraAdvancedTile = AdvancedTechnologyTileType.ActionGain3Ores }, Options(), 2, "A dictated extension tile needs a Lost Fleet game." },
+				new object[] { "an undefined extension tile", new DictatedSetup { ExtraAdvancedTile = (AdvancedTechnologyTileType)99 }, LostFleetOptions(), 2, "99 is not one of the game's advanced tech tiles." },
+				new object[] { "the extension tile above a research area too", new DictatedSetup { ExtraAdvancedTile = AdvancedTechnologyTileType.ActionGain1Qic5Credits, AdvancedTiles = Enum.GetValues<AdvancedTechnologyTileType>().Take(6).ToArray() }, LostFleetOptions(), 2, "The dictated advanced tech tiles name ActionGain1Qic5Credits twice." },
 			};
 		}
 

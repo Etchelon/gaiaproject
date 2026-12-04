@@ -49,6 +49,32 @@ namespace GaiaProject.Engine.Logic.Board
 			RandomizeRoundBoosters();
 			RandomizeFederations();
 			RandomizeShips();
+			LayExtensionAndEconomyTile();
+		}
+
+		/// <summary>
+		/// The scoring board extension with one more advanced tech tile (LF p.5), and the adjusted Economy tile with a side up
+		/// (LF p.6), both dictated or drawn at random, on a board with ships (a Lost Fleet game) only. The extension's tile is
+		/// none of the six above the research areas: the seven are different tiles.
+		/// </summary>
+		private void LayExtensionAndEconomyTile()
+		{
+			if (Board.LostFleet == null)
+			{
+				return;
+			}
+			var onResearchBoard = Board.ResearchBoard.Tracks.Select(t => t.AdvancedTileType).ToHashSet();
+			var left = GameCatalog.InPlay<AdvancedTechnologyTileType>(_expansion).Where(t => !onResearchBoard.Contains(t)).ToList();
+			Board.LostFleet.Extension = new ScoringBoardExtension
+			{
+				// Every game that can be created has 2 seats or is solo, which always use the 25 VP side (LF p.5, p.11);
+				// slice 9 adds the draw of the side for 3 and 4 players
+				Side = ExtensionSide.VictoryPoints,
+				AdvancedTile = _setup?.ExtraAdvancedTile ?? left[ThreadSafeRandom.ThisThreadsRandom.Next(left.Count)],
+				IsAdvancedTileAvailable = true,
+			};
+			var sides = Enum.GetValues<EconomyTileSide>();
+			Board.LostFleet.EconomyTile = _setup?.EconomyTile ?? sides[ThreadSafeRandom.ThisThreadsRandom.Next(sides.Length)];
 		}
 
 		/// <summary>
@@ -148,7 +174,9 @@ namespace GaiaProject.Engine.Logic.Board
 			var researchTrackTypes = Enum.GetValues(typeof(ResearchTrackType)).Cast<int>().ToList();
 
 			var allStandardTechnologyTiles = _setup?.StandardTiles ?? Draw<StandardTechnologyTileType>(researchTrackTypes.Count + NumberOfFreeStandardTechnologyTiles);
-			var allAdvancedTechnologyTiles = _setup?.AdvancedTiles ?? Draw<AdvancedTechnologyTileType>(researchTrackTypes.Count);
+			// A dictated tile of the scoring board extension (a Lost Fleet game only) never lies above a research area too
+			var allAdvancedTechnologyTiles = _setup?.AdvancedTiles
+				?? Shuffled(GameCatalog.InPlay<AdvancedTechnologyTileType>(_expansion).Where(t => t != _setup?.ExtraAdvancedTile)).Take(researchTrackTypes.Count).ToArray();
 
 			var tracks = Enumerable.Range(0, researchTrackTypes.Count).Select(n => new ResearchTrack
 			{

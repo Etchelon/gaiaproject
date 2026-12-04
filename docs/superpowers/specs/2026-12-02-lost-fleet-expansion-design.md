@@ -606,3 +606,6 @@ randomizer site, the publisher's page and Board Game Arena, with the owner's sca
 - The mine a ship's tech tile or federation token gives is the last thing of the action that gave it and may be given
   up; the two with free terraforming steps cannot go on asteroids or a Gaia planet; the pieces on the ships are
   dictated whole or not at all (slice 4d's plan lists these calls in full).
+- The scoring board extension's 25 VP are a threshold, not a cost; the Automa never takes the extension's tile; the
+  extension's side is always the 25 VP one until 3 and 4 seats exist (slice 9); the Economy tile covers the income of
+  levels 3 and 4 only, and its VP are gained with the income (slice 4e's plan lists these calls in full).

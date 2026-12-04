@@ -31,10 +31,17 @@
 // (the tile WALK_SHIP_TILE=<9|10|11> when it is clickable, else the first). A given mine is built before it is given up. At
 // the end it prints the player's ship tiles, ship tokens and the given mines it built. WALK_EXPECT_SHIP_TILE=1 and
 // WALK_EXPECT_GIVEN_MINE=1: the walk fails when that number is 0.
+// The game created must hold the scoring board extension (its 25 VP side, a seventh advanced tile) and the adjusted Economy
+// tile in a Lost Fleet game (the named ones with a setup that names `economyTile` or `extraAdvancedTile`), neither in a base
+// game; when the rounds begin the tabs "Research Board" and "Scoring Board" must show them. WALK_STARTING_VPS=<n>: the
+// player's starting VP in a game created with WALK_SETUP (10 without it). WALK_PREFER=extension: asked for a tech tile, it
+// opens the tab "Scoring Board" and takes the extension's tile when it is clickable, covers the first of its own standard
+// tiles offered and makes the research step; else it chooses as without it. At the end of a Lost Fleet game it prints the
+// Economy tile's side, the player's Economy level and VP income, and whether the extension's tile is still there.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import { W, APP, API, chromium, open, finish, api, accessToken, userId, until, checkShipPieces } from "./common.mjs";
+import { W, APP, API, chromium, open, finish, api, accessToken, userId, until, checkShipPieces, checkBoardPieces, checkBoardPiecesOnPage } from "./common.mjs";
 
 const STEPS = Number(process.env.STEPS ?? 8);
 const FULL = process.env.WALK_FULL === "1";
@@ -43,11 +50,12 @@ const setup = process.env.WALK_SETUP ? JSON.parse(fs.readFileSync(process.env.WA
 const automaFaction = process.env.WALK_AUTOMA_FACTION ? Number(process.env.WALK_AUTOMA_FACTION) : null;
 const startHexes = (process.env.WALK_START_HEXES ?? "").split(",").map((h) => h.trim()).filter(Boolean);
 const preferences = (process.env.WALK_PREFER ?? "").split(",").map((w) => w.trim()).filter(Boolean);
-const PREFERENCES = ["new-planets", "ships", "ship-actions", "ship-pieces"];
+const PREFERENCES = ["new-planets", "ships", "ship-actions", "ship-pieces", "extension"];
 const preferNewPlanets = preferences.includes("new-planets");
 const preferShips = preferences.includes("ships");
 const preferShipActions = preferences.includes("ship-actions");
 const preferShipPieces = preferences.includes("ship-pieces");
+const preferExtension = preferences.includes("extension");
 // the ship's tile WALK_PREFER=ship-pieces takes first when it is offered (a StandardTechnologyTileType of the Lost Fleet)
 const shipTile = process.env.WALK_SHIP_TILE ? Number(process.env.WALK_SHIP_TILE) : null;
 if (shipTile !== null && ![9, 10, 11].includes(shipTile)) {
@@ -64,6 +72,16 @@ const expectShipTile = process.env.WALK_EXPECT_SHIP_TILE === "1";
 const expectGivenMine = process.env.WALK_EXPECT_GIVEN_MINE === "1";
 const countShipPieces = preferShipPieces || expectShipTile || expectGivenMine;
 const countShipActions = preferShipActions || expectShipAction || expectShipFollowUp;
+// the player's starting VP in a game created by the API with a setup (the form has no such field)
+const startingVPs = process.env.WALK_STARTING_VPS ? Number(process.env.WALK_STARTING_VPS) : 10;
+if (!(Number.isInteger(startingVPs) && startingVPs >= 0)) {
+  console.error("walk:solo: WALK_STARTING_VPS takes a number of VP, not " + JSON.stringify(process.env.WALK_STARTING_VPS));
+  process.exit(2);
+}
+if (process.env.WALK_STARTING_VPS && !setup) {
+  console.error("walk:solo: WALK_STARTING_VPS needs WALK_SETUP: only a game created by the API takes it, the form has no such field");
+  process.exit(2);
+}
 const expectAutomaExplored = process.env.WALK_EXPECT_AUTOMA_EXPLORED ? Number(process.env.WALK_EXPECT_AUTOMA_EXPLORED) : null;
 if (expectAutomaExplored !== null && !(Number.isInteger(expectAutomaExplored) && expectAutomaExplored >= 0)) {
   console.error("walk:solo: WALK_EXPECT_AUTOMA_EXPLORED takes a number of ships, not " + JSON.stringify(process.env.WALK_EXPECT_AUTOMA_EXPLORED));
@@ -167,6 +185,8 @@ const stop = setTimeout(async () => {
 }, Math.max(1000, deadline - Date.now()));
 
 // The page, read as 06-round.mjs reads it: the status bar, what can be clicked, the game's own dialogs, the commands.
+// the tile choice's message when a ship has a tile or token on offer, alone or with the extension's tile
+const shipsViewHasMore = (st) => /the Ships view (has|and the Scoring Board have) more/.test(st);
 const status = async () => (await p.locator("#statusBar").innerText().catch(() => "?")).replace(/\s+/g, " ").trim();
 const clickables = () => p.locator("polygon.clickable, .interactive-element.clickable").filter({ visible: true });
 const DIALOGS = ["Sort power incomes", "Convert power from Bowl 2", "Conversions", "Select a race"];
@@ -179,8 +199,10 @@ const cmdBtns = () => p.locator("#statusBar button:not([disabled])").filter({ vi
 const primaryBtn = () => p.locator("#statusBar button[data-primary]:not([disabled])").filter({ visible: true });
 async function kind() {
   if (await openDialog()) return "dialog";
-  // a ship's tile or token on offer is clicked on the tab "Ships", which the page does not open by itself
-  if (preferShipPieces && (await status()).includes("the Ships view has more")) return "click";
+  // a ship's tile or token on offer is clicked on the tab "Ships", the extension's tile on the tab "Scoring Board": the page
+  // opens neither by itself
+  if (preferShipPieces && shipsViewHasMore(await status())) return "click";
+  if (preferExtension && (await status()).includes("Select technology tile")) return "click";
   if (await clickables().count()) return "click";
   if (await actionsBtn().count()) return "actions";
   if (await cmdBtns().count()) return "commands";
@@ -203,7 +225,7 @@ async function createByApi() {
     auction: false,
     rotateSectorsInSetup: false,
     mapShape: 2,
-    startingVPs: 10,
+    startingVPs,
     automa: { faction: automaFaction, difficulty: 1 },
     ...(lostFleet ? { expansion: 1 } : {}),
   };
@@ -254,6 +276,7 @@ async function create() {
   const marked = (await p.getByText("Lost Fleet", { exact: true }).count()) > 0;
   if (marked !== lostFleet) throw new Error(lostFleet ? 'the game page does not show "Lost Fleet"' : 'the page of a base game shows "Lost Fleet"');
   logs.push("ships read back: " + checkShipPieces(g, lostFleet, setup));
+  logs.push("boards read back: " + checkBoardPieces(g, lostFleet, setup));
   logs.push("created " + gameId + " (" + slug + "): players " + JSON.stringify(g.players.map((pl) => pl.id + " race " + pl.raceId)) + ", expansion " + JSON.stringify(g.expansion) + ", map shape " + g.boardState.map.shape);
   await p.screenshot({ path: W + "/solo-02-game-created.png" });
 }
@@ -318,7 +341,7 @@ const shipTileInReach = (g) => {
 async function shipPieceOnOffer() {
   const st = await status();
   const tile = st.includes("Select technology tile");
-  if (!st.includes("the Ships view has more") || !(tile || st.includes("Select an available Federation token"))) return null;
+  if (!shipsViewHasMore(st) || !(tile || st.includes("Select an available Federation token"))) return null;
   await openTab("Ships");
   const piece = tile ? "[data-ship-tech-tile]" : "[data-ship-federation-token]";
   const layer = " .interactive-element.clickable";
@@ -334,6 +357,24 @@ async function shipPieceOnOffer() {
   const n = tile && offered.includes(String(shipTile)) ? String(shipTile) : offered[0];
   const attr = tile ? "data-ship-tech-tile" : "data-ship-federation-token";
   return { target: p.locator("[" + attr + '="' + n + '"]' + layer), why: (tile ? "ship's tech tile " : "ship's federation token ") + n };
+}
+
+// WALK_PREFER=extension: asked for a tech tile, the clickable layer of the extension's tile on the tab "Scoring Board",
+// with the reason; null, back on the research board, when it is not clickable there (the player lacks its condition, a
+// green federation token or a standard tile to cover, or the tile is gone)
+async function extensionTileOnOffer() {
+  const st = await status();
+  if (!st.includes("Select technology tile")) return null;
+  await openTab("Scoring Board");
+  const layer = "[data-extension-tile] .interactive-element.clickable";
+  // the message names the Scoring Board when the tile is offered: then the page gets a few seconds to draw it
+  if (st.includes("Scoring Board")) await p.locator(layer).first().waitFor({ timeout: 5000 }).catch(() => {});
+  if (!(await p.locator(layer).count())) {
+    await openTab("Research Board");
+    return null;
+  }
+  const n = await p.locator("[data-extension-tile]").first().getAttribute("data-extension-tile");
+  return { target: p.locator(layer).first(), why: "the extension's advanced tile " + n };
 }
 
 // the clickables as ship action spaces, <ship>-<space> (null for any other): a space's click layer sits in its
@@ -482,6 +523,16 @@ async function checkShipsAtStart() {
   else logs.push("   Ships view when the rounds begin: " + JSON.stringify(page));
 }
 
+// The Economy tile's side, the player's Economy level and the VP of its income, and whether the extension's tile is still
+// there, read from the game: the line a Lost Fleet game prints at the end
+async function boards() {
+  const g = await game();
+  const st = own(g).state;
+  const side = ["power", "vp"][g.boardState.researchBoard.economyTile] ?? "none";
+  const tile = g.boardState.extension?.advancedTile !== undefined ? "there" : "taken";
+  return "economy tile " + side + ", Economy level " + st.researchAdvancements.economy + ", income " + (st.income.points ?? 0) + " VP, extension tile " + tile;
+}
+
 // the player's ship tiles (9 to 11) and ship tokens (43 to 50), read from the game
 async function shipPiecesTaken() {
   const st = own(await game()).state;
@@ -516,10 +567,14 @@ async function play() {
     }
     if (!k) throw new Error("the turn did not come back to the player within 60 s: active " + JSON.stringify(g.activePlayer) + ', status "' + (await status()) + '"');
     const inRounds = g.currentPhase === ROUNDS;
-    if (lostFleet && inRounds && !boardChecked && k !== "dialog") {
+    if (inRounds && !boardChecked && k !== "dialog") {
       boardChecked = true;
-      await checkResearchBoardAtStart();
-      await checkShipsAtStart();
+      if (lostFleet) {
+        await checkResearchBoardAtStart();
+        await checkShipsAtStart();
+      }
+      // the extension and the Economy tile on their tabs (a base game has neither)
+      logs.push(await checkBoardPiecesOnPage(p, g, lostFleet));
     }
     prevSnap = await snap();
     logs.push((inRounds ? "step " + (done + 1) : "setup " + (setupMoves + 1)) + " round " + g.currentRound + " [" + k + '] status "' + (await status()) + '"');
@@ -615,8 +670,9 @@ async function play() {
       prevSnap = null;
       continue;
     } else if (k === "click") {
-      // WALK_PREFER=ship-pieces: a ship's tile or token on offer is taken on the tab "Ships"
-      const piece = inRounds && preferShipPieces ? await shipPieceOnOffer() : null;
+      // WALK_PREFER=extension: the extension's tile, when it is offered, on the tab "Scoring Board"; then WALK_PREFER=ship-pieces:
+      // a ship's tile or token on offer, on the tab "Ships"
+      const piece = (inRounds && preferExtension ? await extensionTileOnOffer() : null) ?? (inRounds && preferShipPieces ? await shipPieceOnOffer() : null);
       const count = piece ? 1 : await clickables().count();
       if (!count) {
         if (++guard > 8) throw new Error("nothing to click: " + JSON.stringify(await status()));
@@ -740,13 +796,14 @@ async function play() {
   }
 }
 
-let newPlanets = null, shuttles = null, automaTiles = null, automaExplored = null, shipPieces = null;
+let newPlanets = null, shuttles = null, automaTiles = null, automaExplored = null, shipPieces = null, boardsLine = null;
 try {
   await create();
   await play();
   if (lostFleet) {
     automaTiles = await checkAutomaTilesAtEnd();
     automaExplored = await automaShips();
+    boardsLine = await boards();
   }
   if (preferNewPlanets || expectAsteroid) newPlanets = await newPlanetMines();
   if (preferShips || expectShuttle) shuttles = await shuttlesOnShips();
@@ -766,6 +823,7 @@ if (shuttles !== null) console.log("walk:solo: ships: " + shuttles + " explored"
 if (countShipActions) console.log("walk:solo: ship actions: " + shipUses.size + " used, " + followUps + " with a follow-up move");
 if (automaTiles !== null) console.log("walk:solo: automa tiles: " + automaTiles);
 if (automaExplored !== null) console.log("walk:solo: automa: " + automaExplored + " ships explored");
+if (boardsLine !== null) console.log("walk:solo: boards: " + boardsLine);
 if (shipPieces !== null) console.log("walk:solo: ship pieces: " + shipPieces.tiles + " tech tiles, " + shipPieces.tokens + " federation tokens, " + givenMines + " given mines built");
 if (process.exitCode) {
   console.error("walk:solo: failed (an ERROR line or a page error above)");

@@ -13,6 +13,9 @@ namespace GaiaProject.ViewModels.Board
         /// <summary>The Automa's three spaceship tiles, left to right; null without them (every game but a solo Lost Fleet one), and then left out.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<AutomaShipTileViewModel> AutomaShipTiles { get; set; }
+        /// <summary>The side of the adjusted Economy tile; null without the tile, and then left out.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public EconomyTileSide? EconomyTile { get; set; }
     }
 
     public class AutomaShipTileViewModel

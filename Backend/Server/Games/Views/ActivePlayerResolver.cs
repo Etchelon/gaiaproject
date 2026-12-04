@@ -793,6 +793,13 @@ namespace GaiaProject.Server.Games.Views
 								.Where(track => track.IsAdvancedTileAvailable)
 								.Select(track => track.AdvancedTileType)
 								.ToList();
+							// LF p.10: the extension's tile asks for its own condition in place of the research level
+							if (game.BoardState.LostFleet?.Extension is { } extension
+								&& LostFleetRules.ExtensionHolding(game, extension.AdvancedTile) != null
+								&& LostFleetRules.WhyNotTheExtensionsTile(extension, game, player) == null)
+							{
+								selectableAdvancedTiles.Add(extension.AdvancedTile);
+							}
 							interaction.ClickableAdvancedTiles = selectableAdvancedTiles;
 						}
 						return new ChooseTechnologyTileDecisionViewModel

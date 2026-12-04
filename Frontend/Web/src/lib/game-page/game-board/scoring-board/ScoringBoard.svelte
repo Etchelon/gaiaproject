@@ -1,16 +1,24 @@
 <script lang="ts">
-	import type { FederationTokenStackDto, RoundBoosterTileDto, ScoringTrackDto } from '#lib/dto/interfaces.js';
+	import type {
+		FederationTokenStackDto,
+		RoundBoosterTileDto,
+		ScoringBoardExtensionDto,
+		ScoringTrackDto
+	} from '#lib/dto/interfaces.js';
 	import RoundBooster from '../RoundBooster.svelte';
 	import FederationTokenStack from './FederationTokenStack.svelte';
+	import ScoringBoardExtension from './ScoringBoardExtension.svelte';
 	import ScoringTrack from './scoring-track/ScoringTrack.svelte';
 
 	interface Props {
 		board: ScoringTrackDto;
 		roundBoosters: RoundBoosterTileDto[];
 		federationTokens: FederationTokenStackDto[];
+		/** The Lost Fleet's scoring board extension, below the track (LF p.5) */
+		extension?: ScoringBoardExtensionDto;
 	}
 
-	let { board, roundBoosters, federationTokens }: Props = $props();
+	let { board, roundBoosters, federationTokens, extension }: Props = $props();
 
 	// measured in the browser; the server renders the track at this width
 	let width = $state(400);
@@ -21,6 +29,11 @@
 		<div class="grid grid-cols-2 gap-2 md:gap-4">
 			<div class="col-span-2 md:col-span-1" bind:clientWidth={width}>
 				<ScoringTrack {board} {width} />
+				{#if extension}
+					<div class="extension">
+						<ScoringBoardExtension {extension} />
+					</div>
+				{/if}
 			</div>
 			<div class="col-span-2 flex flex-col gap-2 md:col-span-1 md:gap-4">
 				<div class="round-boosters wh-full">
@@ -46,6 +59,11 @@
 	.scoring-board {
 		align-self: flex-start;
 		overflow: hidden;
+	}
+
+	.extension {
+		width: 60%;
+		margin: 0 auto;
 	}
 
 	.round-boosters {

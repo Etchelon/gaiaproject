@@ -24,6 +24,7 @@
 	import ActionSpace from '../ActionSpace.svelte';
 	import AutomaShipTile from './AutomaShipTile.svelte';
 	import ColonizationOverlay from './ColonizationOverlay.svelte';
+	import EconomyTile from './EconomyTile.svelte';
 	import ResearchTrack from './research-track/ResearchTrack.svelte';
 	import TechnologyTileStack from './TechnologyTileStack.svelte';
 
@@ -55,6 +56,12 @@
 {#snippet researchBoard()}
 	<div class="research-board" style:width={`${size.width}px`} style:height={`${size.height}px`}>
 		<img class="image" src={assetUrl('Boards/ResearchBoard.webp')} alt="" />
+		{#if board.economyTile !== undefined}
+			<!-- before the tracks, so that the players' markers are drawn over it -->
+			<div class="economy-tile">
+				<EconomyTile side={board.economyTile} />
+			</div>
+		{/if}
 		<div class="tracks">
 			{#each board.tracks as track (track.id)}
 				<ResearchTrack {track} width={(size.width * 0.975) / 6} height={size.height * 0.725} />
@@ -112,6 +119,16 @@
 		position: absolute;
 		top: 0;
 		left: 0;
+	}
+
+	/* over the income symbols of levels 3 and 4 of the Economy area (LF p.6), in percentages of the board, measured on a
+	   test page: the level numbers, level 2's and level 5's fields and the 3 power between levels 2 and 3 stay visible */
+	.economy-tile {
+		position: absolute;
+		left: 71.4%;
+		top: 17%;
+		width: 9.9%;
+		height: 14.3%;
 	}
 
 	.tracks {

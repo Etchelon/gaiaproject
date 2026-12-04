@@ -77,6 +77,7 @@
 			board={game.boardState.scoringBoard}
 			roundBoosters={game.boardState.availableRoundBoosters}
 			federationTokens={game.boardState.availableFederations}
+			extension={game.boardState.extension}
 		/>
 	</div>
 	{#if game.boardState.ships}

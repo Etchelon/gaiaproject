@@ -1,0 +1,22 @@
+{
+  "storage": {
+    "recording": "solo-explore-lost-fleet",
+    "line": 7,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/AllGames?kind=finished&page=0&pageSize=1",
+    "user": "017baea9-ae83-44e2-b6cd-6c5f054a3388",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": {
+      "items": [],
+      "hasMore": false
+    }
+  }
+}

@@ -13,6 +13,11 @@ namespace GaiaProject.Engine.Logic.LostFleet
 		/// <summary>LF p.2: 4 of each kind of the new standard tech tiles.</summary>
 		public const int TechTilesOfAStack = 4;
 
+		/// <summary>LF p.5, p.10: what the extension's side of victory points asks in place of the research level.</summary>
+		public const int PointsForTheExtensionsTile = 25;
+		/// <summary>LF p.5, p.10: what the extension's side of Exploration Shuttles asks in place of the research level.</summary>
+		public const int ShipsForTheExtensionsTile = 3;
+
 		private const int ShuttlesOfAPlayer = 3;
 		private const int ShuttlesOfAPlayerWithTwoPlayers = 2;
 
@@ -89,6 +94,49 @@ namespace GaiaProject.Engine.Logic.LostFleet
 				.Where(s => s.FederationToken.HasValue && HasShuttleOn(s, player.Id))
 				.Select(s => s.FederationToken.Value)
 				.ToList();
+		}
+
+		/// <summary>
+		/// The extension, when this advanced tile lies on it and no research area offers the same tile; null otherwise: a base
+		/// game, a game stored before the extension, the tile already taken, a tile of the research board. A research area
+		/// offers a tile when its AdvancedTileType is that tile and its IsAdvancedTileAvailable is true.
+		/// </summary>
+		public static ScoringBoardExtension ExtensionHolding(GaiaProjectGame game, AdvancedTechnologyTileType tile)
+		{
+			var extension = game.BoardState.LostFleet?.Extension;
+			if (extension == null || !extension.IsAdvancedTileAvailable || extension.AdvancedTile != tile)
+			{
+				return null;
+			}
+			// A research area's tile keeps its own condition, the level (LF p.10): the extension never claims it
+			var offeredByAnArea = game.BoardState.ResearchBoard.Tracks.Any(t => t.AdvancedTileType == tile && t.IsAdvancedTileAvailable);
+			return offeredByAnArea ? null : extension;
+		}
+
+		/// <summary>The spaceships that hold one of the player's Exploration Shuttles.</summary>
+		public static int ShipsExploredBy(GaiaProjectGame game, string playerId)
+		{
+			return game.BoardState.LostFleet?.Ships.Count(s => HasShuttleOn(s, playerId)) ?? 0;
+		}
+
+		/// <summary>
+		/// Null when the player meets what the extension's side asks in place of the research level (LF p.10): at least 25 VP,
+		/// or a shuttle on 3 different spaceships; otherwise the refusal's text.
+		/// </summary>
+		public static string WhyNotTheExtensionsTile(ScoringBoardExtension extension, GaiaProjectGame game, PlayerInGame player)
+		{
+			if (extension.Side == ExtensionSide.Shuttles)
+			{
+				var ships = ShipsExploredBy(game, player.Id);
+				return ships >= ShipsForTheExtensionsTile
+					? null
+					: $"You need an Exploration Shuttle on {ShipsForTheExtensionsTile} different spaceships to take the advanced tile of the scoring board extension: you have {ships}.";
+			}
+			// The VP are a threshold, not a cost: none are spent (the author's call 1)
+			var points = player.State.Points;
+			return points >= PointsForTheExtensionsTile
+				? null
+				: $"You need at least {PointsForTheExtensionsTile} VP to take the advanced tile of the scoring board extension: you have {points}.";
 		}
 
 		/// <summary>The ship's name in a sentence, as the rulebook writes it: "Twilight", "Rebellion", "T F Mars", "Eclipse".</summary>

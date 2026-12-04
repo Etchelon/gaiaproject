@@ -46,7 +46,12 @@ export function fromDecision(playerId: string, game: GameStateDto, decision: Pen
 		case PendingDecisionType.ChargePower:
 			return new ChargePowerWorkflow(decision as ChargePowerDecisionDto);
 		case PendingDecisionType.ChooseTechnologyTile:
-			return new ChooseTechnologyTileWorkflow(decision.interactionState!, player, game.boardState.ships);
+			return new ChooseTechnologyTileWorkflow(
+				decision.interactionState!,
+				player,
+				game.boardState.ships,
+				game.boardState.extension?.advancedTile
+			);
 		case PendingDecisionType.FreeTechnologyStep:
 			return new ResearchTechnologyWorkflow(decision.interactionState!, false);
 		case PendingDecisionType.ItarsBurnPowerForTechnologyTile:

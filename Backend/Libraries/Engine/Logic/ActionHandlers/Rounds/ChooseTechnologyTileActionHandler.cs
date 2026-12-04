@@ -219,9 +219,23 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 				return (false, "You already have this tile");
 			}
 
-			if (action.Advanced && !IsAtLevelFourOrFive((AdvancedTechnologyTileType)action.TileId, out var levelReason))
+			if (action.Advanced)
 			{
-				return (false, levelReason);
+				// LF p.10: the extension's condition stands in place of the research level; the other two conditions stay
+				var tile = (AdvancedTechnologyTileType)action.TileId;
+				var extension = LostFleetRules.ExtensionHolding(game, tile);
+				if (extension != null)
+				{
+					var whyNot = LostFleetRules.WhyNotTheExtensionsTile(extension, game, Player);
+					if (whyNot != null)
+					{
+						return (false, whyNot);
+					}
+				}
+				else if (!IsAtLevelFourOrFive(tile, out var levelReason))
+				{
+					return (false, levelReason);
+				}
 			}
 
 			if (action.Advanced && !CanCoverTile(action.CoveredTileId!.Value, out var reason))
@@ -248,12 +262,14 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 				return ship != null && ship.TechTiles.Remaining > 0;
 			}
 
+			var advancedTile = (AdvancedTechnologyTileType)action.TileId;
 			var availableTiles = Game.BoardState.ResearchBoard
 				.Tracks
 				.Where(t => t.IsAdvancedTileAvailable)
 				.Select(t => t.AdvancedTileType)
 				.ToList();
-			return availableTiles.Any(t => t == (AdvancedTechnologyTileType)action.TileId);
+			// Off the research board an advanced tile is the scoring board extension's (LF p.5), while it lies there
+			return availableTiles.Any(t => t == advancedTile) || LostFleetRules.ExtensionHolding(Game, advancedTile) != null;
 		}
 
 		/// <summary>Under a research area or in the lower row.</summary>

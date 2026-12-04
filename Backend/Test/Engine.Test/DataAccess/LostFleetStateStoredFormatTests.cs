@@ -32,13 +32,16 @@ namespace Engine.Test.DataAccess
 							TechTiles = new TechnologyTilePile { Type = StandardTechnologyTileType.PassiveRange1, Total = 4, Remaining = 3 },
 							FederationToken = FederationTokenType.ShipPoints,
 						}
-					}
+					},
+					Extension = new ScoringBoardExtension { Side = ExtensionSide.Shuttles, AdvancedTile = AdvancedTechnologyTileType.ActionGain3Ores, IsAdvancedTileAvailable = true },
+					EconomyTile = EconomyTileSide.VictoryPoints,
 				}
 			};
 
 			var read = GameDocumentSerializer.FromJson<BoardState>(GameDocumentSerializer.ToJson(board));
 			var clone = board.Clone();
 			clone.LostFleet.Ships[0].Shuttles[0].Space = 4;
+			clone.LostFleet.Extension.IsAdvancedTileAvailable = false;
 
 			Assert.Equal(Spaceship.Eclipse, read.LostFleet.Ships[0].Id);
 			Assert.Equal("P1", read.LostFleet.Ships[0].Shuttles[0].PlayerId);
@@ -53,6 +56,21 @@ namespace Engine.Test.DataAccess
 			Assert.NotSame(board.LostFleet.Ships[0].TechTiles, clone.LostFleet.Ships[0].TechTiles);
 			Assert.Equal((StandardTechnologyTileType.PassiveRange1, 4, 3), (clone.LostFleet.Ships[0].TechTiles.Type, clone.LostFleet.Ships[0].TechTiles.Total, clone.LostFleet.Ships[0].TechTiles.Remaining));
 			Assert.Equal(FederationTokenType.ShipPoints, clone.LostFleet.Ships[0].FederationToken);
+			Assert.Equal((ExtensionSide.Shuttles, AdvancedTechnologyTileType.ActionGain3Ores, true), (read.LostFleet.Extension.Side, read.LostFleet.Extension.AdvancedTile, read.LostFleet.Extension.IsAdvancedTileAvailable));
+			Assert.Equal(EconomyTileSide.VictoryPoints, read.LostFleet.EconomyTile);
+			Assert.NotSame(board.LostFleet.Extension, clone.LostFleet.Extension);
+			Assert.Equal((ExtensionSide.Shuttles, AdvancedTechnologyTileType.ActionGain3Ores), (clone.LostFleet.Extension.Side, clone.LostFleet.Extension.AdvancedTile));
+			Assert.True(board.LostFleet.Extension.IsAdvancedTileAvailable);
+			Assert.Equal(EconomyTileSide.VictoryPoints, clone.LostFleet.EconomyTile);
+		}
+
+		[Fact]
+		public void AStateStoredBeforeTheBoardsReadsWithoutThem()
+		{
+			var read = GameDocumentSerializer.FromJson<BoardState>("{\"LostFleet\":{\"Ships\":[]}}");
+
+			Assert.Null(read.LostFleet.Extension);
+			Assert.Null(read.LostFleet.EconomyTile);
 		}
 	}
 }

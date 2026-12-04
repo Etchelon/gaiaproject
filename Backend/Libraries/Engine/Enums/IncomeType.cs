@@ -7,7 +7,9 @@ namespace GaiaProject.Engine.Enums
 	{
 		Resources,
 		Power,
-		PowerToken
+		PowerToken,
+		/// <summary>Victory points of each income phase: the VP side of the adjusted Economy tile (LF p.6).</summary>
+		Points
 	}
 
 	public static partial class EnumFormatters

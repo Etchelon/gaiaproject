@@ -83,6 +83,13 @@
 				<ResourceToken type="Hand" />
 				<span class="gaia-font"><TweenedNumber value={playerState.income.qic} /></span>
 			</div>
+			<!-- the VP of the Economy tile's VP side (LF p.6), paid with the income -->
+			{#if playerState.income.points !== undefined}
+				<div class="resource-indicator" data-income-points title="VP earned in each income phase">
+					<ResourceToken type="Hand" />
+					<span class="gaia-font"><TweenedNumber value={playerState.income.points} /> VP</span>
+				</div>
+			{/if}
 		</div>
 		<div class="row">
 			<div class="resource-indicator">

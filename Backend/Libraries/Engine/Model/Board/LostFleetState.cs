@@ -8,10 +8,33 @@ namespace GaiaProject.Engine.Model.Board
 	public class LostFleetState
 	{
 		public List<ShipState> Ships { get; set; } = new();
+		/// <summary>The scoring board extension with its advanced tech tile (LF p.5); null in a game stored before it was laid.</summary>
+		public ScoringBoardExtension Extension { get; set; }
+		/// <summary>The side of the adjusted Economy tile (LF p.6); null in a game stored before it was laid: the board's printed income holds.</summary>
+		public EconomyTileSide? EconomyTile { get; set; }
 
 		public LostFleetState Clone()
 		{
-			return new LostFleetState { Ships = Ships.Select(s => s.Clone()).ToList() };
+			return new LostFleetState
+			{
+				Ships = Ships.Select(s => s.Clone()).ToList(),
+				Extension = Extension?.Clone(),
+				EconomyTile = EconomyTile,
+			};
+		}
+	}
+
+	/// <summary>The scoring board extension below the scoring board, with one more advanced tech tile (LF p.5).</summary>
+	public class ScoringBoardExtension
+	{
+		public ExtensionSide Side { get; set; }
+		public AdvancedTechnologyTileType AdvancedTile { get; set; }
+		/// <summary>False once a player took the tile: it is not refilled (RB p.13).</summary>
+		public bool IsAdvancedTileAvailable { get; set; }
+
+		public ScoringBoardExtension Clone()
+		{
+			return new ScoringBoardExtension { Side = Side, AdvancedTile = AdvancedTile, IsAdvancedTileAvailable = IsAdvancedTileAvailable };
 		}
 	}
 

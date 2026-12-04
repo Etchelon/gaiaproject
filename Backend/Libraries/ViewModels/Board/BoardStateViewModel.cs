@@ -13,5 +13,8 @@ namespace GaiaProject.ViewModels.Board
         /// <summary>Null in a base game.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<ShipViewModel> Ships { get; set; }
+        /// <summary>The scoring board extension; null in a base game and in a game set up before it, and then left out.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public ScoringBoardExtensionViewModel Extension { get; set; }
     }
 }

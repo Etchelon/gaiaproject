@@ -19,8 +19,8 @@
         {
           "players": [
             {
-              "id": "62c01e4b-33ee-4ee2-80fa-a7f54b4a2754",
-              "username": "solo79rhme",
+              "id": "34e00b2e-eb36-4512-9376-c7ffeee1f75e",
+              "username": "solo87nckx",
               "avatarUrl": "https://lorempixel.com/150/150",
               "raceId": 1,
               "raceName": "Terrans",
@@ -41,18 +41,18 @@
               "placement": null
             }
           ],
-          "id": "f144980801efe24425a3b444",
-          "name": "Solo walk 79rhme",
-          "slug": "solo-walk-79rhme-820844",
+          "id": "80b7e26e26cf6bc0185c0bef",
+          "name": "Solo walk 87nckx",
+          "slug": "solo-walk-87nckx-194166",
           "createdBy": {
-            "id": "62c01e4b-33ee-4ee2-80fa-a7f54b4a2754",
-            "username": "solo79rhme",
+            "id": "34e00b2e-eb36-4512-9376-c7ffeee1f75e",
+            "username": "solo87nckx",
             "avatar": null,
             "firstName": "Walk",
             "lastName": null,
-            "memberSince": "2026-12-03T08:04:53.465284+00:00"
+            "memberSince": "2026-12-03T23:53:29.362849+00:00"
           },
-          "created": "2026-12-03T08:04:54.978+00:00",
+          "created": "2026-12-03T23:53:31.055+00:00",
           "ended": null,
           "currentPhase": 1,
           "expansion": 1

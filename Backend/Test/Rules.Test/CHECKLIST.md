@@ -676,3 +676,20 @@ Sources: `LF p.N` is the rulebook of the expansion (English, v1.0, 2024); `LF ar
 | LF-SHIP-52 | Spaceship federation token: at once and once, 1 tech tile of the player's choice, by the rules of an upgrade | LF p.15; LF art Boards/Federations/FEDlfTec.webp | tested |
 | LF-SHIP-53 | Spaceship federation token: at once and once, a "Build a Mine" action of limitless range without the mine's cost; terraforming is paid in ore and a Gaia planet in Q.I.C. | LF p.15; LF art Boards/Federations/FEDlfNav.webp | tested |
 | LF-SHIP-54 | Spaceship federation token: at once and once, a "Build a Mine" action with up to 3 free terraforming steps and without the mine's cost; Q.I.C. may extend the range | LF p.15; LF art Boards/Federations/FEDlfTer.webp | tested |
+
+### Boards
+
+| Id | Rule | Source | Status |
+|----|------|--------|--------|
+| LF-BOARD-01 | The scoring board extension lies below the scoring board with one more advanced tech tile, drawn at random from the same tiles as the six of the research board: seven different tiles | LF p.5; LF p.3 | tested |
+| LF-BOARD-02 | With 2 players and in the solo game the extension shows its side of 25 victory points | LF p.5; LF p.10; LF p.11 | tested |
+| LF-BOARD-03 | With 3 or 4 players the extension's side, 25 victory points or 3 Exploration Shuttles, is drawn at random in every game | LF p.5; owner ruling 2026-12-02 | not-implemented |
+| LF-BOARD-04 | The adjusted Economy tile lies with a random side up over the income of levels 3 and 4 of the Economy area | LF p.6 | tested |
+| LF-BOARD-05 | The extension's advanced tech tile needs no level of a research area: on the side of 25 victory points the player needs at least 25 VP instead | LF p.10; LF art Boards/Overlays/AdvancedTileVP.webp | tested |
+| LF-BOARD-06 | On the side of 3 Exploration Shuttles the player needs to have explored 3 different spaceships instead | LF p.10; LF art Boards/Overlays/AdvancedTileShuttles.webp | tested |
+| LF-BOARD-07 | The other two conditions hold for the extension's tile: a federation token is flipped to its gray side and one of the player's standard tech tiles is covered; the player then advances in an area of their choice | LF p.10; RB p.13 | tested |
+| LF-BOARD-08 | The extension's tile is not refilled: once taken it is gone | LF p.5; RB p.13 | tested |
+| LF-BOARD-09 | The six advanced tiles of the research board keep their first condition: level 4 or 5 of their area, whatever the player's VP or shuttles | LF p.10 | tested |
+| LF-BOARD-10 | Economy tile, power side: level 3 earns 1 ore and 2 credits and charges 3 power in each income phase; level 4 earns 2 ore and 2 credits and charges 2 power | LF p.6; LF art Boards/Overlays/EconomyPower.webp | tested |
+| LF-BOARD-11 | Economy tile, VP side: level 3 earns 1 ore, 3 credits and 1 VP in each income phase; level 4 earns 2 ore, 4 credits and 1 VP | LF p.6; LF art Boards/Overlays/EconomyVP.webp | tested |
+| LF-BOARD-12 | The tile covers the income of levels 3 and 4 only: levels 1, 2 and 5 of the Economy area and the 3 power charged on reaching level 3 are as the board prints them | LF p.6; RB p.22 | tested |

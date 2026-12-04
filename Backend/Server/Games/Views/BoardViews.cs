@@ -32,6 +32,14 @@ public static partial class GameViews
 					FederationToken = ship.FederationToken,
 				})
 				.ToList(),
+			// A game set up before the extension has none: its view stays as it was
+			Extension = board.LostFleet?.Extension is { } extension
+				? new ScoringBoardExtensionViewModel
+				{
+					Side = extension.Side,
+					AdvancedTile = extension.IsAdvancedTileAvailable ? extension.AdvancedTile : null,
+				}
+				: null,
 		};
 	}
 

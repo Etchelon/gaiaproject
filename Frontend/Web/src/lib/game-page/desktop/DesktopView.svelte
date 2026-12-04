@@ -91,6 +91,7 @@
 						board={game.boardState.scoringBoard}
 						roundBoosters={game.boardState.availableRoundBoosters}
 						federationTokens={game.boardState.availableFederations}
+						extension={game.boardState.extension}
 					/>
 				{:else if actualView === ActiveView.Ships && game.boardState.ships}
 					<div class="absolute inset-0 overflow-y-auto">

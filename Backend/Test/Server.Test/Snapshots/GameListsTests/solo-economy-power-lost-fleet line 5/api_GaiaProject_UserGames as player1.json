@@ -1,0 +1,18 @@
+{
+  "storage": {
+    "recording": "solo-economy-power-lost-fleet",
+    "line": 5,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/UserGames",
+    "user": "90262fb4-5aea-46d6-9bd8-0de06adccee8",
+    "body": null
+  },
+  "response": {
+    "status": 400,
+    "contentType": "application/problem+json; charset=utf-8",
+    "bodyNotStored": "a framework problem carries a trace id that changes per request"
+  }
+}
