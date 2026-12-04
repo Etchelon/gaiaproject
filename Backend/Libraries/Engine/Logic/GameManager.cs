@@ -854,60 +854,15 @@ namespace GaiaProject.Engine.Logic
 			}
 		}
 
+		// The running display ranks the players as the end does, without the neutral player
 		private void UpdateFinalScorings(GaiaProjectGame game)
 		{
-			int CountElements(FinalScoringTileType type, PlayerInGame player) => type switch
-			{
-				FinalScoringTileType.BuildingsInAFederation => player.IsAutoma
-					? Math.Max(0, AutomaRules.StructuresOnPlanets(player.State) - 1)
-					: player.State.Federations.Select(fed => fed.NumBuildings).Sum(),
-				FinalScoringTileType.BuildingsOnTheMap =>
-					player.State.Buildings.Mines +
-					player.State.Buildings.TradingStations +
-					player.State.Buildings.ResearchLabs +
-					(player.State.Buildings.PlanetaryInstitute ? 1 : 0) +
-					(player.State.Buildings.AcademyLeft ? 1 : 0) +
-					(player.State.Buildings.AcademyRight ? 1 : 0) +
-					(player.State.Buildings.HasLostPlanet ? 1 : 0) +
-					ArtifactRules.Mines(player.State),
-				FinalScoringTileType.GaiaPlanets => player.State.GaiaPlanets,
-				FinalScoringTileType.KnownPlanetTypes => player.State.KnownPlanetTypes.Count,
-				FinalScoringTileType.Satellites => player.State.Buildings.Satellites + player.State.Buildings.IvitsSpaceStations,
-				FinalScoringTileType.Sectors => player.State.ColonizedSectors.Count,
-				_ => throw new ArgumentOutOfRangeException("Final scoring type")
-			};
-
 			void ProcessFinalScoring(FinalScoringState finalScoring)
 			{
-				var scoringType = finalScoring.Id;
-				var playersAndCounts = game.Players
-					.Select(p => p.State != null
-						? new { PlayerId = p.Id, Count = CountElements(scoringType, p) }
-						: new { PlayerId = p.Id, Count = 0 }
-					)
+				var counts = game.Players
+					.Select(p => (p.Id, p.State != null ? PointUtils.CountElements(finalScoring.Id, p, game) : 0))
 					.ToList();
-				var sortedPlayers = playersAndCounts.OrderByDescending(o => o.Count).ToList();
-				var points = new List<int> { 18, 12, 6, 0 };
-				var players = new List<FinalScoringState.PlayerState>();
-				sortedPlayers.ForEach(o =>
-				{
-					if (players.Any(p => p.PlayerId == o.PlayerId))
-					{
-						return;
-					}
-					var tiedPlayers = sortedPlayers.Where(p => p.Count == o.Count);
-					var tiedPlayersCount = tiedPlayers.Count();
-					var pointsToDistribute = points.GetRange(0, tiedPlayersCount).Sum();
-					var pointsForEach = (int)Math.Floor((double)pointsToDistribute / tiedPlayersCount);
-					players.AddRange(tiedPlayers.Select(tp => new FinalScoringState.PlayerState
-					{
-						PlayerId = tp.PlayerId,
-						Count = tp.Count,
-						Points = pointsForEach
-					}));
-					points = points.GetRange(tiedPlayersCount, points.Count - tiedPlayersCount);
-				});
-				finalScoring.Players = players;
+				finalScoring.Players = PointUtils.Rank(finalScoring.Id, counts);
 			}
 
 			ProcessFinalScoring(game.BoardState.ScoringBoard.FinalScoring1);
@@ -1063,6 +1018,9 @@ namespace GaiaProject.Engine.Logic
 				FinalScoringTileType.GaiaPlanets => one ? "Gaia planet" : "Gaia planets",
 				FinalScoringTileType.Sectors => one ? "colonized sector" : "colonized sectors",
 				FinalScoringTileType.Satellites => one ? "satellite" : "satellites",
+				FinalScoringTileType.Asteroids => one ? "asteroid" : "asteroids",
+				FinalScoringTileType.DeepSpaceSectors => one ? "deep space sector" : "deep space sectors",
+				FinalScoringTileType.InstituteToAcademyDistance => one ? "space from the institute to an academy" : "spaces from the institute to an academy",
 				// A tile without its own wording: its description
 				_ => type.ToDescription(),
 			};

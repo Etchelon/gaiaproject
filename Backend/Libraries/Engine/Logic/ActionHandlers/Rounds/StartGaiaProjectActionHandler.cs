@@ -22,7 +22,8 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 		private MapService _mapService;
 		private bool _isInRange;
 		private int _requiredQics = 0;
-		// The T F Mars' power action (LF p.14) owes this Gaia project: no tokens move, and the planet turns at once
+		// The T F Mars' power action and the booster GaiaProjectActionGainPower (LF p.14) owe this Gaia project: no tokens
+		// move, and the planet turns at once
 		private bool _isInstant;
 
 		protected override void InitializeImpl(GaiaProjectGame game, StartGaiaProjectAction action)

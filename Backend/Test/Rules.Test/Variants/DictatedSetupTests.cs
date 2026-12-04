@@ -51,11 +51,11 @@ namespace Rules.Test.Variants
 			var setup = new DictatedSetup
 			{
 				Factions = new[] { Race.Xenos, Race.Terrans },
-				RoundScoringTiles = Enum.GetValues<RoundScoringTileType>().Reverse().Take(6).ToArray(),
+				RoundScoringTiles = GameCatalog.InPlay<RoundScoringTileType>(Expansion.None).Reverse().Take(6).ToArray(),
 				FinalScoringTiles = new[] { FinalScoringTileType.Satellites, FinalScoringTileType.BuildingsInAFederation },
-				RoundBoosters = Enum.GetValues<RoundBoosterType>().Reverse().Take(5).ToArray(),
+				RoundBoosters = GameCatalog.InPlay<RoundBoosterType>(Expansion.None).Reverse().Take(5).ToArray(),
 				StandardTiles = GameCatalog.InPlay<StandardTechnologyTileType>(Expansion.None).Reverse().ToArray(),
-				AdvancedTiles = Enum.GetValues<AdvancedTechnologyTileType>().Reverse().Take(6).ToArray(),
+				AdvancedTiles = GameCatalog.InPlay<AdvancedTechnologyTileType>(Expansion.None).Reverse().Take(6).ToArray(),
 			};
 			var g = Create(setup);
 			var board = g.Game.BoardState;
@@ -75,7 +75,7 @@ namespace Rules.Test.Variants
 		[Trait("Kind", "Other")]
 		public void WhatIsNotDictatedIsDrawnAsUsual()
 		{
-			var roundTiles = Enum.GetValues<RoundScoringTileType>().Take(6).ToArray();
+			var roundTiles = GameCatalog.InPlay<RoundScoringTileType>(Expansion.None).Take(6).ToArray();
 			var games = Enumerable.Range(0, Games).Select(_ => Create(new DictatedSetup { RoundScoringTiles = roundTiles })).ToList();
 
 			foreach (var g in games)
@@ -134,17 +134,19 @@ namespace Rules.Test.Variants
 			baseSolo.Automa = new AutomaOptions();
 			var turnOrder = Options();
 			turnOrder.FactionSelectionMode = RaceSelectionMode.TurnOrder;
-			var roundTiles = Enum.GetValues<RoundScoringTileType>();
-			var boosters = Enum.GetValues<RoundBoosterType>();
+			var roundTiles = GameCatalog.InPlay<RoundScoringTileType>(Expansion.None);
+			var boosters = GameCatalog.InPlay<RoundBoosterType>(Expansion.None);
 			return new[]
 			{
 				new object[] { "five round tiles", new DictatedSetup { RoundScoringTiles = roundTiles.Take(5).ToArray() }, Options(), 2, "exactly 6 round scoring tiles" },
-				new object[] { "three final tiles", new DictatedSetup { FinalScoringTiles = Enum.GetValues<FinalScoringTileType>().Take(3).ToArray() }, Options(), 2, "exactly 2" },
+				new object[] { "three final tiles", new DictatedSetup { FinalScoringTiles = GameCatalog.InPlay<FinalScoringTileType>(Expansion.None).Take(3).ToArray() }, Options(), 2, "exactly 2" },
 				new object[] { "four boosters for 2 players", new DictatedSetup { RoundBoosters = boosters.Take(4).ToArray() }, Options(), 2, "exactly 5 round boosters" },
 				new object[] { "eight standard tiles", new DictatedSetup { StandardTiles = Enum.GetValues<StandardTechnologyTileType>().Take(8).ToArray() }, Options(), 2, "exactly 9" },
-				new object[] { "seven advanced tiles", new DictatedSetup { AdvancedTiles = Enum.GetValues<AdvancedTechnologyTileType>().Take(7).ToArray() }, Options(), 2, "exactly 6" },
+				new object[] { "seven advanced tiles", new DictatedSetup { AdvancedTiles = GameCatalog.InPlay<AdvancedTechnologyTileType>(Expansion.None).Take(7).ToArray() }, Options(), 2, "exactly 6" },
+				new object[] { "a new advanced tile in a base game", new DictatedSetup { AdvancedTiles = GameCatalog.InPlay<AdvancedTechnologyTileType>(Expansion.None).Take(5).Append(AdvancedTechnologyTileType.Passive4PointsPerQicAction).ToArray() }, Options(), 2, "is not one of the game's advanced tech tiles" },
 				new object[] { "an unknown round tile", new DictatedSetup { RoundScoringTiles = roundTiles.Take(5).Append((RoundScoringTileType)99).ToArray() }, Options(), 2, "is not one of the game's round scoring tiles" },
-				new object[] { "the same booster twice", new DictatedSetup { RoundBoosters = boosters.Take(4).Append(boosters[0]).ToArray() }, Options(), 2, "twice" },
+				new object[] { "a new booster in a base game", new DictatedSetup { RoundBoosters = boosters.Take(4).Append(RoundBoosterType.GaiaProjectActionGainPower).ToArray() }, Options(), 2, "is not one of the game's round boosters" },
+				new object[] { "the same booster twice",new DictatedSetup { RoundBoosters = boosters.Take(4).Append(boosters[0]).ToArray() }, Options(), 2, "twice" },
 				new object[] { "one faction for two seats", new DictatedSetup { Factions = new[] { Race.Terrans } }, Options(), 2, "one faction per seat: 2" },
 				new object[] { "no faction", new DictatedSetup { Factions = new[] { Race.None, Race.Terrans } }, Options(), 2, "is not one of the game's factions" },
 				new object[] { "two factions of a colour", new DictatedSetup { Factions = new[] { Race.Terrans, Race.Lantids } }, Options(), 2, "share a faction board" },
@@ -168,13 +170,22 @@ namespace Rules.Test.Variants
 				new object[] { "an undefined side of the Economy tile", new DictatedSetup { EconomyTile = (EconomyTileSide)2 }, LostFleetOptions(), 2, "2 is not a side of the Economy tile." },
 				new object[] { "an extension tile in a base game", new DictatedSetup { ExtraAdvancedTile = AdvancedTechnologyTileType.ActionGain3Ores }, Options(), 2, "A dictated extension tile needs a Lost Fleet game." },
 				new object[] { "an undefined extension tile", new DictatedSetup { ExtraAdvancedTile = (AdvancedTechnologyTileType)99 }, LostFleetOptions(), 2, "99 is not one of the game's advanced tech tiles." },
-				new object[] { "the extension tile above a research area too", new DictatedSetup { ExtraAdvancedTile = AdvancedTechnologyTileType.ActionGain1Qic5Credits, AdvancedTiles = Enum.GetValues<AdvancedTechnologyTileType>().Take(6).ToArray() }, LostFleetOptions(), 2, "The dictated advanced tech tiles name ActionGain1Qic5Credits twice." },
+				new object[] { "the extension tile above a research area too", new DictatedSetup { ExtraAdvancedTile = AdvancedTechnologyTileType.ActionGain1Qic5Credits, AdvancedTiles = GameCatalog.InPlay<AdvancedTechnologyTileType>(Expansion.None).Take(6).ToArray() }, LostFleetOptions(), 2, "The dictated advanced tech tiles name ActionGain1Qic5Credits twice." },
 				new object[] { "artifacts in a base game", new DictatedSetup { Artifacts = new[] { ArtifactType.AsteroidMine, ArtifactType.ProtoplanetMine } }, Options(), 2, "Dictated artifacts need a Lost Fleet game." },
 				new object[] { "artifacts in a solo Lost Fleet game", new DictatedSetup { Artifacts = new[] { ArtifactType.AsteroidMine } }, SoloLostFleetOptions(), 1, "This game has no Twilight: its artifacts cannot be dictated." },
 				new object[] { "one artifact for 2 players", new DictatedSetup { Artifacts = new[] { ArtifactType.AsteroidMine } }, LostFleetOptions(), 2, "A dictated setup names exactly 2 artifacts." },
 				new object[] { "an undefined artifact", new DictatedSetup { Artifacts = new[] { ArtifactType.AsteroidMine, (ArtifactType)99 } }, LostFleetOptions(), 2, "99 is not one of the artifacts." },
+				new object[] { "the asteroid tile with a map of 5 asteroids", new DictatedSetup { Map = MapWithDeepSpace("11a", "12a", "13a", "14a", "15a", "16a"), FinalScoringTiles = new[] { FinalScoringTileType.Asteroids, FinalScoringTileType.GaiaPlanets } }, LostFleetOptions(), 2, "needs at least 6" },
 				new object[] { "an artifact twice", new DictatedSetup { Artifacts = new[] { ArtifactType.AsteroidMine, ArtifactType.AsteroidMine } }, LostFleetOptions(), 2, "The dictated artifacts name AsteroidMine twice." },
 			};
+		}
+
+		/// <summary>The rule tests' 2-player board with these deep space faces, in its turns.</summary>
+		private static DictatedMap MapWithDeepSpace(params string[] deepSpace)
+		{
+			var map = Boards.LostFleet(2);
+			map.DeepSpace = deepSpace;
+			return map;
 		}
 
 		/// <summary>The pieces of the rule tests' 2-player board (the Twilight, the T F Mars, the Eclipse), spoiled.</summary>

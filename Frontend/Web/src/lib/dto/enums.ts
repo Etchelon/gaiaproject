@@ -42,6 +42,10 @@ export enum RoundBoosterType {
 	PassPointsPerResearchLabsGainKnowledge,
 	PassPointsPerBigBuildingsGainPower,
 	PassPointsPerGaiaPlanetsGainCredits,
+	PassPointsPerGaiaformerGainOre,
+	PassPointsPerPlanetTypeGainOre,
+	PassPointsPerDeepSpaceSectorGainCredits,
+	GaiaProjectActionGainPower,
 }
 
 export enum StandardTechnologyTileType {
@@ -75,6 +79,12 @@ export enum AdvancedTechnologyTileType {
 	Passive2PointsPerResearchStep,
 	Passive3PointsPerMine,
 	Passive3PointsPerTradingStation,
+	Pass2PointsPerAsteroid,
+	Immediate6PointsPerBigBuilding,
+	Immediate4PointsPerDeepSpaceSector,
+	Pass2PointsPerDeepSpaceSector,
+	Passive4PointsPerQicAction,
+	Passive2PointsPerTerraformingStep,
 }
 
 export enum PowerActionType {
@@ -235,6 +245,9 @@ export enum RoundScoringTileType {
 	PointsPerBigBuilding5,
 	PointsPerBigBuilding5Bis,
 	PointsPerFederation5,
+	PointsPerResearchLab4,
+	PointsPerNewSector3,
+	PointsPerNewPlanetType3,
 }
 
 export enum FinalScoringTileType {
@@ -244,6 +257,9 @@ export enum FinalScoringTileType {
 	GaiaPlanets,
 	Sectors,
 	Satellites,
+	Asteroids,
+	DeepSpaceSectors,
+	InstituteToAcademyDistance,
 }
 
 export enum BrainstoneLocation {

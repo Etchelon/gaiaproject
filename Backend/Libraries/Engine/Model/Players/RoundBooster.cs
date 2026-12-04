@@ -8,7 +8,8 @@ namespace GaiaProject.Engine.Model.Players
 		public bool Used { get; set; }
 
 		public bool HasAction => Id == RoundBoosterType.BoostRangeGainPower
-								 || Id == RoundBoosterType.TerraformActionGainCredits;
+								 || Id == RoundBoosterType.TerraformActionGainCredits
+								 || Id == RoundBoosterType.GaiaProjectActionGainPower;
 
 		public RoundBooster Clone()
 		{

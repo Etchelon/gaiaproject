@@ -115,7 +115,9 @@ namespace GaiaProject.Engine.Logic.Board.Map
 		}
 
 		/// <summary>A new map: the dictated one when there is one, otherwise drawn at random.</summary>
-		public MapService(int nPlayers, MapShape mapShape, DictatedMap dictatedMap = null) : this(mapShape)
+		/// <param name="atLeastSixAsteroids">The final scoring tile for the most asteroids is in play: a drawn Lost Fleet board
+		/// holds at least 6 asteroids (LF p.4). A dictated map is laid as named.</param>
+		public MapService(int nPlayers, MapShape mapShape, DictatedMap dictatedMap = null, bool atLeastSixAsteroids = false) : this(mapShape)
 		{
 			_nPlayers = nPlayers;
 			_isIntroductoryGame = mapShape == MapShape.IntroductoryGame2P || mapShape == MapShape.IntroductoryGame34P;
@@ -125,7 +127,7 @@ namespace GaiaProject.Engine.Logic.Board.Map
 			}
 			else
 			{
-				CreateMap();
+				CreateMap(atLeastSixAsteroids);
 			}
 		}
 
@@ -145,6 +147,13 @@ namespace GaiaProject.Engine.Logic.Board.Map
 			return service.FirstTwinPlanets();
 		}
 
+		/// <summary>The asteroids a dictated map lays: those of its deep space faces and of its interspace tiles.</summary>
+		public static int AsteroidsOf(MapShape mapShape, DictatedMap dictatedMap)
+		{
+			var service = new MapService(mapShape);
+			return LostFleetMapBuilder.AsteroidsOf(service._mapData.DeepSpaceFaces, dictatedMap);
+		}
+
 		/// <summary>The pieces of a board of this shape, as MapData.json holds them.</summary>
 		public static MapShapeData ShapeDataOf(MapShape shape)
 		{
@@ -161,7 +170,7 @@ namespace GaiaProject.Engine.Logic.Board.Map
 			Map = clone ? map.Clone() : map;
 		}
 
-		private void CreateMap()
+		private void CreateMap(bool atLeastSixAsteroids)
 		{
 			//var sectorData = _mapData.Sectors.Where(s => _mapShapeData.UsedSectors.Contains(s.Id)).ToList();
 			var sectorData = _mapShapeData.UsedSectors
@@ -188,7 +197,7 @@ namespace GaiaProject.Engine.Logic.Board.Map
 			}
 			if (_mapShapeData.Notches != null)
 			{
-				Map.Hexes.AddRange(LostFleetMapBuilder.CreateHexes(_mapShapeData, _mapData.DeepSpaceFaces));
+				Map.Hexes.AddRange(LostFleetMapBuilder.CreateHexes(_mapShapeData, _mapData.DeepSpaceFaces, atLeastSixAsteroids: atLeastSixAsteroids));
 			}
 		}
 
@@ -478,6 +487,15 @@ namespace GaiaProject.Engine.Logic.Board.Map
 				);
 			}
 			return ret;
+		}
+
+		/// <summary>The number of spaces from one space to another, as range counts them: 1 for neighbours.</summary>
+		public static int Distance(Hex a, Hex b)
+		{
+			// The measure FindHexesWithinDistance bounds: a column apart is one space, two rows apart in one column too
+			var dColumn = Math.Abs(a.Column - b.Column);
+			var dRow = Math.Abs(a.Row - b.Row);
+			return Math.Max(dColumn, (dRow + dColumn) / 2);
 		}
 
 		public List<Hex> FindHexesWithinDistance(Hex hex, int distance, bool skipSelf = true)

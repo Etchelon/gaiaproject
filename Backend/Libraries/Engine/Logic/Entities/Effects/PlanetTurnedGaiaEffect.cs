@@ -5,8 +5,9 @@ using GaiaProject.Engine.Model;
 namespace GaiaProject.Engine.Logic.Entities.Effects
 {
 	/// <summary>
-	/// A Transdim planet that becomes a Gaia planet as its Gaia project starts, by the T F Mars' power action (LF p.14),
-	/// instead of in the next Gaia phase (RB p.10), which then leaves it alone as it is gaiaformed already.
+	/// A Transdim planet that becomes a Gaia planet as its Gaia project starts, by the T F Mars' power action or the booster
+	/// GaiaProjectActionGainPower (LF p.14), instead of in the next Gaia phase (RB p.10), which then leaves it alone as it is
+	/// gaiaformed already.
 	/// </summary>
 	public class PlanetTurnedGaiaEffect : Effect
 	{

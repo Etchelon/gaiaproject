@@ -88,21 +88,26 @@ namespace Rules.Test.Technology
 
 		/// <summary>
 		/// The race gets the standard tile Covered and a federation token green side up, then, in its own turn, upgrades the
-		/// trading station put on hexId (one of its starting mines) to a research lab with 3 ore and 5 credits given; the power
-		/// offers of the other players are accepted. With the tile choice pending its VP are set to points. The tiles, the
-		/// token, the trading station and the VP are shortcuts; the upgrade is played.
+		/// trading station put on hexId (one of its starting mines) to a research lab with 3 ore and 5 credits given, or, when
+		/// upgradeTo names an academy, the research lab put there to that academy with 6 ore and 6 credits given (RB p.13); the
+		/// power offers of the other players are accepted. With the tile choice pending its VP are set to points. The tiles, the
+		/// token, the building put on hexId and the VP are shortcuts; the upgrade is played.
 		/// </summary>
-		public static RuleGame ReadyForATileAfterAnUpgrade(RuleGame g, Race race, string hexId, int points)
+		public static RuleGame ReadyForATileAfterAnUpgrade(RuleGame g, Race race, string hexId, int points,
+			BuildingType upgradeTo = BuildingType.ResearchLab)
 		{
+			var (from, ores, credits) = upgradeTo == BuildingType.ResearchLab
+				? (BuildingType.TradingStation, 3, 5)
+				: (BuildingType.ResearchLab, 6, 6);
 			g.GiveTechnologyTile(race, (int)Covered, advanced: false)
 				.Edit(race, state => state.FederationTokens.Add(FederationToken.FromBonus(FederationTokenType.Credits)))
-				.PlaceBuilding(race, hexId, BuildingType.TradingStation)
+				.PlaceBuilding(race, hexId, from)
 				.Edit(race, state =>
 				{
-					state.Resources.Ores += 3;
-					state.Resources.Credits += 5;
+					state.Resources.Ores += ores;
+					state.Resources.Credits += credits;
 				});
-			g.Play(race, RuleSteps.UpgradeTo(hexId, BuildingType.ResearchLab));
+			g.Play(race, RuleSteps.UpgradeTo(hexId, upgradeTo));
 			while (g.Game.ActivePlayer?.Actions.PendingDecision is ChargePowerDecision)
 			{
 				g.Play(g.ActiveRace, new ChargePowerAction { Accepted = true });

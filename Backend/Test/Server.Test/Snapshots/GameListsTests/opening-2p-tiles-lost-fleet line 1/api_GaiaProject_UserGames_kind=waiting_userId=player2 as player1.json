@@ -1,0 +1,19 @@
+{
+  "storage": {
+    "recording": "opening-2p-tiles-lost-fleet",
+    "line": 1,
+    "wallClockWritten": false
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/UserGames?kind=waiting&userId=6526a6aa-a211-4578-a742-1acb51f1dd4e",
+    "user": "53506ef2-2a8b-4266-be41-10644209ca39",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "strict",
+    "body": []
+  }
+}

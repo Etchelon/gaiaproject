@@ -23,6 +23,9 @@ namespace GaiaProject.Engine.Logic.Automa
 				RoundScoringTileType.PointsPerBigBuilding5 => (0, 5),
 				RoundScoringTileType.PointsPerBigBuilding5Bis => (0, 5),
 				RoundScoringTileType.PointsPerFederation5 => (0, 5),
+				RoundScoringTileType.PointsPerResearchLab4 => (4, 8),
+				RoundScoringTileType.PointsPerNewSector3 => (3, 6),
+				RoundScoringTileType.PointsPerNewPlanetType3 => (4, 6),
 				_ => (0, 0)
 			};
 			return round >= LateRound ? late : early;

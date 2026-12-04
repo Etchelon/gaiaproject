@@ -19,18 +19,47 @@ namespace GaiaProject.Engine.Logic.Board.Map
 		internal static readonly string[] Sides = { "a", "b" };
 		/// <summary>The name a dictated map gives a hole with no ship and no planet.</summary>
 		internal const string EmptyInterspace = "Empty";
+		/// <summary>The asteroids a board needs when the final scoring tile for the most asteroids is in play (LF p.4).</summary>
+		internal const int MinimumAsteroids = 6;
+		/// <summary>The deep space tile turned over when a board holds fewer asteroids than that (LF p.4).</summary>
+		internal const string TileTurnedForAsteroids = "16";
 
 		/// <summary>The tiles of a dictated map as it names them, or drawn at random without one.</summary>
-		public static List<Hex> CreateHexes(MapService.MapShapeData shape, IReadOnlyCollection<MapService.SectorData> faces, DictatedMap dictated = null)
+		/// <param name="atLeastSixAsteroids">The final scoring tile for the most asteroids is in play (LF p.4): a drawn board
+		/// with fewer than 6 asteroids has its tile 16 turned to its other side, in its place and its turn. A dictated map is
+		/// never turned.</param>
+		public static List<Hex> CreateHexes(MapService.MapShapeData shape, IReadOnlyCollection<MapService.SectorData> faces, DictatedMap dictated = null, bool atLeastSixAsteroids = false)
 		{
-			var deepSpace = dictated != null
+			List<(string Face, int Turn)> deepSpace = dictated != null
 				? dictated.DeepSpace.Zip(dictated.DeepSpaceTurns, (face, turn) => (face, turn)).ToList()
 				: DrawDeepSpace(shape);
 			EnsureTheSetFillsTheHoles(shape);
 			var interspace = dictated != null
 				? dictated.Interspace.Select(InterspaceTile).ToList()
 				: DrawInterspace(shape);
+			if (dictated == null && atLeastSixAsteroids && Asteroids(faces, deepSpace.Select(t => t.Face), interspace.Select(t => t.Planet)) < MinimumAsteroids)
+			{
+				deepSpace = deepSpace.Select(t => t.Face[..^1] == TileTurnedForAsteroids ? (OtherSide(t.Face), t.Turn) : t).ToList();
+			}
 			return DeepSpaceHexes(shape, faces, deepSpace).Concat(InterspaceHexes(shape, interspace)).ToList();
+		}
+
+		/// <summary>The asteroids a dictated map lays: those of its deep space faces and of its interspace tiles.</summary>
+		internal static int AsteroidsOf(IReadOnlyCollection<MapService.SectorData> faces, DictatedMap dictated)
+		{
+			return Asteroids(faces, dictated.DeepSpace, dictated.Interspace.Select(name => InterspaceTile(name).Planet));
+		}
+
+		private static int Asteroids(IReadOnlyCollection<MapService.SectorData> faces, IEnumerable<string> deepSpace, IEnumerable<PlanetType?> interspace)
+		{
+			var onDeepSpace = deepSpace.Sum(id => faces.Single(f => f.Id == id).Planets.Count(p => p.PlanetType == PlanetType.Asteroids));
+			return onDeepSpace + interspace.Count(p => p == PlanetType.Asteroids);
+		}
+
+		/// <summary>The face on the other side of a deep space tile: "16a" for "16b" and the other way round.</summary>
+		private static string OtherSide(string face)
+		{
+			return face[..^1] + Sides.Single(s => s != face[^1..]);
 		}
 
 		/// <summary>

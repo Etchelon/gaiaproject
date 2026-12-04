@@ -38,10 +38,18 @@
 // opens the tab "Scoring Board" and takes the extension's tile when it is clickable, covers the first of its own standard
 // tiles offered and makes the research step; else it chooses as without it. At the end of a Lost Fleet game it prints the
 // Economy tile's side, the player's Economy level and VP income, and whether the extension's tile is still there.
+// The game created must hold the boosters and the round, final and advanced tiles a setup names, and a base game none of
+// the Lost Fleet's; when the rounds begin the tiles' pictures must have loaded, the three revised ones in a Lost Fleet game.
+// WALK_BOOSTER=<n> (a RoundBoosterType number): the player takes that booster whenever it is offered, in the setup and when
+// passing; when the rounds begin the walk prints the booster the player holds. WALK_PREFER=booster-action chooses "Use Round
+// Booster" whenever it is offered, before the other preferences, confirms it and makes the move it owes at once (the first
+// hex offered that needs no Q.I.C.); with GaiaProjectActionGainPower the walk then checks that the planet is a Gaia planet
+// holding the player's Gaiaformer and that no power token went to the Gaia area. At the end it prints the booster actions
+// used. WALK_EXPECT_BOOSTER_ACTION=1: the walk fails when that number is 0.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import { W, APP, API, chromium, open, finish, api, accessToken, userId, until, checkShipPieces, checkBoardPieces, checkBoardPiecesOnPage, checkArtifacts } from "./common.mjs";
+import { W, APP, API, chromium, open, finish, api, accessToken, userId, until, checkShipPieces, checkBoardPieces, checkBoardPiecesOnPage, checkArtifacts, checkTiles, checkTilePicturesOnPage } from "./common.mjs";
 
 const STEPS = Number(process.env.STEPS ?? 8);
 const FULL = process.env.WALK_FULL === "1";
@@ -50,12 +58,25 @@ const setup = process.env.WALK_SETUP ? JSON.parse(fs.readFileSync(process.env.WA
 const automaFaction = process.env.WALK_AUTOMA_FACTION ? Number(process.env.WALK_AUTOMA_FACTION) : null;
 const startHexes = (process.env.WALK_START_HEXES ?? "").split(",").map((h) => h.trim()).filter(Boolean);
 const preferences = (process.env.WALK_PREFER ?? "").split(",").map((w) => w.trim()).filter(Boolean);
-const PREFERENCES = ["new-planets", "ships", "ship-actions", "ship-pieces", "extension"];
+const PREFERENCES = ["new-planets", "ships", "ship-actions", "ship-pieces", "extension", "booster-action"];
 const preferNewPlanets = preferences.includes("new-planets");
 const preferShips = preferences.includes("ships");
 const preferShipActions = preferences.includes("ship-actions");
 const preferShipPieces = preferences.includes("ship-pieces");
 const preferExtension = preferences.includes("extension");
+const preferBoosterAction = preferences.includes("booster-action");
+// the booster the player takes whenever it is offered (a RoundBoosterType number)
+const wantedBooster = process.env.WALK_BOOSTER ? Number(process.env.WALK_BOOSTER) : null;
+if (wantedBooster !== null && !(Number.isInteger(wantedBooster) && wantedBooster >= 0 && wantedBooster <= 13)) {
+  console.error("walk:solo: WALK_BOOSTER takes a RoundBoosterType number (0 to 13), not " + JSON.stringify(process.env.WALK_BOOSTER));
+  process.exit(2);
+}
+// the boosters' pictures by RoundBoosterType, as RoundBooster.svelte names them: a booster on offer is known by its picture
+const BOOSTER_PICTURES = ["BOOknw", "BOOpwt", "BOOqic", "BOOter", "BOOnav", "BOOmin", "BOOtrs", "BOOlab", "BOOpia", "BOOgai", "BOOgfm", "BOOtyp", "BOOdsp", "BOOgpr"];
+// RoundBoosterType.GaiaProjectActionGainPower, whose action turns a Transdim planet into a Gaia planet at once (LF p.14)
+const GAIA_PROJECT_BOOSTER = 13;
+const expectBoosterAction = process.env.WALK_EXPECT_BOOSTER_ACTION === "1";
+const countBoosterActions = preferBoosterAction || expectBoosterAction;
 // the ship's tile WALK_PREFER=ship-pieces takes first when it is offered (a StandardTechnologyTileType of the Lost Fleet)
 const shipTile = process.env.WALK_SHIP_TILE ? Number(process.env.WALK_SHIP_TILE) : null;
 if (shipTile !== null && ![9, 10, 11].includes(shipTile)) {
@@ -111,6 +132,9 @@ const SHAPE = lostFleet ? 7 : 2;
 const NEW_PLANETS = [10, 11];
 const MINE = 0;
 const TRADING_STATION = 1;
+// BuildingType.Gaiaformer and PlanetType.Transdim
+const GAIAFORMER = 6;
+const TRANSDIM = 8;
 
 async function apiOk() {
   try {
@@ -279,6 +303,8 @@ async function create() {
   logs.push("boards read back: " + checkBoardPieces(g, lostFleet, setup));
   // the solo game has no Twilight, so no artifact anywhere (LF p.11)
   logs.push("artifacts read back: " + checkArtifacts(g, lostFleet, setup));
+  // the boosters and the round, final and advanced tiles, as the setup laid them (a base game holds none of the Lost Fleet's)
+  logs.push("tiles read back: " + checkTiles(g, lostFleet, setup));
   logs.push("created " + gameId + " (" + slug + "): players " + JSON.stringify(g.players.map((pl) => pl.id + " race " + pl.raceId)) + ", expansion " + JSON.stringify(g.expansion) + ", map shape " + g.boardState.map.shape);
   await p.screenshot({ path: W + "/solo-02-game-created.png" });
 }
@@ -325,6 +351,10 @@ let followUps = 0, afterShipAction = false, clickedSpace = null;
 // move chosen then are given mines; minesBefore is the player's mines when it was chosen
 const isGiveUp = (t) => /^give up the mine$/i.test(t ?? "");
 let givenMineDue = false, minesBefore = 0, givenMines = 0;
+// WALK_PREFER=booster-action: the booster's action, the times the player used it (seen used right after its own move),
+// whether the player's last move was that action, the hex its owed move aimed at and the power in the Gaia area before it
+const isBoosterAction = (t) => /^use round booster$/i.test(t ?? "");
+let boosterUses = 0, afterBoosterAction = false, boosterHex = null, gaiaAreaBefore = null;
 const own = (g) => g.players.find((pl) => pl.id === me);
 // the player's mines on the map
 const ownMines = (g) =>
@@ -398,7 +428,24 @@ async function shipSpacesOffered(g) {
 // WALK_START_HEXES and WALK_PREFER: which of the clickables to aim at, read by the hex id the clickable shape of a hex
 // carries, with the reason; null to click as usual
 async function aim(g, inRounds) {
-  if (!startHexes.length && !preferNewPlanets && !preferShips && !preferShipActions && !preferShipPieces) return null;
+  if (!startHexes.length && !preferNewPlanets && !preferShips && !preferShipActions && !preferShipPieces && wantedBooster === null && !afterBoosterAction) return null;
+  if (wantedBooster !== null) {
+    // WALK_BOOSTER: a booster on offer is known by the picture beside its clickable layer
+    const boosters = await clickables().evaluateAll((els) =>
+      els.map((e) => e.parentElement?.querySelector('img[src*="/RoundBoosters/"]')?.getAttribute("src")?.match(/\/RoundBoosters\/(\w+)\.webp/)?.[1] ?? null)
+    );
+    const index = boosters.indexOf(BOOSTER_PICTURES[wantedBooster]);
+    if (index >= 0) return { index, why: "booster " + wantedBooster };
+  }
+  if (inRounds && afterBoosterAction) {
+    // the move the booster's action owes: the first hex offered that needs no Q.I.C. in the game read from the API, else
+    // the first offered
+    const ids = await clickables().evaluateAll((els) => els.map((e) => e.getAttribute("data-hex-id")));
+    const offered = (g.activePlayer?.availableActions ?? []).flatMap((a) => a.interactionState?.clickableHexes ?? []);
+    const free = ids.findIndex((id) => id !== null && offered.some((h) => h.id === id && h.requiredQics === 0));
+    const index = free >= 0 ? free : ids.findIndex((id) => id !== null);
+    if (index >= 0) return { index, why: "the booster's move on " + ids[index] + (free >= 0 ? " (no Q.I.C.)" : " (the first offered)") };
+  }
   if (inRounds && preferShipActions && isShipAction(chosen)) {
     const spaces = await shipSpacesOffered(g);
     const wanted = shipSpaces.find((s) => spaces.includes(s));
@@ -555,6 +602,22 @@ async function shuttlesOnShips() {
   return (g.boardState.ships ?? []).flatMap((ship) => ship.shuttles).filter((s) => s.playerId === me).length;
 }
 
+// After the move the booster GaiaProjectActionGainPower owes: the hex it aimed at is a Gaia planet holding the player's
+// Gaiaformer (the view keeps the planet type Transdim and marks it wasGaiaformed), and the player's power tokens in the
+// Gaia area are what they were before the action (an ERROR line otherwise).
+// k is the kind of the move that followed the action: the owed one is a click on a hex
+async function checkBoosterGaiaProject(k) {
+  const g = await game();
+  const pl = own(g);
+  if (pl.state.roundBooster?.id !== GAIA_PROJECT_BOOSTER) return;
+  if (k !== "click") return logs.push("ERROR the booster's Gaia project: the next move was a " + k + ", not the hex it owes");
+  const hex = g.boardState.map.sectors.flatMap((sector) => sector.hexes).find((h) => h.id === boosterHex);
+  const gaiaArea = pl.state.resources.power.gaiaArea;
+  const seen = "hex " + boosterHex + " planet " + hex?.planetType + (hex?.wasGaiaformed ? " turned Gaia" : "") + ", building " + JSON.stringify(hex?.building ? { type: hex.building.type, username: hex.building.username } : null) + ", Gaia area " + gaiaAreaBefore + " -> " + gaiaArea;
+  const ok = hex?.planetType === TRANSDIM && hex.wasGaiaformed && hex.building?.type === GAIAFORMER && hex.building.username === pl.username && gaiaArea === gaiaAreaBefore;
+  logs.push(ok ? "   the booster's Gaia project: " + seen : "ERROR the booster's Gaia project: " + seen + "; expected a Gaia planet holding the player's Gaiaformer and the Gaia area unchanged");
+}
+
 async function play() {
   let prevSnap = null;
   const limit = FULL ? FULL_MAX_STEPS : STEPS;
@@ -577,6 +640,13 @@ async function play() {
       }
       // the extension and the Economy tile on their tabs (a base game has neither)
       logs.push(await checkBoardPiecesOnPage(p, g, lostFleet));
+      // the tiles' pictures on the tabs Map, Research Board and Scoring Board: loaded, the revised ones in a Lost Fleet game
+      logs.push(await checkTilePicturesOnPage(p, g, lostFleet));
+      if (wantedBooster !== null) {
+        const held = own(g).state.roundBooster?.id ?? null;
+        logs.push("   the player's booster when the rounds begin: " + held);
+        console.log("walk:solo: booster " + held);
+      }
     }
     prevSnap = await snap();
     logs.push((inRounds ? "step " + (done + 1) : "setup " + (setupMoves + 1)) + " round " + g.currentRound + " [" + k + '] status "' + (await status()) + '"');
@@ -616,7 +686,9 @@ async function play() {
       let idx = -1;
       // WALK_PREFER=ships: exploring comes before every other action, in a full game too unless the player passes now;
       // WALK_PREFER=ship-actions puts a ship's action before it, and right after one the move it owes before anything
-      const owed = afterShipAction ? texts.findIndex((t) => isOwed(t)) : -1;
+      const owed = afterShipAction || afterBoosterAction ? texts.findIndex((t) => isOwed(t)) : -1;
+      // WALK_PREFER=booster-action: the booster's action before every other preference
+      const boosterAction = preferBoosterAction ? texts.findIndex((t) => isBoosterAction(t) && !excluded.has(t) && !avoid.has(t)) : -1;
       const shipAction = texts.findIndex((t) => isShipAction(t) && !excluded.has(t) && !avoid.has(t));
       const explore = texts.findIndex((t) => isExplore(t) && !excluded.has(t) && !avoid.has(t));
       // WALK_PREFER=ship-pieces: an upgrade (to a research lab in the end) while a ship's tile is in reach
@@ -630,6 +702,10 @@ async function play() {
         idx = build >= 0 ? build : giveUp;
       } else if (owed >= 0) {
         idx = owed;
+      } else if (boosterAction >= 0 && !(FULL && forcePass === g.currentRound)) {
+        idx = boosterAction;
+        gaiaAreaBefore = own(g).state.resources.power.gaiaArea;
+        if (FULL) moves[g.currentRound] = (moves[g.currentRound] ?? 0) + 1;
       } else if (preferShipActions && shipAction >= 0 && !(FULL && forcePass === g.currentRound)) {
         idx = shipAction;
         if (FULL) moves[g.currentRound] = (moves[g.currentRound] ?? 0) + 1;
@@ -683,10 +759,15 @@ async function play() {
         continue;
       }
       lastN = count;
+      // the move the booster's action owes: the status bar may still announce a phase of the game while the hexes can be
+      // clicked, which hides the confirmation; the page gets a few seconds to ask for the hex first, so that the hex clicked
+      // is the one the move takes
+      if (inRounds && countBoosterActions && afterBoosterAction && !piece) await until(async () => (await status()).startsWith("Select "), 10000);
       // aim only on the first attempt: after a refusal the aimed hex would be refused again, so the retries walk the hexes
       const aimed = piece ? { index: 0, why: piece.why } : attempt === 0 ? await aim(g, inRounds) : null;
       const pick = aimed?.index ?? attempt % count;
       if (inRounds && countShipActions && isShipAction(chosen)) clickedSpace = (await shipSpacesOffered(g))[pick] ?? null;
+      if (inRounds && countBoosterActions && afterBoosterAction && !piece) boosterHex = await clickables().nth(pick).getAttribute("data-hex-id");
       await (piece ? piece.target : clickables().nth(pick)).click({ force: true });
       await p.waitForTimeout(800);
       logs.push("   clicked #" + pick + " of " + count + (aimed ? " (" + aimed.why + ")" : "") + ' -> "' + (await status()) + '"');
@@ -788,6 +869,21 @@ async function play() {
       afterShipAction = isShipAction(chosen);
       if (afterShipAction || followedUp) logs.push("   ship actions used so far: " + JSON.stringify([...shipUses]) + ", owed moves made " + followUps);
     }
+    if (inRounds && countBoosterActions) {
+      // the move the booster's action owes is the next one made on the page; with the Gaia project booster the planet must
+      // be a Gaia planet at once, holding the player's Gaiaformer, and no power token went to the Gaia area (LF p.14)
+      if (afterBoosterAction) await checkBoosterGaiaProject(k);
+      afterBoosterAction = false;
+      boosterHex = null;
+      if (isBoosterAction(chosen)) {
+        const booster = own(await game()).state.roundBooster;
+        if (booster?.used) {
+          boosterUses++;
+          afterBoosterAction = true;
+        }
+        logs.push("   booster " + booster?.id + " " + (booster?.used ? "used" : "NOT seen used") + ", booster actions so far " + boosterUses);
+      }
+    }
     chosen = null;
     attempt = 0;
     guard = 0;
@@ -823,6 +919,7 @@ if (gameId) console.log("walk:solo: game " + gameId);
 if (newPlanets) console.log("walk:solo: new planets: " + newPlanets.asteroids + " asteroid mines, " + newPlanets.protoplanets + " protoplanet mines");
 if (shuttles !== null) console.log("walk:solo: ships: " + shuttles + " explored");
 if (countShipActions) console.log("walk:solo: ship actions: " + shipUses.size + " used, " + followUps + " with a follow-up move");
+if (countBoosterActions) console.log("walk:solo: booster actions: " + boosterUses);
 if (automaTiles !== null) console.log("walk:solo: automa tiles: " + automaTiles);
 if (automaExplored !== null) console.log("walk:solo: automa: " + automaExplored + " ships explored");
 if (boardsLine !== null) console.log("walk:solo: boards: " + boardsLine);
@@ -849,6 +946,10 @@ if (expectShipAction && !shipUses.size) {
 }
 if (expectShipFollowUp && !followUps) {
   console.error("walk:solo: WALK_EXPECT_SHIP_FOLLOW_UP=1, but the player made no move a ship's action owed");
+  process.exit(1);
+}
+if (expectBoosterAction && !boosterUses) {
+  console.error("walk:solo: WALK_EXPECT_BOOSTER_ACTION=1, but the player used no round booster's action");
   process.exit(1);
 }
 if (expectShipTile && !shipPieces?.tiles) {

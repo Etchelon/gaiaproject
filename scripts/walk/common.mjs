@@ -283,6 +283,88 @@ export async function checkArtifactsOnPage(p, game, lostFleet) {
   if (ok) return "   artifacts on the page: " + JSON.stringify(page);
   return "ERROR the artifacts on the page: " + JSON.stringify(page) + "; the API lists " + JSON.stringify(want);
 }
+// The round boosters, round and final scoring tiles and advanced tech tiles of a game just created (LF p.3: a Lost Fleet
+// game shuffles its new ones in with the base game's): a base game holds no booster above 9, no round tile above 9, no final
+// tile above 5 and no advanced tile above 14; with a setup that names one of the four lists, the game holds that list in
+// that order. Throws on a miss, as the walks' other creation checks do; answers what it saw, for the log.
+export function checkTiles(game, lostFleet, setup) {
+  const board = game.boardState ?? {};
+  const scoring = board.scoringBoard ?? {};
+  const held = (game.players ?? []).map((pl) => pl.state?.roundBooster?.id).filter((id) => id !== undefined && id !== null);
+  const tiles = {
+    roundBoosters: [...(board.availableRoundBoosters ?? []).map((b) => b.id), ...held],
+    roundScoringTiles: [...(scoring.scoringTiles ?? [])].sort((a, b) => a.roundNumber - b.roundNumber).map((t) => t.tileId),
+    finalScoringTiles: [scoring.finalScoring1?.tileId, scoring.finalScoring2?.tileId],
+    advancedTiles: (board.researchBoard?.tracks ?? []).map((t) => t.advancedTileType),
+  };
+  const seen = JSON.stringify(tiles);
+  if (!lostFleet) {
+    const BASE_MAX = { roundBoosters: 9, roundScoringTiles: 9, finalScoringTiles: 5, advancedTiles: 14 };
+    const beyond = Object.keys(BASE_MAX).filter((k) => tiles[k].some((t) => !(t >= 0 && t <= BASE_MAX[k])));
+    if (beyond.length) throw new Error("the base game read back holds a tile of the Lost Fleet in " + beyond.join(", ") + ": " + seen);
+  }
+  for (const key of Object.keys(tiles)) {
+    if (!setup?.[key]) continue;
+    // a booster taken in the setup leaves the board's list: then the order is lost, the set is not
+    const order = key === "roundBoosters" && held.length ? (l) => [...l].sort((a, b) => a - b) : (l) => l;
+    if (JSON.stringify(order(tiles[key])) !== JSON.stringify(order(setup[key])))
+      throw new Error("the game read back holds the " + key + " " + JSON.stringify(tiles[key]) + ", not the ones the setup names " + JSON.stringify(setup[key]));
+  }
+  return seen;
+}
+// The tiles' pictures on the page, on the tabs "Map", "Research Board" and "Scoring Board" (clicked by a dispatched event, as
+// checkBoardPiecesOnPage clicks them; only what is drawn counts): every picture of the boards (an address holding /Boards/)
+// has loaded and no address holds "undefined"; in a Lost Fleet game the three components about planet types show their
+// revised pictures (LF p.3): no address ends with TECtyp.webp, ADVtyp.webp or FINtyp.webp, and the page shows TECtypLF,
+// ADVtypLF or FINtypLF when the game holds the standard tile 2, the advanced tile 11 or the final tile 2; a base game shows
+// no revised picture. Then back to "Map". Answers an ERROR line on a miss, else "tile pictures: <n> checked".
+export async function checkTilePicturesOnPage(p, game, lostFleet) {
+  const tab = (label) => p.locator("button.tab", { hasText: new RegExp("^\\s*" + label + "\\s*$") }).dispatchEvent("click");
+  const pictures = () =>
+    p.evaluate(() =>
+      [...document.querySelectorAll("img")]
+        .filter((e) => e.getAttribute("src")?.includes("/Boards/") && e.getClientRects().length > 0)
+        .map((e) => ({ src: e.getAttribute("src"), loaded: e.complete && e.naturalWidth > 0 }))
+    );
+  const seen = new Map();
+  for (const label of ["Map", "Research Board", "Scoring Board"]) {
+    await tab(label);
+    let shown = [];
+    // the pictures get a few seconds to load; one that never does is reported below
+    await until(async () => (shown = await pictures()).length > 0 && shown.every((s) => s.loaded), 10000);
+    for (const s of shown) seen.set(s.src, (seen.get(s.src) ?? true) && s.loaded);
+  }
+  await tab("Map");
+  const addresses = [...seen.keys()];
+  const misses = [];
+  if (!addresses.length) misses.push("no picture of the boards is drawn");
+  for (const [src, loaded] of seen) {
+    if (!loaded) misses.push("not loaded: " + src);
+    if (src.includes("undefined")) misses.push("an address holds undefined: " + src);
+  }
+  const research = game.boardState.researchBoard ?? {};
+  const scoring = game.boardState.scoringBoard ?? {};
+  const standard = [...(research.tracks ?? []).map((t) => t.standardTiles?.type), ...(research.freeStandardTiles ?? []).map((t) => t.type)];
+  const advanced = [...(research.tracks ?? []).map((t) => t.advancedTileType), game.boardState.extension?.advancedTile];
+  const final = [scoring.finalScoring1?.tileId, scoring.finalScoring2?.tileId];
+  const revised = [
+    { name: "TECtyp", held: standard.includes(2) },
+    { name: "ADVtyp", held: advanced.includes(11) },
+    { name: "FINtyp", held: final.includes(2) },
+  ];
+  if (lostFleet) {
+    for (const { name, held } of revised) {
+      const old = addresses.filter((a) => a.endsWith("/" + name + ".webp"));
+      if (old.length) misses.push("the base picture in a Lost Fleet game: " + old.join(", "));
+      if (held && !addresses.some((a) => a.endsWith("/" + name + "LF.webp"))) misses.push("the game holds " + name + " but the page shows no " + name + "LF.webp");
+    }
+  } else {
+    const lf = addresses.filter((a) => a.includes("typLF"));
+    if (lf.length) misses.push("a revised picture in a base game: " + lf.join(", "));
+  }
+  if (misses.length) return "ERROR the tile pictures: " + misses.join("; ");
+  return "tile pictures: " + addresses.length + " checked";
+}
 export const gameId = () =>fs.readFileSync(W + "/game-id.txt", "utf8").trim();
 export const gameSlug = () => fs.readFileSync(W + "/game-slug.txt", "utf8").trim();
 export { chromium, latestLink };

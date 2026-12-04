@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic.Catalog;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Actions;
 using Rules.Test.Scenario;
@@ -167,7 +168,7 @@ namespace Rules.Test.Setup
 			g.Play(Race.Taklons, new PlaceInitialStructureAction { TargetHexId = "2-11" });
 			g.Play(Race.Terrans, new PlaceInitialStructureAction { TargetHexId = "3-16" });
 			var drawn = g.Game.BoardState.RoundBoosters.AvailableRoundBooster.Select(b => b.Id).ToList();
-			var leftOut = Enum.GetValues<RoundBoosterType>().First(b => !drawn.Contains(b));
+			var leftOut = GameCatalog.InPlay<RoundBoosterType>(Expansion.None).First(b => !drawn.Contains(b));
 
 			g.Refuses(Race.Taklons, new SelectStartingRoundBoosterAction { Booster = leftOut }, "not available");
 		}

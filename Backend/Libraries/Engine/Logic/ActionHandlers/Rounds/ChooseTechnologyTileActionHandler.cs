@@ -12,6 +12,7 @@ using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Actions;
 using GaiaProject.Engine.Model.Decisions;
+using GaiaProject.Engine.Model.Players;
 
 namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 {
@@ -42,6 +43,8 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 					AdvancedTechnologyTileType.Immediate4PointsPerTradingStation => new PointsGain(playersBuildings.TradingStations * 4, $"advanced tile {tile}"),
 					AdvancedTechnologyTileType.Immediate2PointsPerSector => new PointsGain(numPlayersSectors * 2, $"advanced tile {tile}"),
 					AdvancedTechnologyTileType.Immediate5PointsPerFederation => new PointsGain(Player.State.FederationTokens.Count * 5, $"advanced tile {tile}"),
+					AdvancedTechnologyTileType.Immediate6PointsPerBigBuilding => new PointsGain(BigBuildings(playersBuildings) * 6, $"advanced tile {tile}"),
+					AdvancedTechnologyTileType.Immediate4PointsPerDeepSpaceSector => new PointsGain(LostFleetRules.DeepSpaceSectorsColonizedBy(game, Player.Id) * 4, $"advanced tile {tile}"),
 					_ => null
 				};
 				tileGains.Add(pointsGain);
@@ -191,6 +194,12 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			}
 
 			return effects;
+		}
+
+		/// <summary>The planetary institute and the academies the player has on the map.</summary>
+		private static int BigBuildings(DeployedBuildings buildings)
+		{
+			return (buildings.PlanetaryInstitute ? 1 : 0) + (buildings.AcademyLeft ? 1 : 0) + (buildings.AcademyRight ? 1 : 0);
 		}
 
 		protected override (bool isValid, string errorMessage) Validate(GaiaProjectGame game, ChooseTechnologyTileAction action)

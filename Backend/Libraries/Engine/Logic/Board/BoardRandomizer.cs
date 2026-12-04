@@ -43,8 +43,9 @@ namespace GaiaProject.Engine.Logic.Board
 		public void Randomize()
 		{
 			Board = new BoardState();
-			RandomizeMap();
+			// The scoring tiles first: the final tile for the most asteroids asks the map for at least 6 asteroids (LF p.4)
 			RandomizeRounds();
+			RandomizeMap();
 			RandomizeResearchBoard();
 			RandomizeRoundBoosters();
 			RandomizeFederations();
@@ -128,7 +129,8 @@ namespace GaiaProject.Engine.Logic.Board
 
 		private void RandomizeMap()
 		{
-			var mapService = new MapService(_nPlayers, MapShapeOfTheGame(), _setup?.Map);
+			var finalTiles = new[] { Board.ScoringBoard.FinalScoring1.Id, Board.ScoringBoard.FinalScoring2.Id };
+			var mapService = new MapService(_nPlayers, MapShapeOfTheGame(), _setup?.Map, finalTiles.Contains(FinalScoringTileType.Asteroids));
 			Board.Map = mapService.Map;
 		}
 
@@ -153,7 +155,7 @@ namespace GaiaProject.Engine.Logic.Board
 			var scoringTiles = _setup?.RoundScoringTiles ?? Draw<RoundScoringTileType>(NumberOfRounds);
 			int roundNo = 0;
 
-			var finalScoringTiles = _setup?.FinalScoringTiles ?? Draw<FinalScoringTileType>(NumberOfFinalScoringTiles);
+			var finalScoringTiles = _setup?.FinalScoringTiles ?? DrawFinalScoringTiles();
 
 			var random = new Random();
 			Board.ScoringBoard = new ScoringBoard
@@ -175,6 +177,22 @@ namespace GaiaProject.Engine.Logic.Board
 					Players = _playerIds.Select(playerId => new FinalScoringState.PlayerState { Count = 0, PlayerId = playerId }).ToList()
 				}
 			};
+		}
+
+		/// <summary>
+		/// The two final scoring tiles at random. A dictated map is never turned over for asteroids, so with fewer than 6 the
+		/// tile for the most asteroids stays out of the draw (LF p.4).
+		/// </summary>
+		private FinalScoringTileType[] DrawFinalScoringTiles()
+		{
+			var map = _setup?.Map;
+			if (map == null || MapService.AsteroidsOf(MapShapeOfTheGame(), map) >= LostFleetMapBuilder.MinimumAsteroids)
+			{
+				return Draw<FinalScoringTileType>(NumberOfFinalScoringTiles);
+			}
+			return Shuffled(GameCatalog.InPlay<FinalScoringTileType>(_expansion).Where(t => t != FinalScoringTileType.Asteroids))
+				.Take(NumberOfFinalScoringTiles)
+				.ToArray();
 		}
 
 		private void RandomizeResearchBoard()

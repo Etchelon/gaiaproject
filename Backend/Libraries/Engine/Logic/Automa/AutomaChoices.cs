@@ -189,6 +189,8 @@ namespace GaiaProject.Engine.Logic.Automa
 				FinalScoringTileType.Sectors => AutomaSelection.Prefer(candidates, h => h.TileKind == TileKind.SpaceSector && automaPlanets.All(a => a.SectorId != h.SectorId)),
 				FinalScoringTileType.KnownPlanetTypes => AutomaSelection.Prefer(candidates, h => !automa.State.KnownPlanetTypes.Contains(AsColonized(h.PlanetType!.Value))),
 				FinalScoringTileType.GaiaPlanets => AutomaSelection.Prefer(candidates, h => h.PlanetType is PlanetType.Gaia or PlanetType.Transdim),
+				// The Lost Fleet's final tiles (asteroids, deep space sectors, the distance from the institute to an academy) add
+				// their conditions to the Automa's tiebreaks in slice 8 (LF p.12): until then they prefer nothing
 				_ => candidates
 			};
 		}

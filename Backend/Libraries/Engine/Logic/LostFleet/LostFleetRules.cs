@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic.Board.Map;
+using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Board;
 
@@ -119,17 +121,74 @@ namespace GaiaProject.Engine.Logic.LostFleet
 			return game.BoardState.LostFleet?.Ships.Count(s => HasShuttleOn(s, playerId)) ?? 0;
 		}
 
-		/// <summary>
-		/// The deep space sector tiles on which the player has colonized a planet: a structure of theirs on a planet, or their
-		/// Lost Planet; a Gaiaformer, a satellite or a space station colonizes nothing. 0 on a map without deep space tiles.
-		/// </summary>
+		/// <summary>The number of DeepSpaceSectorsOf. 0 on a map without deep space tiles.</summary>
 		public static int DeepSpaceSectorsColonizedBy(GaiaProjectGame game, string playerId)
+		{
+			return DeepSpaceSectorsOf(game, playerId).Count;
+		}
+
+		/// <summary>
+		/// The deep space sector tiles (their sector ids) on which the player has colonized a planet: a structure of theirs on a
+		/// planet, or their Lost Planet; a Gaiaformer, a satellite or a space station colonizes nothing. Empty on a map without
+		/// deep space tiles.
+		/// </summary>
+		public static IReadOnlyCollection<string> DeepSpaceSectorsOf(GaiaProjectGame game, string playerId)
 		{
 			return game.BoardState.Map.Hexes
 				.Where(h => h.TileKind == TileKind.DeepSpace && h.Buildings.Any(b => b.PlayerId == playerId && Colonizes(b.Type)))
 				.Select(h => h.SectorId)
 				.Distinct()
-				.Count();
+				.ToList();
+		}
+
+		/// <summary>
+		/// Whether a mine in this sector is the player's first there (LF p.14): a space sector not among their colonized sectors,
+		/// or a deep space sector tile not among DeepSpaceSectorsOf; never an interspace tile, which is no sector. Read before the
+		/// mine is on the board.
+		/// </summary>
+		public static bool IsANewSectorFor(GaiaProjectGame game, PlayerInGame player, string sectorId)
+		{
+			// Every space of a tile is of the tile's kind; a map stored before the kinds existed holds space sectors only
+			var kind = game.BoardState.Map.Hexes.FirstOrDefault(h => h.SectorId == sectorId)?.TileKind;
+			return kind switch
+			{
+				TileKind.SpaceSector => !player.State.ColonizedSectors.Contains(sectorId),
+				TileKind.DeepSpace => !DeepSpaceSectorsOf(game, player.Id).Contains(sectorId),
+				_ => false,
+			};
+		}
+
+		/// <summary>
+		/// The asteroids a player has colonized (LF p.15): the asteroid spaces holding a structure of theirs, the Lantids' mine
+		/// beside another player's left out, and one more for the asteroid artifact.
+		/// </summary>
+		public static int AsteroidsColonizedBy(GaiaProjectGame game, PlayerInGame player)
+		{
+			// The Lantids' mine beside another player's adds no planet type: no asteroid colonized either (the author's call 3)
+			var onTheBoard = game.BoardState.Map.Hexes.Count(h =>
+				h.PlanetType == PlanetType.Asteroids
+				&& h.Buildings.Any(b => b.PlayerId == player.Id && Colonizes(b.Type))
+				&& !BuildingUtils.IsLantidsMineOnAnotherPlayersPlanet(player, h));
+			var artifacts = player.State.Artifacts?.Count(a => ArtifactRules.PlanetOf(a) == PlanetType.Asteroids) ?? 0;
+			return onTheBoard + artifacts;
+		}
+
+		/// <summary>
+		/// The spaces from the player's planetary institute to the farther of their academies (LF p.15); 0 without the institute
+		/// or without an academy.
+		/// </summary>
+		public static int InstituteToAcademyDistance(GaiaProjectGame game, string playerId)
+		{
+			var hexes = game.BoardState.Map.Hexes;
+			var institute = hexes.FirstOrDefault(h => h.Buildings.Any(b => b.PlayerId == playerId && b.Type == BuildingType.PlanetaryInstitute));
+			var academies = hexes
+				.Where(h => h.Buildings.Any(b => b.PlayerId == playerId && b.Type is BuildingType.AcademyLeft or BuildingType.AcademyRight))
+				.ToList();
+			if (institute == null || academies.Count == 0)
+			{
+				return 0;
+			}
+			return academies.Max(a => MapService.Distance(institute, a));
 		}
 
 		private static bool Colonizes(BuildingType type)

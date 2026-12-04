@@ -440,10 +440,10 @@ namespace Server.Test
 			{
 				hex.Buildings.Add(Building.Factory.Create(BuildingType.Mine, other, hex.Id, hex.PlanetType));
 			}
-			Assert.Empty(ShipActionHandler.TransdimPlanetsInReach(game, boosted));
+			Assert.Empty(GaiaformingUtils.TransdimPlanetsInReach(game, boosted));
 			var phantom = boosted.Clone();
 			phantom.State.Resources.Qic += 2;
-			Assert.NotEmpty(ShipActionHandler.TransdimPlanetsInReach(game, phantom));
+			Assert.NotEmpty(GaiaformingUtils.TransdimPlanetsInReach(game, phantom));
 		}
 
 		/// <summary>

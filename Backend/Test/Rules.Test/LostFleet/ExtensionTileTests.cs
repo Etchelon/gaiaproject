@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic.Catalog;
 using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Actions;
@@ -188,7 +189,7 @@ namespace Rules.Test.LostFleet
 				});
 			baseGame.Play(Race.Terrans, new QicAction { ActionId = QicActionType.GainTechnologyTile });
 			var onTheBoard = baseGame.Game.BoardState.ResearchBoard.Tracks.Select(t => t.AdvancedTileType).ToList();
-			var elsewhere = Enum.GetValues<AdvancedTechnologyTileType>().First(t => !onTheBoard.Contains(t));
+			var elsewhere = GameCatalog.InPlay<AdvancedTechnologyTileType>(Expansion.None).First(t => !onTheBoard.Contains(t));
 			ExpectNotAvailable(baseGame, TechSteps.Advanced(elsewhere));
 		}
 

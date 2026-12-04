@@ -40,8 +40,8 @@ namespace GaiaProject.Engine.Model.Players
 
 		/// <summary>
 		/// The effect of a spaceship action that the move following it carries out, already paid (LF p.13, p.14): the move's
-		/// handler reads it to accept only that move and to charge nothing for it. Cleared with the other temporary effects
-		/// when that move is made.
+		/// handler reads it to accept only that move and to charge nothing for it. The booster GaiaProjectActionGainPower sets
+		/// InstantGaiaProject too (LF p.14). Cleared with the other temporary effects when that move is made.
 		/// </summary>
 		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public ShipActionEffect? PendingShipEffect { get; set; }

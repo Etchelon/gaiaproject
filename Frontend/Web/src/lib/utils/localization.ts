@@ -43,7 +43,13 @@ const advancedTiles = new Map<AdvancedTechnologyTileType, string>([
 	[AdvancedTechnologyTileType.Pass1PointsPerPlanetType, 'Pass: 1VP x Planet type'],
 	[AdvancedTechnologyTileType.Passive2PointsPerResearchStep, 'Research -> 2VP'],
 	[AdvancedTechnologyTileType.Passive3PointsPerMine, 'Mine -> 3VP'],
-	[AdvancedTechnologyTileType.Passive3PointsPerTradingStation, 'Trading Station -> 3VP']
+	[AdvancedTechnologyTileType.Passive3PointsPerTradingStation, 'Trading Station -> 3VP'],
+	[AdvancedTechnologyTileType.Pass2PointsPerAsteroid, 'Pass: 2VP x Asteroids'],
+	[AdvancedTechnologyTileType.Immediate6PointsPerBigBuilding, '6VP x PI-AC'],
+	[AdvancedTechnologyTileType.Immediate4PointsPerDeepSpaceSector, '4VP x Deep space sector'],
+	[AdvancedTechnologyTileType.Pass2PointsPerDeepSpaceSector, 'Pass: 2VP x Deep space sector'],
+	[AdvancedTechnologyTileType.Passive4PointsPerQicAction, 'Q.I.C. action -> 4VP'],
+	[AdvancedTechnologyTileType.Passive2PointsPerTerraformingStep, 'Terraforming step -> 2VP']
 ]);
 
 const buildings = new Map<BuildingType, string>([
@@ -145,7 +151,11 @@ const roundBoosters = new Map<RoundBoosterType, string>([
 	[RoundBoosterType.PassPointsPerTradingStationsGainOre, 'Pass: 2VP x TS; +1 Ore'],
 	[RoundBoosterType.PassPointsPerResearchLabsGainKnowledge, 'Pass: 3VP x RL; +1 Knw'],
 	[RoundBoosterType.PassPointsPerBigBuildingsGainPower, 'Pass: 4VP x PI-AC; +4 Power'],
-	[RoundBoosterType.PassPointsPerGaiaPlanetsGainCredits, 'Pass: 1VP x Gaia; +4 Credits']
+	[RoundBoosterType.PassPointsPerGaiaPlanetsGainCredits, 'Pass: 1VP x Gaia; +4 Credits'],
+	[RoundBoosterType.PassPointsPerGaiaformerGainOre, 'Pass: 3VP x Gaiaformer; +1 Ore'],
+	[RoundBoosterType.PassPointsPerPlanetTypeGainOre, 'Pass: 1VP x Planet type; +1 Ore'],
+	[RoundBoosterType.PassPointsPerDeepSpaceSectorGainCredits, 'Pass: 2VP x Deep space sector; +3 Credits'],
+	[RoundBoosterType.GaiaProjectActionGainPower, 'ACT: Gaia project at once; +2 Power']
 ]);
 
 const spaceships = new Map<Spaceship, string>([

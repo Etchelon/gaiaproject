@@ -367,6 +367,11 @@ namespace GaiaProject.Server.Games.Views
 						&& ((hasAvailableMines && SomePlanetMightBePaid(player, mapService, 0, 3, 0)) || hasAvailableGaiaformers
 							|| SomeShipMightBeExplored(player, game, 3));
 				}
+				if (player.State.RoundBooster.Id == RoundBoosterType.GaiaProjectActionGainPower)
+				{
+					// The handler's own checks: the Gaia project it owes needs an available Gaiaformer and a Transdim planet in reach
+					canUseOwnRoundBooster = canUseOwnRoundBooster && GaiaformingUtils.CanStartInstantGaiaProject(game, player);
+				}
 
 				if (canUseOwnRoundBooster)
 				{
@@ -507,7 +512,7 @@ namespace GaiaProject.Server.Games.Views
 						{
 							var isInstant = player.State.PendingShipEffect == ShipActionEffect.InstantGaiaProject;
 							Debug.Assert(player.State.RangeBoost.HasValue || isInstant,
-								"A player is mandated to colonize a planet OR start a gaia project only after obtaining temp boost, or to start a gaia project by the T F Mars' action"
+								"A player is mandated to colonize a planet OR start a gaia project only after obtaining temp boost, or to start a gaia project by the T F Mars' action or the booster GaiaProjectActionGainPower"
 							);
 							return isInstant ? GetInstantGaiaProjectAction(player, game) : GetStartGaiaProjectAction(player, game, mapService);
 						}
@@ -891,13 +896,14 @@ namespace GaiaProject.Server.Games.Views
 		}
 
 		/// <summary>
-		/// The Gaia project the T F Mars' action owes (LF p.14): no power tokens move, so none are asked for; the free Transdim
-		/// planets in reach, for a player with an available Gaiaformer, as the handler checks them.
+		/// The Gaia project the T F Mars' action or the booster GaiaProjectActionGainPower owes (LF p.14): no power tokens move,
+		/// so none are asked for; the free Transdim planets in reach, for a player with an available Gaiaformer, as the handler
+		/// checks them.
 		/// </summary>
 		private static AvailableActionViewModel GetInstantGaiaProjectAction(PlayerInGame player, GaiaProjectGame game)
 		{
 			var planets = GaiaformingUtils.HasAvailableGaiaformer(player.State)
-				? ShipActionHandler.TransdimPlanetsInReach(game, player)
+				? GaiaformingUtils.TransdimPlanetsInReach(game, player)
 				: new List<(Hex hex, int requiredQics)>();
 			return new AvailableActionViewModel
 			{
@@ -976,7 +982,7 @@ namespace GaiaProject.Server.Games.Views
 			var boosted = player.Clone();
 			boosted.State.RangeBoost = (boosted.State.RangeBoost ?? 0) + extraRange;
 			return GaiaformingUtils.CanStartGaiaProject(player, game)
-				&& ShipActionHandler.TransdimPlanetsInReach(game, PayableColonization.WithEveryQicForRange(boosted))
+				&& GaiaformingUtils.TransdimPlanetsInReach(game, PayableColonization.WithEveryQicForRange(boosted))
 					.Any(o => PayableColonization.MightPay(player, new ResourcesCost(new Resources { Qic = o.requiredQics }), powerSpentFirst,
 						creditsSpentFirst: creditsSpentFirst, knowledgeSpentFirst: knowledgeSpentFirst));
 		}

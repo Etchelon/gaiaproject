@@ -1,4 +1,11 @@
-import { AdvancedTechnologyTileType, GamePhase, RoundBoosterType, type Spaceship, StandardTechnologyTileType } from '#lib/dto/enums.js';
+import {
+	AdvancedTechnologyTileType,
+	Expansion,
+	GamePhase,
+	RoundBoosterType,
+	type Spaceship,
+	StandardTechnologyTileType
+} from '#lib/dto/enums.js';
 import type { GameStateDto, HexDto, PlayerInfoDto, PlayerInGameDto } from '#lib/dto/interfaces.js';
 
 export type Nullable<T> = T | null;
@@ -21,6 +28,16 @@ export const CENTRAL_HEX_INDEX = 9;
 export const shipActionId = (ship: Spaceship, space: number) => ship * 10 + space;
 
 export const assetUrl = (relativeUrl: string) => `/assets/Resources/${relativeUrl}`;
+
+/** The pictures of the three components about planet types that the Lost Fleet replaces with revised ones (LF p.3). */
+const REVISED_IN_LOST_FLEET = new Set(['TECtyp', 'ADVtyp', 'FINtyp']);
+
+/**
+ * The picture of a tile in this game: the three components the Lost Fleet revises (LF p.3) have their revised picture,
+ * the name followed by LF, in a Lost Fleet game; every other name, and every name in a base game, is returned as it is.
+ */
+export const tilePicture = (name: string, expansion: Expansion | undefined): string =>
+	expansion === Expansion.LostFleet && REVISED_IN_LOST_FLEET.has(name) ? `${name}LF` : name;
 
 export const playerInitials = (player: PlayerInfoDto) => player.username.substring(0, 2);
 
@@ -45,7 +62,11 @@ export const withAspectRatioW = (wTohRatio: number) => `
 	padding-top: ${100 / wTohRatio}%
 `;
 
-const ACTIVATABLE_ROUND_BOOSTERS: RoundBoosterType[] = [RoundBoosterType.BoostRangeGainPower, RoundBoosterType.TerraformActionGainCredits];
+const ACTIVATABLE_ROUND_BOOSTERS: RoundBoosterType[] = [
+	RoundBoosterType.BoostRangeGainPower,
+	RoundBoosterType.TerraformActionGainCredits,
+	RoundBoosterType.GaiaProjectActionGainPower
+];
 
 const ACTIVATABLE_ADVANCED_TILES: AdvancedTechnologyTileType[] = [
 	AdvancedTechnologyTileType.ActionGain1Qic5Credits,

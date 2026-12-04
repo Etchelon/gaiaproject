@@ -100,6 +100,9 @@ namespace Engine.Test.Logic.Automa
 		[InlineData(RoundScoringTileType.PointsPerBigBuilding5, 0, 5)]
 		[InlineData(RoundScoringTileType.PointsPerBigBuilding5Bis, 0, 5)]
 		[InlineData(RoundScoringTileType.PointsPerFederation5, 0, 5)]
+		[InlineData(RoundScoringTileType.PointsPerResearchLab4, 4, 8)]
+		[InlineData(RoundScoringTileType.PointsPerNewSector3, 3, 6)]
+		[InlineData(RoundScoringTileType.PointsPerNewPlanetType3, 4, 6)]
 		public void RoundTileVpWhenPassing(RoundScoringTileType tile, int early, int late)
 		{
 			foreach (var round in new[] { 1, 2, 3 }) Assert.Equal(early, AutomaRules.PassVp(tile, round));

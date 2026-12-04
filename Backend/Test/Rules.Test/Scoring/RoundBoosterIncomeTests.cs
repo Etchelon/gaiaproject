@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic.Catalog;
 using Rules.Test.Scenario;
 using static Rules.Test.Scenario.RuleSteps;
 using static Rules.Test.Scoring.ScoringSteps;
@@ -140,7 +141,7 @@ namespace Rules.Test.Scoring
 		/// </summary>
 		private static (RuleGame G, RuleGame Control, IncomeGained Added) IncomeOver(RoundBoosterType booster, RoundBoosterType measure)
 		{
-			var others = Enum.GetValues<RoundBoosterType>().Except(new[] { booster, measure }).Take(3).ToArray();
+			var others = GameCatalog.InPlay<RoundBoosterType>(Expansion.None).Except(new[] { booster, measure }).Take(3).ToArray();
 			RuleGame NewGame() => StartWithBoosters(others[0], others[1], booster, measure, others[2]);
 			var g = NewGame();
 			var control = NewGame();

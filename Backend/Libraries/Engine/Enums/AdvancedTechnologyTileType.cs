@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel;
 using GaiaProject.Common.Reflection;
+using GaiaProject.Engine.Logic.Catalog;
 
 namespace GaiaProject.Engine.Enums
 {
@@ -49,6 +50,32 @@ namespace GaiaProject.Engine.Enums
 
 		[Description("Trading Station -> 3VP")]
 		Passive3PointsPerTradingStation,
+
+		// The Lost Fleet's six advanced tech tiles (LF p.15; LF art Boards/TechTiles), stored by number: append only
+
+		[ComponentSet(ComponentSet.LostFleet)]
+		[Description("Pass: 2VP x Asteroids")]
+		Pass2PointsPerAsteroid,
+
+		[ComponentSet(ComponentSet.LostFleet)]
+		[Description("6VP x PI-AC")]
+		Immediate6PointsPerBigBuilding,
+
+		[ComponentSet(ComponentSet.LostFleet)]
+		[Description("4VP x Deep space sector")]
+		Immediate4PointsPerDeepSpaceSector,
+
+		[ComponentSet(ComponentSet.LostFleet)]
+		[Description("Pass: 2VP x Deep space sector")]
+		Pass2PointsPerDeepSpaceSector,
+
+		[ComponentSet(ComponentSet.LostFleet)]
+		[Description("Q.I.C. action -> 4VP")]
+		Passive4PointsPerQicAction,
+
+		[ComponentSet(ComponentSet.LostFleet)]
+		[Description("Terraforming step -> 2VP")]
+		Passive2PointsPerTerraformingStep,
 	}
 
 	public static partial class EnumFormatters

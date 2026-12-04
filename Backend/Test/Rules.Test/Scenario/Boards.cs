@@ -30,6 +30,27 @@ namespace Rules.Test.Scenario
 		/// <summary>The artifacts on the Twilight of every 2-player Lost Fleet game of the rule tests, in the order of its places.</summary>
 		public static readonly ArtifactType[] LostFleetArtifacts = { ArtifactType.Immediate3Credits3Ores, ArtifactType.AsteroidMine };
 
+		// The tiles every Lost Fleet game of the rule tests is created with unless the test names others: base tiles only, so
+		// that the expansion's new tiles, shuffled into the draws, never change what an earlier test measures; round 1 scores
+		// no mine and no research step, and no booster gives VP for passing.
+
+		/// <summary>The round scoring tiles of rounds 1 to 6.</summary>
+		public static readonly RoundScoringTileType[] LostFleetRoundTiles =
+		{
+			RoundScoringTileType.PointsPerTradingStation3, RoundScoringTileType.PointsPerMine2, RoundScoringTileType.PointsPerTradingStation4,
+			RoundScoringTileType.PointsPerGaiaPlanet3, RoundScoringTileType.PointsPerGaiaPlanet4, RoundScoringTileType.PointsPerBigBuilding5,
+		};
+
+		/// <summary>The first and the second final scoring tile.</summary>
+		public static readonly FinalScoringTileType[] LostFleetFinalTiles = { FinalScoringTileType.BuildingsOnTheMap, FinalScoringTileType.Satellites };
+
+		/// <summary>The five round boosters of a 2-player game, the Automa counted as a player in the solo game.</summary>
+		public static readonly RoundBoosterType[] LostFleetBoosters =
+		{
+			RoundBoosterType.GainOreGainKnowledge, RoundBoosterType.GainPowerTokensGainOre, RoundBoosterType.GainCreditsGainQic,
+			RoundBoosterType.TerraformActionGainCredits, RoundBoosterType.BoostRangeGainPower,
+		};
+
 		// The home-planet hexes of each planet type, in the order the default setup takes them: first the hexes where the
 		// rulebook's first game places its factions for that player count (RB p.7), then one hex per sector in the map's
 		// sector order, so that the other starting mines never stand next to each other.
@@ -90,7 +111,7 @@ namespace Rules.Test.Scenario
 				ResearchBoard = ResearchBoard(players),
 				RoundBoosters = new RoundBoosters
 				{
-					AvailableRoundBooster = Enum.GetValues<RoundBoosterType>()
+					AvailableRoundBooster = GameCatalog.InPlay<RoundBoosterType>(Expansion.None)
 						.Take(players + 3)
 						.Select(booster => new RoundBoosters.RoundBoosterTile { Id = booster, PlayerId = null })
 						.ToArray(),
@@ -191,7 +212,7 @@ namespace Rules.Test.Scenario
 
 		private static ScoringBoard ScoringBoard(string[] playerIds)
 		{
-			var finalScoringTiles = Enum.GetValues<FinalScoringTileType>().Take(NumberOfFinalScoringTiles).ToArray();
+			var finalScoringTiles = GameCatalog.InPlay<FinalScoringTileType>(Expansion.None).Take(NumberOfFinalScoringTiles).ToArray();
 			FinalScoringState FinalScoring(FinalScoringTileType tile) => new()
 			{
 				Id = tile,
@@ -199,7 +220,7 @@ namespace Rules.Test.Scenario
 			};
 			return new ScoringBoard
 			{
-				ScoringTiles = Enum.GetValues<RoundScoringTileType>()
+				ScoringTiles = GameCatalog.InPlay<RoundScoringTileType>(Expansion.None)
 					.Take(NumberOfRounds)
 					.Select((tile, i) => new ScoringTile { Id = tile, RoundNumber = i + 1 })
 					.ToArray(),
@@ -212,7 +233,7 @@ namespace Rules.Test.Scenario
 		{
 			// The catalog's base members: the tiles of the Lost Fleet's ships never lie on the research board
 			var standardTiles = GameCatalog.InPlay<StandardTechnologyTileType>(Expansion.None);
-			var advancedTiles = Enum.GetValues<AdvancedTechnologyTileType>();
+			var advancedTiles = GameCatalog.InPlay<AdvancedTechnologyTileType>(Expansion.None);
 			var tracks = Enum.GetValues<ResearchTrackType>().Select((track, n) => new ResearchTrack
 			{
 				Id = track,

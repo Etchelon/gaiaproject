@@ -292,6 +292,17 @@ namespace GaiaProject.Engine.Logic.Utils
 				case RoundBoosterType.TerraformActionGainCredits:
 					incomes.Add(new ResourceIncome { Credits = 2 });
 					break;
+				// LF p.14: "income (1 ore, 3 credits, or 2 power)"
+				case RoundBoosterType.PassPointsPerGaiaformerGainOre:
+				case RoundBoosterType.PassPointsPerPlanetTypeGainOre:
+					incomes.Add(new ResourceIncome { Ores = 1 });
+					break;
+				case RoundBoosterType.PassPointsPerDeepSpaceSectorGainCredits:
+					incomes.Add(new ResourceIncome { Credits = 3 });
+					break;
+				case RoundBoosterType.GaiaProjectActionGainPower:
+					incomes.Add(new PowerIncome { Power = 2 });
+					break;
 			}
 			return incomes
 				.Select(inc =>

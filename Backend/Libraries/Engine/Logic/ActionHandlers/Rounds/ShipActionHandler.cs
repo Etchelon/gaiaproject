@@ -74,6 +74,11 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 				Credits = cost.Credits,
 			}));
 			effects.Add(new ShipActionUsedEffect(action.Ship, action.Space));
+			// LF art ADVact: a space paid with Q.I.C. is a Q.I.C. action (the author's call 7)
+			if (cost.Qic > 0 && Player.State.AdvancedTechnologyTiles.Any(t => t.Id == AdvancedTechnologyTileType.Passive4PointsPerQicAction))
+			{
+				effects.Add(new PointsGain(4, "Advanced tile"));
+			}
 
 			PendingDecision decision = null;
 			switch (_space.Effect)
@@ -192,8 +197,7 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 				case ShipActionEffect.InstantGaiaProject:
 					{
 						// The cost paid here holds no Q.I.C., so the reach the Gaia project will have is the reach now
-						var canStart = GaiaformingUtils.HasAvailableGaiaformer(Player.State) && TransdimPlanetsInReach(game, Player).Any();
-						return canStart ? null : "You cannot start a Gaia project now.";
+						return GaiaformingUtils.CanStartInstantGaiaProject(game, Player) ? null : "You cannot start a Gaia project now.";
 					}
 				case ShipActionEffect.AsteroidMine:
 					{
@@ -251,17 +255,6 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 
 		// The targets of the moves the spaces leave owed, as the handlers of those moves check them, for this handler's checks
 		// and for the server's offer of the owed move
-
-		/// <summary>
-		/// The Transdim planets a Gaia project can start on, with the Q.I.C. their range needs: in reach with the player's Q.I.C.,
-		/// not turned into Gaia planets yet, with no building (StartGaiaProjectActionHandler's checks of the planet).
-		/// </summary>
-		public static List<(Hex hex, int requiredQics)> TransdimPlanetsInReach(GaiaProjectGame game, PlayerInGame player)
-		{
-			return new MapService(game.BoardState.Map).GetHexesReachableBy(player)
-				.Where(o => o.hex.PlanetType == PlanetType.Transdim && !(o.hex.WasGaiaformed ?? false) && !o.hex.Buildings.Any())
-				.ToList();
-		}
 
 		/// <summary>
 		/// The asteroids the Eclipse's mine can go on, with the Q.I.C. their range needs: in reach with the player's Q.I.C., free,

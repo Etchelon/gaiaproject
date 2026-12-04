@@ -1,8 +1,12 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
+using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic.Board.Map;
 using GaiaProject.Engine.Logic.Entities.Effects.Costs;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Actions;
+using GaiaProject.Engine.Model.Board;
 using GaiaProject.Engine.Model.Players;
 
 namespace GaiaProject.Engine.Logic.Utils
@@ -43,10 +47,39 @@ namespace GaiaProject.Engine.Logic.Utils
 			return playerState;
 		}
 
+		/// <summary>
+		/// The Gaiaformers a player has gained and not used up on asteroids (LF p.14): on the faction board, on a planet, or in the
+		/// Gaia area (the Bal T'aks).
+		/// </summary>
+		public static int GaiaformersOf(PlayerState state)
+		{
+			return state.Gaiaformers.Count(gf => gf.Unlocked && !gf.Retired);
+		}
+
 		/// <summary>Unlocked, available and not retired: one a Gaia project can send.</summary>
 		public static bool HasAvailableGaiaformer(PlayerState state)
 		{
 			return state.Gaiaformers.Any(gf => gf.Unlocked && gf.Available && !gf.Retired);
+		}
+
+		/// <summary>
+		/// The Transdim planets a Gaia project can start on, with the Q.I.C. their range needs: in reach with the player's Q.I.C.,
+		/// not turned into Gaia planets yet, with no building (StartGaiaProjectActionHandler's checks of the planet).
+		/// </summary>
+		public static List<(Hex hex, int requiredQics)> TransdimPlanetsInReach(GaiaProjectGame game, PlayerInGame player)
+		{
+			return new MapService(game.BoardState.Map).GetHexesReachableBy(player)
+				.Where(o => o.hex.PlanetType == PlanetType.Transdim && !(o.hex.WasGaiaformed ?? false) && !o.hex.Buildings.Any())
+				.ToList();
+		}
+
+		/// <summary>
+		/// Whether the player can start a Gaia project that needs no power token (a ship's space, the Gaia project booster): an
+		/// available Gaiaformer and a Transdim planet in reach. The one check of the handlers that refuse it and of the server's offer.
+		/// </summary>
+		public static bool CanStartInstantGaiaProject(GaiaProjectGame game, PlayerInGame player)
+		{
+			return HasAvailableGaiaformer(player.State) && TransdimPlanetsInReach(game, player).Any();
 		}
 
 		/// <summary>

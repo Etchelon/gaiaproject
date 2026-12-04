@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel;
 using GaiaProject.Common.Reflection;
+using GaiaProject.Engine.Logic.Catalog;
 
 namespace GaiaProject.Engine.Enums
 {
@@ -33,7 +34,25 @@ namespace GaiaProject.Engine.Enums
 		PassPointsPerBigBuildingsGainPower,
 
 		[Description("Pass: 1VP x Gaia; +4 Credits")]
-		PassPointsPerGaiaPlanetsGainCredits
+		PassPointsPerGaiaPlanetsGainCredits,
+
+		// The Lost Fleet's four boosters (LF p.14, Appendix III), stored by number: append only
+
+		[Description("Pass: 3VP x Gaiaformer; +1 Ore")]
+		[ComponentSet(ComponentSet.LostFleet)]
+		PassPointsPerGaiaformerGainOre,
+
+		[Description("Pass: 1VP x Planet type; +1 Ore")]
+		[ComponentSet(ComponentSet.LostFleet)]
+		PassPointsPerPlanetTypeGainOre,
+
+		[Description("Pass: 2VP x Deep space sector; +3 Credits")]
+		[ComponentSet(ComponentSet.LostFleet)]
+		PassPointsPerDeepSpaceSectorGainCredits,
+
+		[Description("ACT: Gaia project at once; +2 Power")]
+		[ComponentSet(ComponentSet.LostFleet)]
+		GaiaProjectActionGainPower,
 	}
 
 	public static partial class EnumFormatters

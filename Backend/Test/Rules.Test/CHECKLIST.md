@@ -594,7 +594,7 @@ Sources: `LF p.N` is the rulebook of the expansion (English, v1.0, 2024); `LF ar
 | LF-MAP-09 | In the solo game the board lies so that a straight line of 5 spaces runs along its top | LF p.11 | tested |
 | LF-MAP-10 | With 3 players the board uses sectors 01 to 10 without 08, eight interspace tiles and eight deep space sector tiles | LF p.4 | not-implemented |
 | LF-MAP-11 | With 4 players the board uses all ten sectors with two of the sectors 01 to 04 in the centre, ten interspace tiles and eight deep space sector tiles | LF p.5 | not-implemented |
-| LF-MAP-12 | When the final scoring tile for the most asteroids is in play and fewer than 6 asteroids are on the board, deep space sector tile 16 is turned over | LF p.4 | not-implemented |
+| LF-MAP-12 | When the final scoring tile for the most asteroids is in play and fewer than 6 asteroids are on the board, deep space sector tile 16 is turned over | LF p.4 | tested |
 | LF-MAP-13 | The last player may rotate the space sector tiles before factions are chosen, but not the deep space sector tiles or the interspace tiles | LF p.4 | tested |
 | LF-MAP-14 | A space with a spaceship is not empty space: no satellite, no lost planet and no space station can be placed on it | LF p.10 | tested |
 | LF-MAP-15 | The empty spaces of deep space sector tiles are empty space like any other | LF p.10 | tested |
@@ -713,3 +713,30 @@ Sources: `LF p.N` is the rulebook of the expansion (English, v1.0, 2024); `LF ar
 | LF-BOARD-10 | Economy tile, power side: level 3 earns 1 ore and 2 credits and charges 3 power in each income phase; level 4 earns 2 ore and 2 credits and charges 2 power | LF p.6; LF art Boards/Overlays/EconomyPower.webp | tested |
 | LF-BOARD-11 | Economy tile, VP side: level 3 earns 1 ore, 3 credits and 1 VP in each income phase; level 4 earns 2 ore, 4 credits and 1 VP | LF p.6; LF art Boards/Overlays/EconomyVP.webp | tested |
 | LF-BOARD-12 | The tile covers the income of levels 3 and 4 only: levels 1, 2 and 5 of the Economy area and the 3 power charged on reaching level 3 are as the board prints them | LF p.6; RB p.22 | tested |
+
+### Tiles
+
+| Id | Rule | Source | Status |
+|----|------|--------|--------|
+| LF-TILE-01 | New booster 1: income of 1 ore; when passing, 3 VP for each Gaiaformer of the player, on the faction board or on a planet, and none for a Gaiaformer used for asteroids | LF p.14; LF art Boards/RoundBoosters/BOOgfm.webp | tested |
+| LF-TILE-02 | New booster 2: income of 1 ore; when passing, 1 VP for each planet type colonized | LF p.14; LF art Boards/RoundBoosters/BOOtyp.webp | tested |
+| LF-TILE-03 | New booster 3: income of 3 credits; when passing, 2 VP for each deep space sector in which the player has colonized at least one planet | LF p.14; LF art Boards/RoundBoosters/BOOdsp.webp | tested |
+| LF-TILE-04 | New booster 4: income of charging 2 power | LF p.14; LF art Boards/RoundBoosters/BOOgpr.webp | tested |
+| LF-TILE-05 | New booster 4: special action, start a Gaia project without moving power tokens to the Gaia area; the Transdim planet, in range (Q.I.C. may extend it), becomes a Gaia planet at once, so that the mine and the Gaiaformer's return can follow in the same round; once per round, not combinable with another action | LF p.14 | tested |
+| LF-TILE-06 | Round tile: 4 VP for each upgrade to a research lab | LF p.14; LF art Boards/ScoringTiles/RNDlab.webp | tested |
+| LF-TILE-07 | Round tile: 3 VP for each mine built in a space sector or a deep space sector the player had not colonized before; interspace tiles are no sectors | LF p.14; LF art Boards/ScoringTiles/RNDsec.webp | tested |
+| LF-TILE-08 | Round tile: 3 VP for each mine built on a planet type the player had not colonized before | LF p.14; LF art Boards/ScoringTiles/RNDtyp.webp | tested |
+| LF-TILE-09 | When the Automa passes it scores the VP printed at the top of a new round tile, for rounds 1 to 3 and 4 to 6: 4 and 8 (research lab), 3 and 6 (sector), 4 and 6 (planet type) | LF art Boards/ScoringTiles | tested |
+| LF-TILE-10 | An asteroid or a protoplanet held through an artifact is a planet type for the round tile about new planet types, and belongs to no sector | LF p.15 | tested |
+| LF-TILE-11 | Final tile: most asteroids colonized, the asteroid artifact counting as one; the neutral player ranks at 3 | LF p.15; LF art Boards/FinalScoring/FINast.webp | tested |
+| LF-TILE-12 | Final tile: most deep space sectors with at least one colonized planet, the Lost Planet counting as one; the neutral player ranks at 3 | LF p.15; LF art Boards/FinalScoring/FINdsp.webp | tested |
+| LF-TILE-13 | Final tile: the longest distance, counted as range, from the player's planetary institute to one of their academies; the neutral player ranks at 8 | LF p.15; LF art Boards/FinalScoring/FINdst.webp | tested |
+| LF-TILE-14 | A player without a planetary institute or without an academy scores nothing on the distance tile | LF p.15 | tested |
+| LF-TILE-15 | In a Lost Fleet game the neutral player ranks at 6 on the final tile for planet types | LF p.3; LF art Boards/FinalScoring/FINtypLF.webp | tested |
+| LF-TILE-16 | Advanced tile: when passing, 2 VP for each asteroid colonized, the asteroid artifact counting as one | LF p.15; LF art Boards/TechTiles/ADVastP.webp | tested |
+| LF-TILE-17 | Advanced tile: 6 VP at once for each planetary institute and academy | LF p.15; LF art Boards/TechTiles/ADVpiaV.webp | tested |
+| LF-TILE-18 | Advanced tile: 4 VP at once for each deep space sector in which the player has colonized at least one planet | LF p.15; LF art Boards/TechTiles/ADVdspV.webp | tested |
+| LF-TILE-19 | Advanced tile: when passing, 2 VP for each deep space sector in which the player has colonized at least one planet | LF art Boards/TechTiles/ADVdspP.webp | tested |
+| LF-TILE-20 | Advanced tile: 4 VP each time the player uses a Q.I.C. action | LF art Boards/TechTiles/ADVact.webp | tested |
+| LF-TILE-21 | Advanced tile: 2 VP for each terraforming step, however it is taken | LF art Boards/TechTiles/ADVter.webp | tested |
+| LF-TILE-22 | The new round boosters, round scoring tiles, final scoring tiles and advanced tech tiles are shuffled in with those of the base game; a base game uses none of them | LF p.3 | tested |

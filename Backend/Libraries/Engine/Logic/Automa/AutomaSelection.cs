@@ -1,18 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GaiaProject.Engine.Logic.Board.Map;
 using GaiaProject.Engine.Model.Board;
 
 namespace GaiaProject.Engine.Logic.Automa
 {
 	public static class AutomaSelection
 	{
-		public static int Distance(Hex a, Hex b)
-		{
-			var dColumn = Math.Abs(a.Column - b.Column);
-			var dRow = Math.Abs(a.Row - b.Row);
-			return Math.Max(dColumn, (dRow + dColumn) / 2);
-		}
+		public static int Distance(Hex a, Hex b) => MapService.Distance(a, b);
 
 		// Columns left to right, each from the bottom up.
 		public static IReadOnlyList<Hex> BoardOrder(IEnumerable<Hex> hexes) =>

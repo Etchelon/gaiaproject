@@ -35,6 +35,21 @@ namespace Rules.Test.LostFleet
 			Assert.Equal(expected, ((IEnumerable)inPlay!).Cast<object>().Count());
 		}
 
+		[Theory]
+		[Trait("Kind", "Other")]
+		[InlineData(typeof(RoundBoosterType), 14)]            // LF p.3: the new ones shuffled in with the base game's
+		[InlineData(typeof(RoundScoringTileType), 13)]        // LF p.3
+		[InlineData(typeof(FinalScoringTileType), 9)]         // LF p.3
+		[InlineData(typeof(AdvancedTechnologyTileType), 21)]  // LF p.3
+		public void ALostFleetGameAddsTheNewTiles(Type component, int inPlay)
+		{
+			var components = typeof(GameCatalog).GetMethod(nameof(GameCatalog.InPlay))!
+				.MakeGenericMethod(component)
+				.Invoke(null, new object[] { Expansion.LostFleet });
+
+			Assert.Equal(inPlay, ((IEnumerable)components!).Cast<object>().Count());
+		}
+
 		[Fact]
 		[Trait("Rule", "LF-OPT-02")]
 		public void ABaseGameOffersTheFourteenFactions()

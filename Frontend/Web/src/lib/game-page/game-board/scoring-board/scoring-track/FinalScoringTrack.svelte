@@ -4,22 +4,28 @@
 	const WIDTH_TO_HEIGHT_RATIO = 4.85;
 	const TILE_WIDTH_TO_HEIGHT_RATIO = 1.6;
 
-	const finalScoringTileNames = new Map<FinalScoringTileType, string>([
-		[FinalScoringTileType.BuildingsInAFederation, 'FINfed'],
-		[FinalScoringTileType.BuildingsOnTheMap, 'FINbld'],
-		[FinalScoringTileType.KnownPlanetTypes, 'FINtyp'],
-		[FinalScoringTileType.GaiaPlanets, 'FINgai'],
-		[FinalScoringTileType.Sectors, 'FINsec'],
-		[FinalScoringTileType.Satellites, 'FINsat']
-	]);
+	const finalScoringTileNames: Record<FinalScoringTileType, string> = {
+		[FinalScoringTileType.BuildingsInAFederation]: 'FINfed',
+		[FinalScoringTileType.BuildingsOnTheMap]: 'FINbld',
+		[FinalScoringTileType.KnownPlanetTypes]: 'FINtyp',
+		[FinalScoringTileType.GaiaPlanets]: 'FINgai',
+		[FinalScoringTileType.Sectors]: 'FINsec',
+		[FinalScoringTileType.Satellites]: 'FINsat',
+		[FinalScoringTileType.Asteroids]: 'FINast',
+		[FinalScoringTileType.DeepSpaceSectors]: 'FINdsp',
+		[FinalScoringTileType.InstituteToAcademyDistance]: 'FINdst',
+	};
 </script>
 
 <script lang="ts">
 	import type { FinalScoringStateDto } from '#lib/dto/interfaces.js';
-	import { assetUrl } from '#lib/utils/miscellanea.js';
+	import { assetUrl, tilePicture } from '#lib/utils/miscellanea.js';
+	import { getGamePageContext } from '../../../GamePage.context.js';
 	import PlayerFinalScoringAdvancement from './PlayerFinalScoringAdvancement.svelte';
 
 	let { scoring, width }: { scoring: FinalScoringStateDto; width: number } = $props();
+
+	const { store } = getGamePageContext();
 
 	const height = $derived(width / WIDTH_TO_HEIGHT_RATIO);
 </script>
@@ -34,7 +40,7 @@
 			{/each}
 		</div>
 		<div class="tile" style:width={`${height * TILE_WIDTH_TO_HEIGHT_RATIO}px`}>
-			<img class="wh-full" src={assetUrl(`Boards/FinalScoring/${finalScoringTileNames.get(scoring.tileId)}.webp`)} alt="" />
+			<img class="wh-full" src={assetUrl(`Boards/FinalScoring/${tilePicture(finalScoringTileNames[scoring.tileId], store.game.expansion)}.webp`)} alt="" />
 		</div>
 	</div>
 </div>

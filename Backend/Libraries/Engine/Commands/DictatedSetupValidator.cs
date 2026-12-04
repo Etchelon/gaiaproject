@@ -42,6 +42,7 @@ namespace GaiaProject.Engine.Commands
 				?? ValidateList(setup.AdvancedTiles, AdvancedTiles, "advanced tech tiles", expansion)
 				?? ValidateFactions(setup.Factions, seats, options)
 				?? ValidateMap(setup.Map, options)
+				?? ValidateAsteroidMinimum(setup.Map, setup.FinalScoringTiles, options)
 				?? ValidateAutomaShip(setup.AutomaShip, options)
 				?? ValidateShips(setup.Ships, options)
 				?? ValidateEconomyTile(setup.EconomyTile, options)
@@ -103,6 +104,22 @@ namespace GaiaProject.Engine.Commands
 				?? ValidateRange(map.DeepSpaceTurns, LostFleetMapBuilder.DeepSpaceTurns, "a turn of a deep space tile")
 				?? ValidateInterspace(map.Interspace, shape)
 				?? ValidateNeighbours(map, shapeId);
+		}
+
+		/// <summary>
+		/// The final scoring tile for the most asteroids needs at least 6 on the board (LF p.4). A legal dictated map is never
+		/// turned over to reach them, so one that falls short is refused with that tile.
+		/// </summary>
+		private static string ValidateAsteroidMinimum(DictatedMap map, FinalScoringTileType[] finalTiles, GameOptions options)
+		{
+			if (map == null || finalTiles?.Contains(FinalScoringTileType.Asteroids) != true)
+			{
+				return null;
+			}
+			var asteroids = MapService.AsteroidsOf(LostFleetShape(options), map);
+			return asteroids < LostFleetMapBuilder.MinimumAsteroids
+				? $"The dictated map holds {asteroids} asteroids: the final scoring tile for the most asteroids needs at least {LostFleetMapBuilder.MinimumAsteroids}."
+				: null;
 		}
 
 		/// <summary>

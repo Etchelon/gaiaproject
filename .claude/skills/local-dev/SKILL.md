@@ -147,6 +147,16 @@ first such request after the stack is up. With the stack up the line is
   no `ships`. A miss stops the walk. `pnpm walk` then checks them on the page, in a Lost Fleet game only, after its
   other page checks (`checkArtifactsOnPage`): the tab "Ships" holds one drawn `[data-artifact="<n>"]` for each artifact
   the API lists and no other, else an ERROR line; then back to "Map".
+  Both walks also check the tiles of the game read back (`checkTiles` in `scripts/walk/common.mjs`): a base game holds no
+  round booster above 9, no round scoring tile above 9, no final scoring tile above 5 and no advanced tech tile above 14;
+  with a setup that names `roundBoosters`, `roundScoringTiles`, `finalScoringTiles` or `advancedTiles`, the game holds that
+  list in that order. A miss stops the walk. Then the tiles' pictures (`checkTilePicturesOnPage`; `pnpm walk` after its
+  other page checks, `pnpm walk:solo` once when the rounds begin), on the tabs "Map", "Research Board" and "Scoring Board"
+  (only what is drawn counts): every `img` whose address holds `/Boards/` has loaded and no address holds `undefined`; in a
+  Lost Fleet game no address ends with `TECtyp.webp`, `ADVtyp.webp` or `FINtyp.webp`, and the page shows `TECtypLF.webp`,
+  `ADVtypLF.webp` or `FINtypLF.webp` when the game holds the standard tile 2, the advanced tile 11 or the final tile 2 (the
+  revised components, LF p.3); in a base game no address holds `typLF`. A miss is an ERROR line; else the walk logs
+  `tile pictures: <n> checked`. Then back to "Map".
 - `WALK_SETUP=<path of a JSON file holding a setup>`: the walk creates the game by the API with that setup (factions
   and tiles as named; the API takes it in Development only) instead of by the form, e.g.
   `scripts/fixtures/setups/base-2p.json` (Xenos for the creator, Terrans for the other player). In a solo Lost Fleet
@@ -164,6 +174,15 @@ first such request after the stack is up. With the stack up the line is
   only (not the solo game), the setup key `artifacts` lists the artifacts laid on the Twilight's places, in order: as
   many `ArtifactType` numbers (0 to 12) as players, all different; without it they are drawn at random.
   `lost-fleet-2p.json` names `[1,4]` (3 credits and 3 ore; the asteroid mine).
+  Two fixtures put all sixteen new tiles of the Lost Fleet and the three revised pictures on a page:
+  `scripts/fixtures/setups/lost-fleet-2p-tiles.json` is `lost-fleet-2p.json` with `"roundScoringTiles":[12,11,10,3,4,5]`,
+  `"finalScoringTiles":[7,8]`, `"roundBoosters":[10,11,12,13,0]` and `"advancedTiles":[15,16,17,18,19,20]` (the three new
+  round tiles, the deep space and distance final tiles, the four new boosters, the six new advanced tiles);
+  `scripts/fixtures/setups/lost-fleet-solo-tiles.json` is `lost-fleet-solo-planets.json` with
+  `"roundScoringTiles":[10,11,12,0,1,2]`, `"finalScoringTiles":[6,2]` (the asteroid tile, legal on its map of 8 asteroids,
+  and the revised planet-type tile), `"roundBoosters":[0,1,2,3,13]`, `"standardTiles":[2,0,1,3,4,5,6,7,8]` (the revised
+  planet-type standard tile), `"advancedTiles":[15,16,17,18,19,20]` and `"extraAdvancedTile":11` (the revised planet-type
+  advanced tile on the extension).
 - Three more variables aim the two-player walk (`pnpm walk`, `pnpm walk:full`; `scripts/walk/06-round.mjs` reads the
   first and the last): `WALK_START_HEXES=<id,id,...>`: in the setup, the first hex of the list among the clickable ones
   (their `data-hex-id`) is clicked (each player is offered only hexes of its own planet type, so one list serves both
@@ -206,7 +225,7 @@ first such request after the stack is up. With the stack up the line is
   turns of the rounds (`STEPS`), the server playing the Automa's turns, and prints `walk:solo: 8 steps` and
   `walk:solo: game <id>` (also in `.walk/game-id.txt`). It takes the walk's variables (`WALK_API_URL`,
   `WALK_APP_URL`, `WALK_EXPANSION=lost-fleet`, `WALK_TIMEOUT_MIN`); its turns are logged live to `.walk/solo.log`.
-  Fourteen more aim it: `WALK_SETUP=<file>` creates the game by the API with that setup (one faction, the player's) instead
+  Sixteen more aim it: `WALK_SETUP=<file>` creates the game by the API with that setup (one faction, the player's) instead
   of by the form; `WALK_AUTOMA_FACTION=<Race number>` is the Automa's faction in that game (random without it; it may not
   have the player's colour); `WALK_START_HEXES=<id,id,...>` names the hexes the player's starting structures go on, in
   order, when they are offered; `WALK_PREFER` takes a comma-separated list: `new-planets` picks, among the hexes
@@ -239,6 +258,15 @@ first such request after the stack is up. With the stack up the line is
   "Scoring Board"; when the layer inside `[data-extension-tile]` is clickable it clicks it, clicks the first clickable
   standard tile of its own that the page then asks for, confirms and makes the research step with its usual choice; when
   it is not clickable it chooses as without this value (a ship's tile first with `ship-pieces`).
+  `booster-action`: "Use Round Booster" is chosen whenever it is offered, before the other preferences, and confirmed;
+  the move it owes follows at once (among the hexes offered, the first whose `requiredQics` is 0 in the game read from the
+  API, else the first offered; then Confirm). With `GaiaProjectActionGainPower` (13) the walk then reads the game: the hex
+  must be a Gaia planet holding the player's Gaiaformer and the player's power tokens in the Gaia area what they were
+  before (an ERROR line otherwise). At the end it prints `walk:solo: booster actions: <n>` (the times the player's booster
+  was seen used right after its own move); `WALK_EXPECT_BOOSTER_ACTION=1` makes the walk exit 1 when `<n>` is 0.
+  `WALK_BOOSTER=<n>` (a `RoundBoosterType` number, 0 to 13): the player takes that booster whenever it is among those
+  offered (known by its picture), in the setup and when passing, else the first offered as without it; when the rounds
+  begin the walk prints `walk:solo: booster <n>`, the booster the player holds.
   `WALK_STARTING_VPS=<n>` is the `startingVPs` of a game created with `WALK_SETUP` (10 without it; set without
   `WALK_SETUP` the walk exits 2). At the end of a Lost Fleet game it prints `walk:solo: boards: economy tile <power|vp>,
   Economy level <n>, income <v> VP, extension tile <there|taken>` (from the API: `researchBoard.economyTile`, the player's
@@ -286,6 +314,18 @@ first such request after the stack is up. With the stack up the line is
   Twilight). The artifacts taken in a recorded game: `2p-artifact-lost-fleet` (the command of the two-player walk's
   variables above, with `WALK_API_URL`/`WALK_APP_URL` as needed: its 20 steps pass, each player takes an artifact,
   `walk: artifacts: p1 1, p2 1`; its live check 2 fails as on main).
+  The new tiles in recorded games (`WALK_API_URL`/`WALK_APP_URL` as needed): `opening-2p-tiles-lost-fleet` came from
+  `WALK_EXPANSION=lost-fleet WALK_SETUP=scripts/fixtures/setups/lost-fleet-2p-tiles.json node scripts/walk/walk.mjs`
+  (its 12 steps pass and its picture check, `tile pictures: 41 checked`; its live check 2 fails as on main), and
+  `solo-tiles-lost-fleet` from `WALK_EXPANSION=lost-fleet WALK_SETUP=scripts/fixtures/setups/lost-fleet-solo-tiles.json
+  WALK_AUTOMA_FACTION=11 WALK_START_HEXES=1-7,3-16 WALK_BOOSTER=13 WALK_PREFER=booster-action WALK_EXPECT_BOOSTER_ACTION=1
+  STEPS=8 node scripts/walk/solo.mjs` (the Terrans take `GaiaProjectActionGainPower` and use it on their first turn on the
+  Transdim planet 1-10, the one they reach without a Q.I.C.; it prints `walk:solo: booster 13` and `walk:solo: booster
+  actions: 1`). The Automa takes its booster first, by the place its setup card names: about one game in five it takes
+  13, the walk prints another booster and fails for `WALK_EXPECT_BOOSTER_ACTION=1`; run it again (a new game draws the
+  card anew). The same solo command with `WALK_FULL=1 WALK_PREFER=booster-action,ships,ship-actions` in place of
+  `WALK_PREFER=booster-action WALK_EXPECT_BOOSTER_ACTION=1 STEPS=8` plays a whole game with the new tiles (not recorded);
+  its final scoring ranks the asteroid tile and the revised planet-type tile.
 - `pnpm container:smoke`, from the repository root, builds the server image
   (`docker build Backend`, tagged `gaiaproject-server:smoke`) and runs it against the local stack: it needs
   Docker and the running Supabase stack, uses port 5081 (and 9090 inside one

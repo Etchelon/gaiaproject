@@ -17,7 +17,7 @@ namespace Rules.Test.LostFleet
 	{
 		private const int Games = 20;
 
-		private static readonly AdvancedTechnologyTileType[] FirstSix = Enum.GetValues<AdvancedTechnologyTileType>().Take(6).ToArray();
+		private static readonly AdvancedTechnologyTileType[] FirstSix = GameCatalog.InPlay<AdvancedTechnologyTileType>(Expansion.None).Take(6).ToArray();
 
 		private static List<RuleGame> TwoPlayerGames() =>
 			Enumerable.Range(0, Games).Select(_ => RuleGame.Create(2, new GameOptions { GameName = "Boards", Expansion = Expansion.LostFleet })).ToList();

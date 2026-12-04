@@ -1,4 +1,4 @@
-import {chromium, open, W, APP, finish, api, accessToken, userId, checkShipPieces, checkBoardPieces, checkBoardPiecesOnPage, checkArtifacts, checkArtifactsOnPage} from './common.mjs';
+import {chromium, open, W, APP, finish, api, accessToken, userId, checkShipPieces, checkBoardPieces, checkBoardPiecesOnPage, checkArtifacts, checkArtifactsOnPage, checkTiles, checkTilePicturesOnPage} from './common.mjs';
 import fs from 'node:fs';
 const other = process.argv[2]; const gameName = process.argv[3];
 // WALK_EXPANSION=lost-fleet: a Lost Fleet game. WALK_SETUP=<a JSON file holding a setup>: the game is created by the API
@@ -55,6 +55,8 @@ try {
   logs.push('artifacts read back: '+checkArtifacts(game, lostFleet, setup));
   // the scoring board extension with its tile and the Economy tile's side, as the setup laid them (a base game has neither)
   logs.push('boards read back: '+checkBoardPieces(game, lostFleet, setup));
+  // the boosters and the round, final and advanced tiles, as the setup laid them (a base game holds none of the Lost Fleet's)
+  logs.push('tiles read back: '+checkTiles(game, lostFleet, setup));
   // the page marks a Lost Fleet game beside its title, and nothing else
   const marked = await p.getByText('Lost Fleet', {exact: true}).count() > 0;
   if (marked !== lostFleet) throw new Error(lostFleet ? 'the game page does not show "Lost Fleet"' : 'the page of a base game shows "Lost Fleet"');
@@ -74,5 +76,7 @@ try {
   logs.push(await checkBoardPiecesOnPage(p, game, lostFleet));
   // the same artifacts on the tab "Ships" (a base game has no such tab)
   if (lostFleet) logs.push(await checkArtifactsOnPage(p, game, lostFleet));
+  // the tiles' pictures on the tabs Map, Research Board and Scoring Board: loaded, the revised ones in a Lost Fleet game
+  logs.push(await checkTilePicturesOnPage(p, game, lostFleet));
 } catch(e){ logs.push('ERROR '+e.stack); await p.screenshot({path:W+'/p1-error.png'}); }
 await finish(logs, browser);

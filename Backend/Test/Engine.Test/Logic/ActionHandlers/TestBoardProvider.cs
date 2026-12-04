@@ -48,11 +48,11 @@ namespace Engine.Test.Logic.ActionHandlers
 
 		private void SetupRounds()
 		{
-			var allScoringTiles = Enum.GetValues(typeof(RoundScoringTileType)).Cast<int>().ToList();
+			var allScoringTiles = GameCatalog.InPlay<RoundScoringTileType>(Expansion.None).Cast<int>().ToList();
 			var scoringTiles = allScoringTiles.Take(NumberOfRounds);
 			int roundNo = 0;
 
-			var allFinalScoringTiles = Enum.GetValues(typeof(FinalScoringTileType)).Cast<int>().ToList();
+			var allFinalScoringTiles = GameCatalog.InPlay<FinalScoringTileType>(Expansion.None).Cast<int>().ToList();
 			var finalScoringTiles = allFinalScoringTiles.Take(NumberOfFinalScoringTiles).ToList();
 
 			var random = new Random(Seed);
@@ -81,7 +81,7 @@ namespace Engine.Test.Logic.ActionHandlers
 		{
 			// The catalog's base members: the tiles of the Lost Fleet's ships never lie on the research board
 			var allStandardTechnologyTiles = GameCatalog.InPlay<StandardTechnologyTileType>(Expansion.None).Cast<int>().ToList();
-			var allAdvancedTechnologyTiles = Enum.GetValues(typeof(AdvancedTechnologyTileType)).Cast<int>().ToList();
+			var allAdvancedTechnologyTiles = GameCatalog.InPlay<AdvancedTechnologyTileType>(Expansion.None).Cast<int>().ToList();
 			var researchTrackTypes = Enum.GetValues(typeof(ResearchTrackType)).Cast<int>().ToList();
 			var tracks = Enumerable.Range(0, researchTrackTypes.Count).Select(n => new ResearchTrack
 			{
@@ -107,7 +107,7 @@ namespace Engine.Test.Logic.ActionHandlers
 
 		private void SetupRoundBoosters()
 		{
-			var allRoundBoosters = Enum.GetValues(typeof(RoundBoosterType)).Cast<int>().ToList();
+			var allRoundBoosters = GameCatalog.InPlay<RoundBoosterType>(Expansion.None).Cast<int>().ToList();
 			var numberOfRoundBoosters = _nPlayers + 3;
 			Board.RoundBoosters = new RoundBoosters
 			{

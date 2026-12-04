@@ -86,7 +86,9 @@ namespace Rules.Test.Scenario
 		/// A 2-player Lost Fleet game on the board of Boards.LostFleet, made by GameManager.CreateGame with these races in
 		/// this turn order, in the initial placement of the setup. The ships hold the pieces of Boards.LostFleetShips, the
 		/// Twilight the artifacts of Boards.LostFleetArtifacts, the Economy tile shows the side of Boards.LostFleetEconomyTile
-		/// and the scoring board extension holds Boards.LostFleetExtensionTile.
+		/// and the scoring board extension holds Boards.LostFleetExtensionTile. The round scoring tiles, the final scoring tiles
+		/// and the round boosters are those of Boards.LostFleetRoundTiles, Boards.LostFleetFinalTiles and
+		/// Boards.LostFleetBoosters; the advanced tech tiles are drawn.
 		/// </summary>
 		public static RuleGame StartLostFleet(params Race[] racesInTurnOrder)
 		{
@@ -102,7 +104,8 @@ namespace Rules.Test.Scenario
 		/// <summary>
 		/// StartLostFleet with more of the setup named: dictate changes the setup the helper would send (the factions, the map of
 		/// Boards.LostFleet(2), Boards.LostFleetShips(2), Boards.LostFleetEconomyTile, Boards.LostFleetExtensionTile,
-		/// Boards.LostFleetArtifacts) before the game is created.
+		/// Boards.LostFleetArtifacts, Boards.LostFleetRoundTiles, Boards.LostFleetFinalTiles, Boards.LostFleetBoosters) before
+		/// the game is created.
 		/// </summary>
 		public static RuleGame StartLostFleet(Action<DictatedSetup> dictate, params Race[] racesInTurnOrder)
 		{
@@ -132,6 +135,9 @@ namespace Rules.Test.Scenario
 					EconomyTile = Boards.LostFleetEconomyTile,
 					ExtraAdvancedTile = Boards.LostFleetExtensionTile,
 					Artifacts = Boards.LostFleetArtifacts,
+					RoundScoringTiles = Boards.LostFleetRoundTiles,
+					FinalScoringTiles = Boards.LostFleetFinalTiles,
+					RoundBoosters = Boards.LostFleetBoosters,
 				},
 			};
 			dictate(command.Setup);
@@ -143,10 +149,25 @@ namespace Rules.Test.Scenario
 		/// faction dictated and the Automa (level Automa) playing the faction named, in the state creation leaves it: the
 		/// initial placement of the setup, with the Automa's own moves played while it is the active player. The Automa's
 		/// faction cannot have the person's colour. The Automa's shuttle stands on space 1 of automaShip, so that every rule test
-		/// knows where it is. The ships hold the pieces named, or those of Boards.LostFleetShips when none are; the Economy tile
-		/// and the scoring board extension are those of StartLostFleet.
+		/// knows where it is. The ships hold the pieces named, or those of Boards.LostFleetShips when none are; the Economy tile,
+		/// the scoring board extension, the round and final scoring tiles and the round boosters (five: the Automa counts as a
+		/// player) are those of StartLostFleet.
 		/// </summary>
 		public static RuleGame StartLostFleetSolo(Race person, Race automa, Spaceship automaShip = Spaceship.Eclipse, DictatedShip[]? ships = null)
+		{
+			return StartLostFleetSolo(setup =>
+			{
+				setup.AutomaShip = automaShip;
+				setup.Ships = ships ?? Boards.LostFleetShips(1);
+			}, person, automa);
+		}
+
+		/// <summary>
+		/// StartLostFleetSolo with more of the setup named: dictate changes the setup the helper would send (the person's
+		/// faction, the map of Boards.LostFleet(1), the Eclipse for the Automa, Boards.LostFleetShips(1), and the pieces of
+		/// StartLostFleet but the artifacts) before the game is created.
+		/// </summary>
+		public static RuleGame StartLostFleetSolo(Action<DictatedSetup> dictate, Race person, Race automa)
 		{
 			var options = new GameOptions
 			{
@@ -167,12 +188,16 @@ namespace Rules.Test.Scenario
 				{
 					Factions = new[] { person },
 					Map = Boards.LostFleet(1),
-					AutomaShip = automaShip,
-					Ships = ships ?? Boards.LostFleetShips(1),
+					AutomaShip = Spaceship.Eclipse,
+					Ships = Boards.LostFleetShips(1),
 					EconomyTile = Boards.LostFleetEconomyTile,
 					ExtraAdvancedTile = Boards.LostFleetExtensionTile,
+					RoundScoringTiles = Boards.LostFleetRoundTiles,
+					FinalScoringTiles = Boards.LostFleetFinalTiles,
+					RoundBoosters = Boards.LostFleetBoosters,
 				},
 			};
+			dictate(command.Setup);
 			return Create(command, SeatId(1));
 		}
 

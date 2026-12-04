@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using GaiaProject.Engine.DataAccess;
 using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic.Catalog;
 using GaiaProject.Engine.Logic.Entities.Effects;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Actions;
@@ -164,7 +165,7 @@ namespace Rules.Test.LostFleet
 			return RuleGame.StartLostFleet(s =>
 				{
 					s.EconomyTile = side;
-					s.RoundBoosters = Enum.GetValues<RoundBoosterType>().Take(5).ToArray();
+					s.RoundBoosters = GameCatalog.InPlay<RoundBoosterType>(Expansion.None).Take(5).ToArray();
 					s.RoundScoringTiles = new[]
 					{
 						RoundScoringTileType.PointsPerMine2,

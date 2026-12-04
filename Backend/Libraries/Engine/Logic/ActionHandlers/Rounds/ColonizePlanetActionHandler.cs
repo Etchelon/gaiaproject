@@ -65,7 +65,7 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 
 			// Check if player is scoring points for the mine
 			Debug.Assert(_targetHex.ActualPlanetType.HasValue, "_targetHex.PlanetType != null");
-			var points = PointUtils.GetPointsForBuildingStructure(BuildingType.Mine, Player.Id, _targetHex.ActualPlanetType.Value, game, _isLantidsParasiteMine);
+			var points = PointUtils.GetPointsForBuildingStructure(BuildingType.Mine, Player.Id, _targetHex.ActualPlanetType.Value, game, _isLantidsParasiteMine, _targetHex.SectorId);
 			effects.AddRange(points);
 			// LF p.10: 6 VP for a protoplanet; the author's call: none for the Lantids' mine beside another player's, which is the
 			// base game's mine on a planet already colonized
@@ -73,14 +73,8 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			{
 				effects.Add(new PointsGain(6, "Protoplanet"));
 			}
-			if (nSteps > 0)
-			{
-				var scoringTile = game.BoardState.ScoringBoard.ScoringTiles.Single(st => st.RoundNumber == game.Rounds.CurrentRound);
-				if (scoringTile.Id == RoundScoringTileType.PointsPerTerraformingStep2)
-				{
-					effects.Add(new PointsGain(nSteps * 2, "Scoring tile"));
-				}
-			}
+			// Free steps included; a Gaia planet, asteroids and the Lantids' mine beside another player's take none
+			effects.AddRange(PointUtils.GetPointsForTerraformingSteps(Player.Id, nSteps, game));
 
 			var isNewPlanetType = !Player.State.KnownPlanetTypes.Contains(_targetHex.ActualPlanetType.Value);
 			effects.Add(new HexColonizedEffect(

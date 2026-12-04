@@ -1,0 +1,18 @@
+{
+  "storage": {
+    "recording": "solo-tiles-lost-fleet",
+    "line": 1,
+    "wallClockWritten": false
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/AllGames",
+    "user": "b8e50a55-5124-4e2c-b3ba-909fee217f03",
+    "body": null
+  },
+  "response": {
+    "status": 400,
+    "contentType": "application/problem+json; charset=utf-8",
+    "bodyNotStored": "a framework problem carries a trace id that changes per request"
+  }
+}

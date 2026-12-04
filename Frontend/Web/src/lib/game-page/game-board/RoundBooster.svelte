@@ -2,18 +2,22 @@
 	import { RoundBoosterType } from '#lib/dto/enums.js';
 
 	const WIDTH_TO_HEIGHT_RATIO = 0.3423;
-	const roundBoosterNames = new Map<RoundBoosterType, string>([
-		[RoundBoosterType.GainOreGainKnowledge, 'BOOknw'],
-		[RoundBoosterType.GainPowerTokensGainOre, 'BOOpwt'],
-		[RoundBoosterType.GainCreditsGainQic, 'BOOqic'],
-		[RoundBoosterType.TerraformActionGainCredits, 'BOOter'],
-		[RoundBoosterType.BoostRangeGainPower, 'BOOnav'],
-		[RoundBoosterType.PassPointsPerMineGainOre, 'BOOmin'],
-		[RoundBoosterType.PassPointsPerTradingStationsGainOre, 'BOOtrs'],
-		[RoundBoosterType.PassPointsPerResearchLabsGainKnowledge, 'BOOlab'],
-		[RoundBoosterType.PassPointsPerBigBuildingsGainPower, 'BOOpia'],
-		[RoundBoosterType.PassPointsPerGaiaPlanetsGainCredits, 'BOOgai']
-	]);
+	const roundBoosterNames: Record<RoundBoosterType, string> = {
+		[RoundBoosterType.GainOreGainKnowledge]: 'BOOknw',
+		[RoundBoosterType.GainPowerTokensGainOre]: 'BOOpwt',
+		[RoundBoosterType.GainCreditsGainQic]: 'BOOqic',
+		[RoundBoosterType.TerraformActionGainCredits]: 'BOOter',
+		[RoundBoosterType.BoostRangeGainPower]: 'BOOnav',
+		[RoundBoosterType.PassPointsPerMineGainOre]: 'BOOmin',
+		[RoundBoosterType.PassPointsPerTradingStationsGainOre]: 'BOOtrs',
+		[RoundBoosterType.PassPointsPerResearchLabsGainKnowledge]: 'BOOlab',
+		[RoundBoosterType.PassPointsPerBigBuildingsGainPower]: 'BOOpia',
+		[RoundBoosterType.PassPointsPerGaiaPlanetsGainCredits]: 'BOOgai',
+		[RoundBoosterType.PassPointsPerGaiaformerGainOre]: 'BOOgfm',
+		[RoundBoosterType.PassPointsPerPlanetTypeGainOre]: 'BOOtyp',
+		[RoundBoosterType.PassPointsPerDeepSpaceSectorGainCredits]: 'BOOdsp',
+		[RoundBoosterType.GaiaProjectActionGainPower]: 'BOOgpr',
+	};
 </script>
 
 <script lang="ts">
@@ -54,7 +58,7 @@
 </script>
 
 <div style={withAspectRatioW(WIDTH_TO_HEIGHT_RATIO)} {@attach marked && animTarget(animationKey)}>
-	<img class="wh-full absolute top-0 left-0" src={assetUrl(`Boards/RoundBoosters/${roundBoosterNames.get(booster.id)}.webp`)} alt="" />
+	<img class="wh-full absolute top-0 left-0" src={assetUrl(`Boards/RoundBoosters/${roundBoosterNames[booster.id]}.webp`)} alt="" />
 	{#if booster.used}
 		<div class="action-token">
 			<ActionToken />

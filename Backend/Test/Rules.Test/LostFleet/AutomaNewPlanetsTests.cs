@@ -52,6 +52,27 @@ namespace Rules.Test.LostFleet
 			BuildsItsMineOn(Arrange("5outlined-0", "1-6", (Protoplanet, PlanetType.Protoplanet), ("1-17", PlanetType.Volcanic)), Protoplanet, PlanetType.Protoplanet);
 		}
 
+		/// <summary>
+		/// Not a rule of this part: the Automa's mine far from its own buildings (a satellite beside it) on a Transdim planet (a
+		/// Gaia planet at once), the two arms of the step that the mines above do not take. Expected values are Engine.Test's.
+		/// </summary>
+		[Fact]
+		[Trait("Kind", "Other")]
+		public void TheAutomasMineOnATransdimPlanetFarFromItsOwnBuildingsAddsASatelliteAndTurnsGaia()
+		{
+			var g = Arrange("4-0", "3-6", (Asteroids, PlanetType.Asteroids), ("3-18", PlanetType.Desert));
+			var before = g.Game.GetPlayer(PlayerInGame.AutomaId).State.Buildings.Satellites;
+
+			// 1-10 is made the Transdim planet the test needs
+			g.EditGame(game => game.BoardState.Map.Hexes.Single(h => h.Id == "1-10").PlanetType = PlanetType.Transdim);
+			g.EditGame(game => AutomaStepApplier.Apply(game, new BuildMineStep("1-10"), actionId: 1));
+
+			var automa = g.Game.GetPlayer(PlayerInGame.AutomaId).State;
+			g.Expect("the Automa's satellites after a mine far from its buildings", before + 1, automa.Buildings.Satellites);
+			g.Expect("1-10 turned Gaia", true, g.Hex("1-10").WasGaiaformed);
+			g.Expect("the Automa's Gaia planets", 1, automa.GaiaPlanets);
+		}
+
 		private static void BuildsItsMineOn(RuleGame g, string hexId, PlanetType type)
 		{
 			var before = g.Game.GetPlayer(PlayerInGame.AutomaId).State;

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic.Catalog;
 using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
@@ -270,7 +271,7 @@ namespace Rules.Test.LostFleet
 				{
 					s.Artifacts = new[] { artifact, Filler };
 					s.RoundScoringTiles = Tiles;
-					s.RoundBoosters = Enum.GetValues<RoundBoosterType>().Take(5).ToArray();
+					s.RoundBoosters = GameCatalog.InPlay<RoundBoosterType>(Expansion.None).Take(5).ToArray();
 				},
 				Race.Terrans,
 				Race.Xenos)

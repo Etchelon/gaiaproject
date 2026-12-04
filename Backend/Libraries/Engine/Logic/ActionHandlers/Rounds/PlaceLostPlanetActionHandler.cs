@@ -53,7 +53,7 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			}
 
 			// Check if player is scoring points for the mine
-			var points = PointUtils.GetPointsForBuildingStructure(BuildingType.Mine, Player.Id, PlanetType.LostPlanet, game);
+			var points = PointUtils.GetPointsForBuildingStructure(BuildingType.Mine, Player.Id, PlanetType.LostPlanet, game, sectorId: _targetHex.SectorId);
 			effects.AddRange(points);
 
 			// Check if the new planet is enlarging an existing Federation

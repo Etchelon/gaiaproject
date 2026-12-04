@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using GaiaProject.Common.Reflection;
+using GaiaProject.Engine.Logic.Catalog;
 
 namespace GaiaProject.Engine.Enums
 {
@@ -21,7 +22,21 @@ namespace GaiaProject.Engine.Enums
 		Sectors,
 
 		[Description("Number of satellites used to form federations")]
-		Satellites
+		Satellites,
+
+		// The Lost Fleet's three final scoring tiles (LF p.15), stored by number: append only
+
+		[ComponentSet(ComponentSet.LostFleet)]
+		[Description("Number of colonized asteroids")]
+		Asteroids,
+
+		[ComponentSet(ComponentSet.LostFleet)]
+		[Description("Number of deep space sectors with at least 1 colonized planet")]
+		DeepSpaceSectors,
+
+		[ComponentSet(ComponentSet.LostFleet)]
+		[Description("Longest distance between the planetary institute and an academy")]
+		InstituteToAcademyDistance,
 	}
 
 	public static partial class EnumFormatters

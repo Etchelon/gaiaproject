@@ -1,0 +1,61 @@
+{
+  "storage": {
+    "recording": "opening-2p-tiles-lost-fleet",
+    "line": 16,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/UserGames?kind=active&userId=53506ef2-2a8b-4266-be41-10644209ca39",
+    "user": "6526a6aa-a211-4578-a742-1acb51f1dd4e",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": [
+      {
+        "players": [
+          {
+            "id": "53506ef2-2a8b-4266-be41-10644209ca39",
+            "username": "alice8ibqet",
+            "avatarUrl": "https://lorempixel.com/150/150",
+            "raceId": 6,
+            "raceName": "Xenos",
+            "color": "yellow",
+            "points": 16,
+            "isActive": true,
+            "placement": null
+          },
+          {
+            "id": "6526a6aa-a211-4578-a742-1acb51f1dd4e",
+            "username": "bob8ibqet",
+            "avatarUrl": "https://lorempixel.com/150/150",
+            "raceId": 1,
+            "raceName": "Terrans",
+            "color": "blue",
+            "points": 13,
+            "isActive": false,
+            "placement": null
+          }
+        ],
+        "id": "2a22ee6e918a61e06bfb94df",
+        "name": "Walk game 8ibqet",
+        "slug": "walk-game-8ibqet-249662",
+        "createdBy": {
+          "id": "53506ef2-2a8b-4266-be41-10644209ca39",
+          "username": "alice8ibqet",
+          "avatar": null,
+          "firstName": "Walk",
+          "lastName": null,
+          "memberSince": "2026-12-04T04:52:21.606175+00:00"
+        },
+        "created": "2026-12-04T04:52:28.708+00:00",
+        "ended": null,
+        "currentPhase": 1,
+        "expansion": 1
+      }
+    ]
+  }
+}
