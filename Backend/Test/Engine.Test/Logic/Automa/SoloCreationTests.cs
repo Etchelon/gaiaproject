@@ -86,8 +86,8 @@ namespace Engine.Test.Logic.Automa
 					{
 						break;
 					}
-					var native = TerraformationUtils.GetRaceNativePlanetType(person.RaceId!.Value);
-					var hex = game.BoardState.Map.Hexes.First(h => h.PlanetType == native && !h.Buildings.Any());
+					var startingType = StartingPlacement.StartingPlanetType(person.RaceId!.Value);
+					var hex = game.BoardState.Map.Hexes.First(h => h.PlanetType == startingType && !h.Buildings.Any());
 					var result = await store.Manager.HandleAction(game.Id, new PlaceInitialStructureAction { PlayerId = SoloStore.PersonId, PlayerUsername = "Solo", TargetHexId = hex.Id });
 					Assert.True(result.Handled, result.ErrorMessage);
 					game = await store.Stored(game.Id);
@@ -100,7 +100,7 @@ namespace Engine.Test.Logic.Automa
 		public async Task TheAutomaPlaysTwoRoundsOnTheLostFleetMap()
 		{
 			// 20 random Lost Fleet maps, each Automa faction at least twice, the person's faction dealt at random: the person
-			// places on the first hexes of its home type, takes the first booster and passes every turn until round 3. The
+			// places on the first hexes of its starting type, takes the first booster and passes every turn until round 3. The
 			// Automa may build on asteroids and protoplanets on the way: nothing it plays may throw
 			for (var i = 0; i < 20; i++)
 			{

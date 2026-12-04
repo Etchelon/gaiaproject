@@ -88,6 +88,15 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			{
 				effects.Add(new ResourcesGain(new Resources { Knowledge = 3 }, "Planetary Institute"));
 			}
+			// Only the Lantids build a mine beside another player's, but the guard keeps it plain: it colonizes no planet
+			if (!_isLantidsParasiteMine)
+			{
+				var darkanians = NewFactions.DarkaniansInstituteGain(game, Player, _targetHex.SectorId);
+				if (darkanians != null)
+				{
+					effects.Add(darkanians);
+				}
+			}
 
 			// With fewer than 4 players in a Lost Fleet game an adjustment tile covers the institute's ability (LF p.8)
 			if (Player.RaceId == Race.Lantids && hasPlanetaryInstitute)

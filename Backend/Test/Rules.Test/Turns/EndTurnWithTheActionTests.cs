@@ -106,11 +106,11 @@ namespace Rules.Test.Turns
 		public void AnUpgradeToAResearchLabCannotEndTheTurnBeforeItsTechTile()
 		{
 			// RB p.13: upgrading to a research lab gains a tech tile at once, as part of the action. The Hadsch Hallas' trading
-			// station on 4-4 cannot become a research lab that ends the turn with no tile taken. The engine refuses it with a plain
-			// exception (LATER.md)
+			// station on 4-4 cannot become a research lab that ends the turn with no tile taken. The engine refuses it cleanly
 			var g = Start(BuildingType.Mine).PlaceBuilding(Race.HadschHallas, "4-4", BuildingType.TradingStation);
 
-			g.Refuses(Race.HadschHallas, new UpgradeExistingStructureAction { TargetHexId = "4-4", TargetBuildingType = BuildingType.ResearchLab, AndPass = true }, "technology tile");
+			var refusal = g.Refuses(Race.HadschHallas, new UpgradeExistingStructureAction { TargetHexId = "4-4", TargetBuildingType = BuildingType.ResearchLab, AndPass = true }, "technology tile");
+			g.Expect("refused without an exception", true, refusal.Clean);
 		}
 
 		/// <summary>Round 1 with a Terrans structure of the type on 3-16 and the Hadsch Hallas able to pay any mine or upgrade.</summary>

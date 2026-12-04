@@ -171,10 +171,25 @@ export class UpgradeExistingStructureWorkflow extends ActionWorkflow {
 		}
 
 		let commands_ = [...this.states.find((s) => s.id === WaitingForConfirmation)!.commands!];
-		if ([BuildingType.ResearchLab, BuildingType.AcademyLeft, BuildingType.AcademyRight].includes(this._targetBuilding!)) {
+		// A tech tile follows the upgrade, so it cannot end the turn: "Upgrade & Pass" is never offered then. Were it sent, the
+		// server would drop AndPass for a research lab or an academy (UpgradeExistingStructureActionViewModel) and the engine
+		// would refuse it for the Space Giants' institute
+		if (this.takesATechTile(this._targetBuilding)) {
 			commands_ = commands_.filter((c) => !(c.nextState === CommonWorkflowStates.PERFORM_ACTION && c.data === true));
 		}
 		super.advanceState(next, message, commands_);
+	}
+
+	/**
+	 * A research lab or an academy takes a tech tile at once (RB p.13), and so does the Space Giants' planetary institute
+	 * (LF p.13). Mirrors the engine's UpgradeExistingStructureActionHandler.TakesATechTile, whose faction rule lives in
+	 * NewFactions.InstituteGivesATechTile.
+	 */
+	private takesATechTile(target: BuildingType): boolean {
+		if ([BuildingType.ResearchLab, BuildingType.AcademyLeft, BuildingType.AcademyRight].includes(target)) {
+			return true;
+		}
+		return target === BuildingType.PlanetaryInstitute && this._player.raceId === Race.SpaceGiants;
 	}
 
 	handleCommand(command: Command): ActionDto | null {

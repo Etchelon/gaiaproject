@@ -168,6 +168,7 @@ export enum ActionType {
 	ShipAction,
 	ExamineArtifact,
 	GleensBoostRange,
+	SpaceGiantsBuildMine,
 }
 
 export enum PendingDecisionType {

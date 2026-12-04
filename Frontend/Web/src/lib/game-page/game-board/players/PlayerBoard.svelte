@@ -130,9 +130,6 @@
 	]);
 	const boardLayoutOf = (race: Race) => boardLayouts.get(race) ?? rework;
 
-	// the four factions of The Lost Fleet (LF p.13)
-	const newFactions = new Set<Race>([Race.Darkanians, Race.Tinkeroids, Race.Moweyds, Race.SpaceGiants]);
-
 	// The Darkanians' and the Moweyds' pictures are cut above their name: until scans of the whole boards exist, they lie
 	// over the whole board of their pair, whose resource track shows above them. The box (fractions of the board) is where
 	// the cut picture's spaces fall on the pair's: it was fitted on both pairs alike, and its height follows from the
@@ -195,7 +192,7 @@
 <script lang="ts">
 	import type { PlayerInGameDto } from '#lib/dto/interfaces.js';
 	import { assetUrl, withAspectRatioW } from '#lib/utils/miscellanea.js';
-	import { getRaceBoard } from '#lib/utils/race-utils.js';
+	import { getRaceBoard, isNewFaction } from '#lib/utils/race-utils.js';
 	import ActionSpace from '../ActionSpace.svelte';
 	import Building from '../map/hex/Building.svelte';
 	import ResourceToken from '../ResourceToken.svelte';
@@ -206,7 +203,7 @@
 	const race = $derived(player?.raceId ?? Race.None);
 	const layout = $derived(boardLayoutOf(race));
 	// the base factions' boards carry no data-faction-board: their markup stays as it was
-	const isNewFaction = $derived(newFactions.has(race));
+	const newFaction = $derived(isNewFaction(race));
 	const pairBoard = $derived(cutBoards.get(race));
 	const piActionKey = $derived(race === Race.Ambas ? 'piAsAmbas' : race === Race.Firaks ? 'piAsFiraks' : 'piAsIvits');
 </script>
@@ -230,7 +227,7 @@
 					class="wh-full"
 					src={assetUrl(`Races/${layout.folder}/${getRaceBoard(player.raceId)}`)}
 					alt=""
-					data-faction-board={isNewFaction ? race : undefined}
+					data-faction-board={newFaction ? race : undefined}
 				/>
 			{/if}
 			<div class="absolute top-0 left-0 w-full" style:height={`${layout.resourcesH * 100}%`}>
@@ -249,7 +246,7 @@
 					</div>
 				{/if}
 			</div>
-			<!-- only the Bescods' race action lies on the faction board: the Gleens' is on their Exploration board (Ships.svelte) -->
+			<!-- only the Bescods' race action lies on the faction board: the Gleens' and the Space Giants' are on their Exploration boards (Ships.svelte) -->
 			{#if player.state.raceActionSpace && isBescods}
 				<div class="action-space" style={boardElementStyle(layout, 'raceAsBescods')}>
 					<ActionSpace space={player.state.raceActionSpace} />

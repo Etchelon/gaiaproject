@@ -222,12 +222,14 @@ first such request after the stack is up. With the stack up the line is
   logged live to `.walk/full.log`. The recording `full-2p-basic` came from it.
 - `pnpm walk:solo` (`scripts/walk/solo.mjs`) plays a solo game in one headless browser: one player signs in,
   creates a game against the Automa on the form (Automa faction Random, factions Random), plays the setup and 8
-  turns of the rounds (`STEPS`), the server playing the Automa's turns, and prints `walk:solo: 8 steps` and
+  turns of the rounds (`STEPS`; one more when the last is a race action, so that the move it owes is played and checked),
+  the server playing the Automa's turns, and prints `walk:solo: 8 steps` and
   `walk:solo: game <id>` (also in `.walk/game-id.txt`). It takes the walk's variables (`WALK_API_URL`,
   `WALK_APP_URL`, `WALK_EXPANSION=lost-fleet`, `WALK_TIMEOUT_MIN`); its turns are logged live to `.walk/solo.log`.
-  Sixteen more aim it: `WALK_SETUP=<file>` creates the game by the API with that setup (one faction, the player's) instead
+  Seventeen more aim it: `WALK_SETUP=<file>` creates the game by the API with that setup (one faction, the player's) instead
   of by the form; `WALK_AUTOMA_FACTION=<Race number>` is the Automa's faction in that game (random without it; it may not
-  have the player's colour); `WALK_START_HEXES=<id,id,...>` names the hexes the player's starting structures go on, in
+  have the player's colour); `WALK_PICK=<raceId>` (with `WALK_SETUP`) has the player pick its faction in the dialog
+  instead (see the new factions below); `WALK_START_HEXES=<id,id,...>` names the hexes the player's starting structures go on, in
   order, when they are offered; `WALK_PREFER` takes a comma-separated list: `new-planets` picks, among the hexes
   offered for a mine, an asteroid hex first, then a protoplanet hex, and at the end prints `walk:solo: new planets: <a>
   asteroid mines, <p> protoplanet mines` (the player's mines on those hexes, read from the API); `ships` chooses
@@ -333,19 +335,27 @@ first such request after the stack is up. With the stack up the line is
   players, the Automa counted), the Gleens (5) a `raceActionSpace` with `kind` "race" and `type` 5; in a base game the Ivits
   2 and 4, the Bescods 1, the Lantids 0 and no such key, the Gleens `raceActionSpace` null, and no player has the key
   `lantidsInstituteTile`. A miss stops the walk; else it logs `factions: <n> checked` (the players with a state). Then
-  `pnpm walk`, after its other page checks (`checkFactionsOnPage`): with the Gleens in a Lost Fleet game the tab "Ships"
-  holds exactly one `[data-exploration-action="5"]`; with the Lantids their player area, opened by a click on their box,
+  `pnpm walk`, after its other page checks (`checkFactionsOnPage`; `pnpm walk:solo` once when the rounds begin): with the
+  Gleens or the Space Giants in a Lost Fleet game the tab "Ships" holds exactly one `[data-exploration-action="5"]` or
+  `[data-exploration-action="18"]` for each of them; with the Lantids their player area, opened by a click on their box,
   holds exactly one `[data-lantids-institute="0"]` (none in a base game); a base game has neither anywhere. A miss is an
   ERROR line; then the area is closed and the tab is "Map" again.
-  The solo walk knows two more values of `WALK_PREFER`: `race-action` chooses the Gleens' special action (the actions
-  sheet's entry ending with `+2 Range`) whenever it is offered, before the other preferences, confirms it and makes the move
-  it owes at once (with `ships` the owed exploration, on a ship the plain "Explore" did not offer before the action, else
-  the first ship offered; without it the first owed move on the first hex offered); it logs `race action: explored <hex>
-  (<beyond|within> the usual range)`, then checks in the game read back that the player's `rangeBoost` is gone and
-  `raceActionSpace.isAvailable` is false, and that the tab "Ships" shows an action token in `[data-exploration-action]` (an
-  ERROR line otherwise). At the end it prints `walk:solo: race actions: <n>`; `WALK_EXPECT_RACE_ACTION=1` makes the walk
-  exit 1 when `<n>` is 0. `xenos-power`: once a round, on the player's first turn with ore and no owed move, it chooses
-  "Conversions", clicks `[data-conversion="xenos-power"]` once and confirms, then checks in the game read back that the
+  The solo walk knows two more values of `WALK_PREFER`: `race-action` chooses the special action of the Gleens (the actions
+  sheet's entry ending with `+2 Range`) or of the Space Giants (ending with `Mine with 2 free steps`) whenever it is
+  offered, before the other preferences, confirms it and makes the move it owes at once. For the Gleens: with `ships` the
+  owed exploration, on a ship the plain "Explore" did not offer before the action, else the first ship offered; without it
+  the first owed move on the first hex offered; it logs `race action: explored <hex> (<beyond|within> the usual range)`,
+  then checks in the game read back that the player's `rangeBoost` is gone and `raceActionSpace.isAvailable` is false, and
+  that the tab "Ships" shows an action token in `[data-exploration-action]` (an ERROR line otherwise). For the Space Giants:
+  the owed mine on the first hex offered; it logs `race action: the Space Giants' mine on <hex> (planet <type>, ore
+  <before> -> <after>)` (the ore when the action was chosen and after the mine), then checks in the game read back that
+  the player's mine stands on that hex, `tempTerraformingSteps` is absent or 0, `raceActionSpace.isAvailable` is false and
+  the planet is neither asteroids nor a Gaia planet, that on a standard planet the ore fell by exactly 1 (the mine's own
+  ore: both steps are free; not compared when the player chose "Conversions" in between), and that the tab "Ships" shows
+  an action token in `[data-exploration-action="18"]` (an ERROR line otherwise). A walk that stops after the action and
+  before the move it owes ends with an ERROR line. At the end it prints `walk:solo: race actions: <n>`;
+  `WALK_EXPECT_RACE_ACTION=1` makes the walk exit 1 when `<n>` is 0. `xenos-power`: once a round, on the player's first
+  turn with ore and no owed move, it chooses "Conversions", clicks `[data-conversion="xenos-power"]` once and confirms, then checks in the game read back that the
   ore fell by 1 and `resources.power.bowl3` rose by 1 (an ERROR line otherwise); the exchange is a free action, not one of
   the `STEPS`, and the turn is played after it as usual. At the end it prints `walk:solo: xenos exchanges: <n>`;
   `WALK_EXPECT_XENOS_EXCHANGE=1` makes the walk exit 1 when `<n>` is 0.
@@ -369,7 +379,8 @@ first such request after the stack is up. With the stack up the line is
   WALK_PREFER=race-action,ships,ship-actions` in place of `WALK_PREFER=race-action,ships WALK_EXPECT_RACE_ACTION=1
   WALK_EXPECT_SHUTTLE=1 STEPS=8` plays a whole game with the Gleens (not recorded).
 - The four new factions of the Lost Fleet (LF p.7, p.8, p.13: 15 the Darkanians, 16 the Tinkeroids, 17 the Moweyds, 18 the
-  Space Giants). No draw or picker offers them yet: only a dictated setup brings them into a Lost Fleet game. The setup key
+  Space Giants). The draws, the pickers, the auction and the solo player's random faction offer the Darkanians and the Space
+  Giants (part 7b); only a dictated setup brings the Tinkeroids and the Moweyds into a Lost Fleet game. The setup key
   `terraformingRow` dictates the terraforming board's row of colours (LF p.8): the seven standard `PlanetType` numbers
   (0 Terra, 1 Swamp, 2 Desert, 3 Oxide, 4 Titanium, 5 Volcanic, 6 Ice), each once; without it the row is drawn. Four fixtures,
   each its base fixture with only these keys changed or added: `scripts/fixtures/setups/lost-fleet-solo-darkanians.json`
@@ -380,7 +391,8 @@ first such request after the stack is up. With the stack up the line is
   the Darkanians 15 credits, 7 ore, 3 knowledge (the last three provisional: their board's picture is cut), 2 Q.I.C., power
   4 / 2, level 1 in Navigation and Economy; the Tinkeroids 15, 4, 2, 1 Q.I.C., 4 / 2, Science 1; the Moweyds 15, 6, 5
   (provisional), 2 Q.I.C., 4 / 4, Gaia Project 1; the Space Giants 15, 6, 3, 2 Q.I.C., 4 / 4, Navigation 1; every other area
-  at 0. The Tinkeroids and the Moweyds have `threeStepPlanetTypes`, 3 different standard types holding the home type of every
+  at 0. The Space Giants have a `raceActionSpace` with `kind` "race" and `type` 18 (their special action, LF p.11), the other
+  new factions none. The Tinkeroids and the Moweyds have `threeStepPlanetTypes`, 3 different standard types holding the home type of every
   base faction in the game (the Automa's included); no other player has the key. Its line stays `factions: <n> checked`.
   `checkStartingStructures` (`scripts/walk/common.mjs`) runs once per walk on the first read of the game in the rounds,
   before any move of round 1 (`pnpm walk`: the first call of `06-round.mjs`; `pnpm walk:solo`: the first turn in the
@@ -403,6 +415,25 @@ first such request after the stack is up. With the stack up the line is
   pass, its live check 2 fails as on main), the recording `opening-2p-new-factions-lost-fleet`. Not recorded: the game R
   command with `lost-fleet-solo-space-giants.json`, `WALK_START_HEXES=I4-0` and `STEPS=6` (the Space Giants' start), and
   with `WALK_FULL=1 WALK_PREFER=new-planets,ships` in place of `STEPS=8` (a whole game with the Darkanians).
+  `WALK_PICK=<raceId>` (`solo.mjs`, with `WALK_SETUP` only, else exit 2; 15 or 18, else exit 2): the game is created with
+  `factionSelectionMode: 1` and the setup without its `factions` key, so the creation check compares no dictated faction.
+  In the dialog "Select a race" the walk clicks the avatar whose `aria-label` is the faction's name (`Darkanians`,
+  `SpaceGiants`), checks that `[data-race-board]` has loaded `Boards_original/<name>.webp` (an ERROR line otherwise), logs
+  `picked: <name>, board Boards_original` and confirms. On the first read of the game after the pick, still in the setup,
+  the player's `raceId` must be the one asked for (the walk fails otherwise), and `checkFactions` runs then, once. Without
+  `WALK_PICK` the dialog's first avatar is clicked. The commands of part 7b (`WALK_API_URL`/`WALK_APP_URL` as needed; the
+  Automa plays the Geodens):
+  `WALK_EXPANSION=lost-fleet WALK_SETUP=scripts/fixtures/setups/lost-fleet-solo-space-giants.json WALK_AUTOMA_FACTION=11
+  WALK_START_HEXES=I4-0 WALK_PREFER=race-action WALK_EXPECT_RACE_ACTION=1 STEPS=10 node scripts/walk/solo.mjs` (game U:
+  the Space Giants dictated, their action and its mine), the recording `solo-space-giants-lost-fleet`; the same with
+  `WALK_PICK=18` (game V: the Space Giants picked in the dialog, then their action; not recorded);
+  `WALK_EXPANSION=lost-fleet WALK_SETUP=scripts/fixtures/setups/lost-fleet-solo-darkanians.json WALK_PICK=15
+  WALK_AUTOMA_FACTION=11 WALK_START_HEXES=I2-0 STEPS=6 node scripts/walk/solo.mjs` (game X: the Darkanians picked in the
+  dialog; not recorded); `WALK_EXPANSION=lost-fleet STEPS=4 node scripts/walk/solo.mjs` (game Y: by the form, factions at
+  random, which may deal a new faction; not recorded); and the game U command with `WALK_FULL=1
+  WALK_PREFER=race-action,new-planets` in place of `WALK_PREFER=race-action WALK_EXPECT_RACE_ACTION=1 STEPS=10` (game W: a
+  whole game of the Space Giants using their action; not recorded). A picked game is never recorded: its views hold the
+  `SelectRace` offer, which changes as factions become pickable.
 - `pnpm container:smoke`, from the repository root, builds the server image
   (`docker build Backend`, tagged `gaiaproject-server:smoke`) and runs it against the local stack: it needs
   Docker and the running Supabase stack, uses port 5081 (and 9090 inside one

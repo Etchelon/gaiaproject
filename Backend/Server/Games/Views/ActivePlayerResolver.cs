@@ -404,6 +404,13 @@ namespace GaiaProject.Server.Games.Views
 							|| (hasAvailableGaiaformers && SomeGaiaProjectMightStart(player, game, range, 0, 0, 0))
 							|| SomeShipMightBeExplored(player, game, range));
 				}
+				// The Space Giants' action leaves a mine owed with 2 free steps (LF p.11): it is offered only when such a mine could
+				// be paid, as the owed mine's own hexes count it (no asteroids, no Gaia planet), else the player would be soft-locked
+				if (raceActionInfo?.Id == ActionType.SpaceGiantsBuildMine)
+				{
+					canUseRaceAction = canUseRaceAction && hasAvailableMines
+						&& SomePlanetMightBePaid(player, mapService, NewFactions.SpaceGiantsFreeSteps, 0, 0);
+				}
 
 				if (canUsePlanetaryInstitute)
 				{

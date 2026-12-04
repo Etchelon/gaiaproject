@@ -391,8 +391,9 @@ const HOME_TYPE = { 1: 0, 2: 0, 3: 1, 4: 1, 5: 2, 6: 2, 7: 3, 8: 3, 9: 4, 10: 4,
 // adjustment tile on its solo/2-player side, the Gleens a race action space; in a base game the Ivits start with 2 and 4,
 // the Bescods with 1 knowledge, the Lantids have no token income and no tile, the Gleens no action space, and no player has
 // the key lantidsInstituteTile. The new factions (LF p.13) start with what their boards print (NEW_FACTION_START), level 1
-// in their areas and 0 in the others; the Tinkeroids and the Moweyds have threeStepPlanetTypes, 3 different standard types
-// holding the home type of every base faction in the game, the Automa's included (LF p.8); no other player has that key.
+// in their areas and 0 in the others, the Space Giants with a race action space (LF p.11) and the others without one; the
+// Tinkeroids and the Moweyds have threeStepPlanetTypes, 3 different standard types holding the home type of every base
+// faction in the game, the Automa's included (LF p.8); no other player has that key.
 // Every player with a state is checked. Throws on a miss, as the walks' other creation checks do; answers the line for the log.
 export function checkFactions(game, lostFleet) {
   const players = (game.players ?? []).filter((pl) => pl.state);
@@ -424,6 +425,11 @@ export function checkFactions(game, lostFleet) {
       want("power tokens in area I", st.resources?.power?.bowl1, start.bowl1);
       want("power tokens in area II", st.resources?.power?.bowl2, start.bowl2);
       for (const area of RESEARCH_AREAS) want("level in " + area, st.researchAdvancements?.[area], start.levels.includes(area) ? 1 : 0);
+      // the Space Giants' special action sits on their Exploration board (LF p.11); no other new faction has one
+      const space = st.raceActionSpace ?? null;
+      const wantsSpace = pl.raceId === SPACE_GIANTS && lostFleet;
+      if (wantsSpace ? !(space?.kind === "race" && space.type === SPACE_GIANTS) : space !== null)
+        misses.push(who + ": raceActionSpace " + JSON.stringify(space) + ", not " + (wantsSpace ? '{ kind: "race", type: ' + SPACE_GIANTS + " }" : "null"));
     }
     // the key is tested with `in`: it is left out for every faction but the two of the terraforming board
     const threeStep = "threeStepPlanetTypes" in st ? st.threeStepPlanetTypes : "no such key";
@@ -485,10 +491,10 @@ export function checkStartingStructures(game, startingVPs = 10) {
   if (misses.length) throw new Error("the new factions' starting structures: " + misses.join("; "));
   return "starting structures: " + news.length + " checked";
 }
-// The same changes on the page of a game just created: with the Gleens in a Lost Fleet game the tab "Ships" holds exactly one
-// drawn [data-exploration-action="5"]; with the Lantids their player area, opened by a click on their box as a person opens
-// it, holds exactly one drawn [data-lantids-institute="0"] (in a Lost Fleet game) or none at all (in a base game); a base
-// game has neither anywhere (it has no tab "Ships"). Each new faction's area, opened the same way, holds exactly one drawn
+// The same changes on the page of a game just created: with the Gleens or the Space Giants in a Lost Fleet game the tab
+// "Ships" holds exactly one drawn [data-exploration-action="<raceId>"] for each of them (5, 18); with the Lantids their
+// player area, opened by a click on their box as a person opens it, holds exactly one drawn [data-lantids-institute="0"]
+// (in a Lost Fleet game) or none at all (in a base game); a base game has neither anywhere (it has no tab "Ships"). Each new faction's area, opened the same way, holds exactly one drawn
 // [data-faction-board="<raceId>"] (no other), its picture loaded, and, for the Tinkeroids and the Moweyds, exactly three drawn
 // [data-three-step-type], the API's threeStepPlanetTypes in its order (none for the other two). Then the area is closed and
 // the tab is "Map" again. Answers an ERROR line
@@ -499,15 +505,18 @@ export async function checkFactionsOnPage(p, game, lostFleet) {
   const races = (game.players ?? []).map((pl) => pl.raceId);
   const seen = {};
   const misses = [];
-  if (lostFleet && races.includes(GLEENS)) {
+  // the factions whose Exploration board holds a special action (LF p.11)
+  const withAction = [GLEENS, SPACE_GIANTS].filter((r) => races.includes(r));
+  if (lostFleet && withAction.length) {
     await tab("Ships");
     await p.locator(".ship").first().waitFor({ state: "attached", timeout: 10000 }).catch(() => {});
     const ok = await until(async () => {
-      // only the Gleens' own space is counted: another faction's Exploration board may draw one of its own (slice 7)
-      seen.gleens = { ofGleens: await drawn('[data-exploration-action="' + GLEENS + '"]') };
-      return seen.gleens.ofGleens === 1;
+      // each faction's own space is counted on its own: one drawn for each, whatever the other draws
+      seen.explorationActions = {};
+      for (const r of withAction) seen.explorationActions[r] = await drawn('[data-exploration-action="' + r + '"]');
+      return withAction.every((r) => seen.explorationActions[r] === 1);
     }, 10000);
-    if (!ok) misses.push("the tab Ships holds " + JSON.stringify(seen.gleens) + ", not one action space of the Gleens");
+    if (!ok) misses.push("the tab Ships holds " + JSON.stringify(seen.explorationActions) + ", not one action space for each of the races " + JSON.stringify(withAction));
     await tab("Map");
   }
   // the Automa's box shows "Automa · <faction> · ...", not a username, and solo.mjs runs this check too: an Automa playing the

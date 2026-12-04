@@ -1,0 +1,64 @@
+{
+  "storage": {
+    "recording": "solo-space-giants-lost-fleet",
+    "line": 1,
+    "wallClockWritten": false
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/AllGames?kind=active",
+    "user": "00000000-0000-4000-8000-00000000c0de",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "strict",
+    "body": {
+      "items": [
+        {
+          "players": [
+            {
+              "id": "3476de65-0834-432f-8a85-7931047539e9",
+              "username": "solo95bxms",
+              "avatarUrl": "https://lorempixel.com/150/150",
+              "raceId": 18,
+              "raceName": "SpaceGiants",
+              "color": "turquoise",
+              "points": 10,
+              "isActive": true,
+              "placement": null
+            },
+            {
+              "id": "Automa",
+              "username": "Automa",
+              "avatarUrl": null,
+              "raceId": 11,
+              "raceName": "Geodens",
+              "color": "orange",
+              "points": 10,
+              "isActive": false,
+              "placement": null
+            }
+          ],
+          "id": "28e7aaa19209b033d39953ad",
+          "name": "Solo walk 95bxms",
+          "slug": "solo-walk-95bxms-920531",
+          "createdBy": {
+            "id": "3476de65-0834-432f-8a85-7931047539e9",
+            "username": "solo95bxms",
+            "avatar": null,
+            "firstName": "Walk",
+            "lastName": null,
+            "memberSince": "2026-12-04T15:36:26.564477+00:00"
+          },
+          "created": "2026-12-04T15:36:29.355+00:00",
+          "ended": null,
+          "currentPhase": 0,
+          "expansion": 1
+        }
+      ],
+      "hasMore": false
+    }
+  }
+}

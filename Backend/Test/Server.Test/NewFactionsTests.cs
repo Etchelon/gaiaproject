@@ -1,12 +1,23 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
+using GaiaProject.Core.Logic;
+using GaiaProject.Engine.DataAccess;
 using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic;
+using GaiaProject.Engine.Logic.Board.Map;
+using GaiaProject.Engine.Logic.Catalog;
+using GaiaProject.Engine.Logic.LostFleet;
+using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
+using GaiaProject.Engine.Model.Actions;
+using GaiaProject.Engine.Model.Board;
+using Microsoft.Extensions.Logging.Abstractions;
 using Newtonsoft.Json.Linq;
 using Server.Test.Fakes;
 using Xunit;
@@ -16,8 +27,11 @@ namespace Server.Test
 	/// <summary>
 	/// The four new factions of The Lost Fleet through the routes (LF p.8, p.13): the starting structure offered on the
 	/// faction's starting planet type and placed, the Moweyds' shuttle on the T F Mars, the three-step planet types shown for
-	/// the Moweyds and the Tinkeroids only, and no new faction offered where factions are chosen. Each game is created from a
-	/// robot fixture with its keys changed, and the setup is left to each test.
+	/// the Moweyds and the Tinkeroids only, and the Darkanians and the Space Giants offered where factions are chosen or
+	/// auctioned, one per colour. The Space Giants' special action (LF p.11) shown on their Exploration board, offered only when
+	/// its owed mine could be paid, and played; their institute's tile and the Darkanians' institute gain (LF p.13). Each game is
+	/// created from a robot fixture with its keys changed, or with no setup, and the setup is left to each test, or played
+	/// through the routes in a solo game.
 	/// </summary>
 	public class NewFactionsTests : IAsyncLifetime
 	{
@@ -120,16 +134,388 @@ namespace Server.Test
 		}
 
 		[Fact]
-		public async Task ANewFactionIsNeverOffered()
+		public async Task TheFinishedNewFactionsAreOffered()
 		{
-			await Create(null, null,
-				"\"factionSelectionMode\":1,\"turnOrderSelectionMode\":0,\"auction\":false,\"rotateSectorsInSetup\":false,\"mapShape\":1,\"startingVPs\":10" + LostFleet);
+			await Create(null, null, ChosenInTurnOrder + LostFleet);
+			// The fourteen base factions, Terrans (1) to Itars (14), the Darkanians (15) and the Space Giants (18): the
+			// Tinkeroids and the Moweyds are not finished
+			Assert.Equal(Enumerable.Range((int)Race.Terrans, 14).Append((int)Race.Darkanians).Append((int)Race.SpaceGiants), await OfferedRaces());
 
-			var active = (await server.GameData.GetGame(gameId)).ActivePlayer.Id;
-			var offer = Offered(await ActivePlayer(active), ActionType.SelectRace);
-			var races = offer["interactionState"]!["availableRaces"]!.Select(r => (int)r).OrderBy(r => r);
-			// The fourteen base factions, Terrans (1) to Itars (14): none of the Darkanians, Tinkeroids, Moweyds, Space Giants
-			Assert.Equal(Enumerable.Range((int)Race.Terrans, 14), races);
+			await Create(null, null, ChosenInTurnOrder);
+			Assert.Equal(Enumerable.Range((int)Race.Terrans, 14), await OfferedRaces());
+		}
+
+		[Theory]
+		[InlineData(Race.Darkanians)]
+		[InlineData(Race.SpaceGiants)]
+		public async Task APickedNewFactionTakesItsColourOutOfTheOffer(Race picked)
+		{
+			// LF p.7: the two factions of a colour share a board, so a game holds one faction of each colour
+			await Create(null, null, ChosenInTurnOrder + LostFleet);
+			var first = (await server.GameData.GetGame(gameId)).ActivePlayer.Id;
+			await Play(first, SelectRace(picked));
+
+			var second = (await server.GameData.GetGame(gameId)).ActivePlayer.Id;
+			Assert.NotEqual(first, second);
+			var offered = await OfferedRaces();
+			Assert.Equal(15, offered.Count);
+			Assert.DoesNotContain(offered, r => RaceUtils.GetColor((Race)r) == RaceUtils.GetColor(picked));
+			await Play(second, SelectRace(picked), handled: false);
+		}
+
+		[Fact]
+		public async Task APickedNewFactionPlacesInItsStage()
+		{
+			// The robot's Lost Fleet board, its factions left to be chosen in turn order
+			await Create("lost-fleet-2p.json", setup => setup.Remove("factions"), ChosenInTurnOrder + LostFleet);
+			var first = (await server.GameData.GetGame(gameId)).ActivePlayer.Id;
+			await Play(first, SelectRace(Race.SpaceGiants));
+			var second = (await server.GameData.GetGame(gameId)).ActivePlayer.Id;
+			await Play(second, SelectRace(Race.Terrans));
+
+			// LF p.8, stage 1: the base factions' two mines first
+			for (var mine = 0; mine < 2; mine++)
+			{
+				var offer = Offered(await ActivePlayer(second), ActionType.PlaceInitialStructure);
+				await Play(second, PlaceOn(ClickableHexes(offer)[0]));
+			}
+
+			// Stage 2: the Space Giants' mine on a protoplanet (LF p.13)
+			var game = await server.GameData.GetGame(gameId);
+			var giants = Offered(await ActivePlayer(first), ActionType.PlaceInitialStructure);
+			Assert.Equal("must place a mine", (string)giants["description"]!);
+			Assert.NotEmpty(ClickableHexes(giants));
+			Assert.Equal(FreeHexes(game, PlanetType.Protoplanet), ClickableHexes(giants));
+		}
+
+		[Fact]
+		public async Task AnAuctionCanOfferTheFinishedNewFactions()
+		{
+			// The auction's factions are drawn as the random ones are, one per colour (LF p.7): the draw is random, so the game
+			// is made again until it holds a new faction
+			var finished = GameCatalog.Factions(Expansion.LostFleet);
+			var tries = 0;
+			var withANewFaction = false;
+			while (!withANewFaction && tries < 30)
+			{
+				tries++;
+				await Create(null, null,
+					"\"factionSelectionMode\":0,\"turnOrderSelectionMode\":0,\"auction\":true,\"rotateSectorsInSetup\":false,\"mapShape\":1,\"startingVPs\":10" + LostFleet);
+				var viewer = (await server.GameData.GetGame(gameId)).Players[0].Id;
+				var auctioned = (await View(viewer))["auctionState"]!["auctionedRaces"]!.Select(a => (Race)(int)a["race"]!).ToList();
+
+				Assert.Equal(2, auctioned.Count);
+				Assert.All(auctioned, r => Assert.Contains(r, finished));
+				Assert.Equal(2, auctioned.Select(RaceUtils.GetColor).Distinct().Count());
+				withANewFaction = auctioned.Any(NewFactions.IsNew);
+			}
+			Assert.True(withANewFaction, $"none of {tries} auctions drew the Darkanians or the Space Giants");
+		}
+
+		[Fact]
+		public async Task TheSpaceGiantsActionIsOfferedShownAndPlayed()
+		{
+			var person = await StartSolo(Race.SpaceGiants);
+			await Arrange(person, (_, player) =>
+			{
+				// Ore and credits enough for any mine the action calls for, so that each offered planet is paid without a
+				// conversion when it is posted to the engine below (LF p.11: a third step on a protoplanet is 3 ore, RB p.11)
+				(player.State.Resources.Ores, player.State.Resources.Credits) = (15, 15);
+			});
+
+			// LF p.11: the special action sits on the Space Giants' Exploration board
+			var space = State(await View(person), Race.SpaceGiants)["raceActionSpace"]!;
+			Assert.Equal(("race", (int)Race.SpaceGiants, true), ((string)space["kind"]!, (int)space["type"]!, (bool)space["isAvailable"]!));
+			var offer = Offered(await ActivePlayer(person), ActionType.SpaceGiantsBuildMine);
+			Assert.Equal("SpaceGiants - Mine with 2 free steps", (string)offer["description"]!);
+
+			await Play(person, SpaceGiantsBuildMine, handled: true);
+			// LF p.11: the action's 2 free terraforming steps, shown on the player's state
+			Assert.Equal(2, (int)State(await View(person), Race.SpaceGiants)["tempTerraformingSteps"]!);
+
+			// The mine is owed: no other move, the free conversions aside
+			var activePlayer = await ActivePlayer(person);
+			Assert.Equal(
+				new[] { (ActionType.ColonizePlanet, "should colonize a planet"), (ActionType.Conversions, "Conversions") }.OrderBy(a => a.Item1),
+				((JArray)activePlayer["availableActions"]!).Select(a => ((ActionType)(int)a["type"]!, (string)a["description"]!)).OrderBy(a => a.Item1));
+			var planets = ClickableHexes(Offered(activePlayer, ActionType.ColonizePlanet));
+			Assert.NotEmpty(planets);
+			// Exactly the free planets of the map whose mine the engine accepts with the action's 2 steps, each posted to a copy
+			// of the game: no asteroids and no Gaia planet among them (4d's call: they take no terraforming). RB p.11: no mine on
+			// a Transdim planet, which the engine refuses with an exception for every faction (Rules.Test's MineTests, listed in
+			// LATER.md): those not yet made Gaia planets are left out, so that an exception on any other planet still fails the test
+			var game = await server.GameData.GetGame(gameId);
+			var accepted = new List<string>();
+			foreach (var hex in game.BoardState.Map.Hexes.Where(h => h.PlanetType.HasValue && h.ActualPlanetType != PlanetType.Transdim && !h.Buildings.Any()))
+			{
+				if (await AcceptedOnACopy(person, new ColonizePlanetAction { TargetHexId = hex.Id }))
+				{
+					accepted.Add(hex.Id);
+				}
+			}
+			Assert.Equal(accepted.OrderBy(id => id, StringComparer.Ordinal), planets);
+			var types = planets.Select(id => game.BoardState.Map.Hexes.Single(h => h.Id == id).PlanetType!.Value).ToList();
+			Assert.DoesNotContain(PlanetType.Asteroids, types);
+			Assert.DoesNotContain(PlanetType.Gaia, types);
+
+			await Play(person, MineOn(planets[0]), handled: true);
+
+			// The view's steps are cleared with the mine (the colonize handler's ClearTempStatsEffect)
+			var giants = State(await View(person), Race.SpaceGiants);
+			Assert.False((bool)giants["raceActionSpace"]!["isAvailable"]!);
+			Assert.True(giants.ContainsKey("tempTerraformingSteps"), "the view lost its tempTerraformingSteps member");
+			Assert.Equal(JTokenType.Null, giants["tempTerraformingSteps"]!.Type);
+		}
+
+		[Fact]
+		public async Task TheActionIsNotOfferedWhenNoMineCouldFollow()
+		{
+			var person = await StartSolo(Race.SpaceGiants);
+			var started = GameDocumentSerializer.ToJson(await server.GameData.GetGame(gameId));
+			await Arrange(person, (_, player) =>
+			{
+				Assert.True(player.State.Buildings.Mines < BuildingUtils.NumMines);
+				NothingToConvert(player);
+			});
+
+			await AssertTheActionIsNotOffered(person);
+
+			// The starting resources kept, all 8 mines built: the engine would refuse the owed mine
+			await server.GameData.SaveGame(GameDocumentSerializer.FromJson<GaiaProjectGame>(started));
+			await Arrange(person, (_, player) => player.State.Buildings.Mines = BuildingUtils.NumMines);
+
+			await AssertTheActionIsNotOffered(person);
+		}
+
+		[Fact]
+		public async Task NotOfferedWhenOnlyAsteroidsOrAGaiaPlanetAreInReach()
+		{
+			var person = await StartSolo(Race.SpaceGiants);
+			string asteroids = null!;
+			string gaiaPlanet = null!;
+			await Arrange(person, (game, player) =>
+			{
+				NothingToConvert(player);
+				// The Gaia planet is paid as a plain mine would be: 2 Q.I.C. for the Space Giants (LF p.13), 1 ore and 2 credits
+				// (RB p.11). Every Q.I.C. adds 2 to the range (RB p.11), so every other free planet within the range those 2 Q.I.C.
+				// reach is taken: nothing else can be paid
+				(player.State.Resources.Qic, player.State.Resources.Ores, player.State.Resources.Credits) = (2, 10, 10);
+				var gaiaformer = player.State.Gaiaformers.OrderBy(gf => gf.Id).First();
+				(gaiaformer.Unlocked, gaiaformer.Available) = (true, true);
+				// One asteroid hex and one Gaia planet in reach, each a free planet there turned into one when the map has none
+				var inReach = FreePlanetsInReach(game, player);
+				Assert.True(inReach.Count >= 2, $"{inReach.Count} free planets in the Space Giants' reach: the fixture changed");
+				var asteroidHex = inReach.FirstOrDefault(h => h.PlanetType == PlanetType.Asteroids) ?? inReach.First(h => h.PlanetType != PlanetType.Gaia);
+				asteroidHex.PlanetType = PlanetType.Asteroids;
+				var gaia = inReach.FirstOrDefault(h => h.PlanetType == PlanetType.Gaia) ?? inReach.First(h => h != asteroidHex);
+				gaia.PlanetType = PlanetType.Gaia;
+				TakeAllBut(game, FreePlanetsInReach(game, player, extraRange: 2 * 2), asteroidHex, gaia);
+				asteroids = asteroidHex.Id;
+				gaiaPlanet = gaia.Id;
+			});
+
+			var activePlayer = await AssertTheActionIsNotOffered(person);
+			// The plain mine on the asteroids retires the Gaiaformer (LF p.10), and the one on the Gaia planet is paid: both are
+			// still offered, so only the action's free steps keep them out of its mine
+			var plainMines = ClickableHexes(Offered(activePlayer, ActionType.ColonizePlanet));
+			Assert.Contains(asteroids, plainMines);
+			Assert.Contains(gaiaPlanet, plainMines);
+		}
+
+		[Fact]
+		public async Task OfferedForAProtoplanetOnlyWhenItsThirdStepIsPaid()
+		{
+			var person = await StartSolo(Race.SpaceGiants);
+			string protoplanet = null!;
+			await Arrange(person, (game, player) =>
+			{
+				NothingToConvert(player);
+				// 1 paid step at 3 ore (RB p.11, Terraformation level 0) and the mine's 1 ore and 2 credits: 4 ore, 1 short
+				(player.State.Resources.Ores, player.State.Resources.Credits) = (3, 2);
+				var inReach = FreePlanetsInReach(game, player);
+				var only = inReach.FirstOrDefault(h => h.PlanetType == PlanetType.Protoplanet) ?? inReach.First();
+				only.PlanetType = PlanetType.Protoplanet;
+				TakeAllBut(game, inReach, only);
+				protoplanet = only.Id;
+			});
+
+			await AssertTheActionIsNotOffered(person);
+
+			await Arrange(person, (_, player) => player.State.Resources.Ores = 4);
+			Assert.NotNull(Offered(await ActivePlayer(person), ActionType.SpaceGiantsBuildMine));
+			await Play(person, SpaceGiantsBuildMine, handled: true);
+			Assert.Equal(new[] { protoplanet }, ClickableHexes(Offered(await ActivePlayer(person), ActionType.ColonizePlanet)));
+		}
+
+		[Fact]
+		public async Task TheSpaceGiantsInstituteTileThroughTheRoutes()
+		{
+			var person = await StartSolo(Race.SpaceGiants);
+			await Arrange(person, (game, player) =>
+			{
+				Replace(game, player, "I4-0", BuildingType.TradingStation);
+				// The institute's cost (RB p.11: 6 credits and 4 ore)
+				(player.State.Resources.Ores, player.State.Resources.Credits) = (4, 6);
+			});
+			var before = GameDocumentSerializer.ToJson(await server.GameData.GetGame(gameId));
+
+			// LF p.13: the tile comes with the upgrade, so the turn cannot end before it
+			var answer = await Post(person, UpgradeToTheInstitute(andPass: true));
+			Assert.False((bool)answer["handled"]!);
+			Assert.Contains("technology tile", (string)answer["errorMessage"]!);
+			Assert.Equal(before, GameDocumentSerializer.ToJson(await server.GameData.GetGame(gameId)));
+
+			await Play(person, UpgradeToTheInstitute(andPass: false), handled: true);
+
+			var decision = (await ActivePlayer(person))["pendingDecision"]!;
+			Assert.Equal((int)PendingDecisionType.ChooseTechnologyTile, (int)decision["type"]!);
+			var tiles = decision["interactionState"]!["clickableStandardTiles"]!.Select(t => (int)t).ToList();
+			Assert.NotEmpty(tiles);
+			await Play(person, $$"""{"Type":{{(int)ActionType.ChooseTechnologyTile}},"TileId":{{tiles[0]}},"Advanced":false}""", handled: true);
+			var game = await server.GameData.GetGame(gameId);
+			Assert.Contains(game.GetPlayer(person).State.StandardTechnologyTiles, t => (int)t.Id == tiles[0]);
+		}
+
+		[Fact]
+		public async Task TheDarkaniansInstituteGainThroughTheRoutes()
+		{
+			var person = await StartSolo(Race.Darkanians);
+			string target = null!;
+			await Arrange(person, (game, player) =>
+			{
+				// The institute on the asteroids I2-0, an interspace tile: it marks no sector
+				Replace(game, player, "I2-0", BuildingType.PlanetaryInstitute);
+				(player.State.Resources.Qic, player.State.Resources.Ores, player.State.Resources.Credits, player.State.Resources.Knowledge) = (0, 10, 10, 0);
+				// A standard planet of a space sector holding nothing of theirs: 1 step for the Darkanians (LF p.13)
+				target = FreePlanetsInReach(game, player)
+					.Where(h => h.TileKind == TileKind.SpaceSector && StandardTypes.Contains(h.PlanetType!.Value))
+					.First(h => !game.BoardState.Map.Hexes.Any(o => o.SectorId == h.SectorId && o.Buildings.Any(b => b.PlayerId == player.Id)))
+					.Id;
+			});
+
+			await Play(person, MineOn(target), handled: true);
+
+			// The mine: 1 step at 3 ore (RB p.11) and 1 ore, 2 credits; the institute gives back 2 credits and 1 knowledge
+			var resources = State(await View(person), Race.Darkanians)["resources"]!;
+			Assert.Equal((10 - 4, 10 - 2 + 2, 0 + 1), ((int)resources["ores"]!, (int)resources["credits"]!, (int)resources["knowledge"]!));
+		}
+
+		private static readonly PlanetType[] StandardTypes =
+		{
+			PlanetType.Terra, PlanetType.Swamp, PlanetType.Desert, PlanetType.Oxide, PlanetType.Titanium, PlanetType.Volcanic, PlanetType.Ice,
+		};
+
+		private static readonly string SpaceGiantsBuildMine = $$"""{"Type":{{(int)ActionType.SpaceGiantsBuildMine}}}""";
+
+		private static string MineOn(string hexId) => $$"""{"Type":{{(int)ActionType.ColonizePlanet}},"HexId":"{{hexId}}","AndPass":false}""";
+
+		private static string UpgradeToTheInstitute(bool andPass) =>
+			$$"""{"Type":{{(int)ActionType.UpgradeExistingStructure}},"HexId":"I4-0","TargetBuilding":{{(int)BuildingType.PlanetaryInstitute}},"AndPass":{{(andPass ? "true" : "false")}}}""";
+
+		/// <summary>
+		/// A solo game of the robot's fixture for this faction, the Geodens as the Automa: the faction's mine on its starting
+		/// planet (the protoplanet I4-0 for the Space Giants, the asteroids I2-0 for the Darkanians), then a booster. Returns the
+		/// person, who plays first in round 1.
+		/// </summary>
+		private async Task<string> StartSolo(Race race)
+		{
+			var (fixture, startingHex) = race == Race.SpaceGiants
+				? ("lost-fleet-solo-space-giants.json", "I4-0")
+				: ("lost-fleet-solo-darkanians.json", "I2-0");
+			await Create(fixture, null,
+				"\"factionSelectionMode\":0,\"turnOrderSelectionMode\":0,\"auction\":false,\"rotateSectorsInSetup\":false,\"mapShape\":2,\"startingVPs\":10"
+				+ LostFleet + ",\"automa\":{\"faction\":11,\"difficulty\":1}",
+				solo: true);
+			var person = PlayerOf(await server.GameData.GetGame(gameId), race);
+			await Play(person, PlaceOn(startingHex));
+			var booster = (int)Offered(await ActivePlayer(person), ActionType.SelectStartingRoundBooster)["interactionState"]!["clickableRoundBoosters"]![0]!;
+			await Play(person, $$"""{"Type":{{(int)ActionType.SelectStartingRoundBooster}},"Booster":{{booster}}}""");
+			var game = await server.GameData.GetGame(gameId);
+			Assert.Equal(GamePhase.Rounds, game.CurrentPhaseId);
+			Assert.Equal(person, game.ActivePlayer.Id);
+			return person;
+		}
+
+		/// <summary>No Q.I.C., ore, credits or knowledge, and every power token in area I: nothing to pay with or convert.</summary>
+		private static void NothingToConvert(PlayerInGame player)
+		{
+			var resources = player.State.Resources;
+			(resources.Qic, resources.Ores, resources.Credits, resources.Knowledge) = (0, 0, 0, 0);
+			var power = resources.Power;
+			(power.Bowl1, power.Bowl2, power.Bowl3) = (power.Bowl1 + power.Bowl2 + power.Bowl3, 0, 0);
+		}
+
+		/// <summary>The action is not offered, other moves are, and the space on the Exploration board is still free.</summary>
+		private async Task<JToken> AssertTheActionIsNotOffered(string person)
+		{
+			var activePlayer = await ActivePlayer(person);
+			Assert.NotEmpty((JArray)activePlayer["availableActions"]!);
+			Assert.DoesNotContain((JArray)activePlayer["availableActions"]!, a => (int)a["type"]! == (int)ActionType.SpaceGiantsBuildMine);
+			Assert.True((bool)State(await View(person), Race.SpaceGiants)["raceActionSpace"]!["isAvailable"]!);
+			return activePlayer;
+		}
+
+		/// <summary>
+		/// The free planets within the player's range of a planet of theirs, read from the stored map: no Q.I.C. counted, unless
+		/// the range they add is given.
+		/// </summary>
+		private static List<Hex> FreePlanetsInReach(GaiaProjectGame game, PlayerInGame player, int extraRange = 0)
+		{
+			var hexes = game.BoardState.Map.Hexes;
+			var own = hexes.Where(h => h.Buildings.Any(b => b.PlayerId == player.Id)).ToList();
+			return hexes
+				.Where(h => h.PlanetType.HasValue && !h.Buildings.Any() && own.Any(o => MapService.Distance(o, h) <= player.State.NavigationRange + extraRange))
+				.ToList();
+		}
+
+		/// <summary>An Automa mine on every planet of the list but those kept.</summary>
+		private static void TakeAllBut(GaiaProjectGame game, IEnumerable<Hex> planets, params Hex[] kept)
+		{
+			var automa = game.Players.Single(p => p.IsAutoma);
+			foreach (var hex in planets.Except(kept))
+			{
+				hex.Buildings.Add(Building.Factory.Create(BuildingType.Mine, automa, hex.Id, hex.PlanetType));
+			}
+		}
+
+		/// <summary>The player's mine on the hex becomes this structure, and the player's counts follow.</summary>
+		private static void Replace(GaiaProjectGame game, PlayerInGame player, string hexId, BuildingType type)
+		{
+			var hex = game.BoardState.Map.Hexes.Single(h => h.Id == hexId);
+			var mine = hex.Buildings.Single(b => b.PlayerId == player.Id && b.Type == BuildingType.Mine);
+			hex.Buildings.Remove(mine);
+			hex.Buildings.Add(Building.Factory.Create(type, player, hex.Id, hex.PlanetType));
+			var buildings = player.State.Buildings;
+			buildings.Mines--;
+			switch (type)
+			{
+				case BuildingType.TradingStation:
+					buildings.TradingStations++;
+					break;
+				case BuildingType.PlanetaryInstitute:
+					buildings.PlanetaryInstitute = true;
+					break;
+				default:
+					throw new ArgumentOutOfRangeException(nameof(type), type, "Only a trading station or an institute here");
+			}
+		}
+
+		/// <summary>Changes the stored game and the stored state of this player.</summary>
+		private async Task Arrange(string playerId, Action<GaiaProjectGame, PlayerInGame> change)
+		{
+			var game = await server.GameData.GetGame(gameId);
+			change(game, game.GetPlayer(playerId));
+			await server.GameData.SaveGame(game);
+		}
+
+		/// <summary>Whether the engine accepts the move, played on a copy of the stored game.</summary>
+		private async Task<bool> AcceptedOnACopy(string playerId, PlayerAction action)
+		{
+			var copy = new InMemoryGameData();
+			copy.CopyFrom(server.GameData);
+			action.PlayerId = playerId;
+			var manager = new GameManager(NullLogger<GameManager>.Instance, copy, new UserManager(new InMemoryUserData()));
+			return (await manager.HandleAction(gameId, action)).Handled;
 		}
 
 		/// <summary>The Tinkeroids, then the Moweyds, on the robot's Lost Fleet board with the row of the terraforming board named.</summary>
@@ -179,6 +565,19 @@ namespace Server.Test
 		private static string[] ClickableHexes(JToken offer) =>
 			offer["interactionState"]!["clickableHexes"]!.Select(h => (string)h["id"]!).OrderBy(id => id, StringComparer.Ordinal).ToArray();
 
+		private const string ChosenInTurnOrder =
+			"\"factionSelectionMode\":1,\"turnOrderSelectionMode\":0,\"auction\":false,\"rotateSectorsInSetup\":false,\"mapShape\":1,\"startingVPs\":10";
+
+		private static string SelectRace(Race race) => $$"""{"Type":{{(int)ActionType.SelectRace}},"Race":{{(int)race}}}""";
+
+		/// <summary>The factions the active player is offered to pick, in order of their numbers.</summary>
+		private async Task<List<int>> OfferedRaces()
+		{
+			var active = (await server.GameData.GetGame(gameId)).ActivePlayer.Id;
+			var offer = Offered(await ActivePlayer(active), ActionType.SelectRace);
+			return offer["interactionState"]!["availableRaces"]!.Select(r => (int)r).OrderBy(r => r).ToList();
+		}
+
 		private static string PlaceOn(string hexId) => $$"""{"Type":{{(int)ActionType.PlaceInitialStructure}},"HexId":"{{hexId}}"}""";
 
 		private static JToken Offered(JToken activePlayer, ActionType type) =>
@@ -217,6 +616,21 @@ namespace Server.Test
 			using var response = await server.Send(HttpMethod.Post, $"{Games}/Action/{gameId}", playerId, action);
 			var body = await response.Content.ReadAsStringAsync();
 			Assert.True(response.StatusCode == HttpStatusCode.OK && (bool)JsonContract.Parse(body)["handled"]!, $"{action}: {(int)response.StatusCode} {body}");
+		}
+
+		private async Task Play(string playerId, string action, bool handled)
+		{
+			var answer = await Post(playerId, action);
+			Assert.True((bool)answer["handled"]! == handled, $"{action}: {answer}, expected handled {handled}");
+		}
+
+		/// <summary>The Action route's answer, which must be a 200.</summary>
+		private async Task<JToken> Post(string playerId, string action)
+		{
+			using var response = await server.Send(HttpMethod.Post, $"{Games}/Action/{gameId}", playerId, action);
+			var body = await response.Content.ReadAsStringAsync();
+			Assert.True(response.StatusCode == HttpStatusCode.OK, $"{action}: {(int)response.StatusCode} {body}");
+			return JsonContract.Parse(body);
 		}
 	}
 }

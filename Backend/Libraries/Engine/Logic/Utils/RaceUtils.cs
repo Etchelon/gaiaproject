@@ -116,7 +116,8 @@ namespace GaiaProject.Engine.Logic.Utils
 
 		/// <summary>
 		/// The faction's special action: the Bescods' of their faction board; the Gleens' of their Exploration board, which only
-		/// a game with The Lost Fleet has (LF p.11). Null for every other faction.
+		/// a game with The Lost Fleet has (LF p.11); the Space Giants' of theirs, a mine with 2 free terraforming steps (LF p.11).
+		/// Null for every other faction.
 		/// </summary>
 		public static ActionInfo GetRaceActionInfo(PlayerInGame player, GaiaProjectGame game)
 		{
@@ -131,6 +132,11 @@ namespace GaiaProject.Engine.Logic.Utils
 				{
 					Id = ActionType.GleensBoostRange,
 					Name = "+2 Range"
+				},
+				Race.SpaceGiants => new ActionInfo
+				{
+					Id = ActionType.SpaceGiantsBuildMine,
+					Name = "Mine with 2 free steps"
 				},
 				_ => null
 			};

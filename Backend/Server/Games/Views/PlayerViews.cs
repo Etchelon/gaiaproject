@@ -246,7 +246,10 @@ public static partial class GameViews
 		};
 	}
 
-	/// <summary>The Bescods' action space of their faction board; the Gleens' of their Exploration board, in a game with The Lost Fleet (LF p.11).</summary>
+	/// <summary>
+	/// The Bescods' action space of their faction board; the Gleens' and the Space Giants' of their Exploration boards, in a game
+	/// with The Lost Fleet (LF p.11).
+	/// </summary>
 	private static SpecialActionSpaceViewModel? RaceActionSpace(PlayerInGame player, GaiaProjectGame game)
 	{
 		if (player.IsAutoma || RaceUtils.GetRaceActionInfo(player, game) == null)

@@ -13,7 +13,10 @@ namespace GaiaProject.ViewModels.Actions
 		{
 			HexId = hexId;
 			TargetBuilding = targetBuilding;
-			// Ignore andPass when building a structure that allows a user to pick a Tech Tile
+			// A research lab or an academy gives a tech tile (RB p.13), so andPass is dropped for them and the upgrade is played
+			// as a plain one. The Space Giants' planetary institute also gives a tile (LF p.13), but this view cannot see the
+			// race: andPass is kept for it and the engine refuses it, so the route answers handled false
+			// (UpgradeExistingStructureActionHandler.Validate)
 			AndPass = targetBuilding switch
 			{
 				BuildingType.ResearchLab => false,

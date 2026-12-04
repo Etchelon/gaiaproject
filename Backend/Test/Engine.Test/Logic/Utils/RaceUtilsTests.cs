@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic.Catalog;
 using GaiaProject.Engine.Logic.Utils;
 using Xunit;
 
@@ -88,17 +89,27 @@ namespace Engine.Test.Logic.Utils
 		}
 
 		[Fact]
-		public void ALostFleetDrawHoldsNoNewFaction()
+		public void ALostFleetDrawIsOnePerColourAndReachesTheFinishedNewFactions()
 		{
-			// The four new factions (LF p.13) are not finished: no draw offers them
-			var newFactions = new[] { Race.Darkanians, Race.Tinkeroids, Race.Moweyds, Race.SpaceGiants };
-			for (var draw = 0; draw < 300; draw++)
+			// Part 7b finishes the Darkanians and the Space Giants (LF p.13): draws of any size reach them, one faction per
+			// colour (LF p.7), and never the unfinished Tinkeroids and Moweyds
+			var drawn = new HashSet<Race>();
+			foreach (var players in new[] { 2, 4 })
 			{
-				var factions = RaceUtils.RandomizeRaces(2, Expansion.LostFleet);
+				for (var draw = 0; draw < 300; draw++)
+				{
+					var factions = RaceUtils.RandomizeRaces(players, Expansion.LostFleet);
 
-				Assert.Equal(2, factions.Count);
-				Assert.Empty(factions.Intersect(newFactions));
+					Assert.Equal(players, factions.Count);
+					Assert.Equal(players, factions.Select(RaceUtils.GetColor).Distinct().Count());
+					Assert.DoesNotContain(Race.Tinkeroids, factions);
+					Assert.DoesNotContain(Race.Moweyds, factions);
+					drawn.UnionWith(factions);
+				}
 			}
+
+			Assert.Equal(GameCatalog.Factions(Expansion.LostFleet).ToHashSet(), drawn);
+			Assert.Equal(16, drawn.Count);
 		}
 	}
 }

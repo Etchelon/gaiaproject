@@ -81,8 +81,8 @@ try {
   if (lostFleet) logs.push(await checkArtifactsOnPage(p, game, lostFleet));
   // the tiles' pictures on the tabs Map, Research Board and Scoring Board: loaded, the revised ones in a Lost Fleet game
   logs.push(await checkTilePicturesOnPage(p, game, lostFleet));
-  // the Gleens' action on their Exploration board (tab "Ships") and the Lantids' tile in their player area; neither in a base game;
-  // each new faction's original board and three-step types in its player area
+  // the Gleens' or the Space Giants' action on their Exploration board (tab "Ships") and the Lantids' tile in their player
+  // area; neither in a base game; each new faction's original board and three-step types in its player area
   logs.push(await checkFactionsOnPage(p, game, lostFleet));
 } catch(e){ logs.push('ERROR '+e.stack); await p.screenshot({path:W+'/p1-error.png'}); }
 await finish(logs, browser);

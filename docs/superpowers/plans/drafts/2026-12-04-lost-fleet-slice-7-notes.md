@@ -254,3 +254,140 @@ The verdict was ACCEPT-WITH-RESERVATIONS: 9 Minor findings and 2 missing items. 
   own `Create`.
 
 None was rejected.
+
+---
+
+# Slice 7 notes: what part 7b adds
+
+Written 2026-12-04 against `epic/implement-lost-fleet` at `dcd2ff24`, with the plan `plan-7b.md` beside this file. This
+adds to `docs/superpowers/plans/drafts/2026-12-04-lost-fleet-slice-7-notes.md`; it replaces nothing there unless it says so.
+
+## 7b in one line
+
+`feat/lost-fleet-giants-darkanians`, 8 tasks (the notes said about 7). The Darkanians and the Space Giants become
+pickable in Task 5, after their abilities (Tasks 1 to 4). Both of the Darkanians' parts (7a's ground, 7b's institute)
+are then done, as the notes require.
+
+| Task | What |
+|---|---|
+| 1 | The Space Giants' special action in the engine (`ActionType.SpaceGiantsBuildMine`), LF-FACTION-18 |
+| 2 | The Space Giants' institute takes a tech tile; the `AndPass` throw becomes a refusal, LF-FACTION-19 |
+| 3 | The Darkanians' institute, LF-FACTION-17 |
+| 4 | The server and the page offer the action (`GetRaceActionInfo`, the guard, `ActionReader`, `Ships.svelte`) |
+| 5 | The two factions move to `ComponentSet.LostFleet`; 7a's "never offered" tests rewritten; `RaceBoard.svelte` draws `Boards_original` in the same commit |
+| 6 | A look at the picker (solo) and the auction dialog (2-player, through the API) on the real page |
+| 7 | The robot: `WALK_PICK`, `race-action` for the Space Giants, games U, V, X, Y, W; recording `solo-space-giants-lost-fleet` from the dictated game U |
+| 8 | The checks CI runs |
+
+## Changes to the scopes of the later parts
+
+1. **Deep-space sectors need no list of their own** (the notes, "7b", said they did). `LostFleetRules.IsANewSectorFor`
+   (slice 5) already answers "first colonization in this space sector or deep-space tile, never interspace", computing
+   the deep-space tiles from the map (`DeepSpaceSectorsOf`). 7b adds no stored member.
+2. **The robot's proof of the two institutes moves to 7d.** The robot has no preference that builds an institute. 7b
+   proves both institutes through rule tests and server tests. 7b's whole Space Giants game reports whether it happened
+   to build one. 7d, which plays each new faction through a whole game "using its ability", should add a preference that
+   builds the institute, or accept the rule and server tests as the proof.
+3. **The one-per-colour rule on the picker side between a pair** cannot be shown in 7b: only one faction of each new
+   colour is pickable. 7c (Moweyds beside the Space Giants, turquoise) and 7d (Tinkeroids beside the Darkanians, pink)
+   must each prove it:
+   - after one of the pair is picked, the other leaves the `SelectRace` offer;
+   - `SelectRaceActionHandler` refuses it ("Another player has already picked the other faction of this faction board.");
+   - a draw never holds both;
+   - an auction never holds both.
+4. **7c and 7d's picker look.** `RaceBoard.svelte` gets one `isNewFaction` branch in 7b, so the Moweyds and the
+   Tinkeroids draw `Boards_original` in the pickers with no further change. The Moweyds' picture is cut, as the
+   Darkanians' is: 7b's call 7 (the cut picture alone in the picker) applies to them too.
+5. **`WALK_PICK=<raceId>`** (7b) is the robot's way to pick a faction through the dialog. 7c and 7d add their faction's
+   name to its small table (17 "Moweyds", 16 "Tinkeroids").
+6. **7a's tests that assert "never offered"** are rewritten in 7b to "the 16"; 7c makes them 17 and 7d 18. The tests:
+   - `CatalogTests.OnlyTheFinishedNewFactionsAreInTheDraws`;
+   - `RaceUtilsTests.ALostFleetDrawIsOnePerColourAndReachesTheFinishedNewFactions`;
+   - `NewFactionsTests.TheFinishedNewFactionsAreOffered`.
+   7d deletes the set and turns them into plain "every faction" tests.
+7. **The Tinkeroids' institute action and 7d.** 7b's `GetRaceActionInfo` pattern (a race action on the Exploration
+   board) is not the Tinkeroids' shape: theirs is an institute action (`GetPlanetaryInstituteActionInfo`, the
+   institute-action switch of `ActivePlayerResolver`), as the Moweyds' ring action in 7c. Nothing of 7b carries over
+   there except the server rule "offered only when its move can follow".
+
+## New open questions for the owner (7b)
+
+1. **Open question 9 of the notes, still open.** Do sectors the Darkanians colonized before their institute pay
+   later? The plan's fallback is no: `IsANewSectorFor` counts every earlier colonization.
+2. **"The first time" per sector or once.** The plan reads it per sector, as the board's sector hexes and the spec ("the
+   first time they colonize in each space or deep-space sector") do. A once-in-the-game reading would need one stored
+   flag.
+3. **The Space Giants' owed mine on asteroids or a Gaia planet.** The plan refuses both, as 4d did for every
+   terraforming action: the free steps would be lost. The rulebook says "in order to make a planet habitable", which
+   supports it.
+4. **The Lost Planet and the Darkanians' institute.** The plan counts it (LF p.15: "The Lost Planet counts as a
+   colonized planet"). The Lost Planet is placed on empty space of a sector, so it can open a new sector for them.
+5. **Auction picks are not checked by the engine for colour or repeats.** In an auction game where factions are
+   picked in turn (`factionSelectionMode` 1, `auction` true), a pick goes into `AuctionState.AvailableRaces`. The
+   player's `RaceId` stays unset until the auction ends. `SelectRaceActionHandler`'s checks ("Another player has
+   already picked this race.", "... the other faction of this faction board.") read only the players' `RaceId`, so
+   they do not refuse a second pick of the same faction or of the same colour. Only the server's offer filters them: in an
+   auction it reads the taken races from `AuctionState.AvailableRaces` (`ActivePlayerResolver`, about line 580). A direct post
+   can put two factions of a colour in an auction. This is true of the base factions today. 7c and 7d's proof that a
+   pair's two factions never meet depends on it, so the owner should say whether the engine must refuse it there.
+6. **The draw weights.** `RandomizeRaces` draws colour groups first, then one faction of the group. While each new
+   pair has one unfinished member, the pink group holds only the Darkanians and the turquoise group only the Space
+   Giants. So, from 7b to 7c and 7d, each is dealt twice as often as any one base faction (a group chosen gives it for
+   sure, where a base group gives each of its two half the time). The same holds for the solo person's random
+   faction only if it is drawn by group; `GameManager`'s solo draw picks from the faction list minus the Automa's
+   colour, which weighs factions evenly. Acceptable while the pairs are unfinished? 7d restores even weights.
+
+## New risks (7b)
+
+1. **Random games now deal new factions,** and test helpers that assumed a home planet throw.
+   - `Engine.Test`'s `SoloCreationTests` (two tests, 20 Lost Fleet solo games each, the person's faction dealt at
+     random) and `ScriptedPerson.SetupAction` place the person's mine on `TerraformationUtils.GetRaceNativePlanetType`,
+     which throws `KeyNotFoundException` for a new faction.
+   - With 16 factions minus the Automa's colour, a new faction comes up in most runs. Task 5 switches them to
+     `StartingPlacement.StartingPlanetType` and runs `Engine.Test` twice.
+   - Other helpers may surface: the task names each.
+   - A production dictionary keyed by faction that 7a missed would surface the same way, now in real games: the
+     Automa's code reading the person's faction is the likeliest place.
+2. **A random robot walk may now meet a new faction** (03-create's form with random factions, `solo.mjs` without a
+   setup). The placement clicks any clickable hex, so it should cope, but an earlier walk's assumption (a home type, two
+   starting mines) may break. A failure there is 7b's.
+3. **The `AndPass` throw becomes a refusal** for every faction (Task 2). The website never sends it. A base request that
+   used to fail with a 500 now answers handled false. `COVERAGE-EXCEPTIONS.md` row 57 (the dead inner branch) goes, and
+   `Rules.Test/LATER.md` line 31 goes.
+4. **The owed mine's soft-lock.** The guard reuses `SomePlanetMightBePaid` with 2 extra steps. The first known bug can
+   still strike: conversions offered beside the owed mine can spend the ore a protoplanet's third step needs. That is
+   the same bug as the Q.I.C. of the range. Such a stall is known bug 1, reported with the conversion named (Gate 2).
+   Any other stall on this mine is 7b's.
+5. **The recordings.** No recording holds the Space Giants, and the Darkanians' one builds no institute, so none should
+   change. The new recording `solo-space-giants-lost-fleet` is of a game with the faction dictated (Gate 2), so its
+   views hold no `SelectRace` offer, and 7c and 7d's wider offer leaves it unchanged. The picked games (V, X) are proofs
+   only, never recorded.
+6. **Robot time.** Five walks, one a whole game, plus Task 6's throwaway script. The script signs in two users and
+   creates a 2-player auction game, in which p1 and p2 pick the two factions so the dialog holds both. It runs within
+   one `timeout 15m` run.
+7. **The picker's `aria-label` is `getRaceName`,** which gives "SpaceGiants" (the file name form), also shown to
+   players in the auction dialog's text ("Play SpaceGiants for 0 VP"). Not changed in 7b (no task), but the owner may
+   want `localization.ts`' "Space Giants" there. Flag it in the report.
+
+## The Gate 2 review (2026-12-04)
+
+REVISE: 0 Critical, 6 Major, 16 Minor, plus one missing test and two additions. All were checked against the code at
+`dcd2ff24`, and all were applied to `plan-7b.md`. None was rejected. The checks behind the larger ones:
+- TURN-17's test (`Rules.Test/Turns/EndTurnWithTheActionTests.cs:104-114`) matches "technology tile", and its comment
+  says "a plain exception". The message is now "A technology tile comes ...", and the test gains a `Clean` assertion.
+- `GameCatalog.DictatableFactions` is `Factions(expansion).Concat(Members<Race>.Unfinished)`. Its only production
+  caller, `DictatedSetupValidator.ValidateFactions`, uses `Contains`.
+- `BaseFactionsTests.TheGleensActionIsNotOfferedWhenNoMineCouldBePaid` zeroes Q.I.C., ore, credits and knowledge and
+  puts every token in area I, because the server counts what conversions bring.
+- `ResearchSteps.StepTo` plays only the Terrans; `RuleSteps.ResearchTo(g, race, track, from, to)` takes any race.
+- `GameManager.CreateGame` sets `Auction = false` for a solo game (about line 263).
+- `RaceSteps.Mine` is a `PlaceInitialStructureAction`; `MineOn` is the `ColonizePlanetAction`.
+- `BuildingUtils.HasSpareBuildingsOfType(BuildingType.Mine, Player)` is what the colonize and ship handlers use.
+- `PlayerBoard.svelte` line 209 already declares `isNewFaction`.
+- `PointUtils.GetPointsForTerraformingSteps` scores `nSteps` with the free steps included, on the round tile
+  `PointsPerTerraformingStep2` and the advanced tile `Passive2PointsPerTerraformingStep`.
+- `SelectRaceActionHandler` reads only the players' `RaceId`, so auction picks escape its checks. That is the owner
+  item 5 above.
+
+One item is left for the implementer to check: whether `12b-0` is within range 4 of `I2-0` (Task 3). The board lists
+`12b-0` as 2 to 3 spaces from `3-16`, which is beside `I2-0`, so it should be. The task asserts it and gives a fallback.

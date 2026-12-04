@@ -1,5 +1,7 @@
 using System;
 using GaiaProject.Engine.Enums;
+using GaiaProject.Engine.Logic.Entities;
+using GaiaProject.Engine.Logic.Entities.Effects.Gains;
 using GaiaProject.Engine.Model;
 
 namespace GaiaProject.Engine.Logic.LostFleet
@@ -12,6 +14,9 @@ namespace GaiaProject.Engine.Logic.LostFleet
 	/// </summary>
 	public static class NewFactions
 	{
+		/// <summary>The free terraforming steps of the Space Giants' special action (LF p.11; LF art Races/Exploration/SpaceGiants.webp).</summary>
+		public const int SpaceGiantsFreeSteps = 2;
+
 		public static bool IsNew(Race race)
 		{
 			return race is Race.Darkanians or Race.Tinkeroids or Race.Moweyds or Race.SpaceGiants;
@@ -68,6 +73,25 @@ namespace GaiaProject.Engine.Logic.LostFleet
 		public static int GaiaPlanetQic(Race race)
 		{
 			return race is Race.Darkanians or Race.Tinkeroids or Race.SpaceGiants ? 2 : 1;
+		}
+
+		/// <summary>
+		/// Whether building this faction's planetary institute takes a tech tile at once, as an upgrade to a research lab does:
+		/// the Space Giants' (LF p.13). It is built once, so the tile comes once.
+		/// </summary>
+		public static bool InstituteGivesATechTile(Race race) => race == Race.SpaceGiants;
+
+		/// <summary>
+		/// The Darkanians' institute (LF p.13; LF art Races/Boards_original/Darkanians.webp): 2 credits and 1 knowledge for
+		/// their first colonization in a space sector or a deep space tile, once the institute is built; an interspace tile is no
+		/// sector. Null for anyone else, without the institute, or in a sector already colonized (before the institute too: the
+		/// author's reading of "the first time"). Read before the planet is colonized.
+		/// </summary>
+		public static ResourcesGain DarkaniansInstituteGain(GaiaProjectGame game, PlayerInGame player, string sectorId)
+		{
+			return player.RaceId == Race.Darkanians && player.State.Buildings.PlanetaryInstitute && LostFleetRules.IsANewSectorFor(game, player, sectorId)
+				? new ResourcesGain(new Resources { Credits = 2, Knowledge = 1 }, "Planetary Institute")
+				: null;
 		}
 	}
 }

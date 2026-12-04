@@ -1,4 +1,4 @@
-import type { Race } from "../dto/enums";
+import { Race } from "../dto/enums";
 import { getContrastColor } from "./colors";
 import type { Nullable } from "./miscellanea";
 
@@ -64,4 +64,9 @@ export function getRaceImage(raceId: Nullable<Race>): string {
 
 export function getRaceBoard(raceId: Nullable<Race>): Nullable<string> {
 	return raceId === null ? null : getRaceName(raceId) + ".webp";
+}
+
+// The four factions of The Lost Fleet (LF p.13), as NewFactions.IsNew says on the server
+export function isNewFaction(raceId: Nullable<Race>): boolean {
+	return raceId === Race.Darkanians || raceId === Race.Tinkeroids || raceId === Race.Moweyds || raceId === Race.SpaceGiants;
 }

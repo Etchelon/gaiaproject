@@ -178,7 +178,12 @@ namespace GaiaProject.Engine.Enums
 		[AvailableInPhase(GamePhase.Rounds)]
 		[RaceAction(Race.Gleens)]
 		[Description("use the Gleens' special action")]
-		GleensBoostRange
+		GleensBoostRange,
+
+		[AvailableInPhase(GamePhase.Rounds)]
+		[RaceAction(Race.SpaceGiants)]
+		[Description("use the Space Giants' special action")]
+		SpaceGiantsBuildMine
 	}
 
 	public static partial class EnumFormatters

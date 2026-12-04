@@ -5,9 +5,13 @@
 // Usage: pnpm walk:solo. WALK_EXPANSION=lost-fleet creates a Lost Fleet game. WALK_FULL=1 plays on until the game is over
 // (at most 400 turns) and prints the scores. Its turns are logged live to .walk/solo.log.
 // WALK_SETUP=<a JSON file holding a setup>: the game is created by the API with that setup instead of by the form, the
-// Automa's faction being WALK_AUTOMA_FACTION (a Race number; random without it). WALK_START_HEXES=<id,id,...>: the hexes
-// the player's starting structures go on, in order, when they are offered. WALK_PREFER=new-planets: among the hexes
-// offered for a mine, an asteroid hex first, then a protoplanet hex, and at the end the walk prints the player's mines on
+// Automa's faction being WALK_AUTOMA_FACTION (a Race number; random without it). WALK_PICK=<raceId> (with WALK_SETUP only;
+// 15 the Darkanians or 18 the Space Giants): the game is created with the factions picked (the setup sent without its
+// `factions`), and in the dialog "Select a race" the player picks that faction; before confirming, the walk checks that the
+// dialog draws its original board (Boards_original/<name>.webp, loaded), and after the pick that the API gives the player
+// that faction; the factions are checked once, on the first read of the game after the pick.
+// WALK_START_HEXES=<id,id,...>: the hexes the player's starting structures go on, in order, when they are offered.
+// WALK_PREFER=new-planets: among the hexes offered for a mine, an asteroid hex first, then a protoplanet hex, and at the end the walk prints the player's mines on
 // asteroids and on protoplanets. WALK_EXPECT_ASTEROID=1: the walk fails when the player has no mine on asteroids.
 // WALK_PREFER takes a comma-separated list: WALK_PREFER=ships chooses "Explore" whenever it is offered, before the other
 // actions, and clicks a ship's hex; at the end the walk prints the player's shuttles on ships. WALK_EXPECT_SHUTTLE=1: the
@@ -48,13 +52,18 @@
 // used. WALK_EXPECT_BOOSTER_ACTION=1: the walk fails when that number is 0.
 // The game created must start its base factions as their Exploration boards say (checkFactions: the Ivits' and the
 // Bescods' starting values, the Lantids' token income and adjustment tile, the Gleens' action space; none in a base game;
-// the new factions' starting values and three-step planet types), and, when the rounds begin, the new factions' starting
-// structures (checkStartingStructures: one each on its planet type, the Moweyds' shuttle on the T F Mars, no VP gained).
-// WALK_PREFER=race-action chooses the Gleens' special action ("... +2 Range") whenever it is offered, before the other
-// preferences, confirms it and makes the move it owes at once: the owed exploration with WALK_PREFER=ships (a ship only the
-// action's 2 bring in reach first, one the plain "Explore" did not offer), else the first owed move on the first hex
-// offered; it logs where it explored, then checks that the range bonus is gone, that the action space is used and that the
-// tab "Ships" shows its action token. At the end it prints the race actions used. WALK_EXPECT_RACE_ACTION=1: the walk fails
+// the new factions' starting values and three-step planet types, and the Space Giants' action space), and, when the rounds
+// begin, the new factions' starting structures (checkStartingStructures: one each on its planet type, the Moweyds' shuttle
+// on the T F Mars, no VP gained).
+// WALK_PREFER=race-action chooses the special action of the Gleens ("... +2 Range") or of the Space Giants ("... Mine with 2
+// free steps") whenever it is offered, before the other preferences, confirms it and makes the move it owes at once: for the
+// Gleens the owed exploration with WALK_PREFER=ships (a ship only the action's 2 bring in reach first, one the plain
+// "Explore" did not offer), else the first owed move on the first hex offered; it logs where it explored, then checks that
+// the range bonus is gone, that the action space is used and that the tab "Ships" shows its action token. For the Space
+// Giants the owed mine on the first hex offered; it logs the hex, its planet type and the ore before the action and after
+// the mine, then checks that the mine stands there, that the temporary steps are gone, that the action space is used, that
+// the planet is neither asteroids nor a Gaia planet, and that the tab "Ships" shows the action token on their Exploration
+// board. At the end it prints the race actions used. WALK_EXPECT_RACE_ACTION=1: the walk fails
 // when that number is 0. WALK_PREFER=xenos-power: once a round, on the player's first turn with ore, it opens "Conversions",
 // turns 1 ore into a power token in area III (the Xenos' free action) and checks it through the API; the exchange is no
 // step. At the end it prints the exchanges made. WALK_EXPECT_XENOS_EXCHANGE=1: the walk fails when that number is 0.
@@ -67,6 +76,20 @@ const STEPS = Number(process.env.STEPS ?? 8);
 const FULL = process.env.WALK_FULL === "1";
 const lostFleet = process.env.WALK_EXPANSION === "lost-fleet";
 const setup = process.env.WALK_SETUP ? JSON.parse(fs.readFileSync(process.env.WALK_SETUP, "utf8")) : null;
+// WALK_PICK: the faction the player picks in the dialog, by its Race number, and the name the dialog's avatar carries
+// (getRaceName); only the new factions a picker offers are known here
+const PICKABLE = { 15: "Darkanians", 18: "SpaceGiants" };
+const pickRace = process.env.WALK_PICK ? Number(process.env.WALK_PICK) : null;
+if (pickRace !== null && !PICKABLE[pickRace]) {
+  console.error("walk:solo: WALK_PICK takes " + Object.keys(PICKABLE).join(" or ") + ", not " + JSON.stringify(process.env.WALK_PICK));
+  process.exit(2);
+}
+if (pickRace !== null && !setup) {
+  console.error("walk:solo: WALK_PICK needs WALK_SETUP: only a game created by the API takes the factions picked, the form's Random deals them");
+  process.exit(2);
+}
+// the setup sent: with WALK_PICK without its factions, which the player picks
+const sentSetup = pickRace !== null ? Object.fromEntries(Object.entries(setup).filter(([key]) => key !== "factions")) : setup;
 const automaFaction = process.env.WALK_AUTOMA_FACTION ? Number(process.env.WALK_AUTOMA_FACTION) : null;
 const startHexes = (process.env.WALK_START_HEXES ?? "").split(",").map((h) => h.trim()).filter(Boolean);
 const preferences = (process.env.WALK_PREFER ?? "").split(",").map((w) => w.trim()).filter(Boolean);
@@ -150,9 +173,12 @@ const SHAPE = lostFleet ? 7 : 2;
 const NEW_PLANETS = [10, 11];
 const MINE = 0;
 const TRADING_STATION = 1;
-// BuildingType.Gaiaformer and PlanetType.Transdim
+// BuildingType.Gaiaformer, PlanetType.Gaia and PlanetType.Transdim
 const GAIAFORMER = 6;
+const GAIA = 7;
 const TRANSDIM = 8;
+// Race.SpaceGiants, whose special action owes a mine (LF p.11)
+const SPACE_GIANTS = 18;
 
 async function apiOk() {
   try {
@@ -252,17 +278,20 @@ async function kind() {
 }
 
 let gameId = null, done = 0, setupMoves = 0, ended = null, boardChecked = false, structuresChecked = false;
+// WALK_PICK: the faction was just picked in the dialog, so the next read of the game checks it
+let pickedNow = false;
 const token = accessToken("p1");
 const me = userId("p1");
 const game = async () => (await api("api/GaiaProject/Game/" + gameId, { token })).json;
 // the game as the API shows it, without its timestamps: a move counts only when this changed
 const snap = async () => JSON.stringify(await game(), (k, v) => (k === "timestamp" ? undefined : v));
 
-// as the new-game form creates a solo game (the 2-player map, the server laying the solo one), with the setup's pieces
+// as the new-game form creates a solo game (the 2-player map, the server laying the solo one), with the setup's pieces;
+// with WALK_PICK the factions are picked (FactionSelectionMode.Pick) instead of dictated
 async function createByApi() {
   const options = {
     gameName: name,
-    factionSelectionMode: 0,
+    factionSelectionMode: pickRace !== null ? 1 : 0,
     turnOrderSelectionMode: 0,
     auction: false,
     rotateSectorsInSetup: false,
@@ -271,9 +300,9 @@ async function createByApi() {
     automa: { faction: automaFaction, difficulty: 1 },
     ...(lostFleet ? { expansion: 1 } : {}),
   };
-  const made = await api("api/GaiaProject/CreateGame", { token, method: "POST", body: { playerIds: [], options, setup } });
+  const made = await api("api/GaiaProject/CreateGame", { token, method: "POST", body: { playerIds: [], options, setup: sentSetup } });
   if (made.status !== 200 || !made.json?.slug) throw new Error("CreateGame with a setup answered " + JSON.stringify(made));
-  logs.push("created with the setup of " + process.env.WALK_SETUP + ", the Automa's faction " + JSON.stringify(automaFaction));
+  logs.push("created with the setup of " + process.env.WALK_SETUP + (pickRace !== null ? " without its factions (picked)" : "") + ", the Automa's faction " + JSON.stringify(automaFaction));
   await p.goto(APP + "/game/" + made.json.slug);
   await p.waitForURL(/\/game\/[a-z0-9-]+-[0-9]{6}$/, { timeout: 15000 });
 }
@@ -311,9 +340,9 @@ async function create() {
   if (seats.length !== 2 || seats[0] !== me || seats[1] !== AUTOMA) throw new Error("the solo game has the players " + JSON.stringify(seats) + ", not the player then the Automa");
   if (lostFleet ? g.expansion !== 1 : "expansion" in g) throw new Error("the game read back has expansion " + JSON.stringify(g.expansion) + (lostFleet ? ", not 1" : ": a base game has none"));
   if (g.boardState?.map?.shape !== SHAPE) throw new Error("the game read back has map shape " + JSON.stringify(g.boardState?.map?.shape) + ", not " + SHAPE);
-  // the dictated factions: the player's, and the Automa's when it is named
+  // the dictated factions: the player's (none with WALK_PICK: it is picked later), and the Automa's when it is named
   const races = g.players.map((pl) => pl.raceId);
-  if (setup?.factions && races[0] !== setup.factions[0]) throw new Error("the player has the faction " + races[0] + ", not the dictated " + setup.factions[0]);
+  if (sentSetup?.factions && races[0] !== sentSetup.factions[0]) throw new Error("the player has the faction " + races[0] + ", not the dictated " + sentSetup.factions[0]);
   if (setup && automaFaction !== null && races[1] !== automaFaction) throw new Error("the Automa has the faction " + races[1] + ", not " + automaFaction);
   const marked = (await p.getByText("Lost Fleet", { exact: true }).count()) > 0;
   if (marked !== lostFleet) throw new Error(lostFleet ? 'the game page does not show "Lost Fleet"' : 'the page of a base game shows "Lost Fleet"');
@@ -323,8 +352,9 @@ async function create() {
   logs.push("artifacts read back: " + checkArtifacts(g, lostFleet, setup));
   // the boosters and the round, final and advanced tiles, as the setup laid them (a base game holds none of the Lost Fleet's)
   logs.push("tiles read back: " + checkTiles(g, lostFleet, setup));
-  // the base factions' changes of the Lost Fleet (the Ivits, the Bescods, the Lantids, the Gleens), before any income is paid
-  logs.push(checkFactions(g, lostFleet));
+  // the base factions' changes of the Lost Fleet (the Ivits, the Bescods, the Lantids, the Gleens), before any income is paid;
+  // with WALK_PICK the player has no faction yet, so they are checked on the first read of the game after the pick
+  if (pickRace === null) logs.push(checkFactions(g, lostFleet));
   logs.push("created " + gameId + " (" + slug + "): players " + JSON.stringify(g.players.map((pl) => pl.id + " race " + pl.raceId)) + ", expansion " + JSON.stringify(g.expansion) + ", map shape " + g.boardState.map.shape);
   await p.screenshot({ path: W + "/solo-02-game-created.png" });
 }
@@ -375,11 +405,14 @@ let givenMineDue = false, minesBefore = 0, givenMines = 0;
 // whether the player's last move was that action, the hex its owed move aimed at and the power in the Gaia area before it
 const isBoosterAction = (t) => /^use round booster$/i.test(t ?? "");
 let boosterUses = 0, afterBoosterAction = false, boosterHex = null, gaiaAreaBefore = null;
-// WALK_PREFER=race-action: the Gleens' special action as the actions sheet names it ("Gleens - +2 Range"), the times the
-// player used it (seen used right after its own move), whether the player's last move was that action, the ship hexes the
-// plain "Explore" offered before it (the usual range), and the hex and the kind of the move it owed
-const isRaceAction = (t) => /\+2 Range$/.test(t ?? "");
-let raceUses = 0, afterRaceAction = false, shipsInUsualRange = [], raceHex = null, raceMoveExplores = false;
+// WALK_PREFER=race-action: the special action of the Gleens ("Gleens - +2 Range") or of the Space Giants ("SpaceGiants -
+// Mine with 2 free steps") as the actions sheet names it, the times the player used it (seen used right after its own
+// move), whether the player's last move was that action, the ship hexes the plain "Explore" offered before it (the usual
+// range), the hex and the kind of the move it owed, the player's ore when it was chosen (the Space Giants' mine) and
+// whether the player chose the conversions between the action and the move it owed
+const isRaceAction = (t) => /(\+2 Range|Mine with 2 free steps)$/.test(t ?? "");
+let raceUses = 0, afterRaceAction = false, shipsInUsualRange = [], raceHex = null, raceMoveExplores = false, raceOresBefore = null;
+let raceConverted = false;
 // WALK_PREFER=xenos-power: the round of the last exchange tried (once a round), the player's ore and power in area III
 // before the exchange being made, and the exchanges seen in the game
 let xenosRound = null, xenosBefore = null, xenosExchanges = 0;
@@ -475,8 +508,8 @@ async function aim(g, inRounds) {
     if (index >= 0) return { index, why: "the booster's move on " + ids[index] + (free >= 0 ? " (no Q.I.C.)" : " (the first offered)") };
   }
   if (inRounds && afterRaceAction) {
-    // the move the Gleens' action owes: for an exploration a ship only the action's 2 bring in reach (one the plain
-    // "Explore" did not offer), else the first ship offered; for another move the first hex offered
+    // the move the race action owes: for the Gleens' exploration a ship only the action's 2 bring in reach (one the plain
+    // "Explore" did not offer), else the first ship offered; for another move (the Space Giants' mine) the first hex offered
     const ids = await clickables().evaluateAll((els) => els.map((e) => e.getAttribute("data-hex-id")));
     const first = ids.findIndex((id) => id !== null);
     if (/explore/i.test(chosen ?? "")) {
@@ -485,7 +518,7 @@ async function aim(g, inRounds) {
       const ship = ids.findIndex((id) => id !== null && ships.has(id));
       const index = beyond >= 0 ? beyond : ship >= 0 ? ship : first;
       if (index >= 0) return { index, why: "the Gleens' exploration of " + ids[index] + (beyond >= 0 ? " (beyond the usual range)" : " (the first offered)") };
-    } else if (first >= 0) return { index: first, why: "the Gleens' owed move on " + ids[first] + " (the first offered)" };
+    } else if (first >= 0) return { index: first, why: "the race action's owed move on " + ids[first] + " (the first offered)" };
   }
   if (inRounds && preferShipActions && isShipAction(chosen)) {
     const spaces = await shipSpacesOffered(g);
@@ -661,9 +694,10 @@ async function checkBoosterGaiaProject(k) {
 
 // After the move the Gleens' action owed (LF p.11): where it explored, against the ships the plain "Explore" offered before;
 // then the range bonus is gone and the action space is used in the game read from the API, and the tab "Ships" shows the
-// action token on the Gleens' Exploration board (an ERROR line otherwise). k is the kind of the move: the owed one is a
-// click on a hex
+// action token on the Gleens' Exploration board (an ERROR line otherwise). For the Space Giants, checkSpaceGiantsMine. k is
+// the kind of the move: the owed one is a click on a hex
 async function checkRaceActionMove(k) {
+  if (own(await game()).raceId === SPACE_GIANTS) return checkSpaceGiantsMine(k);
   if (k !== "click") return logs.push("ERROR the Gleens' action: the next move was a " + k + ", not the hex it owes");
   if (raceMoveExplores) logs.push("race action: explored " + raceHex + " (" + (shipsInUsualRange.includes(raceHex) ? "within" : "beyond") + " the usual range)");
   else logs.push("race action: the owed move on " + raceHex);
@@ -680,10 +714,45 @@ async function checkRaceActionMove(k) {
   else logs.push("   the tab Ships shows the action token on the Gleens' Exploration board");
 }
 
+// After the mine the Space Giants' action owed (LF p.11): the player's mine stands on the hex clicked, the 2 free steps are
+// gone (no tempTerraformingSteps, or 0), the action space is used, the planet is neither asteroids nor a Gaia planet (a
+// Transdim planet turned Gaia included: the free steps have nothing to terraform there), on a standard planet the ore
+// dropped by the mine's own ore alone, and the tab "Ships" shows the action token on their Exploration board (an ERROR line
+// otherwise). k is the kind of the move: the owed one is a click on a hex
+async function checkSpaceGiantsMine(k) {
+  if (k !== "click") return logs.push("ERROR the Space Giants' action: the next move was a " + k + ", not the mine it owes");
+  const g = await game();
+  const pl = own(g);
+  const hex = g.boardState.map.sectors.flatMap((sector) => sector.hexes).find((h) => h.id === raceHex);
+  logs.push("race action: the Space Giants' mine on " + raceHex + " (planet " + hex?.planetType + ", ore " + raceOresBefore + " -> " + pl.state.resources.ores + ")");
+  const misses = [];
+  if (!(hex?.building?.type === MINE && hex.building.username === pl.username)) misses.push("the building there is " + JSON.stringify(hex?.building ? { type: hex.building.type, username: hex.building.username } : null) + ", not the player's mine");
+  if (pl.state.tempTerraformingSteps) misses.push("tempTerraformingSteps " + JSON.stringify(pl.state.tempTerraformingSteps) + ", not gone");
+  if (pl.state.raceActionSpace?.isAvailable !== false) misses.push("raceActionSpace " + JSON.stringify(pl.state.raceActionSpace ?? null) + ", not used");
+  if (hex?.planetType === NEW_PLANETS[0] || hex?.planetType === GAIA || (hex?.planetType === TRANSDIM && hex.wasGaiaformed)) misses.push("the planet takes no terraforming (asteroids or a Gaia planet)");
+  // A standard planet (types 0-6) takes the Space Giants 2 terraforming steps (LF p.13), both free with the action (LF
+  // p.11): the ore drops by the mine's 1 ore alone (RB p.11), unless the player converted between the action and the mine
+  const standard = hex?.planetType >= 0 && hex.planetType <= 6;
+  const oreDrop = raceOresBefore - pl.state.resources.ores;
+  if (standard && !raceConverted && oreDrop !== 1) misses.push("the ore dropped by " + oreDrop + " on a standard planet, not by the mine's 1: a free step was charged");
+  if (standard && raceConverted) logs.push("   the ore is not compared: the player converted between the action and the mine");
+  if (misses.length) logs.push("ERROR after the Space Giants' action and its mine: " + misses.join("; "));
+  else logs.push("   after the Space Giants' action and its mine: the mine stands, no free steps left, the action space used" + (standard && !raceConverted ? ", 1 ore paid" : ""));
+  await openTab("Ships");
+  const token = '[data-exploration-action="' + SPACE_GIANTS + '"] img[src*="ActionToken"]';
+  const shown = await until(async () => (await p.locator(token).count()) > 0, 10000);
+  await p.screenshot({ path: W + "/solo-race-action-used.png" });
+  await openTab("Map");
+  if (!shown) logs.push("ERROR the tab Ships shows no action token on the Space Giants' Exploration board after the action was used");
+  else logs.push("   the tab Ships shows the action token on the Space Giants' Exploration board");
+}
+
 async function play() {
   let prevSnap = null;
   const limit = FULL ? FULL_MAX_STEPS : STEPS;
-  for (let n = 1; done < limit; n++) {
+  // a race action taken as the last step leaves its move owed: the walk plays and checks that move too, one step more
+  // (the guard below still bounds the loop)
+  for (let n = 1; done < limit || afterRaceAction; n++) {
     if (n > 4 * FULL_MAX_STEPS) throw new Error("too many tries: " + n);
     const k = await turn(60000);
     const g = await game();
@@ -738,7 +807,26 @@ async function play() {
         }
         await dlg.getByRole("button", { name: "Confirm" }).click();
       } else if (title === "Select a race") {
-        await dlg.locator("button[aria-pressed]").first().click();
+        if (pickRace !== null) {
+          // WALK_PICK: the avatar named as getRaceName names the faction, then its board as the dialog draws it: the new
+          // factions have only their original boards (LF p.13)
+          const faction = PICKABLE[pickRace];
+          await dlg.locator('button[aria-pressed][aria-label="' + faction + '"]').click({ timeout: 5000 });
+          let board = null;
+          const drawn = await until(async () => {
+            board = await dlg
+              .locator("[data-race-board]")
+              .first()
+              // a short timeout: each poll of the bounded wait must not block for Playwright's default 30 s
+              .evaluate((e) => ({ src: e.getAttribute("src"), loaded: e.complete && e.naturalWidth > 0 }), undefined, { timeout: 1000 })
+              .catch(() => null);
+            return !!board?.src?.includes("Boards_original/" + faction + ".webp") && board.loaded;
+          }, 10000);
+          await p.screenshot({ path: W + "/solo-picked.png" });
+          if (drawn) logs.push("picked: " + faction + ", board Boards_original");
+          else logs.push('ERROR the dialog "Select a race" draws ' + JSON.stringify(board) + " for " + faction + ", not its loaded Boards_original/" + faction + ".webp");
+          pickedNow = true;
+        } else await dlg.locator("button[aria-pressed]").first().click();
         await dlg.getByRole("button", { name: "Confirm" }).click();
       } else if (title === "Conversions" && xenosBefore) {
         // WALK_PREFER=xenos-power: 1 ore into a power token in area III, once, then Confirm; the exchange is a free action,
@@ -788,7 +876,7 @@ async function play() {
       // after the Gleens' action with WALK_PREFER=ships, the owed exploration first
       const owedExplore = afterRaceAction && preferShips ? texts.findIndex((t) => isOwed(t) && /explore/i.test(t)) : -1;
       const owed = owedExplore >= 0 ? owedExplore : afterShipAction || afterBoosterAction || afterRaceAction ? texts.findIndex((t) => isOwed(t)) : -1;
-      // WALK_PREFER=race-action: the Gleens' special action before every other preference
+      // WALK_PREFER=race-action: the Gleens' or the Space Giants' special action before every other preference
       const raceAction = preferRaceAction ? texts.findIndex((t) => isRaceAction(t) && !excluded.has(t) && !avoid.has(t)) : -1;
       // WALK_PREFER=booster-action: the booster's action before every other preference
       const boosterAction = preferBoosterAction ? texts.findIndex((t) => isBoosterAction(t) && !excluded.has(t) && !avoid.has(t)) : -1;
@@ -816,6 +904,8 @@ async function play() {
         idx = owed;
       } else if (raceAction >= 0 && !(FULL && forcePass === g.currentRound)) {
         idx = raceAction;
+        raceOresBefore = own(g).state.resources.ores;
+        raceConverted = false;
         // the ships in the usual range: the hexes the plain "Explore" offers now (none when it is not offered)
         shipsInUsualRange = (g.activePlayer?.availableActions ?? [])
           .filter((a) => a.description === "Explore")
@@ -860,6 +950,7 @@ async function play() {
       if (idx < 0) idx = texts.findIndex((t) => t === "Pass");
       if (idx < 0) idx = 0;
       chosen = texts[idx];
+      if (afterRaceAction && chosen === "Conversions") raceConverted = true;
       logs.push("   choosing: " + chosen);
       await items.nth(idx).click();
       await sheet.waitFor({ state: "hidden", timeout: 5000 });
@@ -928,6 +1019,13 @@ async function play() {
       if (idx < 0) idx = texts.length - 1;
       logs.push("   pressing: " + texts[idx]);
       await cmdBtns().nth(idx).click();
+      // "Select" in the setup opens the dialog "Select a race" and makes no move: the dialog is the next step, so the walk
+      // waits for it (10 s at most) rather than for a change of the game, which would log a step without progress
+      if (!inRounds && /^select$/i.test(texts[idx]) && (await until(async () => !!(await openDialog()), 10000))) {
+        if (++guard > 8) throw new Error("stuck opening a dialog");
+        prevSnap = null;
+        continue;
+      }
     }
     await p.waitForTimeout(1500);
     if (/do not have|cannot|not allowed|invalid/i.test(await status())) {
@@ -972,6 +1070,15 @@ async function play() {
       continue;
     }
     noProg = 0;
+    if (pickedNow) {
+      // the first read of the game after the pick, still in the setup: the faction asked for, then the factions' starting
+      // values, before any income is paid
+      pickedNow = false;
+      const after = await game();
+      if (own(after).raceId !== pickRace) throw new Error("the player has the faction " + own(after).raceId + " after the pick, not " + pickRace);
+      if (after.currentPhase === ROUNDS) throw new Error("the rounds began before the factions were checked after the pick");
+      logs.push(checkFactions(after, lostFleet));
+    }
     if (givenMineDue) {
       const now = ownMines(await game());
       if (now > minesBefore) givenMines++;
@@ -1010,7 +1117,7 @@ async function play() {
       }
     }
     if (inRounds && countRaceActions) {
-      // the move the Gleens' action owes is the next one made on the page; after it the bonus must be gone (LF p.11)
+      // the move the race action owes is the next one made on the page; after it the bonus or the free steps must be gone (LF p.11)
       if (afterRaceAction) await checkRaceActionMove(k);
       afterRaceAction = false;
       raceHex = null;
@@ -1038,6 +1145,9 @@ let newPlanets = null, shuttles = null, automaTiles = null, automaExplored = nul
 try {
   await create();
   await play();
+  // the race action counts when it is seen used, before the move it owes is checked: a walk that stopped in between never
+  // checked that move
+  if (afterRaceAction) logs.push("ERROR the race action's owed move was never made or checked: the walk stopped right after the action");
   // the last step may have been the setup's last move: the rounds then begin after the loop. A walk that never reached them
   // checked no starting structure, which is an error when the game holds a new faction
   if (!structuresChecked) {
@@ -1082,8 +1192,9 @@ if (process.exitCode) {
   console.error("walk:solo: failed (an ERROR line or a page error above)");
   process.exit(1);
 }
-if (FULL ? !ended : done !== STEPS) {
-  console.error(FULL ? "walk:solo: the game did not end" : "walk:solo: played " + done + " steps, expected " + STEPS);
+// STEPS + 1 when the last step was a race action, whose owed move was played after it
+if (FULL ? !ended : done < STEPS) {
+  console.error(FULL ? "walk:solo: the game did not end" : "walk:solo: played " + done + " steps, expected at least " + STEPS);
   process.exit(1);
 }
 if (expectAsteroid && !newPlanets?.asteroids) {

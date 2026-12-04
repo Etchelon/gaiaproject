@@ -1,0 +1,19 @@
+{
+  "storage": {
+    "recording": "solo-space-giants-lost-fleet",
+    "line": 15,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/UserGames?kind=finished&userId=3476de65-0834-432f-8a85-7931047539e9",
+    "user": "3476de65-0834-432f-8a85-7931047539e9",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": []
+  }
+}

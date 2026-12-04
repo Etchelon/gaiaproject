@@ -11,7 +11,8 @@
 
 	/** What the special action of a faction's Exploration board does (LF p.11), by faction */
 	const explorationActionTitles: Partial<Record<Race, string>> = {
-		[Race.Gleens]: 'Special action, once a round: 2 more range for one mine, Gaia project or exploration'
+		[Race.Gleens]: 'Special action, once a round: 2 more range for one mine, Gaia project or exploration',
+		[Race.SpaceGiants]: 'Special action, once a round: a mine with 2 free terraforming steps (a third paid in ore)'
 	};
 </script>
 
@@ -31,7 +32,7 @@
 					</div>
 					<div class="relative">
 						<img class="block max-w-none" src={assetUrl(`Races/Exploration/${getRaceImage(player.raceId)}`)} alt="" />
-						<!-- the special action printed on an Exploration board (the Gleens'); the Bescods' lies on their faction board -->
+						<!-- the special action printed on an Exploration board (the Gleens', the Space Giants'); the Bescods' lies on their faction board -->
 						{#if player.state.raceActionSpace && player.raceId !== Race.Bescods}
 							<div
 								class="exploration-action"

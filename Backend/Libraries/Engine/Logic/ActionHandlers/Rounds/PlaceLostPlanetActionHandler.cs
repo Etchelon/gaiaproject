@@ -7,6 +7,7 @@ using GaiaProject.Engine.Logic.Entities;
 using GaiaProject.Engine.Logic.Entities.Effects;
 using GaiaProject.Engine.Logic.Entities.Effects.Costs;
 using GaiaProject.Engine.Logic.Entities.Effects.Gains;
+using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Actions;
@@ -50,6 +51,12 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 				{
 					effects.Add(new ResourcesGain(new Resources { Knowledge = 3 }, "Planetary Institute"));
 				}
+			}
+			// LF p.15: the Lost Planet counts as a colonized planet
+			var darkanians = NewFactions.DarkaniansInstituteGain(game, Player, _targetHex.SectorId);
+			if (darkanians != null)
+			{
+				effects.Add(darkanians);
 			}
 
 			// Check if player is scoring points for the mine

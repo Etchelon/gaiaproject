@@ -21,15 +21,16 @@ namespace GaiaProject.Engine.Enums
 		BalTaks,
 		Nevlas,
 		Itars,
-		// The Lost Fleet's four factions (LF p.13). They stay in the set LostFleetUnfinished, which no draw, picker or
-		// auction offers, until their abilities exist and the faction moves to the set LostFleet.
-		[ComponentSet(ComponentSet.LostFleetUnfinished)]
+		// The Lost Fleet's four factions (LF p.13). A faction stays in the set LostFleetUnfinished, which no draw, picker or
+		// auction offers, until the part of slice 7 that finishes its abilities moves it to the set LostFleet: the Darkanians
+		// and the Space Giants in part 7b.
+		[ComponentSet(ComponentSet.LostFleet)]
 		Darkanians = 15,
 		[ComponentSet(ComponentSet.LostFleetUnfinished)]
 		Tinkeroids = 16,
 		[ComponentSet(ComponentSet.LostFleetUnfinished)]
 		Moweyds = 17,
-		[ComponentSet(ComponentSet.LostFleetUnfinished)]
+		[ComponentSet(ComponentSet.LostFleet)]
 		SpaceGiants = 18,
 	}
 

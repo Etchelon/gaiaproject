@@ -135,6 +135,7 @@ function fromRoundsAction(playerId: string, game: GameStateDto, action: Availabl
 		case ActionType.UseRightAcademy:
 		case ActionType.BescodsResearchProgress:
 		case ActionType.GleensBoostRange:
+		case ActionType.SpaceGiantsBuildMine:
 			return new GenericActionWorkflow(action.type, player.raceId!);
 		case ActionType.FormFederation:
 			return new FormFederationWorkflow(action, game);

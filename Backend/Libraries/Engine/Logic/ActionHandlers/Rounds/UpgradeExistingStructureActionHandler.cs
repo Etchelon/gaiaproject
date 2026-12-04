@@ -76,42 +76,42 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			var chargePowerEffects = PowerManagementUtils.GetChargePowerEffects(_targetHex, _mapService, action, game);
 			effects.AddRange(chargePowerEffects);
 
-			var shouldTakeTechnologyTile = action.TargetBuildingType == BuildingType.ResearchLab
-										   || action.TargetBuildingType == BuildingType.AcademyLeft
-										   || action.TargetBuildingType == BuildingType.AcademyRight;
-
+			// Validate refuses AndPass when a tile follows, so ending the turn here never skips a tile
 			if (action.AndPass)
 			{
-				if (shouldTakeTechnologyTile)
+				var someoneCanChargePower = chargePowerEffects.OfType<PendingDecisionEffect>().Any();
+				if (someoneCanChargePower)
 				{
-					throw new System.Exception("Cannot pass without choosing a technology tile");
-				}
-				if (action.AndPass)
-				{
-					var someoneCanChargePower = chargePowerEffects.OfType<PendingDecisionEffect>().Any();
-					if (someoneCanChargePower)
-					{
-						effects.Add(new AutoPassAfterPendingDecisionsEffect());
-					}
-					else
-					{
-						var nextPlayerId = TurnOrderUtils.GetNextPlayer(action.PlayerId, game, true);
-						effects.Add(new PassTurnToPlayerEffect(nextPlayerId));
-					}
+					effects.Add(new AutoPassAfterPendingDecisionsEffect());
 				}
 				else
 				{
-					effects.Add(new PendingDecisionEffect(new PerformConversionOrPassTurnDecision()));
+					var nextPlayerId = TurnOrderUtils.GetNextPlayer(action.PlayerId, game, true);
+					effects.Add(new PassTurnToPlayerEffect(nextPlayerId));
 				}
 			}
 			else
 			{
-				var decision = shouldTakeTechnologyTile
+				var decision = TakesATechTile(action)
 					? (PendingDecision)new ChooseTechnologyTileDecision()
 					: new PerformConversionOrPassTurnDecision();
 				effects.Add(new PendingDecisionEffect(decision));
 			}
 			return effects;
+		}
+
+		/// <summary>
+		/// Whether a tech tile comes with this upgrade, at once: a research lab or an academy (RB p.13), or the planetary
+		/// institute of a faction whose institute gives one (LF p.13).
+		/// </summary>
+		private bool TakesATechTile(UpgradeExistingStructureAction action)
+		{
+			return action.TargetBuildingType switch
+			{
+				BuildingType.ResearchLab or BuildingType.AcademyLeft or BuildingType.AcademyRight => true,
+				BuildingType.PlanetaryInstitute => NewFactions.InstituteGivesATechTile(Player.RaceId.Value),
+				_ => false,
+			};
 		}
 
 		protected override (bool isValid, string errorMessage) Validate(GaiaProjectGame game, UpgradeExistingStructureAction action)
@@ -133,6 +133,10 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			if (!HasSpareBuildings(action.TargetBuildingType))
 			{
 				return (false, $"You do not have any spare {action.TargetBuildingType} to build");
+			}
+			if (action.AndPass && TakesATechTile(action))
+			{
+				return (false, "A technology tile comes with this upgrade: choose it before you end your turn.");
 			}
 			return (true, null);
 		}

@@ -236,6 +236,10 @@ internal static class ActionReader
 				{
 					return new GleensBoostRangeAction();
 				}
+			case ActionType.SpaceGiantsBuildMine:
+				{
+					return new SpaceGiantsBuildMineAction();
+				}
 			case ActionType.IvitsPlaceSpaceStation:
 				{
 					var actionVm = action.Deserialize<IvitsPlaceSpaceStationActionViewModel>(Options)!;

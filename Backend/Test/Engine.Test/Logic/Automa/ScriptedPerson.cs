@@ -91,8 +91,8 @@ namespace Engine.Test.Logic.Automa
 				case ActionType.SelectRace:
 					return new SelectRaceAction { Race = _race };
 				case ActionType.PlaceInitialStructure:
-					var native = TerraformationUtils.GetRaceNativePlanetType(_race);
-					var hex = game.BoardState.Map.Hexes.First(h => h.PlanetType == native && !h.Buildings.Any());
+					var startingType = StartingPlacement.StartingPlanetType(_race);
+					var hex = game.BoardState.Map.Hexes.First(h => h.PlanetType == startingType && !h.Buildings.Any());
 					return new PlaceInitialStructureAction { TargetHexId = hex.Id };
 				case ActionType.SelectStartingRoundBooster:
 					return new SelectStartingRoundBoosterAction { Booster = UntakenBooster(game) };
