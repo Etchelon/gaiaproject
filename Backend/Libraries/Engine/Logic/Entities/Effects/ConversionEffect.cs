@@ -23,6 +23,8 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 		public int PowerMovedToGaiaArea { get; set; }
 		public int GaiaformersMovedToGaiaArea { get; set; }
 		public int RangeBoost { get; set; }
+		/// <summary>New power tokens placed in area III (the Xenos' free action of the Lost Fleet, LF p.11).</summary>
+		public int NewPowerTokensInAreaThree { get; set; }
 
 		public ConversionEffect(int netCreditsVariation, int netOresVariation, int netKnowledgeVariation, int netQicVariation, int burnedPower, int spentPower, PowerPools.BrainstoneLocation? brainstoneLocation, int newPowerTokens, int powerMovedToGaiaArea, int gaiaformersMovedToGaiaArea, int rangeBoost)
 		{
@@ -50,6 +52,17 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 			}
 
 			var sb = new StringBuilder("performs conversions.");
+
+			// First of all: the tokens must lie in area III when the power of the same batch is spent
+			if (NewPowerTokensInAreaThree > 0)
+			{
+				player.State = ResourceUtils.ApplyGain(
+					new AreaThreePowerTokensGain(NewPowerTokensInAreaThree),
+					new ActionContext(new NullAction { PlayerId = PlayerId }, game)
+				);
+				Record(new MoveEvent { Kind = MoveEventKind.PowerMoved, Amount = NewPowerTokensInAreaThree, From = PowerPools.BrainstoneLocation.Removed, To = PowerPools.BrainstoneLocation.Bowl3 });
+				sb.Append($" Places {NewPowerTokensInAreaThree} new power in area III.");
+			}
 
 			var hadBrainstoneInBowl2 = player.State.Resources.Power.Brainstone == PowerPools.BrainstoneLocation.Bowl2;
 			if (BurnedPower > 0)

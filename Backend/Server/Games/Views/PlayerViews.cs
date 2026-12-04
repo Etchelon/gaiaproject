@@ -1,6 +1,7 @@
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Automa;
 using GaiaProject.Engine.Logic.LostFleet;
+using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Players;
 using GaiaProject.ViewModels.Players;
@@ -97,7 +98,7 @@ public static partial class GameViews
 			RoundBooster = state.RoundBooster is { } booster ? new RoundBoosterViewModel { Id = booster.Id, Used = booster.Used } : null,
 			PlanetaryInstituteActionSpace = PlanetaryInstituteActionSpace(player),
 			RightAcademyActionSpace = RightAcademyActionSpace(player),
-			RaceActionSpace = RaceActionSpace(player),
+			RaceActionSpace = RaceActionSpace(player, game),
 			FederationTokens = (state.FederationTokens ?? [])
 				.Select(t => new FederationTokenViewModel { Id = t.Type, UsedForTechOrAdvancedTile = t.UsedForTechOrAdvancedTile })
 				.ToList(),
@@ -107,6 +108,7 @@ public static partial class GameViews
 			AdditionalInfo = AdditionalInfo(player, game),
 			ShuttlesLeft = game.BoardState?.LostFleet == null ? null : LostFleetRules.ShuttlesLeft(game, player),
 			Artifacts = state.Artifacts is { Count: > 0 } artifacts ? artifacts.ToList() : null,
+			LantidsInstituteTile = player.RaceId == Race.Lantids ? BaseFactionChanges.LantidsInstituteTile(game) : null,
 		};
 	}
 
@@ -243,16 +245,17 @@ public static partial class GameViews
 		};
 	}
 
-	private static SpecialActionSpaceViewModel? RaceActionSpace(PlayerInGame player)
+	/// <summary>The Bescods' action space of their faction board; the Gleens' of their Exploration board, in a game with The Lost Fleet (LF p.11).</summary>
+	private static SpecialActionSpaceViewModel? RaceActionSpace(PlayerInGame player, GaiaProjectGame game)
 	{
-		if (player.IsAutoma || player.RaceId != Race.Bescods)
+		if (player.IsAutoma || RaceUtils.GetRaceActionInfo(player, game) == null)
 		{
 			return null;
 		}
 		return new SpecialActionSpaceViewModel
 		{
 			Kind = "race",
-			Type = Race.Bescods,
+			Type = player.RaceId!.Value,
 			IsAvailable = !player.Actions.HasUsedRaceAction,
 		};
 	}

@@ -6,6 +6,7 @@ using GaiaProject.Common.Extensions;
 using GaiaProject.Common.Utils;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Catalog;
+using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Model;
 
 namespace GaiaProject.Engine.Logic.Utils
@@ -144,7 +145,11 @@ namespace GaiaProject.Engine.Logic.Utils
 			};
 		}
 
-		public static ActionInfo GetRaceActionInfo(PlayerInGame player)
+		/// <summary>
+		/// The faction's special action: the Bescods' of their faction board; the Gleens' of their Exploration board, which only
+		/// a game with The Lost Fleet has (LF p.11). Null for every other faction.
+		/// </summary>
+		public static ActionInfo GetRaceActionInfo(PlayerInGame player, GaiaProjectGame game)
 		{
 			return player.RaceId switch
 			{
@@ -152,6 +157,11 @@ namespace GaiaProject.Engine.Logic.Utils
 				{
 					Id = ActionType.BescodsResearchProgress,
 					Name = "Research"
+				},
+				Race.Gleens when BaseFactionChanges.HoldIn(game) => new ActionInfo
+				{
+					Id = ActionType.GleensBoostRange,
+					Name = "+2 Range"
 				},
 				_ => null
 			};

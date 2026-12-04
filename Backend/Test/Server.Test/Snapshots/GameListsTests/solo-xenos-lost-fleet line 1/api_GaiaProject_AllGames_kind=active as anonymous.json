@@ -1,0 +1,64 @@
+{
+  "storage": {
+    "recording": "solo-xenos-lost-fleet",
+    "line": 1,
+    "wallClockWritten": false
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/AllGames?kind=active",
+    "user": null,
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "strict",
+    "body": {
+      "items": [
+        {
+          "players": [
+            {
+              "id": "c889f031-17f9-4d2e-a11e-c41a420d240f",
+              "username": "solo8nzpov",
+              "avatarUrl": "https://lorempixel.com/150/150",
+              "raceId": 6,
+              "raceName": "Xenos",
+              "color": "yellow",
+              "points": 10,
+              "isActive": true,
+              "placement": null
+            },
+            {
+              "id": "Automa",
+              "username": "Automa",
+              "avatarUrl": null,
+              "raceId": 11,
+              "raceName": "Geodens",
+              "color": "orange",
+              "points": 10,
+              "isActive": false,
+              "placement": null
+            }
+          ],
+          "id": "b325758da7de60b4ae52713b",
+          "name": "Solo walk 8nzpov",
+          "slug": "solo-walk-8nzpov-828806",
+          "createdBy": {
+            "id": "c889f031-17f9-4d2e-a11e-c41a420d240f",
+            "username": "solo8nzpov",
+            "avatar": null,
+            "firstName": "Walk",
+            "lastName": null,
+            "memberSince": "2026-12-04T07:30:59.030761+00:00"
+          },
+          "created": "2026-12-04T07:31:02.438+00:00",
+          "ended": null,
+          "currentPhase": 0,
+          "expansion": 1
+        }
+      ],
+      "hasMore": false
+    }
+  }
+}

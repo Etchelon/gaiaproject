@@ -1,0 +1,22 @@
+{
+  "storage": {
+    "recording": "solo-xenos-lost-fleet",
+    "line": 34,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/AllGames?kind=finished",
+    "user": "c889f031-17f9-4d2e-a11e-c41a420d240f",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": {
+      "items": [],
+      "hasMore": false
+    }
+  }
+}

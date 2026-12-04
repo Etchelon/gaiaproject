@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import { BrainstoneLocation, Conversion, Race } from '#lib/dto/enums.js';
+	import { BrainstoneLocation, Conversion, Expansion, Race } from '#lib/dto/enums.js';
 	import type { PlayerInGameDto, PlayerStateDto } from '#lib/dto/interfaces.js';
 
 	const BRAINSTONE_POWER_VALUE = 3;
@@ -192,6 +192,10 @@
 				spendPower(BRAINSTONE_POWER_VALUE);
 				resources.credits += 3;
 				break;
+			case Conversion.XenosOreToPowerTokenInAreaThree:
+				resources.ores -= 1;
+				power.bowl3 += 1;
+				break;
 			default:
 				throw new Error(`Action ${action} not implemented.`);
 		}
@@ -244,6 +248,8 @@
 
 	const player = $derived(conversionsState.player);
 	const playerState = $derived(player.state);
+	// The Xenos' free action of The Lost Fleet (LF p.11)
+	const hasXenosExchange = $derived(store.game.expansion === Expansion.LostFleet && playerIs(player, Race.Xenos));
 </script>
 
 <Dialog open title="Conversions" size="large" dismissible={false}>
@@ -369,6 +375,17 @@
 						onclick={() => dispatch({ type: Conversion.TaklonsBrainstoneToCredits })}
 					>
 						{'Brainstone -> 3 Credits'}
+					</Button>
+				{/if}
+				{#if hasXenosExchange}
+					<Button
+						expand
+						class="mt-1"
+						data-conversion="xenos-power"
+						disabled={ores(playerState) <= 0}
+						onclick={() => dispatch({ type: Conversion.XenosOreToPowerTokenInAreaThree })}
+					>
+						{'Ore -> Power in area III'}
 					</Button>
 				{/if}
 			</div>

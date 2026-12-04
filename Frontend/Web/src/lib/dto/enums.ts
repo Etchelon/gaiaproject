@@ -167,6 +167,7 @@ export enum ActionType {
 	ExploreSpaceship,
 	ShipAction,
 	ExamineArtifact,
+	GleensBoostRange,
 }
 
 export enum PendingDecisionType {
@@ -292,6 +293,7 @@ export enum Conversion {
 	HadschHallas3CreditsToOre,
 	HadschHallas4CreditsToKnowledge,
 	TaklonsBrainstoneToCredits,
+	XenosOreToPowerTokenInAreaThree,
 }
 
 export enum SortableIncomeType {
@@ -405,4 +407,10 @@ export enum ArtifactType {
 	IncomePowerTokensInAreaThree,
 	Immediate3PointsPerScienceLevel,
 	Immediate3PointsPerAreaAtLevel3,
+}
+
+/** The side of the Lantids' adjustment tile over their planetary institute's ability, with fewer than 4 players (LF p.8). */
+export enum LantidsInstituteSide {
+	SoloAndTwoPlayers,
+	ThreePlayers,
 }

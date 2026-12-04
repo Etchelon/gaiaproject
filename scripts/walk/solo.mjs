@@ -46,10 +46,20 @@
 // hex offered that needs no Q.I.C.); with GaiaProjectActionGainPower the walk then checks that the planet is a Gaia planet
 // holding the player's Gaiaformer and that no power token went to the Gaia area. At the end it prints the booster actions
 // used. WALK_EXPECT_BOOSTER_ACTION=1: the walk fails when that number is 0.
+// The game created must start its base factions as their Exploration boards say (checkFactions: the Ivits' and the
+// Bescods' starting values, the Lantids' token income and adjustment tile, the Gleens' action space; none in a base game).
+// WALK_PREFER=race-action chooses the Gleens' special action ("... +2 Range") whenever it is offered, before the other
+// preferences, confirms it and makes the move it owes at once: the owed exploration with WALK_PREFER=ships (a ship only the
+// action's 2 bring in reach first, one the plain "Explore" did not offer), else the first owed move on the first hex
+// offered; it logs where it explored, then checks that the range bonus is gone, that the action space is used and that the
+// tab "Ships" shows its action token. At the end it prints the race actions used. WALK_EXPECT_RACE_ACTION=1: the walk fails
+// when that number is 0. WALK_PREFER=xenos-power: once a round, on the player's first turn with ore, it opens "Conversions",
+// turns 1 ore into a power token in area III (the Xenos' free action) and checks it through the API; the exchange is no
+// step. At the end it prints the exchanges made. WALK_EXPECT_XENOS_EXCHANGE=1: the walk fails when that number is 0.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import { W, APP, API, chromium, open, finish, api, accessToken, userId, until, checkShipPieces, checkBoardPieces, checkBoardPiecesOnPage, checkArtifacts, checkTiles, checkTilePicturesOnPage } from "./common.mjs";
+import { W, APP, API, chromium, open, finish, api, accessToken, userId, until, checkShipPieces, checkBoardPieces, checkBoardPiecesOnPage, checkArtifacts, checkTiles, checkTilePicturesOnPage, checkFactions } from "./common.mjs";
 
 const STEPS = Number(process.env.STEPS ?? 8);
 const FULL = process.env.WALK_FULL === "1";
@@ -58,13 +68,19 @@ const setup = process.env.WALK_SETUP ? JSON.parse(fs.readFileSync(process.env.WA
 const automaFaction = process.env.WALK_AUTOMA_FACTION ? Number(process.env.WALK_AUTOMA_FACTION) : null;
 const startHexes = (process.env.WALK_START_HEXES ?? "").split(",").map((h) => h.trim()).filter(Boolean);
 const preferences = (process.env.WALK_PREFER ?? "").split(",").map((w) => w.trim()).filter(Boolean);
-const PREFERENCES = ["new-planets", "ships", "ship-actions", "ship-pieces", "extension", "booster-action"];
+const PREFERENCES = ["new-planets", "ships", "ship-actions", "ship-pieces", "extension", "booster-action", "race-action", "xenos-power"];
 const preferNewPlanets = preferences.includes("new-planets");
 const preferShips = preferences.includes("ships");
 const preferShipActions = preferences.includes("ship-actions");
 const preferShipPieces = preferences.includes("ship-pieces");
 const preferExtension = preferences.includes("extension");
 const preferBoosterAction = preferences.includes("booster-action");
+const preferRaceAction = preferences.includes("race-action");
+const preferXenosPower = preferences.includes("xenos-power");
+const expectRaceAction = process.env.WALK_EXPECT_RACE_ACTION === "1";
+const expectXenosExchange = process.env.WALK_EXPECT_XENOS_EXCHANGE === "1";
+const countRaceActions = preferRaceAction || expectRaceAction;
+const countXenosExchanges = preferXenosPower || expectXenosExchange;
 // the booster the player takes whenever it is offered (a RoundBoosterType number)
 const wantedBooster = process.env.WALK_BOOSTER ? Number(process.env.WALK_BOOSTER) : null;
 if (wantedBooster !== null && !(Number.isInteger(wantedBooster) && wantedBooster >= 0 && wantedBooster <= 13)) {
@@ -305,6 +321,8 @@ async function create() {
   logs.push("artifacts read back: " + checkArtifacts(g, lostFleet, setup));
   // the boosters and the round, final and advanced tiles, as the setup laid them (a base game holds none of the Lost Fleet's)
   logs.push("tiles read back: " + checkTiles(g, lostFleet, setup));
+  // the base factions' changes of the Lost Fleet (the Ivits, the Bescods, the Lantids, the Gleens), before any income is paid
+  logs.push(checkFactions(g, lostFleet));
   logs.push("created " + gameId + " (" + slug + "): players " + JSON.stringify(g.players.map((pl) => pl.id + " race " + pl.raceId)) + ", expansion " + JSON.stringify(g.expansion) + ", map shape " + g.boardState.map.shape);
   await p.screenshot({ path: W + "/solo-02-game-created.png" });
 }
@@ -355,6 +373,14 @@ let givenMineDue = false, minesBefore = 0, givenMines = 0;
 // whether the player's last move was that action, the hex its owed move aimed at and the power in the Gaia area before it
 const isBoosterAction = (t) => /^use round booster$/i.test(t ?? "");
 let boosterUses = 0, afterBoosterAction = false, boosterHex = null, gaiaAreaBefore = null;
+// WALK_PREFER=race-action: the Gleens' special action as the actions sheet names it ("Gleens - +2 Range"), the times the
+// player used it (seen used right after its own move), whether the player's last move was that action, the ship hexes the
+// plain "Explore" offered before it (the usual range), and the hex and the kind of the move it owed
+const isRaceAction = (t) => /\+2 Range$/.test(t ?? "");
+let raceUses = 0, afterRaceAction = false, shipsInUsualRange = [], raceHex = null, raceMoveExplores = false;
+// WALK_PREFER=xenos-power: the round of the last exchange tried (once a round), the player's ore and power in area III
+// before the exchange being made, and the exchanges seen in the game
+let xenosRound = null, xenosBefore = null, xenosExchanges = 0;
 const own = (g) => g.players.find((pl) => pl.id === me);
 // the player's mines on the map
 const ownMines = (g) =>
@@ -428,7 +454,7 @@ async function shipSpacesOffered(g) {
 // WALK_START_HEXES and WALK_PREFER: which of the clickables to aim at, read by the hex id the clickable shape of a hex
 // carries, with the reason; null to click as usual
 async function aim(g, inRounds) {
-  if (!startHexes.length && !preferNewPlanets && !preferShips && !preferShipActions && !preferShipPieces && wantedBooster === null && !afterBoosterAction) return null;
+  if (!startHexes.length && !preferNewPlanets && !preferShips && !preferShipActions && !preferShipPieces && wantedBooster === null && !afterBoosterAction && !afterRaceAction) return null;
   if (wantedBooster !== null) {
     // WALK_BOOSTER: a booster on offer is known by the picture beside its clickable layer
     const boosters = await clickables().evaluateAll((els) =>
@@ -445,6 +471,19 @@ async function aim(g, inRounds) {
     const free = ids.findIndex((id) => id !== null && offered.some((h) => h.id === id && h.requiredQics === 0));
     const index = free >= 0 ? free : ids.findIndex((id) => id !== null);
     if (index >= 0) return { index, why: "the booster's move on " + ids[index] + (free >= 0 ? " (no Q.I.C.)" : " (the first offered)") };
+  }
+  if (inRounds && afterRaceAction) {
+    // the move the Gleens' action owes: for an exploration a ship only the action's 2 bring in reach (one the plain
+    // "Explore" did not offer), else the first ship offered; for another move the first hex offered
+    const ids = await clickables().evaluateAll((els) => els.map((e) => e.getAttribute("data-hex-id")));
+    const first = ids.findIndex((id) => id !== null);
+    if (/explore/i.test(chosen ?? "")) {
+      const ships = new Set(g.boardState.map.sectors.flatMap((sector) => sector.hexes).filter((h) => h.spaceship !== undefined && h.spaceship !== null).map((h) => h.id));
+      const beyond = ids.findIndex((id) => id !== null && ships.has(id) && !shipsInUsualRange.includes(id));
+      const ship = ids.findIndex((id) => id !== null && ships.has(id));
+      const index = beyond >= 0 ? beyond : ship >= 0 ? ship : first;
+      if (index >= 0) return { index, why: "the Gleens' exploration of " + ids[index] + (beyond >= 0 ? " (beyond the usual range)" : " (the first offered)") };
+    } else if (first >= 0) return { index: first, why: "the Gleens' owed move on " + ids[first] + " (the first offered)" };
   }
   if (inRounds && preferShipActions && isShipAction(chosen)) {
     const spaces = await shipSpacesOffered(g);
@@ -618,6 +657,27 @@ async function checkBoosterGaiaProject(k) {
   logs.push(ok ? "   the booster's Gaia project: " + seen : "ERROR the booster's Gaia project: " + seen + "; expected a Gaia planet holding the player's Gaiaformer and the Gaia area unchanged");
 }
 
+// After the move the Gleens' action owed (LF p.11): where it explored, against the ships the plain "Explore" offered before;
+// then the range bonus is gone and the action space is used in the game read from the API, and the tab "Ships" shows the
+// action token on the Gleens' Exploration board (an ERROR line otherwise). k is the kind of the move: the owed one is a
+// click on a hex
+async function checkRaceActionMove(k) {
+  if (k !== "click") return logs.push("ERROR the Gleens' action: the next move was a " + k + ", not the hex it owes");
+  if (raceMoveExplores) logs.push("race action: explored " + raceHex + " (" + (shipsInUsualRange.includes(raceHex) ? "within" : "beyond") + " the usual range)");
+  else logs.push("race action: the owed move on " + raceHex);
+  const st = own(await game()).state;
+  const seen = "rangeBoost " + JSON.stringify(st.rangeBoost ?? null) + ", raceActionSpace " + JSON.stringify(st.raceActionSpace ?? null);
+  if (st.rangeBoost != null || st.raceActionSpace?.isAvailable !== false) logs.push("ERROR after the Gleens' action and its move: " + seen + "; expected no rangeBoost and the space used");
+  else logs.push("   after the Gleens' action and its move: " + seen);
+  await openTab("Ships");
+  const token = '[data-exploration-action] img[src*="ActionToken"]';
+  const shown = await until(async () => (await p.locator(token).count()) > 0, 10000);
+  await p.screenshot({ path: W + "/solo-race-action-used.png" });
+  await openTab("Map");
+  if (!shown) logs.push("ERROR the tab Ships shows no action token on the Gleens' Exploration board after the action was used");
+  else logs.push("   the tab Ships shows the action token on the Gleens' Exploration board");
+}
+
 async function play() {
   let prevSnap = null;
   const limit = FULL ? FULL_MAX_STEPS : STEPS;
@@ -671,6 +731,36 @@ async function play() {
       } else if (title === "Select a race") {
         await dlg.locator("button[aria-pressed]").first().click();
         await dlg.getByRole("button", { name: "Confirm" }).click();
+      } else if (title === "Conversions" && xenosBefore) {
+        // WALK_PREFER=xenos-power: 1 ore into a power token in area III, once, then Confirm; the exchange is a free action,
+        // not a step, so the turn is played after it as usual
+        const before = xenosBefore;
+        xenosBefore = null;
+        const exchange = dlg.locator('[data-conversion="xenos-power"]').first();
+        if (!(await exchange.count()) || (await exchange.isDisabled())) {
+          logs.push("ERROR the Xenos' exchange: the Conversions dialog has no enabled [data-conversion=\"xenos-power\"] with " + before.ores + " ore");
+          await dlg.getByRole("button", { name: "Cancel" }).click({ timeout: 5000 }).catch(() => {});
+        } else {
+          await exchange.click({ timeout: 5000 });
+          await p.waitForTimeout(200);
+          await dlg.getByRole("button", { name: "Confirm" }).click({ timeout: 5000 });
+          await until(async () => (await snap()) !== prevSnap, 20000);
+          const res = own(await game()).state.resources;
+          const seen = "ore " + before.ores + " -> " + res.ores + ", power in area III " + before.bowl3 + " -> " + res.power.bowl3;
+          if (res.ores === before.ores - 1 && res.power.bowl3 === before.bowl3 + 1) {
+            xenosExchanges++;
+            logs.push("   the Xenos' exchange: " + seen + ", exchanges so far " + xenosExchanges);
+            guard = 0;
+            noProg = 0;
+          } else {
+            logs.push("ERROR the Xenos' exchange: " + seen + "; expected 1 ore less and 1 power token more in area III");
+            // a dialog left open by a refused exchange is closed, so that the turn goes on
+            if (await dlg.filter({ visible: true }).count()) await dlg.getByRole("button", { name: "Cancel" }).click({ timeout: 5000 }).catch(() => {});
+          }
+        }
+        chosen = null;
+        prevSnap = null;
+        continue;
       } else {
         const pass = dlg.getByRole("button", { name: "Pass", exact: true });
         if (await pass.count()) await pass.click();
@@ -686,7 +776,11 @@ async function play() {
       let idx = -1;
       // WALK_PREFER=ships: exploring comes before every other action, in a full game too unless the player passes now;
       // WALK_PREFER=ship-actions puts a ship's action before it, and right after one the move it owes before anything
-      const owed = afterShipAction || afterBoosterAction ? texts.findIndex((t) => isOwed(t)) : -1;
+      // after the Gleens' action with WALK_PREFER=ships, the owed exploration first
+      const owedExplore = afterRaceAction && preferShips ? texts.findIndex((t) => isOwed(t) && /explore/i.test(t)) : -1;
+      const owed = owedExplore >= 0 ? owedExplore : afterShipAction || afterBoosterAction || afterRaceAction ? texts.findIndex((t) => isOwed(t)) : -1;
+      // WALK_PREFER=race-action: the Gleens' special action before every other preference
+      const raceAction = preferRaceAction ? texts.findIndex((t) => isRaceAction(t) && !excluded.has(t) && !avoid.has(t)) : -1;
       // WALK_PREFER=booster-action: the booster's action before every other preference
       const boosterAction = preferBoosterAction ? texts.findIndex((t) => isBoosterAction(t) && !excluded.has(t) && !avoid.has(t)) : -1;
       const shipAction = texts.findIndex((t) => isShipAction(t) && !excluded.has(t) && !avoid.has(t));
@@ -697,11 +791,29 @@ async function play() {
       const giveUp = texts.findIndex((t) => isGiveUp(t));
       givenMineDue = giveUp >= 0;
       minesBefore = ownMines(g);
-      if (giveUp >= 0) {
+      // WALK_PREFER=xenos-power: once a round, on the player's first turn with ore and nothing owed, the conversions first
+      const conversions = texts.findIndex((t) => t === "Conversions");
+      const ores = own(g).state.resources.ores;
+      xenosBefore = null;
+      const xenosTurn = preferXenosPower && inRounds && xenosRound !== g.currentRound && ores > 0 && conversions >= 0 && giveUp < 0 && owed < 0;
+      if (xenosTurn) {
+        idx = conversions;
+        xenosRound = g.currentRound;
+        xenosBefore = { ores, bowl3: own(g).state.resources.power.bowl3 };
+      } else if (giveUp >= 0) {
         const build = texts.findIndex((t) => /colonize/i.test(t) && !excluded.has(t) && !avoid.has(t));
         idx = build >= 0 ? build : giveUp;
       } else if (owed >= 0) {
         idx = owed;
+      } else if (raceAction >= 0 && !(FULL && forcePass === g.currentRound)) {
+        idx = raceAction;
+        // the ships in the usual range: the hexes the plain "Explore" offers now (none when it is not offered)
+        shipsInUsualRange = (g.activePlayer?.availableActions ?? [])
+          .filter((a) => a.description === "Explore")
+          .flatMap((a) => a.interactionState?.clickableHexes ?? [])
+          .map((h) => h.id);
+        logs.push("   ships in the usual range: " + JSON.stringify(shipsInUsualRange));
+        if (FULL) moves[g.currentRound] = (moves[g.currentRound] ?? 0) + 1;
       } else if (boosterAction >= 0 && !(FULL && forcePass === g.currentRound)) {
         idx = boosterAction;
         gaiaAreaBefore = own(g).state.resources.power.gaiaArea;
@@ -762,12 +874,16 @@ async function play() {
       // the move the booster's action owes: the status bar may still announce a phase of the game while the hexes can be
       // clicked, which hides the confirmation; the page gets a few seconds to ask for the hex first, so that the hex clicked
       // is the one the move takes
-      if (inRounds && countBoosterActions && afterBoosterAction && !piece) await until(async () => (await status()).startsWith("Select "), 10000);
+      if (inRounds && ((countBoosterActions && afterBoosterAction) || (countRaceActions && afterRaceAction)) && !piece) await until(async () => (await status()).startsWith("Select "), 10000);
       // aim only on the first attempt: after a refusal the aimed hex would be refused again, so the retries walk the hexes
       const aimed = piece ? { index: 0, why: piece.why } : attempt === 0 ? await aim(g, inRounds) : null;
       const pick = aimed?.index ?? attempt % count;
       if (inRounds && countShipActions && isShipAction(chosen)) clickedSpace = (await shipSpacesOffered(g))[pick] ?? null;
       if (inRounds && countBoosterActions && afterBoosterAction && !piece) boosterHex = await clickables().nth(pick).getAttribute("data-hex-id");
+      if (inRounds && countRaceActions && afterRaceAction && !piece) {
+        raceHex = await clickables().nth(pick).getAttribute("data-hex-id");
+        raceMoveExplores = /explore/i.test(chosen ?? "");
+      }
       await (piece ? piece.target : clickables().nth(pick)).click({ force: true });
       await p.waitForTimeout(800);
       logs.push("   clicked #" + pick + " of " + count + (aimed ? " (" + aimed.why + ")" : "") + ' -> "' + (await status()) + '"');
@@ -884,6 +1000,21 @@ async function play() {
         logs.push("   booster " + booster?.id + " " + (booster?.used ? "used" : "NOT seen used") + ", booster actions so far " + boosterUses);
       }
     }
+    if (inRounds && countRaceActions) {
+      // the move the Gleens' action owes is the next one made on the page; after it the bonus must be gone (LF p.11)
+      if (afterRaceAction) await checkRaceActionMove(k);
+      afterRaceAction = false;
+      raceHex = null;
+      raceMoveExplores = false;
+      if (isRaceAction(chosen)) {
+        const space = own(await game()).state.raceActionSpace;
+        if (space?.isAvailable === false) {
+          raceUses++;
+          afterRaceAction = true;
+        }
+        logs.push("   race action " + (space?.isAvailable === false ? "used" : "NOT seen used") + ", race actions so far " + raceUses);
+      }
+    }
     chosen = null;
     attempt = 0;
     guard = 0;
@@ -920,6 +1051,8 @@ if (newPlanets) console.log("walk:solo: new planets: " + newPlanets.asteroids + 
 if (shuttles !== null) console.log("walk:solo: ships: " + shuttles + " explored");
 if (countShipActions) console.log("walk:solo: ship actions: " + shipUses.size + " used, " + followUps + " with a follow-up move");
 if (countBoosterActions) console.log("walk:solo: booster actions: " + boosterUses);
+if (countRaceActions) console.log("walk:solo: race actions: " + raceUses);
+if (countXenosExchanges) console.log("walk:solo: xenos exchanges: " + xenosExchanges);
 if (automaTiles !== null) console.log("walk:solo: automa tiles: " + automaTiles);
 if (automaExplored !== null) console.log("walk:solo: automa: " + automaExplored + " ships explored");
 if (boardsLine !== null) console.log("walk:solo: boards: " + boardsLine);
@@ -950,6 +1083,14 @@ if (expectShipFollowUp && !followUps) {
 }
 if (expectBoosterAction && !boosterUses) {
   console.error("walk:solo: WALK_EXPECT_BOOSTER_ACTION=1, but the player used no round booster's action");
+  process.exit(1);
+}
+if (expectRaceAction && !raceUses) {
+  console.error("walk:solo: WALK_EXPECT_RACE_ACTION=1, but the player used no race action");
+  process.exit(1);
+}
+if (expectXenosExchange && !xenosExchanges) {
+  console.error("walk:solo: WALK_EXPECT_XENOS_EXCHANGE=1, but the player made no exchange of ore for power");
   process.exit(1);
 }
 if (expectShipTile && !shipPieces?.tiles) {

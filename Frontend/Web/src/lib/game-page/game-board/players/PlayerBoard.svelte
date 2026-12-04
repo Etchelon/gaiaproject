@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import { BuildingType, Race } from '#lib/dto/enums.js';
+	import { BuildingType, LantidsInstituteSide, Race } from '#lib/dto/enums.js';
 
 	const boardVersion = 'rework';
 	const WIDTH_TO_HEIGHT_RATIO = 1.577;
@@ -58,8 +58,21 @@
 		acrAs: { w: 0.06, h: 0.098, x: 0.61, y: 0.5 },
 		acrAsBescods: { w: 0.06, h: 0.098, x: 0.24, y: 0.5 },
 		gf: { w: 0.0623, h: 0.0984, x: 0.75, y: 0.305, spacing: 0.0775 },
-		raceAsBescods: { w: 0.07, h: 0.098, x: 0.885, y: 0.1675 }
+		raceAsBescods: { w: 0.07, h: 0.098, x: 0.885, y: 0.1675 },
+		// the box of the planetary institute's ability on the Lantids' board, which their adjustment tile covers
+		lantidsInstitute: { w: 0.197, h: 0.16, x: 0.136, y: 0.446 }
 	};
+	const lantidsInstituteTiles: Record<LantidsInstituteSide, { picture: string; title: string }> = {
+		[LantidsInstituteSide.SoloAndTwoPlayers]: {
+			picture: 'Boards/Overlays/LantidsInstitute2P.webp',
+			title: "Planetary institute with 2 players: 2 knowledge for a mine beside another player's and for a mine on a Terra planet"
+		},
+		[LantidsInstituteSide.ThreePlayers]: {
+			picture: 'Boards/Overlays/LantidsInstitute3P.webp',
+			title: "Planetary institute with 3 players: 2 knowledge and 1 power for a mine beside another player's"
+		}
+	};
+
 	const gfgaX = 0.01;
 	const gfgaSpacing = 0.085;
 
@@ -111,10 +124,22 @@
 					</div>
 				{/if}
 			</div>
-			{#if player.state.raceActionSpace}
-				<div class="action-space" style={isBescods ? boardElementStyle('raceAsBescods') : ''}>
+			<!-- only the Bescods' race action lies on the faction board: the Gleens' is on their Exploration board (Ships.svelte) -->
+			{#if player.state.raceActionSpace && isBescods}
+				<div class="action-space" style={boardElementStyle('raceAsBescods')}>
 					<ActionSpace space={player.state.raceActionSpace} />
 				</div>
+			{/if}
+			<!-- the side 0 is a number like any other: != null, not a plain truthiness test -->
+			{#if player.state.lantidsInstituteTile != null}
+				<img
+					class="lantids-institute"
+					style={boardElementStyle('lantidsInstitute')}
+					src={assetUrl(lantidsInstituteTiles[player.state.lantidsInstituteTile].picture)}
+					alt=""
+					title={lantidsInstituteTiles[player.state.lantidsInstituteTile].title}
+					data-lantids-institute={player.state.lantidsInstituteTile}
+				/>
 			{/if}
 			{#if !player.state.buildings.planetaryInstitute}
 				<div class="action-space" style={isBescods ? boardElementStyle('piBescods') : boardElementStyle('pi')}>
@@ -181,6 +206,12 @@
 
 	.action-space {
 		position: absolute;
+	}
+
+	/* the Lantids' adjustment tile over their institute's ability; the unbuilt institute stands on it, drawn after */
+	.lantids-institute {
+		position: absolute;
+		pointer-events: none;
 	}
 
 	/* A Gaiaformer used up on asteroids: dimmed and struck through */

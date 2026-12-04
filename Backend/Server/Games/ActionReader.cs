@@ -232,6 +232,10 @@ internal static class ActionReader
 				{
 					return new BescodsResearchProgressAction();
 				}
+			case ActionType.GleensBoostRange:
+				{
+					return new GleensBoostRangeAction();
+				}
 			case ActionType.IvitsPlaceSpaceStation:
 				{
 					var actionVm = action.Deserialize<IvitsPlaceSpaceStationActionViewModel>(Options)!;

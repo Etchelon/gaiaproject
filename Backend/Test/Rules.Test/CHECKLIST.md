@@ -633,7 +633,7 @@ Sources: `LF p.N` is the rulebook of the expansion (English, v1.0, 2024); `LF ar
 | LF-SHIP-09 | The Taklons must also move their brainstone to their Gaia area | LF p.9 | tested |
 | LF-SHIP-10 | The Nevlas and the Itars must also discard 1 power token | LF p.9 | tested |
 | LF-SHIP-11 | Exploring a spaceship is an action of a turn like the others: afterwards the player may convert and ends the turn | LF p.9 | tested |
-| LF-SHIP-12 | The Gleens' special action lets them explore a spaceship with 2 more range | LF p.11 | not-implemented |
+| LF-SHIP-12 | The Gleens' special action lets them explore a spaceship with 2 more range | LF p.11 | tested |
 | LF-SHIP-13 | The Moweyds start with a shuttle on the T F Mars | LF p.13 | not-implemented |
 | LF-SHIP-14 | The Automa explores a spaceship through its spaceship tiles, at no cost | LF p.11 | tested |
 | LF-SHIP-15 | A player with an Exploration Shuttle on a spaceship can use its action spaces; without a shuttle there they cannot | LF p.10 | tested |
@@ -740,3 +740,18 @@ Sources: `LF p.N` is the rulebook of the expansion (English, v1.0, 2024); `LF ar
 | LF-TILE-20 | Advanced tile: 4 VP each time the player uses a Q.I.C. action | LF art Boards/TechTiles/ADVact.webp | tested |
 | LF-TILE-21 | Advanced tile: 2 VP for each terraforming step, however it is taken | LF art Boards/TechTiles/ADVter.webp | tested |
 | LF-TILE-22 | The new round boosters, round scoring tiles, final scoring tiles and advanced tech tiles are shuffled in with those of the base game; a base game uses none of them | LF p.3 | tested |
+
+### Base factions
+
+| Id | Rule | Source | Status |
+|----|------|--------|--------|
+| LF-BASE-01 | With the expansion the Ivits start with 2 power tokens in area I and 2 in area II | LF p.8; LF art Races/Exploration/Ivits.webp | tested |
+| LF-BASE-02 | With the expansion the Bescods start with 3 knowledge | LF p.8; LF art Races/Exploration/Bescods.webp | tested |
+| LF-BASE-03 | With the expansion the Lantids gain 1 power token as income, placed in area I | LF p.8; LF art Races/Exploration/Lantids.webp | tested |
+| LF-BASE-04 | Every other starting value and income of a base faction is the one its faction board prints | LF p.8; LF art Races/Exploration | tested |
+| LF-BASE-05 | With the expansion the Xenos may, as a free action, spend 1 ore to gain 1 power token placed in area III | LF p.11; LF art Races/Exploration/Xenos.webp | tested |
+| LF-BASE-06 | With the expansion the Gleens have a special action, once a round: one "Build a Mine", "Start a Gaia Project" or "Explore a Lost Fleet Spaceship" with their basic range 2 higher | LF p.11; LF art Races/Exploration/Gleens.webp | tested |
+| LF-BASE-07 | The Gleens' special action cannot be combined with another action, and the usual rules of the action it gives still apply | LF p.11 | tested |
+| LF-BASE-08 | With the expansion and fewer than 4 players the Lantids' adjustment tile covers the ability of their planetary institute: its solo/2-player side with 2 players and in the solo game, its 3-player side with 3; with 4 players the board's own ability stands | LF p.8 | tested |
+| LF-BASE-09 | Solo/2-player side: with the institute the Lantids gain 2 knowledge when they build a mine on a planet another player colonized and when they build a mine on a planet of their home type | LF p.8; LF art Boards/Overlays/LantidsInstitute2P.webp | tested |
+| LF-BASE-10 | 3-player side: with the institute a mine on a planet another player colonized gives the Lantids 2 knowledge and charges 1 power | LF p.8; LF art Boards/Overlays/LantidsInstitute3P.webp | tested |

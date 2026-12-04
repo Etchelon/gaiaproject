@@ -10,6 +10,8 @@ const getMessage = (type: ActionType, race: Race): string => {
 	switch (type) {
 		case ActionType.BescodsResearchProgress:
 			return 'Advance in one of the least developed technologies?';
+		case ActionType.GleensBoostRange:
+			return 'Use the special action of your Exploration board: 2 more range for one mine, Gaia project or exploration of a spaceship?';
 		case ActionType.UseRightAcademy:
 			return `Activate the academy to gain ${race === Race.BalTaks ? '4 Credits' : '1 Qic'}?`;
 		default:

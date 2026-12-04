@@ -173,7 +173,12 @@ namespace GaiaProject.Engine.Enums
 
 		[AvailableInPhase(GamePhase.Rounds)]
 		[Description("examine an artifact")]
-		ExamineArtifact
+		ExamineArtifact,
+
+		[AvailableInPhase(GamePhase.Rounds)]
+		[RaceAction(Race.Gleens)]
+		[Description("use the Gleens' special action")]
+		GleensBoostRange
 	}
 
 	public static partial class EnumFormatters

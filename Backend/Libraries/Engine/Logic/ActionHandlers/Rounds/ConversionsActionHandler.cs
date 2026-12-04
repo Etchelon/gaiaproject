@@ -5,6 +5,7 @@ using GaiaProject.Common.Reflection;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Abstractions;
 using GaiaProject.Engine.Logic.Entities.Effects;
+using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Actions;
@@ -35,6 +36,7 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			var earnedKnowledge = 0;
 			var earnedQic = 0;
 			var earnedPowerTokens = 0;
+			var newPowerTokensInAreaThree = 0;
 			var rangeBoost = 0;
 			var burnedPower = 0;
 			var powerMovedToGaiaArea = 0;
@@ -260,6 +262,12 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 						gaiaformersMovedToGaiaArea += 1;
 						EarnQic();
 						break;
+					case Conversion.XenosOreToPowerTokenInAreaThree:
+						SpendOre();
+						// The token is power at once: a later conversion of the same action can spend it
+						power.Bowl3 += 1;
+						newPowerTokensInAreaThree += 1;
+						break;
 					default:
 						throw new ArgumentOutOfRangeException();
 				}
@@ -270,7 +278,10 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			var netKnowledgeVariation = earnedKnowledge - spentKnowledge;
 			var netQicVariation = earnedQic - spentQic;
 			var effect = new ConversionEffect(netCreditsVariation, netOresVariation, netKnowledgeVariation, netQicVariation,
-				burnedPower, spentPower, brainstoneLocation, earnedPowerTokens, powerMovedToGaiaArea, gaiaformersMovedToGaiaArea, rangeBoost);
+				burnedPower, spentPower, brainstoneLocation, earnedPowerTokens, powerMovedToGaiaArea, gaiaformersMovedToGaiaArea, rangeBoost)
+			{
+				NewPowerTokensInAreaThree = newPowerTokensInAreaThree,
+			};
 			effects.Add(effect);
 
 			var passTurn = Player.Actions.PendingDecision?.Type == PendingDecisionType.PerformConversionOrPassTurn;
@@ -312,6 +323,10 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 			if (illegalConversions.Any())
 			{
 				return (false, $"You cannot perform the following conversions: {string.Join(", ", illegalConversions)} because they are reserved for another race");
+			}
+			if (action.Conversions.Contains(Conversion.XenosOreToPowerTokenInAreaThree) && !BaseFactionChanges.HoldIn(game))
+			{
+				return (false, "The Xenos' exchange of ore for power belongs to The Lost Fleet.");
 			}
 
 			return (true, null);

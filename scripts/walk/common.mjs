@@ -365,6 +365,92 @@ export async function checkTilePicturesOnPage(p, game, lostFleet) {
   if (misses.length) return "ERROR the tile pictures: " + misses.join("; ");
   return "tile pictures: " + addresses.length + " checked";
 }
+// Race numbers of the four base factions whose Exploration board changes them (LF p.8, p.11), and the side of the Lantids'
+// adjustment tile in the walks' games, which have 2 players with the Automa counted (LantidsInstituteSide.SoloAndTwoPlayers)
+const LANTIDS = 2, GLEENS = 5, IVITS = 7, BESCODS = 9;
+const LANTIDS_SOLO_AND_TWO_PLAYERS = 0;
+// The base factions' changes in a game just created, before any income is paid (LF p.8, p.11): in a Lost Fleet game the
+// Ivits start with 2 and 2 power tokens, the Bescods with 3 knowledge, the Lantids have 1 power token of income and their
+// adjustment tile on its solo/2-player side, the Gleens a race action space; in a base game the Ivits start with 2 and 4,
+// the Bescods with 1 knowledge, the Lantids have no token income and no tile, the Gleens no action space, and no player has
+// the key lantidsInstituteTile. Every player with a state is checked (the Automa's matches none of the four). Throws on a
+// miss, as the walks' other creation checks do; answers the line for the log.
+export function checkFactions(game, lostFleet) {
+  const players = (game.players ?? []).filter((pl) => pl.state);
+  const misses = [];
+  for (const pl of players) {
+    const st = pl.state;
+    const who = pl.username + " (race " + pl.raceId + ")";
+    const want = (what, seen, expected) => {
+      if (seen !== expected) misses.push(who + ": " + what + " " + JSON.stringify(seen) + ", not " + JSON.stringify(expected));
+    };
+    // the side 0 is a number like any other: the key is tested with `in`, never by truthiness
+    const hasTile = "lantidsInstituteTile" in st;
+    if (!lostFleet && hasTile) misses.push(who + ": the key lantidsInstituteTile in a base game");
+    if (pl.raceId === IVITS) {
+      want("power tokens in area I", st.resources?.power?.bowl1, 2);
+      want("power tokens in area II", st.resources?.power?.bowl2, lostFleet ? 2 : 4);
+    } else if (pl.raceId === BESCODS) {
+      want("knowledge", st.resources?.knowledge, lostFleet ? 3 : 1);
+    } else if (pl.raceId === LANTIDS) {
+      want("power token income", st.income?.powerTokens, lostFleet ? 1 : 0);
+      if (lostFleet) want("lantidsInstituteTile", hasTile ? st.lantidsInstituteTile : "no such key", LANTIDS_SOLO_AND_TWO_PLAYERS);
+    } else if (pl.raceId === GLEENS) {
+      const space = st.raceActionSpace ?? null;
+      if (lostFleet ? !(space?.kind === "race" && space.type === GLEENS) : space !== null)
+        misses.push(who + ": raceActionSpace " + JSON.stringify(space) + ", not " + (lostFleet ? '{ kind: "race", type: ' + GLEENS + " }" : "null"));
+    }
+  }
+  if (misses.length) throw new Error("the factions of the game read back: " + misses.join("; "));
+  return "factions: " + players.length + " checked";
+}
+// The same changes on the page of a game just created: with the Gleens in a Lost Fleet game the tab "Ships" holds exactly one
+// drawn [data-exploration-action="5"]; with the Lantids their player area, opened by a click on their box as a person opens
+// it, holds exactly one drawn [data-lantids-institute="0"] (in a Lost Fleet game) or none at all (in a base game); a base
+// game has neither anywhere (it has no tab "Ships"). Then the area is closed and the tab is "Map" again. Answers an ERROR line
+// on a miss, else a line for the log. A tab is clicked by a dispatched event, as checkBoardPiecesOnPage does
+export async function checkFactionsOnPage(p, game, lostFleet) {
+  const tab = (label) => p.locator("button.tab", { hasText: new RegExp("^\\s*" + label + "\\s*$") }).dispatchEvent("click");
+  const drawn = (selector) => p.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length > 0).length, selector);
+  const races = (game.players ?? []).map((pl) => pl.raceId);
+  const seen = {};
+  const misses = [];
+  if (lostFleet && races.includes(GLEENS)) {
+    await tab("Ships");
+    await p.locator(".ship").first().waitFor({ state: "attached", timeout: 10000 }).catch(() => {});
+    const ok = await until(async () => {
+      // only the Gleens' own space is counted: another faction's Exploration board may draw one of its own (slice 7)
+      seen.gleens = { ofGleens: await drawn('[data-exploration-action="' + GLEENS + '"]') };
+      return seen.gleens.ofGleens === 1;
+    }, 10000);
+    if (!ok) misses.push("the tab Ships holds " + JSON.stringify(seen.gleens) + ", not one action space of the Gleens");
+    await tab("Map");
+  }
+  const lantids = (game.players ?? []).find((pl) => pl.raceId === LANTIDS);
+  if (lantids) {
+    // the Lantids' box in the column of players, known by the username it shows
+    const name = new RegExp("^\\s*" + lantids.username.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*$");
+    const box = p.locator(".player-box").filter({ has: p.locator("p", { hasText: name }) }).first();
+    await box.click({ timeout: 10000 });
+    // the board first, so that a base game's count of 0 is not taken before the area is drawn
+    await p.locator('img[src*="/Races/Boards_"]').first().waitFor({ state: "visible", timeout: 10000 }).catch(() => {});
+    const ok = await until(async () => {
+      seen.lantids = { tiles: await drawn("[data-lantids-institute]"), ofSide: await drawn('[data-lantids-institute="' + LANTIDS_SOLO_AND_TWO_PLAYERS + '"]') };
+      return lostFleet ? seen.lantids.tiles === 1 && seen.lantids.ofSide === 1 : seen.lantids.tiles === 0;
+    }, 10000);
+    if (!ok) misses.push("the Lantids' area holds " + JSON.stringify(seen.lantids) + ", not " + (lostFleet ? "one tile of side " + LANTIDS_SOLO_AND_TWO_PLAYERS : "no tile"));
+    // a second click on the box closes the area
+    await box.click({ timeout: 10000 }).catch(() => {});
+    await tab("Map");
+  }
+  if (!lostFleet) {
+    // anywhere: drawn or not
+    seen.anywhere = { actions: await p.locator("[data-exploration-action]").count(), tiles: await p.locator("[data-lantids-institute]").count() };
+    if (seen.anywhere.actions + seen.anywhere.tiles) misses.push("the page of a base game holds " + JSON.stringify(seen.anywhere));
+  }
+  if (misses.length) return "ERROR the factions on the page: " + misses.join("; ");
+  return "   factions on the page: " + JSON.stringify(seen);
+}
 export const gameId = () =>fs.readFileSync(W + "/game-id.txt", "utf8").trim();
 export const gameSlug = () => fs.readFileSync(W + "/game-slug.txt", "utf8").trim();
 export { chromium, latestLink };

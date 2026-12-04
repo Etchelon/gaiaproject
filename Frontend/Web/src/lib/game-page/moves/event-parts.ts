@@ -113,7 +113,11 @@ function powerMoved(event: MoveEventDto): EntryPart[] | null {
 	}
 	if (event.to === BrainstoneLocation.GaiaArea) return [power, text('to the Gaia area')];
 	if (event.from === BrainstoneLocation.GaiaArea) return [power, text('back from the Gaia area')];
-	if (event.from === BrainstoneLocation.Removed) return [text('+' + amount), { icon: 'power' }, text('tokens')];
+	if (event.from === BrainstoneLocation.Removed) {
+		const tokens: EntryPart[] = [text('+' + amount), { icon: 'power' }, text('tokens')];
+		// new tokens come to bowl 1, save for the Lost Fleet's that come straight to bowl 3
+		return event.to === BrainstoneLocation.Bowl3 ? [...tokens, text('in bowl 3')] : tokens;
+	}
 	if (event.from === BrainstoneLocation.Bowl3 && event.to === BrainstoneLocation.Bowl1) return [text('Spent'), power];
 	if (event.to === BrainstoneLocation.Removed) return [text('Removed'), power];
 	return null;

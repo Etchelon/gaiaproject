@@ -326,6 +326,48 @@ first such request after the stack is up. With the stack up the line is
   card anew). The same solo command with `WALK_FULL=1 WALK_PREFER=booster-action,ships,ship-actions` in place of
   `WALK_PREFER=booster-action WALK_EXPECT_BOOSTER_ACTION=1 STEPS=8` plays a whole game with the new tiles (not recorded);
   its final scoring ranks the asteroid tile and the revised planet-type tile.
+- The base factions' changes of the Lost Fleet (LF p.8, p.11). Both walks check the game read back right after creating it,
+  before any income is paid (`checkFactions` in `scripts/walk/common.mjs`, every player with a state, the Automa's included):
+  in a Lost Fleet game the Ivits (7) have `resources.power.bowl1` 2 and `bowl2` 2, the Bescods (9) `resources.knowledge` 3,
+  the Lantids (2) `income.powerTokens` 1 and `lantidsInstituteTile` 0 (the solo/2-player side: the walks' games have 2
+  players, the Automa counted), the Gleens (5) a `raceActionSpace` with `kind` "race" and `type` 5; in a base game the Ivits
+  2 and 4, the Bescods 1, the Lantids 0 and no such key, the Gleens `raceActionSpace` null, and no player has the key
+  `lantidsInstituteTile`. A miss stops the walk; else it logs `factions: <n> checked` (the players with a state). Then
+  `pnpm walk`, after its other page checks (`checkFactionsOnPage`): with the Gleens in a Lost Fleet game the tab "Ships"
+  holds exactly one `[data-exploration-action="5"]`; with the Lantids their player area, opened by a click on their box,
+  holds exactly one `[data-lantids-institute="0"]` (none in a base game); a base game has neither anywhere. A miss is an
+  ERROR line; then the area is closed and the tab is "Map" again.
+  The solo walk knows two more values of `WALK_PREFER`: `race-action` chooses the Gleens' special action (the actions
+  sheet's entry ending with `+2 Range`) whenever it is offered, before the other preferences, confirms it and makes the move
+  it owes at once (with `ships` the owed exploration, on a ship the plain "Explore" did not offer before the action, else
+  the first ship offered; without it the first owed move on the first hex offered); it logs `race action: explored <hex>
+  (<beyond|within> the usual range)`, then checks in the game read back that the player's `rangeBoost` is gone and
+  `raceActionSpace.isAvailable` is false, and that the tab "Ships" shows an action token in `[data-exploration-action]` (an
+  ERROR line otherwise). At the end it prints `walk:solo: race actions: <n>`; `WALK_EXPECT_RACE_ACTION=1` makes the walk
+  exit 1 when `<n>` is 0. `xenos-power`: once a round, on the player's first turn with ore and no owed move, it chooses
+  "Conversions", clicks `[data-conversion="xenos-power"]` once and confirms, then checks in the game read back that the
+  ore fell by 1 and `resources.power.bowl3` rose by 1 (an ERROR line otherwise); the exchange is a free action, not one of
+  the `STEPS`, and the turn is played after it as usual. At the end it prints `walk:solo: xenos exchanges: <n>`;
+  `WALK_EXPECT_XENOS_EXCHANGE=1` makes the walk exit 1 when `<n>` is 0.
+  Six fixtures name these factions, each its base fixture with only `factions` changed:
+  `scripts/fixtures/setups/lost-fleet-2p-factions.json` and `base-2p-factions.json` (from `lost-fleet-2p.json` and
+  `base-2p.json`): `[2,5]`, the Lantids and the Gleens; `lost-fleet-2p-ivits-bescods.json` and `base-2p-ivits-bescods.json`
+  (from the same two): `[7,9]`, the Ivits and the Bescods; `lost-fleet-solo-gleens.json` and `lost-fleet-solo-xenos.json`
+  (from `lost-fleet-solo-planets.json`): `[5]` the Gleens and `[6]` the Xenos. The commands (`WALK_API_URL`/`WALK_APP_URL` as
+  needed):
+  `WALK_EXPANSION=lost-fleet WALK_SETUP=scripts/fixtures/setups/lost-fleet-2p-factions.json node scripts/walk/walk.mjs`
+  (game L: its 12 steps pass; its live check 2 fails as on main), the recording `opening-2p-factions-lost-fleet`;
+  `WALK_EXPANSION=lost-fleet WALK_SETUP=scripts/fixtures/setups/lost-fleet-solo-gleens.json WALK_AUTOMA_FACTION=11
+  WALK_START_HEXES=1-8,2-10 WALK_PREFER=race-action,ships WALK_EXPECT_RACE_ACTION=1 WALK_EXPECT_SHUTTLE=1 STEPS=8
+  node scripts/walk/solo.mjs` (game M: the Gleens use their action and explore the Rebellion, 3 spaces from `2-10`, which
+  only the action's 2 bring in reach: `beyond the usual range`), the recording `solo-gleens-lost-fleet`;
+  `WALK_EXPANSION=lost-fleet WALK_SETUP=scripts/fixtures/setups/lost-fleet-solo-xenos.json WALK_AUTOMA_FACTION=11
+  WALK_START_HEXES=1-8,2-10,3-18 WALK_PREFER=xenos-power WALK_EXPECT_XENOS_EXCHANGE=1 STEPS=8 node scripts/walk/solo.mjs`
+  (game N: the Xenos' exchange), the recording `solo-xenos-lost-fleet`. `base-2p-factions.json`, `base-2p-ivits-bescods.json`
+  and `lost-fleet-2p-ivits-bescods.json` with `node scripts/walk/walk.mjs` (`WALK_EXPANSION=lost-fleet` with the last) run
+  the other branches of the check (not recorded); the game M command with `WALK_FULL=1
+  WALK_PREFER=race-action,ships,ship-actions` in place of `WALK_PREFER=race-action,ships WALK_EXPECT_RACE_ACTION=1
+  WALK_EXPECT_SHUTTLE=1 STEPS=8` plays a whole game with the Gleens (not recorded).
 - `pnpm container:smoke`, from the repository root, builds the server image
   (`docker build Backend`, tagged `gaiaproject-server:smoke`) and runs it against the local stack: it needs
   Docker and the running Supabase stack, uses port 5081 (and 9090 inside one

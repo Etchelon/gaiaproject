@@ -134,6 +134,7 @@ function fromRoundsAction(playerId: string, game: GameStateDto, action: Availabl
 			return PlanetaryInstituteActionWorkflow.forRace(player.raceId!, action.interactionState);
 		case ActionType.UseRightAcademy:
 		case ActionType.BescodsResearchProgress:
+		case ActionType.GleensBoostRange:
 			return new GenericActionWorkflow(action.type, player.raceId!);
 		case ActionType.FormFederation:
 			return new FormFederationWorkflow(action, game);

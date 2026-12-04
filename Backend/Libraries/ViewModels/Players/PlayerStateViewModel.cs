@@ -42,5 +42,8 @@ namespace GaiaProject.ViewModels.Players
 		/// <summary>The artifacts the player took, in the order taken; null, and left out, when none.</summary>
 		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public List<ArtifactType> Artifacts { get; set; }
+		/// <summary>The side of the Lantids' adjustment tile over their planetary institute's ability (LF p.8): only for the Lantids of a Lost Fleet game with fewer than 4 players.</summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public LantidsInstituteSide? LantidsInstituteTile { get; set; }
 	}
 }

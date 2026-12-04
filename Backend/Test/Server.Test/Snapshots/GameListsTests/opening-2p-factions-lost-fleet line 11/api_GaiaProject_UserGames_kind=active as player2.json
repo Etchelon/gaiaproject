@@ -1,0 +1,61 @@
+{
+  "storage": {
+    "recording": "opening-2p-factions-lost-fleet",
+    "line": 11,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/UserGames?kind=active",
+    "user": "c093cba1-507a-4b8e-8ce7-f72619676705",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": [
+      {
+        "players": [
+          {
+            "id": "cbbdaa00-39b6-4e8c-8841-8ce4b7511d96",
+            "username": "alice8ntz6h",
+            "avatarUrl": "https://lorempixel.com/150/150",
+            "raceId": 2,
+            "raceName": "Lantids",
+            "color": "blue",
+            "points": 10,
+            "isActive": false,
+            "placement": null
+          },
+          {
+            "id": "c093cba1-507a-4b8e-8ce7-f72619676705",
+            "username": "bob8ntz6h",
+            "avatarUrl": "https://lorempixel.com/150/150",
+            "raceId": 5,
+            "raceName": "Gleens",
+            "color": "yellow",
+            "points": 10,
+            "isActive": true,
+            "placement": null
+          }
+        ],
+        "id": "47ebf93f43efe31e86cc13b1",
+        "name": "Walk game 8ntz6h",
+        "slug": "walk-game-8ntz6h-556170",
+        "createdBy": {
+          "id": "cbbdaa00-39b6-4e8c-8841-8ce4b7511d96",
+          "username": "alice8ntz6h",
+          "avatar": null,
+          "firstName": "Walk",
+          "lastName": null,
+          "memberSince": "2026-12-04T07:26:29.566412+00:00"
+        },
+        "created": "2026-12-04T07:26:37.991+00:00",
+        "ended": null,
+        "currentPhase": 1,
+        "expansion": 1
+      }
+    ]
+  }
+}

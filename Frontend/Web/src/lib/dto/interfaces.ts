@@ -12,6 +12,7 @@ import type {
 	FederationTokenType,
 	FinalScoringTileType,
 	GamePhase,
+	LantidsInstituteSide,
 	MapShape,
 	MoveEventKind,
 	MoveResource,
@@ -414,6 +415,8 @@ export interface PlayerStateDto {
 	additionalInfo: string;
 	/** The artifacts the player took from the Twilight: absent when none. */
 	artifacts?: ArtifactType[];
+	/** The side of the Lantids' adjustment tile; only for the Lantids of a Lost Fleet game with fewer than 4 players. */
+	lantidsInstituteTile?: LantidsInstituteSide;
 }
 
 export interface PlayerInGameDto {

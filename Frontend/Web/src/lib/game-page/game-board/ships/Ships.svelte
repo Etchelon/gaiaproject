@@ -1,11 +1,18 @@
 <script lang="ts">
 	import type { PlayerInGameDto, ShipDto } from '#lib/dto/interfaces.js';
+	import { Race } from '#lib/dto/enums.js';
 	import { assetUrl } from '#lib/utils/miscellanea.js';
 	import { getRaceImage } from '#lib/utils/race-utils.js';
+	import ActionSpace from '../ActionSpace.svelte';
 	import Ship from './Ship.svelte';
 
 	/** A Lost Fleet game's ships, one under the other, then every player's Exploration board */
 	let { ships, players }: { ships: ShipDto[]; players: PlayerInGameDto[] } = $props();
+
+	/** What the special action of a faction's Exploration board does (LF p.11), by faction */
+	const explorationActionTitles: Partial<Record<Race, string>> = {
+		[Race.Gleens]: 'Special action, once a round: 2 more range for one mine, Gaia project or exploration'
+	};
 </script>
 
 <div class="flex w-full flex-col gap-2">
@@ -22,9 +29,32 @@
 						<img class="h-6 w-auto" src={assetUrl('Markers/Shuttle.webp')} alt="Shuttles left" />
 						<span class="gaia-font text-sm">{player.state.shuttlesLeft ?? 0}</span>
 					</div>
-					<img class="max-w-none" src={assetUrl(`Races/Exploration/${getRaceImage(player.raceId)}`)} alt="" />
+					<div class="relative">
+						<img class="block max-w-none" src={assetUrl(`Races/Exploration/${getRaceImage(player.raceId)}`)} alt="" />
+						<!-- the special action printed on an Exploration board (the Gleens'); the Bescods' lies on their faction board -->
+						{#if player.state.raceActionSpace && player.raceId !== Race.Bescods}
+							<div
+								class="exploration-action"
+								data-exploration-action={player.raceId}
+								title={explorationActionTitles[player.raceId]}
+							>
+								<ActionSpace space={player.state.raceActionSpace} />
+							</div>
+						{/if}
+					</div>
 				{/if}
 			</div>
 		{/each}
 	</div>
 </div>
+
+<style>
+	/* over the red octagon of the board, in percentages of the picture (159 x 443) */
+	.exploration-action {
+		position: absolute;
+		left: 27%;
+		top: 25.5%;
+		width: 45%;
+		height: 14.5%;
+	}
+</style>

@@ -89,9 +89,14 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 				effects.Add(new ResourcesGain(new Resources { Knowledge = 3 }, "Planetary Institute"));
 			}
 
-			if (_isLantidsParasiteMine && hasPlanetaryInstitute)
+			// With fewer than 4 players in a Lost Fleet game an adjustment tile covers the institute's ability (LF p.8)
+			if (Player.RaceId == Race.Lantids && hasPlanetaryInstitute)
 			{
-				effects.Add(new ResourcesGain(new Resources { Knowledge = 2 }, "Planetary Institute"));
+				effects.AddRange(BaseFactionChanges.LantidsInstituteGains(
+					BaseFactionChanges.LantidsInstituteTile(game),
+					_isLantidsParasiteMine,
+					_targetHex.PlanetType == TerraformationUtils.GetRaceNativePlanetType(Race.Lantids)
+				));
 			}
 
 			// Check if the new planet is enlarging an existing Federation

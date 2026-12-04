@@ -25,7 +25,7 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 				game.RecordEvent(ActionId, new MoveEvent { Kind = MoveEventKind.RaceSelected, PlayerId = PlayerId, Race = Race });
 				var player = game.GetPlayer(PlayerId);
 				player.RaceId = Race;
-				player.State = Factory.InitialPlayerState(Race, player.InitialOrder, game.Options.StartingVPs);
+				player.State = Factory.InitialPlayerState(Race, player.InitialOrder, game.Options.StartingVPs, expansion: game.Options.Expansion);
 			}
 		}
 	}

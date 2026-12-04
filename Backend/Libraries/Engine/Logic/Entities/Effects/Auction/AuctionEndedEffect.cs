@@ -13,7 +13,7 @@ namespace GaiaProject.Engine.Logic.Entities.Effects
 				var auctionedRace = game.Setup.AuctionState.Auctions.Single(o => o.PlayerId == p.Id);
 				var raceOrder = game.Setup.AuctionState.AvailableRaces.IndexOf(auctionedRace.Race) + 1;
 				p.RaceId = auctionedRace.Race;
-				p.State = Factory.InitialPlayerState(auctionedRace.Race, raceOrder, game.Options.StartingVPs, auctionedRace.Bid);
+				p.State = Factory.InitialPlayerState(auctionedRace.Race, raceOrder, game.Options.StartingVPs, auctionedRace.Bid, expansion: game.Options.Expansion);
 			});
 			game.LogSystemMessage("All players have bid for a race.");
 		}

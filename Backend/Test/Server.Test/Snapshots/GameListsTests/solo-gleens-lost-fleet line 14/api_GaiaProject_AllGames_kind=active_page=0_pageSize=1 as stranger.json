@@ -1,0 +1,64 @@
+{
+  "storage": {
+    "recording": "solo-gleens-lost-fleet",
+    "line": 14,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/AllGames?kind=active&page=0&pageSize=1",
+    "user": "00000000-0000-4000-8000-00000000c0de",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": {
+      "items": [
+        {
+          "players": [
+            {
+              "id": "7c84279f-ce12-4afd-9bd6-64ac8a2a2f78",
+              "username": "solo8nx9i4",
+              "avatarUrl": "https://lorempixel.com/150/150",
+              "raceId": 5,
+              "raceName": "Gleens",
+              "color": "yellow",
+              "points": 0,
+              "isActive": true,
+              "placement": null
+            },
+            {
+              "id": "Automa",
+              "username": "Automa",
+              "avatarUrl": null,
+              "raceId": 11,
+              "raceName": "Geodens",
+              "color": "orange",
+              "points": 15,
+              "isActive": false,
+              "placement": null
+            }
+          ],
+          "id": "49dfe7a8be849645f08dab76",
+          "name": "Solo walk 8nx9i4",
+          "slug": "solo-walk-8nx9i4-064462",
+          "createdBy": {
+            "id": "7c84279f-ce12-4afd-9bd6-64ac8a2a2f78",
+            "username": "solo8nx9i4",
+            "avatar": null,
+            "firstName": "Walk",
+            "lastName": null,
+            "memberSince": "2026-12-04T07:29:05.120908+00:00"
+          },
+          "created": "2026-12-04T07:29:09.431+00:00",
+          "ended": null,
+          "currentPhase": 1,
+          "expansion": 1
+        }
+      ],
+      "hasMore": false
+    }
+  }
+}

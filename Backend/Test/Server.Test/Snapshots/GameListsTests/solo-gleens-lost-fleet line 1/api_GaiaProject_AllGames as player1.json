@@ -1,0 +1,18 @@
+{
+  "storage": {
+    "recording": "solo-gleens-lost-fleet",
+    "line": 1,
+    "wallClockWritten": false
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/AllGames",
+    "user": "7c84279f-ce12-4afd-9bd6-64ac8a2a2f78",
+    "body": null
+  },
+  "response": {
+    "status": 400,
+    "contentType": "application/problem+json; charset=utf-8",
+    "bodyNotStored": "a framework problem carries a trace id that changes per request"
+  }
+}

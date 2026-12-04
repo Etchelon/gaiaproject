@@ -390,7 +390,20 @@ namespace GaiaProject.Server.Games.Views
 											   && player.State.Buildings.PlanetaryInstitute
 											   && !player.Actions.HasUsedPlanetaryInstitute;
 				var canUseRightAcademy = player.State.Buildings.AcademyRight && !player.Actions.HasUsedRightAcademy;
-				var canUseRaceAction = RaceUtils.GetRaceActionInfo(player) != null && !player.Actions.HasUsedRaceAction;
+				var raceActionInfo = RaceUtils.GetRaceActionInfo(player, game);
+				var canUseRaceAction = raceActionInfo != null && !player.Actions.HasUsedRaceAction;
+				// The Gleens' action leaves a mine, a Gaia project or an exploration owed, as the range booster does: it is offered
+				// only when one of them could follow (the engine accepts it whenever it is unused, so this is the only guard). Unlike
+				// the booster's test, which takes an available Gaiaformer as enough, the Gaia project needs a Transdim planet the
+				// range reaches and the project paid for, as for the Twilight's range: otherwise the owed move could have no target
+				if (raceActionInfo?.Id == ActionType.GleensBoostRange)
+				{
+					var range = BaseFactionChanges.GleensRangeBonus;
+					canUseRaceAction = canUseRaceAction
+						&& ((hasAvailableMines && SomePlanetMightBePaid(player, mapService, 0, range, 0))
+							|| (hasAvailableGaiaformers && SomeGaiaProjectMightStart(player, game, range, 0, 0, 0))
+							|| SomeShipMightBeExplored(player, game, range));
+				}
 
 				if (canUsePlanetaryInstitute)
 				{
@@ -434,11 +447,10 @@ namespace GaiaProject.Server.Games.Views
 				}
 				if (canUseRaceAction)
 				{
-					var actionInfo = RaceUtils.GetRaceActionInfo(player);
 					availableActions.Add(new AvailableActionViewModel
 					{
-						Type = actionInfo.Id,
-						Description = $"{player.RaceId} - {actionInfo.Name}",
+						Type = raceActionInfo!.Id,
+						Description = $"{player.RaceId} - {raceActionInfo.Name}",
 						InteractionState = new InteractionStateViewModel
 						{
 							CanUseRaceAction = true
@@ -477,6 +489,12 @@ namespace GaiaProject.Server.Games.Views
 							if (isGrantedMine)
 							{
 								return GetGrantedMineAction(player, game, mapService);
+							}
+							// The engine refuses every mine to a player who has none left: there is no planet to offer, as for a
+							// spaceship's mine
+							if (!BuildingUtils.HasSpareBuildingsOfType(BuildingType.Mine, player))
+							{
+								return null;
 							}
 
 							Debug.Assert(player.RaceId != null, "player.RaceId != null");

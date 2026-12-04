@@ -132,6 +132,13 @@ namespace Rules.Test.LostFleet
 		[InlineData(Race.Terrans)]
 		[InlineData(Race.Xenos)]
 		[InlineData(Race.Ivits)]
+		[InlineData(Race.Lantids)]
+		[InlineData(Race.Ambas)]
+		[InlineData(Race.Gleens)]
+		[InlineData(Race.HadschHallas)]
+		[InlineData(Race.Bescods)]
+		[InlineData(Race.Firaks)]
+		[InlineData(Race.Geodens)]
 		public void DeployingAShuttleCostsFiveVictoryPoints(Race race)
 		{
 			// LF p.9: 5 VP; the author's call: points cannot go below 0, so 4 VP are not enough
@@ -237,6 +244,15 @@ namespace Rules.Test.LostFleet
 		[InlineData(Race.Taklons, "5 VP and the brainstone to the Gaia area")]
 		[InlineData(Race.Nevlas, "5 VP and 1 power token")]
 		[InlineData(Race.Itars, "5 VP and 1 power token")]
+		[InlineData(Race.Lantids, "5 VP")]
+		[InlineData(Race.Ambas, "5 VP")]
+		[InlineData(Race.Gleens, "5 VP")]
+		[InlineData(Race.HadschHallas, "5 VP")]
+		[InlineData(Race.Bescods, "5 VP")]
+		[InlineData(Race.Firaks, "5 VP")]
+		[InlineData(Race.Geodens, "5 VP")]
+		[InlineData(Race.Xenos, "5 VP")]
+		[InlineData(Race.Ivits, "5 VP")]
 		public void TheCostOfAnExplorationBoardInWords(Race race, string words)
 		{
 			Assert.Equal(words, LostFleetRules.Describe(LostFleetRules.ExplorationCost(race)));
@@ -373,10 +389,13 @@ namespace Rules.Test.LostFleet
 
 		private static RuleGame Start() => RuleGame.StartLostFleet(Race.Terrans, Race.Xenos).SkipSetupWithDefaults();
 
-		/// <summary>The race first, against the Terrans or the Xenos, with a mine next to the Eclipse.</summary>
+		/// <summary>
+		/// The race first, against the Terrans or the Xenos, with a mine next to the Eclipse. The Terrans and the Lantids play
+		/// against the Xenos: two factions of one colour cannot share a game.
+		/// </summary>
 		private static RuleGame NextToTheEclipse(Race race)
 		{
-			var other = race == Race.Terrans ? Race.Xenos : Race.Terrans;
+			var other = race is Race.Terrans or Race.Lantids ? Race.Xenos : Race.Terrans;
 			return RuleGame.StartLostFleet(race, other).SkipSetupWithDefaults().PlaceBuilding(race, NextToEclipse, BuildingType.Mine);
 		}
 

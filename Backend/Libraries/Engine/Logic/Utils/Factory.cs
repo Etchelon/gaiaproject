@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Automa;
+using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Model;
 using GaiaProject.Engine.Model.Players;
 using GaiaProject.Engine.Model.Rounds;
@@ -86,9 +87,10 @@ namespace GaiaProject.Engine.Logic.Utils
 			return new RoundsPhase();
 		}
 
-		public static PlayerState InitialPlayerState(Race race, int turnOrder, int startingVPs = 10, int? auctionPoints = null)
+		/// <param name="expansion">The game's expansion: The Lost Fleet adjusts some factions' start (BaseFactionChanges.AtStart).</param>
+		public static PlayerState InitialPlayerState(Race race, int turnOrder, int startingVPs = 10, int? auctionPoints = null, Expansion expansion = Expansion.None)
 		{
-			return new PlayerState
+			var state = new PlayerState
 			{
 				CurrentRoundTurnOrder = turnOrder,
 				NextRoundTurnOrder = null,
@@ -106,6 +108,7 @@ namespace GaiaProject.Engine.Logic.Utils
 				ResearchAdvancements = GetInitialResearchAdvancements(race),
 				Buildings = DeployedBuildings.None()
 			};
+			return BaseFactionChanges.AtStart(race, state, expansion);
 		}
 
 		public static PlayerState InitialAutomaState(Race faction, AutomaDifficulty difficulty)

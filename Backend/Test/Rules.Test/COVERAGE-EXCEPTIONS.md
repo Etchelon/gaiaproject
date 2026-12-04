@@ -108,7 +108,7 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/Entities/Effects/AcquireTechnologyTileEffect.cs | ApplyTo | not a rule | Defensive: the `?? throw` of lines 83-85 (and the null ship before it), for a standard tile on neither the lower row nor a spaceship. The handler refuses such a tile as "not available" before any effect (`ATileThatLiesNowhereIsRefused`), so no valid move reaches it |
 | Logic/Entities/Effects/AmbasBuildingsSwappedEffect.cs | ApplyTo | not a rule | Lines 42-45 raise the recorded power value of the federation holding the mine that becomes the institute. Only the Ivits' expansions read that value (RB p.20); for the Ambas the federation keeps its makeup (RACE-AMBAS-04) |
 | Logic/Entities/Effects/BuildingDeployedEffect.cs | ApplyTo | dead | The `default` throw: every building type deployed has a case |
-| Logic/Entities/Effects/ConversionEffect.cs | ApplyTo | not a rule | Line 152 is the null default of the range boost and line 153 the wording of the log line |
+| Logic/Entities/Effects/ConversionEffect.cs | ApplyTo | not a rule | The two uncovered branches are the null default of the range boost (`RangeBoost ??= 0`) and the `" and"` of the log line's wording (`hasGainedResources ? ...`) |
 | Logic/Entities/Effects/ConversionEffect.cs | BrainstoneLocation | dead | Set by the constructor and never read |
 | Logic/Entities/Effects/Costs/PowerTokensCost.cs | Type | not a rule | The type tag of the class, for serialization and the website |
 | Logic/Entities/Effects/Costs/ResourcesCost.cs | BuildingCost | dead | The `default` throw: only buildings bought with resources are asked |
@@ -227,7 +227,7 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/Utils/IncomeUtils.cs | UpdateIncomeFrom | not a rule | Defensive: the `default` and base-income throws and the player without a booster cannot happen in a valid game |
 | Logic/Utils/IncomeUtils.cs | UpdateIncomeFromArtifacts | not a rule | Defensive: the `?? new List` arm for a player with no artifacts; `IncomeVariationEffect(IncomeSource.Artifact)` is added only by the move that takes an artifact, after `ArtifactTakenEffect` has given the player one |
 | Logic/Utils/PointUtils.cs | CountElements | dead | The `default` throw: every final scoring tile has a case |
-| Logic/Utils/PointUtils.cs | GetGhostPlayerCount | dead | The `default` throw: every final scoring tile has a case; and the null arm of `Options?` (the planet-type tile's count of a Lost Fleet game): a game created by the engine always holds its options |
+| Logic/Utils/PointUtils.cs | GetGhostPlayerCount | dead | The `default` throw: every final scoring tile has a case; and the null arm of `Options?` (the planet-type tile's count of a Lost Fleet game): only a game built by hand has no options (`GameManager.CreateGame` reads `command.Options` before it makes the game, and a rollback copies them), and none of those is played to its final scoring: Engine.Test's `TestGameDataProvider` and `FederationScene` test single moves. `BaseFactionChanges.HoldIn`, asked of any game, is tested with one without options |
 | Logic/Utils/PointUtils.cs | GetPointsForBuildingStructure | dead | The `_` arm of the switch: every structure built or upgraded to (mine, trading station, research lab, planetary institute, academy) has a case |
 | Logic/Utils/PointUtils.cs | ProcessFinalScoring | not a rule | Defensive: the branch for a scored player without a state |
 | Logic/Utils/PowerManagementUtils.cs | ChargeablePowerByPlayer | not a rule | PENDING OWNER: the offer to a player who passed and whose next income fills the cycle anyway is dropped, a convenience since charging then changes nothing (LATER.md line 38) |
@@ -237,7 +237,7 @@ Reason is one of `dead` (nothing reaches it), `not a rule` (plumbing, serializat
 | Logic/Utils/RaceUtils.cs | GetInitialResearchStep | dead | The `default` throw (every starting level is one of the six areas) and the null-conditional of line 111 |
 | Logic/Utils/RaceUtils.cs | GetName | not a rule | Called only by the server's views (`ActivePlayerResolver`, `GameInfoViews`): display and what the website offers |
 | Logic/Utils/RaceUtils.cs | GetPlanetaryInstituteActionInfo | not a rule | Called only by the server's views (`ActivePlayerResolver`, `GameInfoViews`): display and what the website offers |
-| Logic/Utils/RaceUtils.cs | GetRaceActionInfo | not a rule | Called only by the server's views (`ActivePlayerResolver`, `GameInfoViews`): display and what the website offers |
+| Logic/Utils/RaceUtils.cs | GetRaceActionInfo | not a rule | Called only by the server's views (`ActivePlayerResolver`, `PlayerViews`), with `(player, game)`: display and what the website offers |
 | Logic/Utils/RaceUtils.cs | GetRacePlanetType | not a rule | Called only by the server's views (`ActivePlayerResolver`, `GameInfoViews`): display and what the website offers |
 | Logic/Utils/RaceUtils.cs | GetRightAcademyActionInfo | not a rule | Called only by the server's views (`ActivePlayerResolver`, `GameInfoViews`): display and what the website offers |
 | Logic/Utils/RaceUtils.cs | Id | not a rule | Called only by the server's views (`ActivePlayerResolver`, `GameInfoViews`): display and what the website offers |

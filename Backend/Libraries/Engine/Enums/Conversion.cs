@@ -48,7 +48,11 @@ namespace GaiaProject.Engine.Enums
 		HadschHallas4CreditsToKnowledge,
 
 		[RaceAction(Race.Taklons)]
-		TaklonsBrainstoneToCredits
+		TaklonsBrainstoneToCredits,
+
+		// The Lost Fleet (LF p.11): only in a game with the expansion (BaseFactionChanges.HoldIn)
+		[RaceAction(Race.Xenos)]
+		XenosOreToPowerTokenInAreaThree
 	}
 
 	public static partial class EnumFormatters
