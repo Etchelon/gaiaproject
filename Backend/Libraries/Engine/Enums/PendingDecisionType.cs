@@ -15,7 +15,8 @@ namespace GaiaProject.Engine.Enums
 		ChooseTechnologyTile,
 		SelectFederationTokenToScore,
 		TaklonsLeech,
-		AcceptOrDeclineLastStep
+		AcceptOrDeclineLastStep,
+		ChooseTinkeringTile
 	}
 
 	public static partial class EnumFormatters

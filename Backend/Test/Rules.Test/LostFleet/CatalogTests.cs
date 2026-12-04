@@ -67,26 +67,22 @@ namespace Rules.Test.LostFleet
 		private static readonly Race[] NewFactions = { Race.Darkanians, Race.Tinkeroids, Race.Moweyds, Race.SpaceGiants };
 
 		[Fact]
-		[Trait("Kind", "Other")]
-		public void OnlyTheFinishedNewFactionsAreInTheDraws()
+		[Trait("Rule", "LF-FACTION-01")]
+		public void TheLostFleetDrawsHoldEveryFaction()
 		{
-			// Part 7b finishes the Darkanians and the Space Giants, part 7c the Moweyds: every draw and picker of a Lost Fleet
-			// game holds them. The Tinkeroids stay unfinished: only a dictated setup of a Lost Fleet game may name them
+			// LF p.13: the four new factions join the fourteen of the base game (RB p.2) in every draw and picker of a Lost Fleet
+			// game, and in no base game
 			var lostFleet = GameCatalog.Factions(Expansion.LostFleet);
 			var baseGame = GameCatalog.Factions(Expansion.None);
-			var dictatableLostFleet = GameCatalog.DictatableFactions(Expansion.LostFleet);
-			var dictatableBase = GameCatalog.DictatableFactions(Expansion.None);
 
 			Assert.Equal(14, baseGame.Count);
 			Assert.All(NewFactions, f => Assert.DoesNotContain(f, baseGame));
-			Assert.Equal(baseGame.Append(Race.Darkanians).Append(Race.Moweyds).Append(Race.SpaceGiants).ToHashSet(), lostFleet.ToHashSet());
-			Assert.Equal(17, lostFleet.Count);
-			Assert.DoesNotContain(Race.Tinkeroids, lostFleet);
-			Assert.Equal(18, dictatableLostFleet.Count);
-			Assert.Equal(18, dictatableLostFleet.Distinct().Count());
-			Assert.Equal(lostFleet.ToHashSet(), dictatableLostFleet.Where(lostFleet.Contains).ToHashSet());
-			Assert.Equal(new[] { Race.Tinkeroids }.ToHashSet(), dictatableLostFleet.Where(f => !lostFleet.Contains(f)).ToHashSet());
-			Assert.Equal(baseGame, dictatableBase);
+			Assert.Equal(baseGame.Concat(NewFactions).ToHashSet(), lostFleet.ToHashSet());
+			Assert.Equal(18, lostFleet.Count);
+			// LF p.16: nine colours, each a board of two factions, so a draw by colour weighs every faction evenly
+			var byColour = lostFleet.GroupBy(RaceUtils.GetColor).ToList();
+			Assert.Equal(9, byColour.Count);
+			Assert.All(byColour, colour => Assert.Equal(2, colour.Count()));
 		}
 
 		[Fact]

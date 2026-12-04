@@ -394,6 +394,20 @@ namespace Rules.Test.LostFleet
 
 		[Fact]
 		[Trait("Kind", "Other")]
+		public void RefusedOutOfTurn()
+		{
+			// The ring is the turn's action (LF p.13, "as an ACTION"). Out of their turn the Moweyds are still the active player
+			// for a decision, such as an offer of power, and GameManager leaves a move made then to its handler: the handler
+			// refuses it, and the institute of the player whose turn it is stays unused
+			var g = OfferPowerOutOfTurn(WithTheInstitute(), Race.Moweyds);
+
+			var refusal = g.Refuses(Race.Moweyds, Ring(StartingHex), "It is not your turn");
+			g.Expect("refused without an exception", true, refusal.Clean);
+			g.Expect("Terrans' institute used", false, g.Player(Race.Terrans).Actions.HasUsedPlanetaryInstitute);
+		}
+
+		[Fact]
+		[Trait("Kind", "Other")]
 		public void ARollbackReplaysTheRing()
 		{
 			// A rollback replays the stored moves from the game's start without validation, and nothing Edit arranged is in

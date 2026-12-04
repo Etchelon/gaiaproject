@@ -412,7 +412,25 @@ namespace GaiaProject.Server.Games.Views
 						&& SomePlanetMightBePaid(player, mapService, NewFactions.SpaceGiantsFreeSteps, 0, 0);
 				}
 
-				if (canUsePlanetaryInstitute)
+				// The Tinkeroids' tile action targets no hex, so it is offered on its own: the hexes' branch below offers nothing
+				// without a hex
+				if (canUsePlanetaryInstitute && player.RaceId == Race.Tinkeroids)
+				{
+					if (TinkeringTileActionOffered(player, mapService))
+					{
+						var actionInfo = RaceUtils.GetPlanetaryInstituteActionInfo(player);
+						availableActions.Add(new AvailableActionViewModel
+						{
+							Type = actionInfo.Id,
+							Description = $"PI - {actionInfo.Name}",
+							InteractionState = new InteractionStateViewModel
+							{
+								CanUsePlanetaryInstitute = true
+							}
+						});
+					}
+				}
+				else if (canUsePlanetaryInstitute)
 				{
 					var actionInfo = RaceUtils.GetPlanetaryInstituteActionInfo(player);
 					var clickableHexes = player.RaceId switch
@@ -755,6 +773,17 @@ namespace GaiaProject.Server.Games.Views
 				creditsSpentFirst, knowledgeSpentFirst).Any();
 		}
 
+		/// <summary>Whether the Tinkeroids' tile action is offered: the engine's ActionRefusal is null and, for a mine tile, a mine
+		/// with its free steps could be paid, as the Space Giants' action (else the owed mine soft-locks the player). Read by the
+		/// offer and by PlayerViews' institute action space, so both say the same.</summary>
+		internal static bool TinkeringTileActionOffered(PlayerInGame player, MapService mapService)
+		{
+			// ActionRefusal is null only with a tile in play
+			return TinkeringTiles.ActionRefusal(player) is null
+				&& (TinkeringTiles.FreeSteps(player.State.CurrentTinkeringTile!.Value) is not { } steps
+					|| SomePlanetMightBePaid(player, mapService, steps, 0, 0));
+		}
+
 		/// <summary>
 		/// Whether a ship could be explored with this much more range: the handler's own checks, run for a copy of the player
 		/// whose range is boosted, as the booster's action would leave it.
@@ -812,6 +841,8 @@ namespace GaiaProject.Server.Games.Views
 					return new ItarsBurnPowerForTechnologyTileDecisionViewModel();
 				case SortIncomesDecision si:
 					return new SortIncomesDecisionViewModel(si.PowerIncomes, si.PowerTokenIncomes);
+				case ChooseTinkeringTileDecision ctt:
+					return new ChooseTinkeringTileDecisionViewModel { Round = ctt.Round, Tiles = ctt.Tiles.ToList() };
 				case ChooseTechnologyTileDecision chooseTechTile:
 					{
 						var interaction = new InteractionStateViewModel();

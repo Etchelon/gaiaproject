@@ -188,7 +188,18 @@ namespace GaiaProject.Engine.Enums
 		[AvailableInPhase(GamePhase.Rounds)]
 		[PlanetaryInstituteAction(Race.Moweyds)]
 		[Description("place a Moweyds power ring")]
-		MoweydsPlacePowerRing
+		MoweydsPlacePowerRing,
+
+		// No RaceAction: the handler accepts it only from the player whose decision it is
+		[AvailableInPhase(GamePhase.Rounds)]
+		[Decision]
+		[Description("choose a tinkering tile")]
+		ChooseTinkeringTile,
+
+		[AvailableInPhase(GamePhase.Rounds)]
+		[PlanetaryInstituteAction(Race.Tinkeroids)]
+		[Description("use the Tinkeroids' tinkering tile")]
+		TinkeroidsUseTinkeringTile
 	}
 
 	public static partial class EnumFormatters

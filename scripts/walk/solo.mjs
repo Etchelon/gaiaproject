@@ -6,7 +6,7 @@
 // (at most 400 turns) and prints the scores. Its turns are logged live to .walk/solo.log.
 // WALK_SETUP=<a JSON file holding a setup>: the game is created by the API with that setup instead of by the form, the
 // Automa's faction being WALK_AUTOMA_FACTION (a Race number; random without it). WALK_PICK=<raceId> (with WALK_SETUP only;
-// 15 the Darkanians, 17 the Moweyds or 18 the Space Giants): the game is created with the factions picked (the setup sent
+// 15 the Darkanians, 16 the Tinkeroids, 17 the Moweyds or 18 the Space Giants): the game is created with the factions picked (the setup sent
 // without its `factions`), and in the dialog "Select a race" the player picks that faction; before confirming, the walk
 // checks that the dialog draws its original board (Boards_original/<name>.webp, loaded) and the terraforming board (LF p.8:
 // seven spaces, the API's boardState.terraformingRow in order), and after the pick that the API gives the player that
@@ -78,6 +78,28 @@
 // WALK_EXPECT_RING=1: the walk fails when no ring was placed.
 // When the rounds begin (checkFactionsOnPage), a Lost Fleet game shows the terraforming board on the tab "Ships" with the
 // API's row; a Lost Fleet game the walk created without the row, or without the board, is an ERROR line.
+// The Tinkeroids' tinkering tiles (LF p.13), whatever WALK_PREFER says: in every dialog "Choose a tinkering tile" the tiles
+// offered must be the API's pendingDecision.tiles, in order; after Confirm the tile is the player's currentTinkeringTile and
+// gone from its tinkeringTiles in the API, and lies on the Tinkeroids' board on the page. Before the choice of a round after
+// the first the player holds no tile (the last one left with its round). In rounds 3 and 6 the last tile of the group is
+// placed with no dialog: the walk logs it from the API. Without WALK_PREFER=tinkering the first tile offered is taken.
+// WALK_PREFER=tinkering: in the dialog, WALK_TINKERING_FIRST=power (the default) takes ChargeFourPower in rounds 1-3 and
+// ThreeKnowledge in rounds 4-6, WALK_TINKERING_FIRST=mine the mine tile of the group, when it is offered, else the first
+// tile offered; in the actions, "PI - Tinkering: ..." is chosen before every other preference, and a mine tile's owed mine is
+// built on the first hex offered. After the action (and its mine) the walk checks in the game read from the API that the
+// institute's action space is used and that the tile gave what it shows (a mine more; 4 power charged, area I emptied
+// first; 1 or 2 Q.I.C.; 3 knowledge, at most 15), and on the page the action token on the Tinkeroids' institute action
+// ([data-institute-action="16"]). At the end it prints the tiles used. WALK_EXPECT_TINKERING=1: the walk fails when no tile
+// action was used.
+// WALK_PREFER=institute (any faction): until the player's planetary institute stands, "Upgrade" is chosen whenever it is
+// offered and the player can pay it, aimed at its trading station, else at its mine, and among the buildings then offered
+// the institute, else a trading station. It logs the round the institute was built in; at the end it prints that round.
+// WALK_EXPECT_DARKANIANS_GAIN=1 (the Darkanians, LF p.13, any WALK_PREFER): once their institute stands, "Colonize" is chosen
+// before the other preferences whenever its offer holds a hex of a space sector or a deep space tile holding no planet of
+// theirs (an interspace tile is no sector) that they can pay with no conversion, and the mine aims at it; after such a mine
+// the walk checks, within 10 s, that the game's log holds the institute's "gains 2 credits, 1 knowledge (Planetary
+// Institute)" for that move, or else that the credits the mine left are 2 higher. It logs "darkanians institute: +2
+// credits +1 knowledge on <hex>"; a miss is an ERROR line, and the walk fails when no gain was ever seen.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -89,7 +111,7 @@ const lostFleet = process.env.WALK_EXPANSION === "lost-fleet";
 const setup = process.env.WALK_SETUP ? JSON.parse(fs.readFileSync(process.env.WALK_SETUP, "utf8")) : null;
 // WALK_PICK: the faction the player picks in the dialog, by its Race number, and the name the dialog's avatar carries
 // (getRaceName); only the new factions a picker offers are known here
-const PICKABLE = { 15: "Darkanians", 17: "Moweyds", 18: "SpaceGiants" };
+const PICKABLE = { 15: "Darkanians", 16: "Tinkeroids", 17: "Moweyds", 18: "SpaceGiants" };
 const pickRace = process.env.WALK_PICK ? Number(process.env.WALK_PICK) : null;
 if (pickRace !== null && !PICKABLE[pickRace]) {
   console.error("walk:solo: WALK_PICK takes " + Object.keys(PICKABLE).join(" or ") + ", not " + JSON.stringify(process.env.WALK_PICK));
@@ -104,7 +126,7 @@ const sentSetup = pickRace !== null ? Object.fromEntries(Object.entries(setup).f
 const automaFaction = process.env.WALK_AUTOMA_FACTION ? Number(process.env.WALK_AUTOMA_FACTION) : null;
 const startHexes = (process.env.WALK_START_HEXES ?? "").split(",").map((h) => h.trim()).filter(Boolean);
 const preferences = (process.env.WALK_PREFER ?? "").split(",").map((w) => w.trim()).filter(Boolean);
-const PREFERENCES = ["new-planets", "ships", "ship-actions", "ship-pieces", "extension", "booster-action", "race-action", "xenos-power", "ring"];
+const PREFERENCES = ["new-planets", "ships", "ship-actions", "ship-pieces", "extension", "booster-action", "race-action", "xenos-power", "ring", "tinkering", "institute"];
 const preferNewPlanets = preferences.includes("new-planets");
 const preferShips = preferences.includes("ships");
 const preferShipActions = preferences.includes("ship-actions");
@@ -116,6 +138,17 @@ const preferXenosPower = preferences.includes("xenos-power");
 const preferRing = preferences.includes("ring");
 const expectRing = process.env.WALK_EXPECT_RING === "1";
 const countRings = preferRing || expectRing;
+const preferTinkering = preferences.includes("tinkering");
+const expectTinkering = process.env.WALK_EXPECT_TINKERING === "1";
+const countTinkering = preferTinkering || expectTinkering;
+const preferInstitute = preferences.includes("institute");
+const expectDarkaniansGain = process.env.WALK_EXPECT_DARKANIANS_GAIN === "1";
+// WALK_TINKERING_FIRST: which tinkering tile WALK_PREFER=tinkering takes in the dialog when it is offered
+const tinkeringFirst = process.env.WALK_TINKERING_FIRST ?? "power";
+if (!["power", "mine"].includes(tinkeringFirst)) {
+  console.error("walk:solo: WALK_TINKERING_FIRST takes power or mine, not " + JSON.stringify(process.env.WALK_TINKERING_FIRST));
+  process.exit(2);
+}
 const expectRaceAction = process.env.WALK_EXPECT_RACE_ACTION === "1";
 const expectXenosExchange = process.env.WALK_EXPECT_XENOS_EXCHANGE === "1";
 const countRaceActions = preferRaceAction || expectRaceAction;
@@ -195,6 +228,21 @@ const TRANSDIM = 8;
 const SPACE_GIANTS = 18;
 // Race.Moweyds, whose institute places power rings (LF p.13); the BuildingType names, in order
 const MOWEYDS = 17;
+// Race.Tinkeroids, who choose a tinkering tile at the start of each round and use its action with their institute (LF p.13);
+// the TinkeringTileType names, in order, and the two tiles that owe a mine
+const TINKEROIDS = 16;
+const TINKERING_NAMES = ["MineWithOneFreeStep", "ChargeFourPower", "OneQic", "MineWithThreeFreeSteps", "ThreeKnowledge", "TwoQic"];
+const MINE_TILES = [0, 3];
+const tinkeringName = (tile) => TINKERING_NAMES[tile] ?? JSON.stringify(tile);
+// Race.Darkanians, whose institute gives 2 credits and 1 knowledge for their first planet in a sector (LF p.13);
+// TileKind.Interspace (no sector; the view leaves a space sector's kind out); the buildings that colonize no planet:
+// BuildingType.Gaiaformer, Satellite and IvitsSpaceStation; the institute's gain as the game's log writes it
+const DARKANIANS = 15;
+const INTERSPACE = 2;
+const NOT_COLONIZING = [6, 7, 9];
+const DARKANIANS_GAIN_LOG = "gains 2 credits, 1 knowledge (Planetary Institute)";
+// PendingDecisionType.SortIncomes and ChooseTinkeringTile: the decisions of a round's start, before its Actions
+const ROUND_START_DECISIONS = [5, 11];
 const BUILDING_NAMES = ["mine", "trading station", "planetary institute", "research lab", "academy", "academy", "Gaiaformer", "satellite", "Lost Planet", "space station"];
 
 async function apiOk() {
@@ -274,7 +322,7 @@ const stop = setTimeout(async () => {
 const shipsViewHasMore = (st) => /the Ships view (has|and the Scoring Board have) more/.test(st);
 const status = async () => (await p.locator("#statusBar").innerText().catch(() => "?")).replace(/\s+/g, " ").trim();
 const clickables = () => p.locator("polygon.clickable, .interactive-element.clickable").filter({ visible: true });
-const DIALOGS = ["Sort power incomes", "Convert power from Bowl 2", "Conversions", "Select a race"];
+const DIALOGS = ["Sort power incomes", "Convert power from Bowl 2", "Conversions", "Select a race", "Choose a tinkering tile"];
 async function openDialog() {
   for (const t of DIALOGS) if (await p.getByRole("dialog", { name: t, exact: true }).filter({ visible: true }).count()) return t;
   return null;
@@ -438,7 +486,17 @@ let xenosRound = null, xenosBefore = null, xenosExchanges = 0;
 // had a ring before it, and the rings seen placed
 const isRingAction = (t) => /Power Ring$/.test(t ?? "");
 let instituteRound = null, ringHex = null, ringBefore = null, ringedBefore = [], ringsPlaced = 0;
+// The Tinkeroids' tinkering tiles: the institute action as the actions sheet names it ("PI - Tinkering: <tile>"), the
+// player's tile and resources read from the API before the action was clicked, whether a mine tile's owed mine is due, the
+// tile actions seen used, and the rounds whose tile was seen chosen in the dialog or placed
+const isTinkeringAction = (t) => /^PI - Tinkering/.test(t ?? "");
+let tinkeringBefore = null, afterTinkeringMine = false, tinkeringUses = 0;
+const tinkeringRounds = new Set();
 const own = (g) => g.players.find((pl) => pl.id === me);
+// the player plays the Tinkeroids with their tiles (a state without tiles plays without them)
+const playsTinkering = (g) => own(g)?.raceId === TINKEROIDS && "tinkeringTiles" in (own(g).state ?? {});
+// the player's box in the column of players, known by the username it shows: a click opens or closes its area
+const playerBox = (username) => p.locator(".player-box").filter({ has: p.locator("p", { hasText: new RegExp("^\\s*" + username.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*$") }) }).first();
 const hexesOf = (g) => g.boardState.map.sectors.flatMap((sector) => sector.hexes);
 // the player's buildings of a type on the map
 const ownBuildings = (g, type) => hexesOf(g).filter((h) => h.building?.username === own(g).username && h.building.type === type);
@@ -451,6 +509,50 @@ const ringUpgradePayable = (g) => {
   if (ownBuildings(g, TRADING_STATION).length) return res.credits >= 6 && res.ores >= 4;
   return ownBuildings(g, MINE).length > 0 && res.credits >= 6 && res.ores >= 2;
 };
+// WALK_PREFER=institute: the next upgrade on the way to the institute can be paid. Every faction's institute costs what the
+// Moweyds' does (6 credits and 4 ore, RB p.13), so the ring's test serves as it is
+const instituteUpgradePayable = ringUpgradePayable;
+// WALK_EXPECT_DARKANIANS_GAIN: the mine the walk clicked for the gain (its hex, the player's credits and the game's last action
+// before the click), and the gains seen
+let darkaniansMine = null, darkaniansGains = 0;
+// a hex is in a new sector for the player when its tile is a space sector or a deep space tile (an interspace tile is no
+// sector) holding no planet the player colonized: what the Darkanians' institute pays for (LF p.13)
+const inNewSectorFor = (g, hexId) => {
+  const sector = g.boardState.map.sectors.find((s) => s.hexes.some((h) => h.id === hexId));
+  if (!sector || sector.tileKind === INTERSPACE) return false;
+  return !sector.hexes.some((h) => h.building?.username === own(g).username && !NOT_COLONIZING.includes(h.building.type));
+};
+// What a mine of the Darkanians on the hex costs, as {credits, ores, qic}: the Q.I.C. of the range, 1 terraforming step on a
+// standard planet and 3 on a protoplanet (LF p.13, p.10) at the player's ore a step, and the mine's 2 credits and 1 ore (RB
+// p.11), which a mine on asteroids does not pay (LF p.10); null for another planet, which the walk leaves alone
+const darkaniansMineCost = (g, hexId, requiredQics) => {
+  const type = hexesOf(g).find((h) => h.id === hexId)?.planetType;
+  const step = own(g).state.terraformingCost;
+  const qic = requiredQics ?? 0;
+  if (type >= 0 && type <= 6) return { credits: 2, ores: 1 + step, qic };
+  if (type === NEW_PLANETS[1]) return { credits: 2, ores: 1 + 3 * step, qic };
+  if (type === NEW_PLANETS[0]) return { credits: 0, ores: 0, qic };
+  return null;
+};
+// The hexes of the "Colonize" offer in a new sector for the Darkanians that they can pay as their resources stand, with no
+// conversion (the walk makes none before a mine): a refused mine would bar "Colonize" for the rest of a whole game
+const payableNewSectorHexes = (g) => {
+  const res = own(g).state.resources;
+  const offer = (g.activePlayer?.availableActions ?? []).find((a) => a.description === "Colonize");
+  return (offer?.interactionState?.clickableHexes ?? [])
+    .filter((h) => {
+      const cost = darkaniansMineCost(g, h.id, h.requiredQics);
+      return cost && inNewSectorFor(g, h.id) && res.credits >= cost.credits && res.ores >= cost.ores && res.qic >= cost.qic;
+    })
+    .map((h) => h.id);
+};
+// the game's log as {player, message, actionId}, the groups and their sub-logs (the last 30 groups the view holds)
+const logEntries = (g) =>
+  (g.gameLogs ?? []).flatMap((l) => [
+    { player: l.player, message: l.message, actionId: l.actionId },
+    ...(l.subLogs ?? []).map((s) => ({ player: s.player, message: s.message, actionId: s.actionId ?? l.actionId })),
+  ]);
+const lastActionId = (g) => Math.max(0, ...logEntries(g).map((e) => e.actionId ?? 0));
 // the player's mines on the map
 const ownMines = (g) =>
   g.boardState.map.sectors.flatMap((sector) => sector.hexes).filter((h) => h.building?.username === own(g).username && h.building.type === MINE).length;
@@ -520,9 +622,35 @@ async function shipSpacesOffered(g) {
   );
 }
 
+// WALK_PREFER=institute: an upgrade on the way to the institute aims at the player's trading station (to the institute), else
+// its mine (to a trading station). WALK_EXPECT_DARKANIANS_GAIN: once the Darkanians' institute stands, a mine aims at a hex
+// in a new sector for them that they can pay. With the reason; null to aim as usual
+async function aimForInstitute(g) {
+  const ids = await clickables().evaluateAll((els) => els.map((e) => e.getAttribute("data-hex-id")));
+  if (preferInstitute && chosen === "Upgrade" && !instituteStands(g)) {
+    const stations = new Set(ownBuildings(g, TRADING_STATION).map((h) => h.id));
+    const mines = new Set(ownBuildings(g, MINE).map((h) => h.id));
+    const station = ids.findIndex((id) => id !== null && stations.has(id));
+    const mine = ids.findIndex((id) => id !== null && mines.has(id));
+    const index = station >= 0 ? station : mine;
+    if (index >= 0) return { index, why: (station >= 0 ? "own trading station " : "own mine ") + ids[index] };
+  }
+  if (expectDarkaniansGain && own(g).raceId === DARKANIANS && instituteStands(g) && /colonize/i.test(chosen ?? "")) {
+    const payable = payableNewSectorHexes(g);
+    const index = ids.findIndex((id) => id !== null && payable.includes(id));
+    if (index >= 0) return { index, why: "a new sector for the Darkanians' institute, " + ids[index] };
+  }
+  return null;
+}
+
 // WALK_START_HEXES and WALK_PREFER: which of the clickables to aim at, read by the hex id the clickable shape of a hex
 // carries, with the reason; null to click as usual
 async function aim(g, inRounds) {
+  // WALK_PREFER=institute and WALK_EXPECT_DARKANIANS_GAIN aim on their own, beside the ring's lines below, which stay as they are
+  if (inRounds && (preferInstitute || expectDarkaniansGain) && !afterBoosterAction && !afterRaceAction) {
+    const aimed = await aimForInstitute(g);
+    if (aimed) return aimed;
+  }
   if (!startHexes.length && !preferNewPlanets && !preferShips && !preferShipActions && !preferShipPieces && !preferRing && wantedBooster === null && !afterBoosterAction && !afterRaceAction) return null;
   if (wantedBooster !== null) {
     // WALK_BOOSTER: a booster on offer is known by the picture beside its clickable layer
@@ -841,12 +969,168 @@ async function checkRingMove(k) {
   else logs.push("   after the power ring: the action space used, the ring on " + ringHex + " in the API and on the map, the token on the Moweyds' board");
 }
 
+// The Tinkeroids' board on the page: their area opened by a click on their box, the board's own container (the picture
+// [data-faction-board] and the pieces drawn over it), a screenshot of the board kept as `shot`, then the area closed again.
+// `test` gets the container and answers whether the board is as it should be; it is polled for 10 s at most
+async function onTinkeroidsBoard(username, shot, test) {
+  const box = playerBox(username);
+  let opened = true;
+  await box.click({ timeout: 10000 }).catch((e) => {
+    opened = false;
+    logs.push("ERROR the Tinkeroids' player box could not be opened: " + e.message.split("\n")[0]);
+  });
+  const board = p.locator('[data-faction-board="' + TINKEROIDS + '"]').locator("xpath=..");
+  const ok = opened && (await until(async () => test(board), 10000));
+  if (await board.count()) await board.first().locator("xpath=..").screenshot({ path: W + "/" + shot }).catch(() => {});
+  // the whole page with the area open: the tiles not yet placed, shown small under the board
+  await p.screenshot({ path: W + "/" + shot.replace(/\.png$/, "-page.png") });
+  if (opened) await box.click({ timeout: 10000 }).catch(() => {});
+  await openTab("Map");
+  return ok;
+}
+
+// The dialog "Choose a tinkering tile" (LF p.13): the tiles it offers must be the API's pendingDecision.tiles in order; before
+// the choice of a round after the first the player holds no tile (the last one left with its round; tested with `in`, never
+// by truthiness: tile 0 is a tile like any other). The tile taken: with WALK_PREFER=tinkering the one WALK_TINKERING_FIRST names
+// when it is offered, else the first; then Confirm. After it, in the API, the tile is current and gone from tinkeringTiles,
+// and the Tinkeroids' board shows it. Every wait is bounded; a miss is an ERROR line
+async function chooseTinkeringTile(dlg) {
+  const g = await game();
+  const round = g.currentRound;
+  const st = own(g).state;
+  const misses = [];
+  // rounds 3 and 6 leave one tile of the group, which is placed for the player: no dialog may open then (the author's call 2)
+  if (round === 3 || round === 6) misses.push("a dialog opened in round " + round + ", where the last tile of the group is placed with none");
+  if (round > 1 && "currentTinkeringTile" in st) misses.push("before the choice of round " + round + " the player still holds the tile " + tinkeringName(st.currentTinkeringTile));
+  const want = g.activePlayer?.pendingDecision?.tiles;
+  let offered = [];
+  const same = await until(async () => {
+    offered = await dlg.locator("button[data-tinkering-tile]").evaluateAll((els) => els.map((e) => Number(e.getAttribute("data-tinkering-tile"))));
+    return Array.isArray(want) && JSON.stringify(offered) === JSON.stringify(want);
+  }, 10000);
+  if (!same) misses.push("the dialog offers " + JSON.stringify(offered) + ", the API's pendingDecision.tiles are " + JSON.stringify(want ?? null));
+  const wanted = !preferTinkering ? [] : tinkeringFirst === "mine" ? MINE_TILES : [round <= 3 ? 1 : 4];
+  const tile = offered.find((t) => wanted.includes(t)) ?? offered[0];
+  // the first tile is the dialog's first button, as "Select a race" takes its first avatar
+  const button = tile !== undefined ? dlg.locator('button[data-tinkering-tile="' + tile + '"]') : dlg.locator("button[aria-pressed]").first();
+  await button.click({ timeout: 5000 });
+  const pressed = await until(async () => (await button.getAttribute("aria-pressed", { timeout: 1000 }).catch(() => null)) === "true", 10000);
+  if (!pressed) misses.push("the tile " + JSON.stringify(tile ?? null) + " clicked in the dialog was not pressed (aria-pressed \"true\") within 10 s");
+  if (!fs.existsSync(W + "/solo-tinkering-dialog.png")) await p.screenshot({ path: W + "/solo-tinkering-dialog.png" });
+  await dlg.getByRole("button", { name: "Confirm" }).click({ timeout: 5000 });
+  let after = null;
+  const placed = await until(async () => {
+    after = own(await game()).state;
+    return after.currentTinkeringTile === tile && Array.isArray(after.tinkeringTiles) && !after.tinkeringTiles.includes(tile);
+  }, 10000);
+  if (!placed) misses.push("after Confirm the API shows currentTinkeringTile " + JSON.stringify(after?.currentTinkeringTile ?? null) + " and tinkeringTiles " + JSON.stringify(after?.tinkeringTiles ?? null) + ", not the tile " + tile + " current and gone from the tiles");
+  // the board: the dialog closes first, then the tile drawn over the institute's octagon, inside the board's own container (the
+  // dialog's buttons carry data-tinkering-tile too)
+  await dlg.waitFor({ state: "hidden", timeout: 10000 }).catch(() => misses.push("the dialog is still open 10 s after Confirm"));
+  const selector = 'div.tinkering-tile[data-tinkering-tile="' + tile + '"]';
+  const shown = await onTinkeroidsBoard(own(g).username, "solo-tinkering-board.png", async (board) => (await board.locator(selector).filter({ visible: true }).count()) === 1);
+  if (!shown) misses.push("the Tinkeroids' board shows no " + selector);
+  tinkeringRounds.add(round);
+  if (misses.length) logs.push("ERROR the tinkering tile of round " + round + " (" + tinkeringName(tile) + "): " + misses.join("; "));
+  else logs.push("tinkering tile: round " + round + " chose " + tinkeringName(tile));
+}
+
+// A round whose tile the walk did not see chosen in the dialog, on the player's first turn in it: in rounds 3 and 6 the last
+// tile of the group is placed with no dialog (the author's call 2), and the walk logs it from the API; in any other round a
+// tile on the board without a dialog is a choice not shown, an ERROR line. A round in its Actions (no decision of the round's
+// start pending) with no tile on the board, while its group still holds one, is a tile never chosen nor placed: an ERROR line
+function tinkeringPlacedWithoutDialog(g) {
+  const round = g.currentRound;
+  const st = own(g).state;
+  if (tinkeringRounds.has(round) || ROUND_START_DECISIONS.includes(g.activePlayer?.pendingDecision?.type)) return;
+  if (!("currentTinkeringTile" in st)) {
+    // the group of rounds 1-3 is tiles 0-2, of rounds 4-6 tiles 3-5 (LF art Races/Tinkering)
+    const group = (st.tinkeringTiles ?? []).filter((t) => (round <= 3 ? t < 3 : t >= 3));
+    if (round >= 1 && group.length) {
+      tinkeringRounds.add(round);
+      logs.push("ERROR the tinkering tile of round " + round + ": none on the board in the Actions, while its group still holds " + JSON.stringify(group.map(tinkeringName)));
+    }
+    return;
+  }
+  tinkeringRounds.add(round);
+  const tile = st.currentTinkeringTile;
+  if ((round === 3 || round === 6) && !st.tinkeringTiles.includes(tile)) logs.push("tinkering tile: round " + round + " placed " + tinkeringName(tile));
+  else logs.push("ERROR the tinkering tile of round " + round + ": " + tinkeringName(tile) + " is on the board with tinkeringTiles " + JSON.stringify(st.tinkeringTiles) + ", and the walk saw no dialog");
+}
+
+// After the Tinkeroids' tile action (LF p.13) and, for a mine tile, the mine it owed, in the game read from the API against
+// the player read before the action was clicked: the institute's action space is used; a mine tile gave one mine more, the
+// tile ChargeFourPower charged 4 power, area I emptied first (RB p.9), OneQic and TwoQic gave 1 and 2 Q.I.C., ThreeKnowledge 3
+// knowledge, at most 15 (RB p.10); on the page the action token on the Tinkeroids' [data-institute-action="16"]. A miss is an
+// ERROR line. k is the kind of the move checked: a mine tile's mine is a click on a hex
+async function checkTinkeringMove(k) {
+  const before = tinkeringBefore;
+  tinkeringBefore = null;
+  const g = await game();
+  const pl = own(g);
+  const res = pl.state.resources;
+  const tile = before?.tile;
+  const misses = [];
+  const space = pl.state.planetaryInstituteActionSpace;
+  if (space?.isAvailable === false) tinkeringUses++;
+  else misses.push("planetaryInstituteActionSpace " + JSON.stringify(space ?? null) + ", not used");
+  if (MINE_TILES.includes(tile)) {
+    if (k !== "click") misses.push("the move after the action was a " + k + ", not the mine it owes");
+    const mines = ownMines(g);
+    if (mines !== before.mines + 1) misses.push("the player's mines went " + before.mines + " -> " + mines + ", not one more");
+  } else if (tile === 1) {
+    const fromI = Math.min(4, before.bowl1);
+    const fromII = Math.min(4 - fromI, before.bowl2 + fromI);
+    const want = [before.bowl1 - fromI, before.bowl2 + fromI - fromII, before.bowl3 + fromII];
+    const seen = [res.power.bowl1, res.power.bowl2, res.power.bowl3];
+    if (JSON.stringify(seen) !== JSON.stringify(want)) misses.push("power " + JSON.stringify([before.bowl1, before.bowl2, before.bowl3]) + " -> " + JSON.stringify(seen) + ", not " + JSON.stringify(want));
+  } else if (tile === 2 || tile === 5) {
+    const gain = tile === 2 ? 1 : 2;
+    if (res.qic !== before.qic + gain) misses.push("Q.I.C. " + before.qic + " -> " + res.qic + ", not +" + gain);
+  } else if (tile === 4) {
+    const want = Math.min(15, before.knowledge + 3);
+    if (res.knowledge !== want) misses.push("knowledge " + before.knowledge + " -> " + res.knowledge + ", not " + want);
+  } else misses.push("no tinkering tile was in play before the action (" + JSON.stringify(tile ?? null) + ")");
+  const token = '[data-institute-action="' + TINKEROIDS + '"] img[src*="ActionToken"]';
+  const shown = await onTinkeroidsBoard(pl.username, "solo-tinkering-used.png", async () => (await p.locator(token).filter({ visible: true }).count()) === 1);
+  if (!shown) misses.push("the Tinkeroids' board shows no action token on [data-institute-action=\"" + TINKEROIDS + "\"]");
+  if (misses.length) logs.push("ERROR after the tinkering tile " + tinkeringName(tile) + " in round " + before?.round + ": " + misses.join("; "));
+  else logs.push("tinkering: " + tinkeringName(tile) + " used in round " + before.round);
+}
+
+// After a mine of the Darkanians in a new sector for them, their institute standing (LF p.13): within 10 s the game's log holds
+// the institute's gain for that move (an entry of the player's, later than the game's last action before the click), or else
+// the credits the mine left (its 2 credits, RB p.11; none on asteroids, LF p.10) are 2 higher, at most 30. Knowledge is no
+// measure: it stops at 15 (RB p.10). A mine not seen on the hex leaves nothing to check; a missing gain is an ERROR line
+async function checkDarkaniansGain() {
+  const { hex, credits, paid, lastAction } = darkaniansMine;
+  // the credits the mine left, 2 higher with the gain (at most 30, RB p.10)
+  const want = Math.min(30, credits - paid + 2);
+  darkaniansMine = null;
+  let g = null, inLog = false, mined = false;
+  const seen = await until(async () => {
+    g = await game();
+    const pl = own(g);
+    const building = hexesOf(g).find((h) => h.id === hex)?.building;
+    mined = building?.type === MINE && building.username === pl.username;
+    inLog = logEntries(g).some((e) => e.player === pl.username && (e.message ?? "").includes(DARKANIANS_GAIN_LOG) && (e.actionId ?? 0) > lastAction);
+    return mined && (inLog || pl.state.resources.credits === want);
+  }, 10000);
+  const now = own(g).state.resources.credits;
+  if (!mined) return logs.push("   darkanians institute: no mine of the player on " + hex + " after the move, nothing to check");
+  if (!seen) return logs.push('ERROR darkanians institute: no gain on ' + hex + ': the game\'s log holds no "' + DARKANIANS_GAIN_LOG + '" after action ' + lastAction + ", and the credits went " + credits + " -> " + now + ", not " + want + " (" + paid + " paid for the mine, 2 gained)");
+  darkaniansGains++;
+  logs.push("darkanians institute: +2 credits +1 knowledge on " + hex);
+  logs.push("   " + (inLog ? 'seen in the game\'s log ("' + DARKANIANS_GAIN_LOG + '")' : "seen in the credits, " + credits + " -> " + now) + ", gains so far " + darkaniansGains);
+}
+
 async function play() {
   let prevSnap = null;
   const limit = FULL ? FULL_MAX_STEPS : STEPS;
-  // a race action taken as the last step leaves its move owed: the walk plays and checks that move too, one step more
+  // a race action or a mine tile taken as the last step leaves its move owed: the walk plays and checks that move too, one
+  // step more
   // (the guard below still bounds the loop)
-  for (let n = 1; done < limit || afterRaceAction; n++) {
+  for (let n = 1; done < limit || afterRaceAction || afterTinkeringMine; n++) {
     if (n > 4 * FULL_MAX_STEPS) throw new Error("too many tries: " + n);
     const k = await turn(60000);
     const g = await game();
@@ -880,6 +1164,8 @@ async function play() {
         console.log("walk:solo: booster " + held);
       }
     }
+    // the Tinkeroids' tile of a round placed without a dialog (rounds 3 and 6), on the player's first turn in it
+    if (inRounds && k !== "dialog" && playsTinkering(g)) tinkeringPlacedWithoutDialog(g);
     prevSnap = await snap();
     logs.push((inRounds ? "step " + (done + 1) : "setup " + (setupMoves + 1)) + " round " + g.currentRound + " [" + k + '] status "' + (await status()) + '"');
     if (k === "dialog") {
@@ -934,6 +1220,9 @@ async function play() {
           pickedNow = true;
         } else await dlg.locator("button[aria-pressed]").first().click();
         await dlg.getByRole("button", { name: "Confirm" }).click();
+      } else if (title === "Choose a tinkering tile") {
+        // the Tinkeroids' tile of the round (LF p.13), checked against the API before and after Confirm
+        await chooseTinkeringTile(dlg);
       } else if (title === "Conversions" && xenosBefore) {
         // WALK_PREFER=xenos-power: 1 ore into a power token in area III, once, then Confirm; the exchange is a free action,
         // not a step, so the turn is played after it as usual
@@ -981,11 +1270,18 @@ async function play() {
       // WALK_PREFER=ship-actions puts a ship's action before it, and right after one the move it owes before anything
       // after the Gleens' action with WALK_PREFER=ships, the owed exploration first
       const owedExplore = afterRaceAction && preferShips ? texts.findIndex((t) => isOwed(t) && /explore/i.test(t)) : -1;
-      const owed = owedExplore >= 0 ? owedExplore : afterShipAction || afterBoosterAction || afterRaceAction ? texts.findIndex((t) => isOwed(t)) : -1;
+      const owed = owedExplore >= 0 ? owedExplore : afterShipAction || afterBoosterAction || afterRaceAction || afterTinkeringMine ? texts.findIndex((t) => isOwed(t)) : -1;
+      // WALK_PREFER=tinkering: the Tinkeroids' tile action before every other preference
+      const tinkeringAction = preferTinkering && inRounds ? texts.findIndex((t) => isTinkeringAction(t) && !excluded.has(t) && !avoid.has(t)) : -1;
       // WALK_PREFER=ring: once the institute stands, its power ring before every other preference; until then an upgrade the
       // player can pay, on the way to the institute
       const ringAction = preferRing && inRounds && instituteStands(g) ? texts.findIndex((t) => isRingAction(t) && !excluded.has(t) && !avoid.has(t)) : -1;
       const ringUpgrade = preferRing && inRounds && !instituteStands(g) && ringUpgradePayable(g) ? texts.findIndex((t) => t === "Upgrade" && !excluded.has(t) && !avoid.has(t)) : -1;
+      // WALK_PREFER=institute: until the institute stands, an upgrade the player can pay, on the way to it
+      const instituteUpgrade = preferInstitute && inRounds && !instituteStands(g) && instituteUpgradePayable(g) ? texts.findIndex((t) => t === "Upgrade" && !excluded.has(t) && !avoid.has(t)) : -1;
+      // WALK_EXPECT_DARKANIANS_GAIN: once the Darkanians' institute stands, a mine they can pay in a new sector before the other
+      // preferences; a "Colonize" refused earlier is chosen again then, its payment checked first
+      const darkaniansColonize = expectDarkaniansGain && inRounds && own(g).raceId === DARKANIANS && instituteStands(g) && payableNewSectorHexes(g).length ? texts.findIndex((t) => t === "Colonize" && !excluded.has(t)) : -1;
       // WALK_PREFER=race-action: the Gleens' or the Space Giants' special action before every other preference
       const raceAction = preferRaceAction ? texts.findIndex((t) => isRaceAction(t) && !excluded.has(t) && !avoid.has(t)) : -1;
       // WALK_PREFER=booster-action: the booster's action before every other preference
@@ -1012,11 +1308,24 @@ async function play() {
         idx = build >= 0 ? build : giveUp;
       } else if (owed >= 0) {
         idx = owed;
+      } else if (tinkeringAction >= 0 && !(FULL && forcePass === g.currentRound)) {
+        idx = tinkeringAction;
+        // the player before the click, which the check after the action compares with
+        const st = own(g).state;
+        const res = st.resources;
+        tinkeringBefore = { round: g.currentRound, tile: st.currentTinkeringTile, mines: ownMines(g), bowl1: res.power.bowl1, bowl2: res.power.bowl2, bowl3: res.power.bowl3, qic: res.qic, knowledge: res.knowledge };
+        if (FULL) moves[g.currentRound] = (moves[g.currentRound] ?? 0) + 1;
       } else if (ringAction >= 0 && !(FULL && forcePass === g.currentRound)) {
         idx = ringAction;
         if (FULL) moves[g.currentRound] = (moves[g.currentRound] ?? 0) + 1;
       } else if (ringUpgrade >= 0 && !(FULL && forcePass === g.currentRound)) {
         idx = ringUpgrade;
+        if (FULL) moves[g.currentRound] = (moves[g.currentRound] ?? 0) + 1;
+      } else if (instituteUpgrade >= 0 && !(FULL && forcePass === g.currentRound)) {
+        idx = instituteUpgrade;
+        if (FULL) moves[g.currentRound] = (moves[g.currentRound] ?? 0) + 1;
+      } else if (darkaniansColonize >= 0 && !(FULL && forcePass === g.currentRound)) {
+        idx = darkaniansColonize;
         if (FULL) moves[g.currentRound] = (moves[g.currentRound] ?? 0) + 1;
       } else if (raceAction >= 0 && !(FULL && forcePass === g.currentRound)) {
         idx = raceAction;
@@ -1090,7 +1399,7 @@ async function play() {
       // the move the booster's action owes: the status bar may still announce a phase of the game while the hexes can be
       // clicked, which hides the confirmation; the page gets a few seconds to ask for the hex first, so that the hex clicked
       // is the one the move takes
-      if (inRounds && ((countBoosterActions && afterBoosterAction) || (countRaceActions && afterRaceAction)) && !piece) await until(async () => (await status()).startsWith("Select "), 10000);
+      if (inRounds && ((countBoosterActions && afterBoosterAction) || (countRaceActions && afterRaceAction) || afterTinkeringMine) && !piece) await until(async () => (await status()).startsWith("Select "), 10000);
       // aim only on the first attempt: after a refusal the aimed hex would be refused again, so the retries walk the hexes
       const aimed = piece ? { index: 0, why: piece.why } : attempt === 0 ? await aim(g, inRounds) : null;
       const pick = aimed?.index ?? attempt % count;
@@ -1107,13 +1416,33 @@ async function play() {
         raceHex = await clickables().nth(pick).getAttribute("data-hex-id");
         raceMoveExplores = /explore/i.test(chosen ?? "");
       }
+      // WALK_EXPECT_DARKANIANS_GAIN: a mine of the Darkanians, their institute standing, in a new sector for them, with the
+      // credits and the game's last action before it, which the check after the move compares with
+      darkaniansMine = null;
+      if (inRounds && expectDarkaniansGain && !piece && /colonize/i.test(chosen ?? "") && own(g).raceId === DARKANIANS && instituteStands(g)) {
+        const hex = await clickables().nth(pick).getAttribute("data-hex-id");
+        // the mine's credits: 2, none on asteroids (LF p.10)
+        const paid = hexesOf(g).find((h) => h.id === hex)?.planetType === NEW_PLANETS[0] ? 0 : 2;
+        if (hex && inNewSectorFor(g, hex)) darkaniansMine = { hex, credits: own(g).state.resources.credits, paid, lastAction: lastActionId(g) };
+      }
       await (piece ? piece.target : clickables().nth(pick)).click({ force: true });
       await p.waitForTimeout(800);
       logs.push("   clicked #" + pick + " of " + count + (aimed ? " (" + aimed.why + ")" : "") + ' -> "' + (await status()) + '"');
       const conf = primaryBtn().filter({ hasNotText: /^\s*Actions\s*$/ });
       // a choice between commands before the confirmation (what to upgrade to, the satellites' Done)
       const choice = cmdBtns().filter({ hasNotText: /^\s*(cancel|abort|reset)\s*$/i });
-      if ((FULL || preferShipPieces || preferRing) && !(await conf.count()) && (await choice.count())) {
+      // one block chooses, never both: WALK_PREFER=institute's, unless ship-pieces is preferred too
+      const instituteChooses = preferInstitute && !preferShipPieces;
+      if (instituteChooses && !(await conf.count()) && (await choice.count())) {
+        // WALK_PREFER=institute upgrades to the planetary institute, else to a trading station
+        const named = (await choice.allInnerTexts()).map((t) => t.trim().toLowerCase());
+        const wanted = ["planetary institute", "trading station"].map((b) => named.findIndex((t) => t.includes(b))).find((i) => i >= 0);
+        const c = wanted ?? 0;
+        logs.push("   choosing: " + (await choice.nth(c).innerText()).trim());
+        await choice.nth(c).click();
+        await p.waitForTimeout(800);
+      }
+      if ((FULL || preferShipPieces || preferRing) && !instituteChooses && !(await conf.count()) && (await choice.count())) {
         // WALK_PREFER=ship-pieces upgrades to a research lab, which takes a ship's tile, else to a trading station;
         // WALK_PREFER=ring to the planetary institute, else to a trading station
         const named = (await choice.allInnerTexts()).map((t) => t.trim().toLowerCase());
@@ -1155,6 +1484,8 @@ async function play() {
     await p.waitForTimeout(1500);
     if (/do not have|cannot|not allowed|invalid/i.test(await status())) {
       logs.push('   rejected: "' + (await status()) + '" -> Cancel, try another');
+      // a refused Colonize built no mine: nothing for the Darkanians' gain to be checked against (nor after no progress, below)
+      darkaniansMine = null;
       const cancel = p.locator("#statusBar button:not([disabled])", { hasText: "Cancel" }).filter({ visible: true });
       if (await cancel.count()) await cancel.first().click();
       await p.waitForTimeout(800);
@@ -1182,6 +1513,7 @@ async function play() {
     const changed = await until(async () => (await snap()) !== prevSnap, 20000);
     if (!changed) {
       logs.push("   no progress (" + (noProg + 1) + " in a row): the game is unchanged");
+      darkaniansMine = null;
       if (++noProg >= 5) throw new Error('no progress: the game was unchanged after ' + noProg + ' steps in a row; status "' + (await status()) + '"');
       if (FULL && chosen && chosen !== "Pass") {
         avoid.add(chosen);
@@ -1266,6 +1598,25 @@ async function play() {
         logs.push("   race action " + (space?.isAvailable === false ? "used" : "NOT seen used") + ", race actions so far " + raceUses);
       }
     }
+    if (inRounds && countTinkering) {
+      // a mine tile's owed mine is the next move made on the page (the first hex offered); the other tiles are checked right
+      // after the action, a mine tile after its mine
+      if (afterTinkeringMine) await checkTinkeringMove(k);
+      afterTinkeringMine = false;
+      if (isTinkeringAction(chosen)) {
+        const used = own(await game()).state.planetaryInstituteActionSpace?.isAvailable === false;
+        if (used && MINE_TILES.includes(tinkeringBefore?.tile)) afterTinkeringMine = true;
+        else await checkTinkeringMove(k);
+      }
+    }
+    // WALK_PREFER=institute: the round the institute was built in, once (the ring's lines log it with WALK_PREFER=ring)
+    if (inRounds && preferInstitute && !countRings && instituteRound === null && instituteStands(await game())) {
+      instituteRound = g.currentRound;
+      logs.push("institute: built in round " + instituteRound);
+    }
+    // WALK_EXPECT_DARKANIANS_GAIN: the institute's gain after a mine in a new sector, the move just made
+    if (inRounds && darkaniansMine && k === "click") await checkDarkaniansGain();
+    darkaniansMine = null;
     chosen = null;
     attempt = 0;
     guard = 0;
@@ -1283,6 +1634,13 @@ try {
   // the race action counts when it is seen used, before the move it owes is checked: a walk that stopped in between never
   // checked that move
   if (afterRaceAction) logs.push("ERROR the race action's owed move was never made or checked: the walk stopped right after the action");
+  if (afterTinkeringMine) logs.push("ERROR the tinkering tile's owed mine was never made or checked: the walk stopped right after the action");
+  // a whole game of the Tinkeroids with their tiles: the tile of every round seen chosen in the dialog or placed (rounds 3, 6)
+  if (ended && playsTinkering(await game())) {
+    const unseen = [1, 2, 3, 4, 5, 6].filter((r) => !tinkeringRounds.has(r));
+    if (unseen.length) logs.push("ERROR the tinkering tiles of rounds " + JSON.stringify(unseen) + " were never seen chosen or placed");
+    else logs.push("   tinkering tiles: the tile of each of rounds 1-6 seen chosen or placed");
+  }
   // the last step may have been the setup's last move: the rounds then begin after the loop. A walk that never reached them
   // checked no starting structure, which is an error when the game holds a new faction
   if (!structuresChecked) {
@@ -1319,7 +1677,10 @@ if (countShipActions) console.log("walk:solo: ship actions: " + shipUses.size + 
 if (countBoosterActions) console.log("walk:solo: booster actions: " + boosterUses);
 if (countRaceActions) console.log("walk:solo: race actions: " + raceUses);
 if (countXenosExchanges) console.log("walk:solo: xenos exchanges: " + xenosExchanges);
+if (countTinkering) console.log("walk:solo: tinkering tiles: " + tinkeringUses + " used");
 if (countRings) console.log("walk:solo: power rings: " + ringsPlaced + (instituteRound !== null ? ", institute built in round " + instituteRound : ", no institute"));
+if (preferInstitute) console.log("walk:solo: institute: " + (instituteRound !== null ? "built in round " + instituteRound : "not built"));
+if (expectDarkaniansGain) console.log("walk:solo: darkanians institute gains: " + darkaniansGains);
 if (automaTiles !== null) console.log("walk:solo: automa tiles: " + automaTiles);
 if (automaExplored !== null) console.log("walk:solo: automa: " + automaExplored + " ships explored");
 if (boardsLine !== null) console.log("walk:solo: boards: " + boardsLine);
@@ -1359,6 +1720,14 @@ if (expectRaceAction && !raceUses) {
 }
 if (expectRing && !ringsPlaced) {
   console.error("walk:solo: WALK_EXPECT_RING=1, but the player placed no power ring");
+  process.exit(1);
+}
+if (expectTinkering && !tinkeringUses) {
+  console.error("walk:solo: WALK_EXPECT_TINKERING=1, but the player used no tinkering tile's action");
+  process.exit(1);
+}
+if (expectDarkaniansGain && !darkaniansGains) {
+  console.error("walk:solo: WALK_EXPECT_DARKANIANS_GAIN=1, but the Darkanians' institute gain was never seen");
   process.exit(1);
 }
 if (expectXenosExchange && !xenosExchanges) {

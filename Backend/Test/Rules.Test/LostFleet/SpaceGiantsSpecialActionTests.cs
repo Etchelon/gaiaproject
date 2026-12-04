@@ -216,6 +216,20 @@ namespace Rules.Test.LostFleet
 
 		[Fact]
 		[Trait("Kind", "Other")]
+		public void RefusedOutOfTurn()
+		{
+			// LF p.11: the special action is the turn's action. Out of their turn the Space Giants are still the active player for
+			// a decision, such as an offer of power, and GameManager leaves a move made then to its handler: the handler refuses
+			// it, and the special action of the player whose turn it is stays unused
+			var g = OfferPowerOutOfTurn(Start(), Race.SpaceGiants);
+
+			var refusal = g.Refuses(Race.SpaceGiants, Special, "It is not your turn");
+			g.Expect("refused without an exception", true, refusal.Clean);
+			g.Expect("Terrans' special action used", false, g.Player(Race.Terrans).Actions.HasUsedRaceAction);
+		}
+
+		[Fact]
+		[Trait("Kind", "Other")]
 		public void ARollbackReplaysTheSpecialAction()
 		{
 			// A rollback replays the stored moves from the game's start without validation, and nothing Edit arranged is in

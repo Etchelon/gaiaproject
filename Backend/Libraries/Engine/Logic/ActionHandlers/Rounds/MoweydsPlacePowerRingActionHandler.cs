@@ -44,6 +44,12 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 
 		protected override (bool isValid, string errorMessage) Validate(GaiaProjectGame game, MoweydsPlacePowerRingAction action)
 		{
+			// Out of their turn the Moweyds can be the active player for a decision, and GameManager leaves the move to this
+			// handler. Not in PowerRingRefusal: the views read it for every viewer, whose turn it mostly is not
+			if (!Player.Actions.IsCurrentPlayer)
+			{
+				return (false, "It is not your turn");
+			}
 			var refusal = NewFactions.PowerRingRefusal(Player, _targetHex);
 			return refusal != null ? (false, refusal) : (true, null);
 		}

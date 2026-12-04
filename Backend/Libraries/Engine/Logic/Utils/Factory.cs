@@ -102,6 +102,12 @@ namespace GaiaProject.Engine.Logic.Utils
 				ResearchAdvancements = GetInitialResearchAdvancements(race),
 				Buildings = DeployedBuildings.None()
 			};
+			// LF p.2, p.13: the Tinkeroids' six tinkering tiles. Only a state made here has them: a Tinkeroids state stored
+			// before them keeps none, and plays without them
+			if (race == Race.Tinkeroids)
+			{
+				state.TinkeringTiles = TinkeringTiles.All.ToList();
+			}
 			return BaseFactionChanges.AtStart(race, state, expansion);
 		}
 

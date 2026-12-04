@@ -14,7 +14,8 @@ export enum ActiveView {
 	ConversionDialog,
 	SortIncomesDialog,
 	TerransConversionsDialog,
-	Ships
+	Ships,
+	TinkeringTileDialog
 }
 
 const DIALOG_VIEWS = [
@@ -22,7 +23,8 @@ const DIALOG_VIEWS = [
 	ActiveView.AuctionDialog,
 	ActiveView.ConversionDialog,
 	ActiveView.SortIncomesDialog,
-	ActiveView.TerransConversionsDialog
+	ActiveView.TerransConversionsDialog,
+	ActiveView.TinkeringTileDialog
 ];
 export const isDialogView = (view: ActiveView) => DIALOG_VIEWS.includes(view);
 

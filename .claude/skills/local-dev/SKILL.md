@@ -222,11 +222,11 @@ first such request after the stack is up. With the stack up the line is
   logged live to `.walk/full.log`. The recording `full-2p-basic` came from it.
 - `pnpm walk:solo` (`scripts/walk/solo.mjs`) plays a solo game in one headless browser: one player signs in,
   creates a game against the Automa on the form (Automa faction Random, factions Random), plays the setup and 8
-  turns of the rounds (`STEPS`; one more when the last is a race action, so that the move it owes is played and checked),
+  turns of the rounds (`STEPS`; one more when the last is a race action or a mine tile of the Tinkeroids, so that the move it owes is played and checked),
   the server playing the Automa's turns, and prints `walk:solo: 8 steps` and
   `walk:solo: game <id>` (also in `.walk/game-id.txt`). It takes the walk's variables (`WALK_API_URL`,
   `WALK_APP_URL`, `WALK_EXPANSION=lost-fleet`, `WALK_TIMEOUT_MIN`); its turns are logged live to `.walk/solo.log`.
-  Seventeen more aim it: `WALK_SETUP=<file>` creates the game by the API with that setup (one faction, the player's) instead
+  More variables aim it: `WALK_SETUP=<file>` creates the game by the API with that setup (one faction, the player's) instead
   of by the form; `WALK_AUTOMA_FACTION=<Race number>` is the Automa's faction in that game (random without it; it may not
   have the player's colour); `WALK_PICK=<raceId>` (with `WALK_SETUP`) has the player pick its faction in the dialog
   instead (see the new factions below); `WALK_START_HEXES=<id,id,...>` names the hexes the player's starting structures go on, in
@@ -379,8 +379,8 @@ first such request after the stack is up. With the stack up the line is
   WALK_PREFER=race-action,ships,ship-actions` in place of `WALK_PREFER=race-action,ships WALK_EXPECT_RACE_ACTION=1
   WALK_EXPECT_SHUTTLE=1 STEPS=8` plays a whole game with the Gleens (not recorded).
 - The four new factions of the Lost Fleet (LF p.7, p.8, p.13: 15 the Darkanians, 16 the Tinkeroids, 17 the Moweyds, 18 the
-  Space Giants). The draws, the pickers, the auction and the solo player's random faction offer the Darkanians and the Space
-  Giants (part 7b) and the Moweyds (part 7c); only a dictated setup brings the Tinkeroids into a Lost Fleet game. The setup key
+  Space Giants). The draws, the pickers, the auction and the solo player's random faction offer all four: the Darkanians
+  and the Space Giants since part 7b, the Moweyds since part 7c and the Tinkeroids since part 7d. The setup key
   `terraformingRow` dictates the terraforming board's row of colours (LF p.8): the seven standard `PlanetType` numbers
   (0 Terra, 1 Swamp, 2 Desert, 3 Oxide, 4 Titanium, 5 Volcanic, 6 Ice), each once; without it the row is drawn. Four fixtures,
   each its base fixture with only these keys changed or added: `scripts/fixtures/setups/lost-fleet-solo-darkanians.json`
@@ -393,7 +393,9 @@ first such request after the stack is up. With the stack up the line is
   (provisional), 2 Q.I.C., 4 / 4, Gaia Project 1; the Space Giants 15, 6, 3, 2 Q.I.C., 4 / 4, Navigation 1; every other area
   at 0. The Space Giants have a `raceActionSpace` with `kind` "race" and `type` 18 (their special action, LF p.11), the other
   new factions none. The Tinkeroids and the Moweyds have `threeStepPlanetTypes`, 3 different standard types holding the home type of every
-  base faction in the game (the Automa's included); no other player has the key. Its line stays `factions: <n> checked`.
+  base faction in the game (the Automa's included); no other player has the key. The Tinkeroids have `tinkeringTiles`
+  `[0,1,2,3,4,5]` and no `currentTinkeringTile` (LF p.2, p.13); no other player has either key. Its line stays
+  `factions: <n> checked`.
   `checkStartingStructures` (`scripts/walk/common.mjs`) runs once per walk on the first read of the game in the rounds,
   before any move of round 1 (`pnpm walk`: the first call of `06-round.mjs`; `pnpm walk:solo`: the first turn in the
   rounds): each new faction has exactly one structure on the map, on asteroids (15, 16) or a protoplanet (17, 18), a
@@ -415,10 +417,10 @@ first such request after the stack is up. With the stack up the line is
   pass, its live check 2 fails as on main), the recording `opening-2p-new-factions-lost-fleet`. Not recorded: the game R
   command with `lost-fleet-solo-space-giants.json`, `WALK_START_HEXES=I4-0` and `STEPS=6` (the Space Giants' start), and
   with `WALK_FULL=1 WALK_PREFER=new-planets,ships` in place of `STEPS=8` (a whole game with the Darkanians).
-  `WALK_PICK=<raceId>` (`solo.mjs`, with `WALK_SETUP` only, else exit 2; 15, 17 or 18, else exit 2): the game is created with
+  `WALK_PICK=<raceId>` (`solo.mjs`, with `WALK_SETUP` only, else exit 2; 15 to 18, else exit 2): the game is created with
   `factionSelectionMode: 1` and the setup without its `factions` key, so the creation check compares no dictated faction.
   In the dialog "Select a race" the walk clicks the avatar whose `aria-label` is the faction's name (`Darkanians`,
-  `Moweyds`, `SpaceGiants`), checks that `[data-race-board]` has loaded `Boards_original/<name>.webp` (an ERROR line otherwise), logs
+  `Tinkeroids`, `Moweyds`, `SpaceGiants`), checks that `[data-race-board]` has loaded `Boards_original/<name>.webp` (an ERROR line otherwise), logs
   `picked: <name>, board Boards_original`; then it checks that the dialog's `[data-terraforming-board]` holds seven
   `[data-terraforming-space]` whose `data-planet-type`, in order, are the API's `boardState.terraformingRow` (a missing row
   is a miss too), logs `terraforming board: 7 spaces checked` (an ERROR line otherwise) and confirms. On the first read of the game after the pick, still in the setup,
@@ -467,6 +469,67 @@ first such request after the stack is up. With the stack up the line is
   (game AB: the Moweyds picked in the dialog, the terraforming board checked there, then a ring; not recorded); and the
   game AA command with `WALK_FULL=1 WALK_PREFER=ring,new-planets` in place of `WALK_PREFER=ring WALK_EXPECT_RING=1
   STEPS=14` (game AC: a whole solo game of the Moweyds placing rings; not recorded).
+  The Tinkeroids' tinkering tiles (LF p.13, part 7d): at the start of each round, after the incomes and the Gaia phase, the
+  Tinkeroids choose one tile of the round's group in the dialog "Choose a tinkering tile" (the tiles as pictures, each a
+  `button[aria-pressed]` with `data-tinkering-tile`, and a Confirm); in rounds 3 and 6 the last tile of the group is placed
+  for them with no dialog. Both walks see the dialog and, by default, take its first tile and confirm. The solo walk checks
+  every dialog: no dialog opens in rounds 3 and 6; the tile clicked shows `aria-pressed="true"`; its `[data-tinkering-tile]`
+  values in order are the API's `pendingDecision.tiles`; after Confirm the API's
+  player has the tile as `currentTinkeringTile` and no more in `tinkeringTiles`, and the Tinkeroids' board shows
+  `div.tinkering-tile[data-tinkering-tile="<n>"]`; before the choice of a round after the first the player holds no
+  `currentTinkeringTile` (an ERROR line otherwise). It logs `tinkering tile: round <r> chose <name>` (the `TinkeringTileType`
+  name), and in rounds 3 and 6 `tinkering tile: round <r> placed <name>` from the API. On the player's first turn of a round
+  in its Actions (no `SortIncomes` or `ChooseTinkeringTile` decision pending), a round with no `currentTinkeringTile` while its
+  group (tiles 0-2 for rounds 1-3, 3-5 for rounds 4-6) still holds one in `tinkeringTiles` is an ERROR line; at the end of a
+  whole game a round whose tile was never seen chosen or placed is an ERROR line too. It keeps `.walk/solo-tinkering-dialog.png`
+  (the first dialog, a tile pressed), `solo-tinkering-board.png` (the board after the choice) and `solo-tinkering-board-page.png` (the page, the tiles left under the board).
+  `WALK_PREFER=tinkering` (`solo.mjs`): in the dialog `WALK_TINKERING_FIRST=power` (the default) takes `ChargeFourPower` (1) in
+  rounds 1-3 and `ThreeKnowledge` (4) in rounds 4-6, `WALK_TINKERING_FIRST=mine` the mine tile of the group (0 or 3), when it
+  is offered, else the first tile offered (another value exits 2); in the actions "PI - Tinkering: <tile>" comes before every
+  other preference, and a mine tile's owed mine is built on the first hex offered. After the action (and its mine) it checks
+  in the game read from the API that the player's `planetaryInstituteActionSpace.isAvailable` is false and that the tile gave
+  what it shows (a mine tile one mine more; `ChargeFourPower` 4 power charged, area I emptied first, RB p.9; `OneQic` and
+  `TwoQic` 1 and 2 Q.I.C.; `ThreeKnowledge` 3 knowledge, at most 15, RB p.10), and on the page the action token on the
+  Tinkeroids' `[data-institute-action="16"]`; it logs `tinkering: <name> used in round <r>` (an ERROR line on a miss), keeps
+  `solo-tinkering-used.png` (the board with the token) and at the end prints `walk:solo: tinkering tiles: <n> used`.
+  `WALK_EXPECT_TINKERING=1` makes the walk exit 1 when no tile action was used. `WALK_EXPECT_TINKERING_DIALOG=1` (`walk.mjs`):
+  once the API's game shows the Tinkeroids' tile of round 1 chosen (their state's `currentTinkeringTile`, which p1's token
+  sees for either seat), the first round call must already hold a step `dialog "Choose a tinkering tile"` on the
+  Tinkeroids' player's page, else an ERROR line (also when the steps end before the tile is chosen) and
+  the walk exits 1; it prints `walk: tinkering dialog: ...`. The fixture `scripts/fixtures/setups/lost-fleet-solo-tinkeroids.json`
+  is `lost-fleet-solo-moweyds.json` with `"factions":[16]`. The commands (`WALK_API_URL`/`WALK_APP_URL` as needed; the
+  Automa plays the Geodens):
+  `WALK_EXPANSION=lost-fleet WALK_SETUP=scripts/fixtures/setups/lost-fleet-solo-tinkeroids.json WALK_AUTOMA_FACTION=11
+  WALK_START_HEXES=I2-0 WALK_PREFER=tinkering WALK_TINKERING_FIRST=power WALK_EXPECT_TINKERING=1 STEPS=10 node
+  scripts/walk/solo.mjs` (game AD: the Tinkeroids dictated, the choice and the tile's action), the recording
+  `solo-tinkeroids-lost-fleet`; the same with `WALK_PICK=16` (game AE: the Tinkeroids picked in the dialog, then the tile;
+  not recorded); `WALK_EXPANSION=lost-fleet WALK_SETUP=scripts/fixtures/setups/lost-fleet-2p-new-factions.json
+  WALK_START_HEXES=I2-0,I4-0 WALK_EXPECT_TINKERING_DIALOG=1 node scripts/walk/walk.mjs` (game AH: game T's command, the
+  two-player walk meets the dialog; its live check 2 fails as on main; not recorded).
+  `WALK_PREFER=institute` (`solo.mjs`, any faction): until the player's planetary institute stands, "Upgrade" is chosen
+  whenever it is offered and the player can pay it (6 credits and 4 ore from a trading station, 6 credits and 2 ore from a
+  mine), aimed at its trading station, else its mine; among the buildings then offered it presses "Planetary Institute",
+  else "Trading Station". It logs `institute: built in round <r>` once and at the end prints `walk:solo: institute: built in
+  round <r>` (or `not built`).
+  `WALK_EXPECT_DARKANIANS_GAIN=1` (`solo.mjs`, the Darkanians, any `WALK_PREFER`; LF p.13): once their institute stands,
+  "Colonize" is chosen before the other preferences (even after a refused one) whenever the API's "Colonize" offer holds a
+  hex of a space sector or a deep space tile (the sector's `tileKind` absent or 1; an interspace tile, 2, whose hexes' ids
+  start with `I`, is no sector) holding no planet of theirs (none of their buildings but a Gaiaformer, a satellite or a space
+  station) that they can pay as their resources stand, with no conversion (the hex's `requiredQics`; 1 terraforming step on
+  a standard planet and 3 on a protoplanet at their `terraformingCost`; the mine's 2 credits and 1 ore, none on asteroids;
+  another planet is left alone), and the mine aims at that hex. After such a mine it checks, within 10 s, that the game's
+  `gameLogs` hold the player's entry `gains 2 credits, 1 knowledge (Planetary Institute)` with an `actionId` later than the
+  game's last before the click, or else that the credits the mine left are 2 higher (at most 30; knowledge is no measure, it
+  stops at 15). It logs `darkanians institute: +2 credits +1 knowledge on <hex>` (an ERROR line on a miss) and
+  at the end prints `walk:solo: darkanians institute gains: <n>`; the walk exits 1 when `<n>` is 0. The whole games of part
+  7d's last task, each not recorded (`WALK_API_URL`/`WALK_APP_URL` as needed; the Automa plays the Geodens):
+  `WALK_EXPANSION=lost-fleet WALK_SETUP=scripts/fixtures/setups/lost-fleet-solo-tinkeroids.json WALK_AUTOMA_FACTION=11
+  WALK_START_HEXES=I2-0 WALK_FULL=1 WALK_PREFER=tinkering,new-planets WALK_TINKERING_FIRST=mine WALK_EXPECT_TINKERING=1
+  timeout 45m node scripts/walk/solo.mjs` (game AF: a whole game of the Tinkeroids using their tiles: the mine tiles in
+  rounds 1 and 4, the other four by the dialog's order or placed in rounds 3 and 6);
+  `WALK_EXPANSION=lost-fleet WALK_SETUP=scripts/fixtures/setups/lost-fleet-solo-darkanians.json WALK_AUTOMA_FACTION=11
+  WALK_START_HEXES=I2-0 WALK_FULL=1 WALK_PREFER=institute,new-planets WALK_EXPECT_DARKANIANS_GAIN=1 timeout 45m node
+  scripts/walk/solo.mjs` (game AG: a whole game of the Darkanians with their institute's gain).
 - `pnpm container:smoke`, from the repository root, builds the server image
   (`docker build Backend`, tagged `gaiaproject-server:smoke`) and runs it against the local stack: it needs
   Docker and the running Supabase stack, uses port 5081 (and 9090 inside one

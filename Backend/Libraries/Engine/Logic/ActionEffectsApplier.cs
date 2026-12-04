@@ -42,6 +42,7 @@ namespace GaiaProject.Engine.Logic
 			effectsOnPlayer.OfType<BescodsIncreasePowerValueOfBuildingsOnTitaniumPlanetsEffect>().SingleOrDefault()?.ApplyTo(newGameState);
 			effectsOnPlayer.OfType<ChangePowerValueOfBigBuildingsEffect>().SingleOrDefault()?.ApplyTo(newGameState);
 			effectsOnPlayer.OfType<PowerRingPlacedEffect>().SingleOrDefault()?.ApplyTo(newGameState);
+			effectsOnPlayer.OfType<TinkeringTileChosenEffect>().SingleOrDefault()?.ApplyTo(newGameState);
 			effectsOnPlayer.OfType<AcquireTechnologyTileEffect>().SingleOrDefault()?.ApplyTo(newGameState);
 			newGameState = effectsOnPlayer.OfType<RawStateChangeEffect>().Aggregate(
 				newGameState,

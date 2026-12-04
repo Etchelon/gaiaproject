@@ -133,6 +133,37 @@ namespace Engine.Test.DataAccess
 		}
 
 		[Fact]
+		[Trait("Kind", "Other")]
+		public void APlayerWithoutTinkeringTilesIsWrittenWithoutThem()
+		{
+			var json = GameDocumentSerializer.ToJson(new PlayerState());
+
+			Assert.DoesNotContain("TinkeringTiles", json);
+			Assert.DoesNotContain("CurrentTinkeringTile", json);
+		}
+
+		[Fact]
+		[Trait("Kind", "Other")]
+		public void TheTinkeringTilesRoundTripAndCloneDeeply()
+		{
+			var tiles = new[] { TinkeringTileType.MineWithOneFreeStep, TinkeringTileType.OneQic, TinkeringTileType.TwoQic };
+			var state = new PlayerState
+			{
+				TinkeringTiles = new List<TinkeringTileType>(tiles),
+				CurrentTinkeringTile = TinkeringTileType.ChargeFourPower,
+			};
+
+			var read = GameDocumentSerializer.FromJson<PlayerState>(GameDocumentSerializer.ToJson(state));
+			var clone = state.Clone();
+
+			Assert.Equal(tiles, read.TinkeringTiles);
+			Assert.Equal(TinkeringTileType.ChargeFourPower, read.CurrentTinkeringTile);
+			Assert.Equal(tiles, clone.TinkeringTiles);
+			Assert.Equal(TinkeringTileType.ChargeFourPower, clone.CurrentTinkeringTile);
+			Assert.NotSame(state.TinkeringTiles, clone.TinkeringTiles);
+		}
+
+		[Fact]
 		public void AShipStoredBeforeTheArtifactsReadsWithoutThem()
 		{
 			var read = GameDocumentSerializer.FromJson<BoardState>("{\"LostFleet\":{\"Ships\":[{\"Id\":0}]}}");

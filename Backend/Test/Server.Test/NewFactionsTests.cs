@@ -11,7 +11,6 @@ using GaiaProject.Engine.DataAccess;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic;
 using GaiaProject.Engine.Logic.Board.Map;
-using GaiaProject.Engine.Logic.Catalog;
 using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
@@ -27,11 +26,12 @@ namespace Server.Test
 	/// <summary>
 	/// The four new factions of The Lost Fleet through the routes (LF p.8, p.13): the starting structure offered on the
 	/// faction's starting planet type and placed, the Moweyds' shuttle on the T F Mars, the three-step planet types shown for
-	/// the Moweyds and the Tinkeroids only, and the Darkanians, the Moweyds and the Space Giants offered where factions are
-	/// chosen or auctioned, one per colour. The Space Giants' special action (LF p.11) shown on their Exploration board,
-	/// offered only when its owed mine could be paid, and played; their institute's tile and the Darkanians' institute gain
-	/// (LF p.13). Each game is created from a robot fixture with its keys changed, or with no setup, and the setup is left to
-	/// each test, or played through the routes in a solo game.
+	/// the Moweyds and the Tinkeroids only, and the four new factions offered where factions are chosen or auctioned, one per
+	/// colour. The Space Giants' special action (LF p.11) shown on their Exploration board, offered only when its owed mine
+	/// could be paid, and played; their institute's tile and the Darkanians' institute gain (LF p.13). The Tinkeroids' choice
+	/// of a tinkering tile and the tile's action of their institute (LF p.13), offered exactly as the engine accepts it, a mine
+	/// tile only when its mine could follow. Each game is created from a robot fixture with its keys changed, or with no
+	/// setup, and the setup is left to each test, or played through the routes in a solo game.
 	/// </summary>
 	public class NewFactionsTests : IAsyncLifetime
 	{
@@ -167,25 +167,23 @@ namespace Server.Test
 		}
 
 		[Fact]
-		public async Task TheFinishedNewFactionsAreOffered()
+		public async Task EveryFactionIsOffered()
 		{
 			await Create(null, null, ChosenInTurnOrder + LostFleet);
-			// The fourteen base factions, Terrans (1) to Itars (14), the Darkanians (15), the Moweyds (17) and the Space Giants
-			// (18): the Tinkeroids are not finished
-			Assert.Equal(Enumerable.Range((int)Race.Terrans, 14).Append((int)Race.Darkanians).Append((int)Race.Moweyds).Append((int)Race.SpaceGiants), await OfferedRaces());
+			// The fourteen base factions, Terrans (1) to Itars (14), and the four new ones, the Darkanians (15) to the Space
+			// Giants (18) (LF p.13)
+			Assert.Equal(Enumerable.Range((int)Race.Terrans, 18), await OfferedRaces());
 
 			await Create(null, null, ChosenInTurnOrder);
 			Assert.Equal(Enumerable.Range((int)Race.Terrans, 14), await OfferedRaces());
 		}
 
 		[Theory]
-		// Pink: the Tinkeroids are not offered, so only the Darkanians leave the 17. The second post of the pair proves nothing
-		// for this row: the Tinkeroids are refused as factions not in the game, whatever the colour (part 7d gives the pink pair
-		// its own proof)
+		// LF p.16: the picked faction and its pair leave the 18
 		[InlineData(Race.Darkanians, Race.Tinkeroids, 16)]
-		// Turquoise: both factions of the board leave the 17
-		[InlineData(Race.SpaceGiants, Race.Moweyds, 15)]
-		[InlineData(Race.Moweyds, Race.SpaceGiants, 15)]
+		[InlineData(Race.Tinkeroids, Race.Darkanians, 16)]
+		[InlineData(Race.SpaceGiants, Race.Moweyds, 16)]
+		[InlineData(Race.Moweyds, Race.SpaceGiants, 16)]
 		public async Task APickedNewFactionTakesItsColourOutOfTheOffer(Race picked, Race pair, int left)
 		{
 			// LF p.7: the two factions of a colour share a board, so a game holds one faction of each colour
@@ -230,6 +228,33 @@ namespace Server.Test
 		}
 
 		[Fact]
+		public async Task ThePinkPairLeavesTheOfferTogether()
+		{
+			// LF p.16: the Darkanians and the Tinkeroids share the pink board, so neither is offered once one is picked,
+			// whichever comes first, and whether the factions are chosen in turn order or picked for an auction
+			foreach (var (game, options, picked) in new[]
+			{
+				("chosen in turn order", ChosenInTurnOrder, Race.Darkanians),
+				("chosen in turn order", ChosenInTurnOrder, Race.Tinkeroids),
+				("picked for the auction", PickedForTheAuction, Race.Tinkeroids),
+			})
+			{
+				await Create(null, null, options + LostFleet);
+				var first = (await server.GameData.GetGame(gameId)).ActivePlayer.Id;
+				await Play(first, SelectRace(picked));
+
+				var second = (await server.GameData.GetGame(gameId)).ActivePlayer.Id;
+				Assert.NotEqual(first, second);
+				var offered = await OfferedRaces();
+				Assert.False(offered.Contains((int)Race.Darkanians) || offered.Contains((int)Race.Tinkeroids),
+					$"factions {game}, the {picked} picked first: the second player is still offered a pink faction");
+				// The engine refuses what the offer leaves out
+				var other = picked == Race.Darkanians ? Race.Tinkeroids : Race.Darkanians;
+				await Play(second, SelectRace(other), handled: false);
+			}
+		}
+
+		[Fact]
 		public async Task APickedNewFactionPlacesInItsStage()
 		{
 			// The robot's Lost Fleet board, its factions left to be chosen in turn order
@@ -255,11 +280,11 @@ namespace Server.Test
 		}
 
 		[Fact]
-		public async Task AnAuctionCanOfferTheFinishedNewFactions()
+		public async Task AnAuctionCanOfferTheNewFactions()
 		{
 			// The auction's factions are drawn as the random ones are, one per colour (LF p.7): the draw is random, so 30 games
-			// are made, and each is checked. LF p.16: the turquoise pair never meets in an auction
-			var finished = GameCatalog.Factions(Expansion.LostFleet);
+			// are made, and each is checked. LF p.16: neither the turquoise pair nor the pink pair ever meets in an auction
+			var every = Enumerable.Range((int)Race.Terrans, 18).Select(r => (Race)r).ToList();
 			const int auctions = 30;
 			var withANewFaction = 0;
 			for (var auction = 1; auction <= auctions; auction++)
@@ -267,9 +292,10 @@ namespace Server.Test
 				var auctioned = await DrawnAuction();
 
 				Assert.Equal(2, auctioned.Count);
-				Assert.All(auctioned, r => Assert.Contains(r, finished));
+				Assert.All(auctioned, r => Assert.Contains(r, every));
 				Assert.Equal(2, auctioned.Select(RaceUtils.GetColor).Distinct().Count());
 				Assert.False(auctioned.Contains(Race.Moweyds) && auctioned.Contains(Race.SpaceGiants), $"auction {auction} holds both the Moweyds and the Space Giants");
+				Assert.False(auctioned.Contains(Race.Darkanians) && auctioned.Contains(Race.Tinkeroids), $"auction {auction} holds both the Darkanians and the Tinkeroids");
 				withANewFaction += auctioned.Any(NewFactions.IsNew) ? 1 : 0;
 			}
 			Assert.True(withANewFaction > 0, $"none of {auctions} auctions drew a new faction");
@@ -499,15 +525,7 @@ namespace Server.Test
 			// The ring owes no further move: only the free conversions and the end of the turn follow
 			Assert.Equal((int)PendingDecisionType.PerformConversionOrPassTurn, (int)(await ActivePlayer(person))["pendingDecision"]!["type"]!);
 			await Play(person, $$"""{"Type":{{(int)ActionType.PassTurn}}}""", handled: true);
-			// The Automa's turn is played with the end of the person's, who is active again in the same round once any charge
-			// of power the Automa's structure offers them is declined
-			// An Automa card turn builds or upgrades at most one structure, so more than 3 offers would mean a loop
-			var declines = 0;
-			while ((await ActivePlayer(person))["pendingDecision"] is JObject decision && (int)decision["type"]! == (int)PendingDecisionType.ChargePower)
-			{
-				Assert.True(++declines <= 3, "the person is still asked to charge power after 3 declines");
-				await Play(person, $$"""{"Type":{{(int)ActionType.ChargePower}},"Accepted":false}""", handled: true);
-			}
+			await DeclineTheAutomasCharges(person);
 			var game = await server.GameData.GetGame(gameId);
 			Assert.Equal((person, 1), (game.ActivePlayerId, game.Rounds.CurrentRound));
 			AssertNoRingIsOffered(await ActivePlayer(person));
@@ -593,6 +611,242 @@ namespace Server.Test
 			Assert.Equal(("planetary-institute", (int)Race.Moweyds, false), ((string)space["kind"]!, (int)space["type"]!, (bool)space["isAvailable"]!));
 		}
 
+		[Fact]
+		public async Task TheTinkeringChoiceIsShownAndPlayed()
+		{
+			var person = await StartSolo(Race.Tinkeroids);
+
+			// LF p.13: at the start of round 1 the Tinkeroids choose among the three tiles of rounds 1-3 (LF art: 1terra, 4pw, q)
+			var decision = (await ActivePlayer(person))["pendingDecision"]!;
+			Assert.Equal(11, (int)decision["type"]!);
+			Assert.Equal(1, (int)decision["round"]!);
+			Assert.Equal(new[] { 0, 1, 2 }, decision["tiles"]!.Select(t => (int)t));
+			// Every other viewer reads who is choosing in the status bar
+			Assert.EndsWith("(Tinkeroids) must choose the tinkering tile of round 1", (string)(await View(null))["activePlayer"]!["reason"]!);
+			// LF p.2: six tiles, none placed yet
+			var state = State(await View(person), Race.Tinkeroids);
+			Assert.Equal(new[] { 0, 1, 2, 3, 4, 5 }, state["tinkeringTiles"]!.Select(t => (int)t));
+			Assert.False(state.ContainsKey("currentTinkeringTile"));
+
+			// The website's keys are PascalCase, as ActionReader reads them
+			await Play(person, """{"Type":39,"Tile":1}""", handled: true);
+
+			// LF p.13: the tile lies on the board for the round, and is no longer among those left
+			var view = await View(person);
+			state = State(view, Race.Tinkeroids);
+			Assert.Equal(1, (int)state["currentTinkeringTile"]!);
+			Assert.Equal(new[] { 0, 2, 3, 4, 5 }, state["tinkeringTiles"]!.Select(t => (int)t));
+			AssertNoPendingDecision(view["activePlayer"]!);
+			Assert.Equal(person, (string)view["activePlayer"]!["id"]!);
+		}
+
+		[Fact]
+		public async Task TheTileActionIsOfferedShownAndPlayed()
+		{
+			var person = await StartTinkeroidsWith(TinkeringTileType.ChargeFourPower);
+
+			// LF p.13: the tile's action is the action of the Tinkeroids' planetary institute
+			var offer = Offered(await ActivePlayer(person), ActionType.TinkeroidsUseTinkeringTile);
+			Assert.Equal("PI - Tinkering: Charge 4 power", (string)offer["description"]!);
+			Assert.Equal(40, (int)offer["type"]!);
+			var state = State(await View(person), Race.Tinkeroids);
+			var space = state["planetaryInstituteActionSpace"]!;
+			Assert.Equal(("planetary-institute", 16, true), ((string)space["kind"]!, (int)space["type"]!, (bool)space["isAvailable"]!));
+			var power = state["resources"]!["power"]!;
+			var (bowl1, bowl2, bowl3) = ((int)power["bowl1"]!, (int)power["bowl2"]!, (int)power["bowl3"]!);
+
+			await Play(person, UseTinkeringTile, handled: true);
+
+			// RB p.9: each power charged moves a token from area I to area II, and from area II to area III once area I is empty
+			var fromBowl1 = Math.Min(4, bowl1);
+			var fromBowl2 = Math.Min(4 - fromBowl1, bowl2 + fromBowl1);
+			power = State(await View(person), Race.Tinkeroids)["resources"]!["power"]!;
+			Assert.Equal((bowl1 - fromBowl1, bowl2 + fromBowl1 - fromBowl2, bowl3 + fromBowl2), ((int)power["bowl1"]!, (int)power["bowl2"]!, (int)power["bowl3"]!));
+			// The action owes no further move: only the free conversions and the end of the turn follow
+			Assert.Equal((int)PendingDecisionType.PerformConversionOrPassTurn, (int)(await ActivePlayer(person))["pendingDecision"]!["type"]!);
+			await Play(person, $$"""{"Type":{{(int)ActionType.PassTurn}}}""", handled: true);
+			await DeclineTheAutomasCharges(person);
+			var game = await server.GameData.GetGame(gameId);
+			Assert.Equal((person, 1), (game.ActivePlayerId, game.Rounds.CurrentRound));
+			// Once a round (LF p.13): the space is used, and the action is not offered again this round
+			Assert.False((bool)State(await View(person), Race.Tinkeroids)["planetaryInstituteActionSpace"]!["isAvailable"]!);
+			AssertTheTileActionIsNotOffered(await ActivePlayer(person));
+		}
+
+		[Fact]
+		public async Task AMineTileIsOfferedOnlyWhenAMineCanFollow()
+		{
+			var person = await StartTinkeroidsWith(TinkeringTileType.MineWithOneFreeStep);
+
+			// No ore and no credits: no mine can be paid (RB p.11: 1 ore and 2 credits), whatever the free step
+			await Arrange(person, (_, player) => NothingToConvert(player));
+			AssertTheTileActionIsNotOffered(await ActivePlayer(person));
+			Assert.False((bool)State(await View(person), Race.Tinkeroids)["planetaryInstituteActionSpace"]!["isAvailable"]!);
+			// The engine would accept it and leave the mine owed: the server's guard is what keeps the player from being stuck
+			Assert.True(await AcceptedOnACopy(person, new TinkeroidsUseTinkeringTileAction()));
+
+			await Arrange(person, (_, player) =>
+				(player.State.Resources.Ores, player.State.Resources.Credits, player.State.Resources.Qic) = (10, 10, 3));
+			var offer = Offered(await ActivePlayer(person), ActionType.TinkeroidsUseTinkeringTile);
+			Assert.Equal("PI - Tinkering: Mine with 1 free step", (string)offer["description"]!);
+			Assert.True((bool)State(await View(person), Race.Tinkeroids)["planetaryInstituteActionSpace"]!["isAvailable"]!);
+			Assert.True(await AcceptedOnACopy(person, new TinkeroidsUseTinkeringTileAction()));
+		}
+
+		[Fact]
+		public async Task TheMineTileGuardCountsItsFreeStep()
+		{
+			var person = await StartTinkeroidsWith(TinkeringTileType.MineWithOneFreeStep);
+			string planet = null!;
+			await Arrange(person, (game, player) =>
+			{
+				// The mine's 1 ore and 2 credits only (RB p.11), with no Q.I.C. and nothing to convert: a planet of one of the
+				// Tinkeroids' 1-step types (LF p.7-8) is paid with the free step, and would cost 3 ore more without it
+				NothingToConvert(player);
+				(player.State.Resources.Ores, player.State.Resources.Credits) = (1, 2);
+				var oneStepTypes = StandardTypes.Except(player.State.ThreeStepPlanetTypes!).ToList();
+				Assert.Equal(4, oneStepTypes.Count);
+				// Every other free planet in reach is taken, so the one kept is the only one to build on
+				var inReach = FreePlanetsInReach(game, player);
+				var only = inReach.FirstOrDefault(h => h.PlanetType is { } type && oneStepTypes.Contains(type)) ?? inReach.First();
+				only.PlanetType = oneStepTypes[0];
+				TakeAllBut(game, inReach, only);
+				planet = only.Id;
+			});
+
+			var activePlayer = await ActivePlayer(person);
+			Assert.Equal("PI - Tinkering: Mine with 1 free step", (string)Offered(activePlayer, ActionType.TinkeroidsUseTinkeringTile)["description"]!);
+			// Without the free step the same planet is not payable: the engine refuses a plain mine there (the view's plain
+			// Colonize lists every planet in reach, whatever its cost), and accepts it with the step's 3 ore given
+			Assert.False(await AcceptedOnACopy(person, new ColonizePlanetAction { TargetHexId = planet }));
+			await Arrange(person, (_, player) => player.State.Resources.Ores = 4);
+			Assert.True(await AcceptedOnACopy(person, new ColonizePlanetAction { TargetHexId = planet }));
+			await Arrange(person, (_, player) => player.State.Resources.Ores = 1);
+
+			await Play(person, UseTinkeringTile, handled: true);
+			Assert.Equal(new[] { planet }, ClickableHexes(Offered(await ActivePlayer(person), ActionType.ColonizePlanet)));
+		}
+
+		[Theory]
+		[InlineData(TinkeringTileType.MineWithOneFreeStep)]
+		[InlineData(TinkeringTileType.ChargeFourPower)]
+		[InlineData(TinkeringTileType.OneQic)]
+		public async Task TheTileOfferMatchesWhatTheEngineAccepts(TinkeringTileType tile)
+		{
+			var person = await StartTinkeroidsWith(tile);
+			var chosen = GameDocumentSerializer.ToJson(await server.GameData.GetGame(gameId));
+			// LF p.13: 1terra is a "Build a Mine" action, so it owes a mine; 4pw and q owe nothing
+			var owesAMine = tile == TinkeringTileType.MineWithOneFreeStep;
+
+			// With the round's resources
+			var (offered, available, accepted) = await TileAction(person);
+			Assert.Equal(offered, available);
+			if (owesAMine)
+			{
+				Assert.True(!offered || accepted, "offered, yet the engine refuses it");
+				// Resources for any mine in reach: a mine can follow, so the offer is the engine's acceptance
+				await Arrange(person, (_, player) =>
+					(player.State.Resources.Ores, player.State.Resources.Credits, player.State.Resources.Qic) = (10, 10, 3));
+				Assert.Equal((true, true, true), await TileAction(person));
+			}
+			else
+			{
+				Assert.Equal((true, true), (offered, accepted));
+			}
+
+			// The refused states, each from the game as it stood after the choice
+			var refusedStates = new List<Action<GaiaProjectGame, PlayerInGame>>
+			{
+				// RB p.16, LF p.13: once a round
+				(_, player) => player.Actions.HasUsedPlanetaryInstitute = true,
+				// No tile on the board
+				(_, player) => player.State.CurrentTinkeringTile = null,
+			};
+			if (owesAMine)
+			{
+				// RB p.11: eight mines; the resources would pay for a ninth
+				refusedStates.Add((_, player) =>
+				{
+					player.State.Buildings.Mines = BuildingUtils.NumMines;
+					(player.State.Resources.Ores, player.State.Resources.Credits, player.State.Resources.Qic) = (10, 10, 3);
+				});
+			}
+			foreach (var refused in refusedStates)
+			{
+				await server.GameData.SaveGame(GameDocumentSerializer.FromJson<GaiaProjectGame>(chosen));
+				await Arrange(person, refused);
+				Assert.Equal((false, false, false), await TileAction(person));
+			}
+		}
+
+		[Fact]
+		[Trait("Kind", "Other")]
+		public async Task AStateWithoutTilesShowsNothingNew()
+		{
+			// Call 3: a Tinkeroids state stored before the tiles, as game T's, has none: no choice, no action, no new key
+			var person = await StartSolo(Race.Tinkeroids, (_, player) => player.State.TinkeringTiles = null);
+
+			foreach (var viewer in new[] { person, null })
+			{
+				var view = await View(viewer);
+				var state = State(view, Race.Tinkeroids);
+				Assert.False(state.ContainsKey("tinkeringTiles"));
+				Assert.False(state.ContainsKey("currentTinkeringTile"));
+				Assert.Equal(JTokenType.Null, state["planetaryInstituteActionSpace"]!.Type);
+				AssertNoPendingDecision(view["activePlayer"]!);
+			}
+			AssertTheTileActionIsNotOffered(await ActivePlayer(person));
+		}
+
+		private static readonly string UseTinkeringTile = $$"""{"Type":{{(int)ActionType.TinkeroidsUseTinkeringTile}}}""";
+
+		/// <summary>The Tinkeroids' solo game, at their first turn of round 1, with this tile chosen.</summary>
+		private async Task<string> StartTinkeroidsWith(TinkeringTileType tile)
+		{
+			var person = await StartSolo(Race.Tinkeroids);
+			await Play(person, $$"""{"Type":{{(int)ActionType.ChooseTinkeringTile}},"Tile":{{(int)tile}}}""", handled: true);
+			Assert.Equal(person, (await server.GameData.GetGame(gameId)).ActivePlayerId);
+			return person;
+		}
+
+		/// <summary>
+		/// Whether the tile's action is offered to the person, whether its space on the board reads available, and whether the
+		/// engine accepts it, played on a copy of the stored game.
+		/// </summary>
+		private async Task<(bool offered, bool available, bool accepted)> TileAction(string person)
+		{
+			var offers = (JArray)(await ActivePlayer(person))["availableActions"]!;
+			Assert.NotEmpty(offers);
+			var offered = offers.Any(a => (int)a["type"]! == (int)ActionType.TinkeroidsUseTinkeringTile);
+			var space = State(await View(person), Race.Tinkeroids)["planetaryInstituteActionSpace"]!;
+			Assert.Equal(("planetary-institute", (int)Race.Tinkeroids), ((string)space["kind"]!, (int)space["type"]!));
+			return (offered, (bool)space["isAvailable"]!, await AcceptedOnACopy(person, new TinkeroidsUseTinkeringTileAction()));
+		}
+
+		private static void AssertTheTileActionIsNotOffered(JToken activePlayer)
+		{
+			Assert.NotEmpty((JArray)activePlayer["availableActions"]!);
+			Assert.DoesNotContain((JArray)activePlayer["availableActions"]!, a => (int)a["type"]! == (int)ActionType.TinkeroidsUseTinkeringTile);
+		}
+
+		private static void AssertNoPendingDecision(JToken activePlayer) =>
+			Assert.True(activePlayer["pendingDecision"] is null or { Type: JTokenType.Null }, $"a pending decision: {activePlayer["pendingDecision"]}");
+
+		/// <summary>
+		/// The Automa's turn is played with the end of the person's, who is active again in the same round once any charge of
+		/// power the Automa's structure offers them is declined.
+		/// </summary>
+		private async Task DeclineTheAutomasCharges(string person)
+		{
+			// An Automa card turn builds or upgrades at most one structure, so more than 3 offers would mean a loop
+			var declines = 0;
+			while ((await ActivePlayer(person))["pendingDecision"] is JObject decision && (int)decision["type"]! == (int)PendingDecisionType.ChargePower)
+			{
+				Assert.True(++declines <= 3, "the person is still asked to charge power after 3 declines");
+				await Play(person, $$"""{"Type":{{(int)ActionType.ChargePower}},"Accepted":false}""", handled: true);
+			}
+		}
+
 		private static JToken Hex(JToken view, string hexId) =>
 			view["boardState"]!["map"]!["sectors"]!.SelectMany(s => s["hexes"]!).Single(h => (string)h["id"]! == hexId);
 
@@ -610,15 +864,18 @@ namespace Server.Test
 
 		/// <summary>
 		/// A solo game of the robot's fixture for this faction, the Geodens as the Automa: the faction's mine on its starting
-		/// planet (the protoplanet I4-0 for the Space Giants and the Moweyds, the asteroids I2-0 for the Darkanians), then a
-		/// booster. Returns the person, who plays first in round 1.
+		/// planet (the protoplanet I4-0 for the Space Giants and the Moweyds, the asteroids I2-0 for the Darkanians), or the
+		/// Tinkeroids' institute on the asteroids I2-0, then a booster, then the sorted incomes of round 1, if any. Returns the
+		/// person, who plays first in round 1 (the Tinkeroids after their choice of tile). The stored game can be changed first.
 		/// </summary>
-		private async Task<string> StartSolo(Race race)
+		private async Task<string> StartSolo(Race race, Action<GaiaProjectGame, PlayerInGame>? beforeTheSetup = null)
 		{
 			var (fixture, startingHex) = race switch
 			{
 				Race.SpaceGiants => ("lost-fleet-solo-space-giants.json", "I4-0"),
 				Race.Moweyds => ("lost-fleet-solo-moweyds.json", "I4-0"),
+				// LF p.13: the Tinkeroids place their planetary institute, on asteroids
+				Race.Tinkeroids => ("lost-fleet-solo-tinkeroids.json", "I2-0"),
 				_ => ("lost-fleet-solo-darkanians.json", "I2-0"),
 			};
 			await Create(fixture, null,
@@ -626,9 +883,19 @@ namespace Server.Test
 				+ LostFleet + ",\"automa\":{\"faction\":11,\"difficulty\":1}",
 				solo: true);
 			var person = PlayerOf(await server.GameData.GetGame(gameId), race);
+			if (beforeTheSetup != null)
+			{
+				await Arrange(person, beforeTheSetup);
+			}
 			await Play(person, PlaceOn(startingHex));
 			var booster = (int)Offered(await ActivePlayer(person), ActionType.SelectStartingRoundBooster)["interactionState"]!["clickableRoundBoosters"]![0]!;
 			await Play(person, $$"""{"Type":{{(int)ActionType.SelectStartingRoundBooster}},"Booster":{{booster}}}""");
+			// The Tinkeroids' institute gives power and a power token (LF p.13), sorted by them at each round's income
+			while ((await ActivePlayer(person))["pendingDecision"] is JObject decision && (int)decision["type"]! == (int)PendingDecisionType.SortIncomes)
+			{
+				var incomes = decision["powerIncomes"]!.Concat(decision["powerTokenIncomes"]!).Select(i => (int)i["id"]!);
+				await Play(person, $$"""{"Type":{{(int)ActionType.SortIncomes}},"SortedIncomes":[{{string.Join(",", incomes)}}]}""");
+			}
 			var game = await server.GameData.GetGame(gameId);
 			Assert.Equal(GamePhase.Rounds, game.CurrentPhaseId);
 			Assert.Equal(person, game.ActivePlayer.Id);

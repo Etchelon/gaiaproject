@@ -449,7 +449,8 @@ namespace GaiaProject.Engine.Logic
 		/// A turn is a single action, with free actions before or after it (RB p.10, p.16). Once the turn's action is taken,
 		/// only free actions and ending the turn are accepted; while an action waits for the mine (or Gaia project) it calls
 		/// for, such as a terraforming power or Q.I.C. action or a booster's action (RB p.23), only that move and free actions
-		/// are. Decisions other than ending the turn are judged by their own handlers.
+		/// are. The choice of a tinkering tile comes before any other move; decisions other than that and ending the turn are
+		/// judged by their own handlers.
 		/// </summary>
 		private static void CheckTheTurnAllowsTheAction(GaiaProjectGame game, PlayerAction action)
 		{
@@ -463,6 +464,11 @@ namespace GaiaProject.Engine.Logic
 			var decision = actions.PendingDecision;
 			if (decision != null)
 			{
+				// The tinkering tile opens the Tinkeroids' round (LF p.13): no other move of theirs comes before it
+				if (decision.Type == PendingDecisionType.ChooseTinkeringTile && action.Type != ActionType.ChooseTinkeringTile)
+				{
+					throw new InvalidActionException("You must first choose your tinkering tile");
+				}
 				if (decision.Type == PendingDecisionType.PerformConversionOrPassTurn && !isFree)
 				{
 					throw new InvalidActionException("You have already taken this turn's action: only free actions and ending the turn are left");
@@ -580,6 +586,38 @@ namespace GaiaProject.Engine.Logic
 				++game.CurrentTurn;
 			}
 
+			// LF p.13: at the start of each round the Tinkeroids choose a tinkering tile of that round. The choice waits for
+			// every decision of Income and the Gaia phase (call 1), and is only for a player who holds tiles (call 3). The last
+			// tile of a group leaves nothing to choose, so it is placed for them (call 2)
+			void GotoTinkeringOrActions()
+			{
+				var nChoices = 0;
+				game.Players.OrderBy(p => p.TurnOrder).ToList().ForEach(p =>
+				{
+					var tiles = TinkeringTiles.Choosable(p, currentRound);
+					if (tiles.Count == 0)
+					{
+						return;
+					}
+					if (tiles.Count == 1)
+					{
+						var tile = tiles.Single();
+						new TinkeringTileChosenEffect(tile) { PlayerId = p.Id }.ApplyTo(game);
+						var group = currentRound <= 3 ? "1-3" : "4-6";
+						game.LogPlayerMessage(p, $"places the tinkering tile {TinkeringTiles.Name(tile)}, the last of rounds {group}");
+						return;
+					}
+					p.Actions.MustTakeDecision(new ChooseTinkeringTileDecision { Round = currentRound, Tiles = tiles }.ForPlayer(p.Id));
+					++nChoices;
+				});
+				if (nChoices > 0)
+				{
+					roundsPhase.SubPhase = RoundSubPhase.TinkeringTileChoice;
+					return;
+				}
+				GotoActions();
+			}
+
 			switch (roundsPhase.SubPhase)
 			{
 				default:
@@ -673,7 +711,7 @@ namespace GaiaProject.Engine.Logic
 					{
 						if (currentRound == 1)
 						{
-							GotoActions();
+							GotoTinkeringOrActions();
 							return;
 						}
 
@@ -784,7 +822,7 @@ namespace GaiaProject.Engine.Logic
 
 						if (nDecisions == 0)
 						{
-							GotoActions();
+							GotoTinkeringOrActions();
 						}
 						else
 						{
@@ -793,6 +831,15 @@ namespace GaiaProject.Engine.Logic
 						return;
 					}
 				case RoundSubPhase.GaiaDecisions:
+					{
+						if (game.PendingDecisions.Any())
+						{
+							return;
+						}
+						GotoTinkeringOrActions();
+						return;
+					}
+				case RoundSubPhase.TinkeringTileChoice:
 					{
 						if (game.PendingDecisions.Any())
 						{
@@ -808,6 +855,9 @@ namespace GaiaProject.Engine.Logic
 						{
 							return;
 						}
+
+						// LF p.13: "At the end of the round, remove that tile from play", the last round's too
+						game.Players.ForEach(p => p.State.CurrentTinkeringTile = null);
 
 						if (currentRound == 6)
 						{

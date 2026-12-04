@@ -30,6 +30,7 @@ import type {
 	Spaceship,
 	StandardTechnologyTileType,
 	TileKind,
+	TinkeringTileType,
 	TurnOrderSelectionMode,
 } from "./enums";
 
@@ -421,6 +422,10 @@ export interface PlayerStateDto {
 	lantidsInstituteTile?: LantidsInstituteSide;
 	/** The three standard planet types the Moweyds or the Tinkeroids need 3 terraforming steps for (LF p.8); only for those two factions. */
 	threeStepPlanetTypes?: PlanetType[];
+	/** The Tinkeroids' tinkering tiles not yet placed (LF p.13); only for the Tinkeroids of a game with the tiles. */
+	tinkeringTiles?: TinkeringTileType[];
+	/** The Tinkeroids' tinkering tile of this round, on their board (LF p.13). MineWithOneFreeStep is 0: test it with != null. */
+	currentTinkeringTile?: TinkeringTileType;
 }
 
 export interface PlayerInGameDto {

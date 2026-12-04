@@ -208,6 +208,7 @@ const activeViews = new Map<ActiveView, string>([
 	[ActiveView.RaceSelectionDialog, ''],
 	[ActiveView.AuctionDialog, ''],
 	[ActiveView.TerransConversionsDialog, 'Convert power to resources'],
+	[ActiveView.TinkeringTileDialog, 'Tinkering tile'],
 	[ActiveView.Map, 'Map'],
 	[ActiveView.ResearchBoard, 'Research'],
 	[ActiveView.ScoringBoard, 'Scoring']

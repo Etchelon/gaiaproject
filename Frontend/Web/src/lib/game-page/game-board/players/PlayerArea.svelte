@@ -4,6 +4,8 @@
 
 <script lang="ts">
 	import type { PlayerInGameDto } from '#lib/dto/interfaces.js';
+	import { assetUrl } from '#lib/utils/miscellanea.js';
+	import { tinkeringTileFile, tinkeringTileName } from '#lib/utils/race-utils.js';
 	import Artifact from '../Artifact.svelte';
 	import FederationToken from '../FederationToken.svelte';
 	import RoundBooster from '../RoundBooster.svelte';
@@ -35,6 +37,20 @@
 				</div>
 			</div>
 		</div>
+		<!-- the Tinkeroids' tinkering tiles not yet placed (LF p.13), open to every viewer as on the table -->
+		{#if player.state.tinkeringTiles && player.state.tinkeringTiles.length > 0}
+			<div class="mt-1 flex flex-wrap items-center md:mt-3">
+				{#each player.state.tinkeringTiles as tile (tile)}
+					<img
+						class="tinkering-left mr-1 md:mr-3"
+						src={assetUrl(`Races/Tinkering/${tinkeringTileFile(tile)}.webp`)}
+						alt={tinkeringTileName(tile)}
+						title={tinkeringTileName(tile)}
+						data-tinkering-left={tile}
+					/>
+				{/each}
+			</div>
+		{/if}
 		{#if player.state.technologyTiles.length > 0}
 			<div class="mt-1 flex flex-wrap md:mt-3">
 				{#each player.state.technologyTiles as tile (tile.id)}
@@ -64,5 +80,9 @@
 
 	.artifact-wrapper {
 		width: 8%;
+	}
+
+	.tinkering-left {
+		width: 7%;
 	}
 </style>

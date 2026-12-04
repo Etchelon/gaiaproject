@@ -1,4 +1,4 @@
-import { Race } from "../dto/enums";
+import { Race, TinkeringTileType } from "../dto/enums";
 import { getContrastColor } from "./colors";
 import type { Nullable } from "./miscellanea";
 
@@ -22,6 +22,25 @@ const raceNames = new Map<Race, string>([
 	[17, "Moweyds"],
 	[18, "SpaceGiants"],
 ]);
+
+// The Tinkeroids' tinkering tiles (LF p.2): their pictures under Races/Tinkering, and their names as the server gives them
+const tinkeringTiles = new Map<TinkeringTileType, { file: string; name: string }>([
+	[TinkeringTileType.MineWithOneFreeStep, { file: "1terra", name: "Mine with 1 free step" }],
+	[TinkeringTileType.ChargeFourPower, { file: "4pw", name: "Charge 4 power" }],
+	[TinkeringTileType.OneQic, { file: "q", name: "1 Q.I.C." }],
+	[TinkeringTileType.MineWithThreeFreeSteps, { file: "3terra", name: "Mine with 3 free steps" }],
+	[TinkeringTileType.ThreeKnowledge, { file: "3k", name: "3 knowledge" }],
+	[TinkeringTileType.TwoQic, { file: "2q", name: "2 Q.I.C." }],
+]);
+
+/** The picture of a tinkering tile, under Races/Tinkering. */
+export function tinkeringTileFile(type: TinkeringTileType): string {
+	return tinkeringTiles.get(type)!.file;
+}
+
+export function tinkeringTileName(type: TinkeringTileType): string {
+	return tinkeringTiles.get(type)!.name;
+}
 
 const raceColors = new Map<Race, string>([
 	[1, "#02509E"],

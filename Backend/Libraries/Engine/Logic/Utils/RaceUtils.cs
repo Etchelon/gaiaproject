@@ -101,6 +101,8 @@ namespace GaiaProject.Engine.Logic.Utils
 				Race.Firaks => new ActionInfo { Id = ActionType.FiraksDowngradeResearchLab, Name = "Downgrade" },
 				Race.Ivits => new ActionInfo { Id = ActionType.IvitsPlaceSpaceStation, Name = "Space Station" },
 				Race.Moweyds => new ActionInfo { Id = ActionType.MoweydsPlacePowerRing, Name = "Power Ring" },
+				Race.Tinkeroids when player.State.CurrentTinkeringTile is { } tile
+					=> new ActionInfo { Id = ActionType.TinkeroidsUseTinkeringTile, Name = $"Tinkering: {TinkeringTiles.Name(tile)}" },
 				_ => null
 			};
 		}

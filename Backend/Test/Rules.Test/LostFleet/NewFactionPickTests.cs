@@ -10,9 +10,9 @@ using Xunit;
 namespace Rules.Test.LostFleet
 {
 	/// <summary>
-	/// The finished new factions (the Darkanians, the Moweyds and the Space Giants) dealt in games made by the engine itself
-	/// (LF p.7, p.8): one faction per colour, and a new faction dealt places on its own starting planet type. Properties over
-	/// random games: no hex or tile is expected. And the turquoise pair picked: never both in one game (LF p.16).
+	/// The four new factions dealt in games made by the engine itself (LF p.7, p.8): one faction per colour, and a new faction
+	/// dealt places on its own starting planet type. Properties over random games: no hex or tile is expected. And the
+	/// turquoise and the pink pairs picked: never both factions of a pair in one game (LF p.16).
 	/// </summary>
 	public class NewFactionPickTests
 	{
@@ -65,6 +65,32 @@ namespace Rules.Test.LostFleet
 					var g = RuleGame.StartWithoutRaces(2, new GameOptions
 					{
 						GameName = "Turquoise",
+						Expansion = Expansion.LostFleet,
+						FactionSelectionMode = RaceSelectionMode.TurnOrder,
+						Auction = auction,
+					});
+					g.PlayAs(RuleGame.SeatId(1), new SelectRaceAction { Race = first });
+
+					var refusal = g.RefusesAs(RuleGame.SeatId(2), new SelectRaceAction { Race = second }, "other faction of this faction board");
+
+					g.Expect($"{second} after {first}{(auction ? " in an auction" : "")} refused without an exception", true, refusal.Clean);
+				}
+			}
+		}
+
+		[Fact]
+		[Trait("Rule", "LF-FACTION-01")]
+		public void TheDarkaniansAndTheTinkeroidsAreNeverBothPicked()
+		{
+			// LF p.16: the Darkanians and the Tinkeroids share the pink board, so a game holds at most one of them. Only the
+			// picks are played, so the introductory board of StartWithoutRaces is no obstacle
+			foreach (var auction in new[] { false, true })
+			{
+				foreach (var (first, second) in new[] { (Race.Darkanians, Race.Tinkeroids), (Race.Tinkeroids, Race.Darkanians) })
+				{
+					var g = RuleGame.StartWithoutRaces(2, new GameOptions
+					{
+						GameName = "Pink",
 						Expansion = Expansion.LostFleet,
 						FactionSelectionMode = RaceSelectionMode.TurnOrder,
 						Auction = auction,

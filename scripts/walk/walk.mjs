@@ -6,7 +6,9 @@
 // WALK_PREFER=artifacts: every round call (06-round.mjs) examines an artifact and explores (the Twilight first) whenever it
 // can, before its usual choices, and the walk prints "walk: artifacts: p1 <n>, p2 <m>" after the first one; with
 // WALK_EXPECT_ARTIFACT=1 that call fails when no player took one. WALK_START_HEXES=<id,id,...>: the hexes the starting
-// structures go on (06-round.mjs).
+// structures go on (06-round.mjs). WALK_EXPECT_TINKERING_DIALOG=1: once the API's game shows the tile of round 1 chosen, the first
+// round call (06-round.mjs) must already have met the dialog "Choose a tinkering tile" on the Tinkeroids' player's page (LF
+// p.13), else it logs an ERROR line and the walk exits 1; the walk prints "walk: tinkering dialog: ..." after that call.
 // pnpm walk:full (WALK_FULL=1) rolls back once after those turns, then plays on until the game is over.
 // pnpm walk also runs the live-update checks (06-round.mjs with LIVE=1, then 12-live.mjs); both modes run 13-refused.mjs (the
 // page after a move the server refuses).
@@ -95,6 +97,10 @@ const round = step("06-round.mjs", [String(STEPS), "replay", PREFS]);
 if (PREFER === "artifacts") {
   const artifacts = round.match(/^artifacts: (p1 \d+, p2 \d+)\r?$/m);
   console.log("walk: artifacts: " + (artifacts ? artifacts[1] : "not logged"));
+}
+if (process.env.WALK_EXPECT_TINKERING_DIALOG === "1") {
+  const seen = round.match(/^tinkering dialog: (.*?)\r?$/m);
+  console.log("walk: tinkering dialog: " + (seen ? seen[1] : "not logged"));
 }
 const played = round.match(/^DONE (\d+)$/m);
 const n = played ? Number(played[1]) : -1;

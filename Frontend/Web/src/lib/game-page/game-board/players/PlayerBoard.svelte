@@ -118,6 +118,16 @@
 			// wide, 1.03 times as high). Checked on screen in slice 7c's look (game AA): the used action's token sits inside the
 			// octagon, centred on it, the orange rim showing round it, so the values stay
 			piAsMoweyds: { w: 0.146, h: 0.168, x: 0.22, y: 0.444 },
+			// the Tinkeroids' tinkering tile (LF p.13, "Place it on your Faction board"), over the orange octagon of their
+			// institute's box, measured at x 0.2585-0.3575, y 0.4515-0.600 of the board: the tile's picture (322 x 285) has
+			// its orange part at x 54-290, y 45-257, so the picture drawn with that part over the octagon lies here. Checked on
+			// screen in slice 7d's look (game AD): the tile lies on the institute's orange octagon and fills its box, so the
+			// values stay
+			tinkeringTile: { w: 0.135, h: 0.189, x: 0.236, y: 0.422 },
+			// the Tinkeroids' institute action, over the tile: centred on the octagon and sized as piAsMoweyds is to the Moweyds'
+			// octagon (about 1.14 times as wide, 1.03 times as high). Checked on screen in slice 7d's look (game AD): the used
+			// action's token sits inside the tile's octagon, centred on it, the orange rim showing round it, so the values stay
+			piAsTinkeroids: { w: 0.113, h: 0.153, x: 0.252, y: 0.449 },
 			// the three square spaces of the terraforming column, where the Moweyds and the Tinkeroids put their 3-step types
 			threeStep: { w: 0.022, h: 0.035, x: 0.7458, y: 0.5705, spacing: 0.03275 }
 		},
@@ -198,7 +208,7 @@
 <script lang="ts">
 	import type { PlayerInGameDto } from '#lib/dto/interfaces.js';
 	import { assetUrl, withAspectRatioW } from '#lib/utils/miscellanea.js';
-	import { getRaceBoard, isNewFaction } from '#lib/utils/race-utils.js';
+	import { getRaceBoard, isNewFaction, tinkeringTileFile, tinkeringTileName } from '#lib/utils/race-utils.js';
 	import ActionSpace from '../ActionSpace.svelte';
 	import Building from '../map/hex/Building.svelte';
 	import ResourceToken from '../ResourceToken.svelte';
@@ -212,7 +222,15 @@
 	const newFaction = $derived(isNewFaction(race));
 	const pairBoard = $derived(cutBoards.get(race));
 	const piActionKey = $derived(
-		race === Race.Ambas ? 'piAsAmbas' : race === Race.Firaks ? 'piAsFiraks' : race === Race.Moweyds ? 'piAsMoweyds' : 'piAsIvits'
+		race === Race.Ambas
+			? 'piAsAmbas'
+			: race === Race.Firaks
+				? 'piAsFiraks'
+				: race === Race.Moweyds
+					? 'piAsMoweyds'
+					: race === Race.Tinkeroids
+						? 'piAsTinkeroids'
+						: 'piAsIvits'
 	);
 </script>
 
@@ -276,13 +294,24 @@
 					<Building type={BuildingType.PlanetaryInstitute} raceId={race} />
 				</div>
 			{/if}
+			<!-- the Tinkeroids' tile of this round, under their institute's action; tile 0 is a tile like any other: != null -->
+			{#if player.state.currentTinkeringTile != null && layout.buildingGeometries.tinkeringTile}
+				<div class="tinkering-tile" style={boardElementStyle(layout, 'tinkeringTile')} data-tinkering-tile={player.state.currentTinkeringTile}>
+					<img
+						class="wh-full"
+						src={assetUrl(`Races/Tinkering/${tinkeringTileFile(player.state.currentTinkeringTile)}.webp`)}
+						alt={tinkeringTileName(player.state.currentTinkeringTile)}
+						title={`Tinkering tile of this round: ${tinkeringTileName(player.state.currentTinkeringTile)}`}
+					/>
+				</div>
+			{/if}
 			<!-- drawn only where the board's layout has a space for the institute action -->
 			{#if player.state.planetaryInstituteActionSpace && layout.buildingGeometries[piActionKey]}
-				<!-- data-institute-action for the Moweyds only, so that the base boards' markup stays as it was -->
+				<!-- data-institute-action for the Moweyds and the Tinkeroids only, so that the base boards' markup stays as it was -->
 				<div
 					class="action-space"
 					style={boardElementStyle(layout, piActionKey)}
-					data-institute-action={race === Race.Moweyds ? race : undefined}
+					data-institute-action={race === Race.Moweyds || race === Race.Tinkeroids ? race : undefined}
 				>
 					<ActionSpace space={player.state.planetaryInstituteActionSpace} />
 				</div>
@@ -367,6 +396,15 @@
 
 	.action-space {
 		position: absolute;
+	}
+
+	/* the tile's picture keeps its ratio inside its box; no pointer-events: none, so that the title shows on hover */
+	.tinkering-tile {
+		position: absolute;
+	}
+
+	.tinkering-tile > img {
+		object-fit: contain;
 	}
 
 	/* the Lantids' adjustment tile over their institute's ability; the unbuilt institute stands on it, drawn after */

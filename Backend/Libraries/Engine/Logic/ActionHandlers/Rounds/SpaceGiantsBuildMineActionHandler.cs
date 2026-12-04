@@ -34,6 +34,12 @@ namespace GaiaProject.Engine.Logic.ActionHandlers.Rounds
 		/// </summary>
 		protected override (bool isValid, string errorMessage) Validate(GaiaProjectGame game, SpaceGiantsBuildMineAction action)
 		{
+			// Out of their turn the Space Giants can be the active player for a decision, and GameManager leaves the move to this
+			// handler
+			if (!Player.Actions.IsCurrentPlayer)
+			{
+				return (false, "It is not your turn");
+			}
 			if (Player.Actions.HasUsedRaceAction)
 			{
 				return (false, "You have already used your special action in this round");

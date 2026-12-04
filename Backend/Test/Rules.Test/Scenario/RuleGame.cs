@@ -310,7 +310,8 @@ namespace Rules.Test.Scenario
 					placed[race] = k + 1;
 					return hexes[k];
 				},
-				race => boosters.TryGetValue(race, out var booster) ? booster : throw Failure($"SkipSetup has no round booster for {race}"));
+				race => boosters.TryGetValue(race, out var booster) ? booster : throw Failure($"SkipSetup has no round booster for {race}"))
+				.SkipToRound(1);
 		}
 
 		/// <summary>
@@ -318,6 +319,20 @@ namespace Rules.Test.Scenario
 		/// starting planet type still free, each booster pick the first booster still free.
 		/// </summary>
 		public RuleGame SkipSetupWithDefaults()
+		{
+			return PlayDefaultSetup().SkipToRound(1);
+		}
+
+		/// <summary>
+		/// SkipSetupWithDefaults, stopping in round 1 at the first decision of the type (SkipToDecision) instead of at the
+		/// action phase.
+		/// </summary>
+		public RuleGame SkipSetupWithDefaultsUntil(PendingDecisionType type)
+		{
+			return PlayDefaultSetup().SkipToDecision(type, 1);
+		}
+
+		private RuleGame PlayDefaultSetup()
 		{
 			var nPlayers = Game.Players.Count;
 			var taken = new Dictionary<PlanetType, int>();
@@ -374,6 +389,49 @@ namespace Rules.Test.Scenario
 		}
 
 		/// <summary>
+		/// Plays as SkipToRound does, and stops in the round when the active player's pending decision is of the type; at once
+		/// when it already is. Reaching the round's action phase without that decision fails the test.
+		/// </summary>
+		public RuleGame SkipToDecision(PendingDecisionType type, int round)
+		{
+			if (round is < 1 or > GaiaProjectGame.LastRound)
+			{
+				throw new ArgumentOutOfRangeException(nameof(round), round, "A game has rounds 1 to 6");
+			}
+			for (var played = 0; ; played++)
+			{
+				var game = Game;
+				if (game.CurrentPhaseId != GamePhase.Rounds || game.Ended.HasValue)
+				{
+					throw Failure($"SkipToDecision({type}, {round}) needs a game in its rounds: skip the setup first");
+				}
+				if (game.Rounds.CurrentRound > round)
+				{
+					throw Failure($"SkipToDecision({type}, {round}): the game is already in round {game.Rounds.CurrentRound}");
+				}
+				var player = game.ActivePlayer ?? throw Failure($"SkipToDecision({type}, {round}): nobody is the active player");
+				var race = RaceOf(player);
+				var decision = player.Actions.PendingDecision;
+				if (game.Rounds.CurrentRound == round)
+				{
+					if (decision?.Type == type)
+					{
+						return this;
+					}
+					if (game.Rounds.SubPhase == RoundSubPhase.Actions)
+					{
+						throw Failure($"SkipToDecision({type}, {round}) reached the round's action phase without that decision");
+					}
+				}
+				if (played == MaxSkippedMoves)
+				{
+					throw Failure($"SkipToDecision({type}, {round}) played {played} moves without reaching it");
+				}
+				Play(race, decision != null ? DefaultAnswer(race, decision) : new PassAction { SelectedRoundBooster = FirstFreeBooster(game) });
+			}
+		}
+
+		/// <summary>
 		/// Plays to the end of the game: SkipToRound(6), then every player passes, a decision answered with DefaultAnswer.
 		/// The final scoring runs by the engine's own rules.
 		/// </summary>
@@ -405,8 +463,8 @@ namespace Rules.Test.Scenario
 				var game = Game;
 				if (game.CurrentPhaseId != GamePhase.Setup)
 				{
-					// The income of round 1 may ask for decisions before its action phase
-					return SkipToRound(1);
+					// The income of round 1 may ask for decisions before its action phase: the caller plays them
+					return this;
 				}
 				if (played == MaxSkippedMoves)
 				{
@@ -432,7 +490,7 @@ namespace Rules.Test.Scenario
 
 		/// <summary>
 		/// The first option of a decision: the incomes in the order listed, no to every yes-or-no question, no resources for
-		/// the Terrans' returning power, ending the turn after a main action.
+		/// the Terrans' returning power, ending the turn after a main action, the first tinkering tile offered.
 		/// </summary>
 		private PlayerAction DefaultAnswer(Race race, PendingDecision decision)
 		{
@@ -448,6 +506,7 @@ namespace Rules.Test.Scenario
 				ItarsBurnPowerForTechnologyTileDecision => new ItarsBurnPowerForTechnologyTileAction { Accepted = false },
 				AcceptOrDeclineLastStepDecision lastStep => new AcceptOrDeclineLastStepAction { Accepted = false, Track = lastStep.Track },
 				PerformConversionOrPassTurnDecision => new PassTurnAction(),
+				ChooseTinkeringTileDecision choose => new ChooseTinkeringTileAction { Tile = choose.Tiles.First() },
 				_ => throw Failure($"SkipToRound has no answer to {race}'s {decision.Type} decision"),
 			};
 		}

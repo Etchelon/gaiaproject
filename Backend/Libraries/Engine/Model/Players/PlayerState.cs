@@ -68,6 +68,15 @@ namespace GaiaProject.Engine.Model.Players
 		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public List<string> PowerRingHexIds { get; set; }
 
+		/// <summary>The Tinkeroids' tinkering tiles not yet placed (LF p.13); null for every other player, and for a
+		/// Tinkeroids state stored before part 7d, which then plays without them.</summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public List<TinkeringTileType> TinkeringTiles { get; set; }
+
+		/// <summary>The tinkering tile of this round, on the faction board (LF p.13); null between rounds.</summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public TinkeringTileType? CurrentTinkeringTile { get; set; }
+
 		/// <summary>Whether a Moweyds' power ring lies on this planet (LF p.13).</summary>
 		public bool HasPowerRing(string hexId)
 		{
@@ -102,6 +111,8 @@ namespace GaiaProject.Engine.Model.Players
 				Artifacts = Artifacts?.ToList(),
 				ThreeStepPlanetTypes = ThreeStepPlanetTypes?.ToList(),
 				PowerRingHexIds = PowerRingHexIds?.ToList(),
+				TinkeringTiles = TinkeringTiles?.ToList(),
+				CurrentTinkeringTile = CurrentTinkeringTile,
 				Federations = Federations?.Select(fed => fed.Clone()).ToList(),
 				FederationTokens = FederationTokens.Select(fed => fed.Clone()).ToList()
 			};

@@ -386,6 +386,8 @@ const NEW_FACTION_START = {
 // The home planet type (a PlanetType number: 0 Terra, 1 Swamp, 2 Desert, 3 Oxide, 4 Titanium, 5 Volcanic, 6 Ice) of each of
 // the fourteen base factions by Race number (RB p.2): the colours of the terraforming board (LF p.8)
 const HOME_TYPE = { 1: 0, 2: 0, 3: 1, 4: 1, 5: 2, 6: 2, 7: 3, 8: 3, 9: 4, 10: 4, 11: 5, 12: 5, 13: 6, 14: 6 };
+// The Tinkeroids' six tinkering tiles (LF p.2; LF art Races/Tinkering), as TinkeringTileType numbers in order
+const TINKERING_TILES = [0, 1, 2, 3, 4, 5];
 // The base factions' changes in a game just created, before any income is paid (LF p.8, p.11): in a Lost Fleet game the
 // Ivits start with 2 and 2 power tokens, the Bescods with 3 knowledge, the Lantids have 1 power token of income and their
 // adjustment tile on its solo/2-player side, the Gleens a race action space; in a base game the Ivits start with 2 and 4,
@@ -393,7 +395,8 @@ const HOME_TYPE = { 1: 0, 2: 0, 3: 1, 4: 1, 5: 2, 6: 2, 7: 3, 8: 3, 9: 4, 10: 4,
 // the key lantidsInstituteTile. The new factions (LF p.13) start with what their boards print (NEW_FACTION_START), level 1
 // in their areas and 0 in the others, the Space Giants with a race action space (LF p.11) and the others without one; the
 // Tinkeroids and the Moweyds have threeStepPlanetTypes, 3 different standard types holding the home type of every base
-// faction in the game, the Automa's included (LF p.8); no other player has that key.
+// faction in the game, the Automa's included (LF p.8); no other player has that key. The Tinkeroids have tinkeringTiles
+// [0,1,2,3,4,5] and no currentTinkeringTile (LF p.2, p.13); no other player has either key.
 // Every player with a state is checked. Throws on a miss, as the walks' other creation checks do; answers the line for the log.
 export function checkFactions(game, lostFleet) {
   const players = (game.players ?? []).filter((pl) => pl.state);
@@ -443,6 +446,17 @@ export function checkFactions(game, lostFleet) {
         homes.every((t) => threeStep.includes(t));
       if (!good) misses.push(who + ": threeStepPlanetTypes " + JSON.stringify(threeStep) + ", not 3 different standard types holding the base factions' home types " + JSON.stringify([...new Set(homes)]));
     } else if (threeStep !== "no such key") misses.push(who + ": the key threeStepPlanetTypes " + JSON.stringify(threeStep));
+    // the Tinkeroids start with their six tinkering tiles (LF p.2, p.13) and none on their board, which is chosen at the start
+    // of round 1; no other player has either key. Tested with `in`, never by truthiness: tile 0 is a tile like any other
+    const tiles = "tinkeringTiles" in st ? st.tinkeringTiles : "no such key";
+    const current = "currentTinkeringTile" in st ? st.currentTinkeringTile : "no such key";
+    if (pl.raceId === TINKEROIDS) {
+      if (JSON.stringify(tiles) !== JSON.stringify(TINKERING_TILES)) misses.push(who + ": tinkeringTiles " + JSON.stringify(tiles) + ", not " + JSON.stringify(TINKERING_TILES));
+      if (current !== "no such key") misses.push(who + ": currentTinkeringTile " + JSON.stringify(current) + " before round 1");
+    } else {
+      if (tiles !== "no such key") misses.push(who + ": the key tinkeringTiles " + JSON.stringify(tiles));
+      if (current !== "no such key") misses.push(who + ": the key currentTinkeringTile " + JSON.stringify(current));
+    }
   }
   // with both factions of the terraforming board, they share only the base factions' colours (the duplicate cubes, LF p.8):
   // the rest of each one's types come from the row, a cube to one or the other, so nothing else is in both

@@ -89,10 +89,10 @@ namespace Engine.Test.Logic.Utils
 		}
 
 		[Fact]
-		public void ALostFleetDrawIsOnePerColourAndReachesTheFinishedNewFactions()
+		public void ALostFleetDrawIsOnePerColourAndReachesEveryFaction()
 		{
-			// Part 7b finishes the Darkanians and the Space Giants, part 7c the Moweyds (LF p.13): draws of any size reach them,
-			// one faction per colour (LF p.7), and never the unfinished Tinkeroids
+			// Since part 7d all four new factions are in play (LF p.13): draws of any size reach the eighteen, one faction per
+			// colour (LF p.7)
 			var drawn = new HashSet<Race>();
 			foreach (var players in new[] { 2, 4 })
 			{
@@ -102,16 +102,18 @@ namespace Engine.Test.Logic.Utils
 
 					Assert.Equal(players, factions.Count);
 					Assert.Equal(players, factions.Select(RaceUtils.GetColor).Distinct().Count());
-					Assert.DoesNotContain(Race.Tinkeroids, factions);
-					// LF p.16: the Moweyds and the Space Giants share the turquoise board
+					// LF p.16: the Moweyds and the Space Giants share the turquoise board, the Darkanians and the Tinkeroids the pink one
 					Assert.False(factions.Contains(Race.Moweyds) && factions.Contains(Race.SpaceGiants), $"a draw holds both turquoise factions: {string.Join(", ", factions)}");
+					Assert.False(factions.Contains(Race.Darkanians) && factions.Contains(Race.Tinkeroids), $"a draw holds both pink factions: {string.Join(", ", factions)}");
 					drawn.UnionWith(factions);
 				}
 			}
 
-			var finished = GameCatalog.Factions(Expansion.None).Append(Race.Darkanians).Append(Race.Moweyds).Append(Race.SpaceGiants).ToHashSet();
-			Assert.Equal(finished, drawn);
-			Assert.Equal(17, drawn.Count);
+			var every = GameCatalog.Factions(Expansion.None)
+				.Concat(new[] { Race.Darkanians, Race.Tinkeroids, Race.Moweyds, Race.SpaceGiants })
+				.ToHashSet();
+			Assert.Equal(every, drawn);
+			Assert.Equal(18, drawn.Count);
 		}
 	}
 }

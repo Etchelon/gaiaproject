@@ -48,5 +48,11 @@ namespace GaiaProject.ViewModels.Players
 		/// <summary>The three standard planet types the Moweyds or the Tinkeroids need 3 terraforming steps for (LF p.8): only for those two factions.</summary>
 		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public List<PlanetType> ThreeStepPlanetTypes { get; set; }
+		/// <summary>The Tinkeroids' tinkering tiles not yet placed (LF p.13): only for the Tinkeroids of a game with the tiles.</summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public List<TinkeringTileType> TinkeringTiles { get; set; }
+		/// <summary>The Tinkeroids' tinkering tile of this round, on their board (LF p.13); null between rounds.</summary>
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public TinkeringTileType? CurrentTinkeringTile { get; set; }
 	}
 }

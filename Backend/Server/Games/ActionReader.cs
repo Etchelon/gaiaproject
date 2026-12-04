@@ -199,6 +199,14 @@ internal static class ActionReader
 						SortedIncomes = actionVm.SortedIncomes
 					};
 				}
+			case ActionType.ChooseTinkeringTile:
+				{
+					var actionVm = action.Deserialize<ChooseTinkeringTileActionViewModel>(Options)!;
+					return new ChooseTinkeringTileAction
+					{
+						Tile = actionVm.Tile
+					};
+				}
 			case ActionType.Power:
 				{
 					var actionVm = action.Deserialize<PowerActionViewModel>(Options)!;
@@ -239,6 +247,10 @@ internal static class ActionReader
 			case ActionType.SpaceGiantsBuildMine:
 				{
 					return new SpaceGiantsBuildMineAction();
+				}
+			case ActionType.TinkeroidsUseTinkeringTile:
+				{
+					return new TinkeroidsUseTinkeringTileAction();
 				}
 			case ActionType.IvitsPlaceSpaceStation:
 				{

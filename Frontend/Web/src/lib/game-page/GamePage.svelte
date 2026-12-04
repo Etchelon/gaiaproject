@@ -23,6 +23,7 @@
 	import SelectRaceDialog from './dialogs/select-race/SelectRaceDialog.svelte';
 	import SortIncomesDialog from './dialogs/sort-incomes/SortIncomesDialog.svelte';
 	import TerransDecideIncomeDialog from './dialogs/terrans-decide-income/TerransDecideIncomeDialog.svelte';
+	import ChooseTinkeringTileDialog from './dialogs/tinkering-tiles/ChooseTinkeringTileDialog.svelte';
 	import MobileView from './mobile/MobileView.svelte';
 	import RecapDialog from './recap/RecapDialog.svelte';
 	import StatusBar from './status-bar/StatusBar.svelte';
@@ -177,6 +178,8 @@
 		<SortIncomesDialog currentPlayer={store.currentPlayer} />
 	{:else if store.activeView === ActiveView.TerransConversionsDialog}
 		<TerransDecideIncomeDialog currentPlayer={store.currentPlayer} />
+	{:else if store.activeView === ActiveView.TinkeringTileDialog}
+		<ChooseTinkeringTileDialog />
 	{/if}
 {/if}
 

@@ -170,6 +170,8 @@ export enum ActionType {
 	GleensBoostRange,
 	SpaceGiantsBuildMine,
 	MoweydsPlacePowerRing,
+	ChooseTinkeringTile,
+	TinkeroidsUseTinkeringTile,
 }
 
 export enum PendingDecisionType {
@@ -184,6 +186,7 @@ export enum PendingDecisionType {
 	SelectFederationTokenToScore,
 	TaklonsLeech,
 	AcceptOrDeclineLastStep,
+	ChooseTinkeringTile,
 }
 
 export enum BuildingType {
@@ -419,4 +422,14 @@ export enum ArtifactType {
 export enum LantidsInstituteSide {
 	SoloAndTwoPlayers,
 	ThreePlayers,
+}
+
+/** The Tinkeroids' six tinkering tiles (LF p.2; LF art Races/Tinkering), the rounds 1-3 group first. */
+export enum TinkeringTileType {
+	MineWithOneFreeStep,
+	ChargeFourPower,
+	OneQic,
+	MineWithThreeFreeSteps,
+	ThreeKnowledge,
+	TwoQic,
 }

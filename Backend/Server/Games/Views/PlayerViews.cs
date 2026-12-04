@@ -1,5 +1,6 @@
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Automa;
+using GaiaProject.Engine.Logic.Board.Map;
 using GaiaProject.Engine.Logic.LostFleet;
 using GaiaProject.Engine.Logic.Utils;
 using GaiaProject.Engine.Model;
@@ -110,6 +111,8 @@ public static partial class GameViews
 			Artifacts = state.Artifacts is { Count: > 0 } artifacts ? artifacts.ToList() : null,
 			LantidsInstituteTile = player.RaceId == Race.Lantids ? BaseFactionChanges.LantidsInstituteTile(game) : null,
 			ThreeStepPlanetTypes = state.ThreeStepPlanetTypes?.ToList(),
+			TinkeringTiles = state.TinkeringTiles?.ToList(),
+			CurrentTinkeringTile = state.CurrentTinkeringTile,
 		};
 	}
 
@@ -236,6 +239,16 @@ public static partial class GameViews
 				Type = Race.Moweyds,
 				IsAvailable = !player.Actions.HasUsedPlanetaryInstitute
 					&& game.BoardState.Map.Hexes.Any(h => NewFactions.PowerRingRefusal(player, h) is null),
+			},
+			// Only a state with tiles (call 3): a Tinkeroids game stored before them shows no space, as before. Available exactly
+			// when the action is offered on the player's turn, through the same function as the offer. The refusal is read first
+			// so that a view of a refused state, most of them, builds no map service
+			Race.Tinkeroids when player.State.TinkeringTiles != null => new SpecialActionSpaceViewModel
+			{
+				Kind = "planetary-institute",
+				Type = Race.Tinkeroids,
+				IsAvailable = TinkeringTiles.ActionRefusal(player) is null
+					&& ActivePlayerResolver.TinkeringTileActionOffered(player, new MapService(game.BoardState.Map)),
 			},
 			_ => null,
 		};

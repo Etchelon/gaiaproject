@@ -356,7 +356,7 @@ namespace GaiaProject.Engine.Commands
 			{
 				return $"A dictated setup names one faction per seat: {seats}.";
 			}
-			var inPlay = GameCatalog.DictatableFactions(options.Expansion);
+			var inPlay = GameCatalog.Factions(options.Expansion);
 			foreach (var faction in factions)
 			{
 				if (!inPlay.Contains(faction))

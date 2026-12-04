@@ -780,5 +780,5 @@ Sources: `LF p.N` is the rulebook of the expansion (English, v1.0, 2024); `LF ar
 | LF-FACTION-18 | The Space Giants' special action, once a round: one "Build a Mine" with 2 free terraforming steps, a third paid in ore if needed | LF p.11; LF p.13; LF art Races/Exploration/SpaceGiants.webp | tested |
 | LF-FACTION-19 | The Space Giants' planetary institute gives one tech tile of their choice at once, by the rules of "Upgrade Existing Structures", once | LF p.13 | tested |
 | LF-FACTION-20 | The Moweyds' planetary institute: once a round, as an action, one of their 6 power rings on a planet of theirs without one; the structure's power value rises by 2 | LF p.2; LF p.13 | tested |
-| LF-FACTION-21 | The Tinkeroids choose one of their tinkering tiles at the start of each round, three for rounds 1-3 and three for rounds 4-6, each used once and removed at the end of its round | LF p.13; LF art Races/Tinkering | not-implemented |
-| LF-FACTION-22 | The Tinkeroids' planetary institute: once a round, the action of their current tinkering tile as an action | LF p.13 | not-implemented |
+| LF-FACTION-21 | The Tinkeroids choose one of their tinkering tiles at the start of each round, three for rounds 1-3 and three for rounds 4-6, each used once and removed at the end of its round | LF p.2; LF p.13; LF art Races/Tinkering | tested |
+| LF-FACTION-22 | The Tinkeroids' planetary institute: once a round, the action of their current tinkering tile as an action | LF p.13 | tested |

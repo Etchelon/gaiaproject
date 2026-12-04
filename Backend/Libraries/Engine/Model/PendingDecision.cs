@@ -17,6 +17,7 @@ namespace GaiaProject.Engine.Model
 	[JsonDerivedType(typeof(TaklonsLeechDecision), nameof(TaklonsLeechDecision))]
 	[JsonDerivedType(typeof(TerransDecideIncomeDecision), nameof(TerransDecideIncomeDecision))]
 	[JsonDerivedType(typeof(AcceptOrDeclineLastStepDecision), nameof(AcceptOrDeclineLastStepDecision))]
+	[JsonDerivedType(typeof(ChooseTinkeringTileDecision), nameof(ChooseTinkeringTileDecision))]
 	public abstract class PendingDecision
 	{
 		/// <summary>

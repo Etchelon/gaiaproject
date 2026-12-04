@@ -113,6 +113,8 @@ namespace Engine.Test.Logic.Automa
 				case SortIncomesDecision sort:
 					var count = sort.PowerIncomes.Count + sort.PowerTokenIncomes.Count;
 					return new SortIncomesAction { SortedIncomes = Enumerable.Range(0, count).ToList() };
+				case ChooseTinkeringTileDecision choose:
+					return new ChooseTinkeringTileAction { Tile = choose.Tiles.First() };
 				default:
 					Assert.Fail($"The scripted person does not answer the decision {decision.Type}.");
 					return null;

@@ -1,4 +1,4 @@
-import { ActionType, Race } from '#lib/dto/enums.js';
+import { ActionType, Race, TinkeringTileType } from '#lib/dto/enums.js';
 import type { ActionDto } from '#lib/dto/interfaces.js';
 import type { Nullable } from '#lib/utils/miscellanea.js';
 import { ActionWorkflow } from '../action-workflow.base.svelte.js';
@@ -18,6 +18,26 @@ const getMessage = (type: ActionType, race: Race): string => {
 			return `Activate the academy to gain ${race === Race.BalTaks ? '4 Credits' : '1 Qic'}?`;
 		default:
 			throw new Error(`Action ${type} not supported.`);
+	}
+};
+
+/** The confirmation of the Tinkeroids' institute action: the action of their current tinkering tile (LF p.13). */
+export const tinkeringMessage = (tile: TinkeringTileType | undefined): string => {
+	switch (tile) {
+		case TinkeringTileType.MineWithOneFreeStep:
+			return 'Use your tinkering tile: a mine with 1 free terraforming step?';
+		case TinkeringTileType.ChargeFourPower:
+			return 'Use your tinkering tile: charge 4 power?';
+		case TinkeringTileType.OneQic:
+			return 'Use your tinkering tile: gain 1 Q.I.C.?';
+		case TinkeringTileType.MineWithThreeFreeSteps:
+			return 'Use your tinkering tile: a mine with 3 free terraforming steps?';
+		case TinkeringTileType.ThreeKnowledge:
+			return 'Use your tinkering tile: gain 3 knowledge?';
+		case TinkeringTileType.TwoQic:
+			return 'Use your tinkering tile: gain 2 Q.I.C.?';
+		default:
+			throw new Error(`No tinkering tile ${tile} in play.`);
 	}
 };
 

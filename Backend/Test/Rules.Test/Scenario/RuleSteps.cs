@@ -1,6 +1,7 @@
 using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Model.Actions;
+using GaiaProject.Engine.Model.Decisions;
 using GaiaProject.Engine.Model.Players;
 
 namespace Rules.Test.Scenario
@@ -88,6 +89,25 @@ namespace Rules.Test.Scenario
 			{
 				g.Play(g.ActiveRace, Pass(FreeBooster(g)));
 			}
+			return g;
+		}
+
+		/// <summary>
+		/// The race takes its turn's action (research, the 4 knowledge given) and ends its turn, then is offered power by a
+		/// shortcut: out of its turn it is the active player again, for that decision only. The turn has passed to another
+		/// player, which is checked.
+		/// </summary>
+		public static RuleGame OfferPowerOutOfTurn(RuleGame g, Race race)
+		{
+			g.Edit(race, state => state.Resources.Knowledge = 4);
+			g.Play(race, new ResearchTechnologyAction { TrackId = ResearchTrackType.Economy });
+			g.Play(race, new PassTurnAction());
+			g.Expect($"{race} is the player whose turn it is", false, g.Game.CurrentPlayer?.RaceId == race);
+			g.EditGame(game =>
+			{
+				var player = game.Players.Single(p => p.RaceId == race);
+				player.Actions.MustTakeDecision(new ChargePowerDecision { Amount = 1 }.ForPlayer(player.Id));
+			});
 			return g;
 		}
 

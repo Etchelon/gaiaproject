@@ -7,12 +7,13 @@ import type { ActionWorkflow } from './action-workflow.base.svelte.js';
 import { type AcceptOrDeclineLastStepDecisionDto, AcceptOrDeclineLastStepWorkflow } from './rounds-phase/accept-last-step.workflow.js';
 import { type ChargePowerDecisionDto, ChargePowerWorkflow } from './rounds-phase/charge-power.workflow.js';
 import { ChooseTechnologyTileWorkflow } from './rounds-phase/choose-technology-tile.workflow.js';
+import { type ChooseTinkeringTileDecisionDto, ChooseTinkeringTileWorkflow } from './rounds-phase/choose-tinkering-tile.workflow.js';
 import { ColonizePlanetWorkflow } from './rounds-phase/colonize-planet.workflow.js';
 import { ConversionsWorkflow } from './rounds-phase/conversions.workflow.js';
 import { ExamineArtifactWorkflow } from './rounds-phase/examine-artifact.workflow.js';
 import { ExploreSpaceshipWorkflow } from './rounds-phase/explore-spaceship.workflow.js';
 import { FormFederationWorkflow } from './rounds-phase/form-federation.workflow.js';
-import { GenericActionWorkflow } from './rounds-phase/generic-action.workflow.js';
+import { GenericActionWorkflow, tinkeringMessage } from './rounds-phase/generic-action.workflow.js';
 import { ItarsBurnPowerForTechnologyTileWorkflow } from './rounds-phase/itars-burn-power-for-technology-tile.workflow.js';
 import { PassWorkflow } from './rounds-phase/pass.workflow.js';
 import { PerformConversionsOrPassTurnWorkflow } from './rounds-phase/perform-conversions-or-pass.workflow.js';
@@ -73,6 +74,8 @@ export function fromDecision(playerId: string, game: GameStateDto, decision: Pen
 			return new TerransDecideIncomeWorkflow(terranConversions.power);
 		case PendingDecisionType.AcceptOrDeclineLastStep:
 			return new AcceptOrDeclineLastStepWorkflow(decision as AcceptOrDeclineLastStepDecisionDto);
+		case PendingDecisionType.ChooseTinkeringTile:
+			return new ChooseTinkeringTileWorkflow(decision as ChooseTinkeringTileDecisionDto);
 		default:
 			throw new Error(`Decision of type ${decision.type} not handled`);
 	}
@@ -138,6 +141,9 @@ function fromRoundsAction(playerId: string, game: GameStateDto, action: Availabl
 		case ActionType.GleensBoostRange:
 		case ActionType.SpaceGiantsBuildMine:
 			return new GenericActionWorkflow(action.type, player.raceId!);
+		// the Tinkeroids' institute: the action of the tile on their board this round (LF p.13)
+		case ActionType.TinkeroidsUseTinkeringTile:
+			return new GenericActionWorkflow(action.type, player.raceId!, tinkeringMessage(player.state.currentTinkeringTile));
 		case ActionType.FormFederation:
 			return new FormFederationWorkflow(action, game);
 		// offered only while a mine a spaceship's piece gives is due: ending the turn gives the mine up

@@ -8,6 +8,7 @@ namespace GaiaProject.ViewModels.Decisions
 	[JsonDerivedType(typeof(AcceptOrDeclineLastStepDecisionViewModel))]
 	[JsonDerivedType(typeof(ChargePowerDecisionViewModel))]
 	[JsonDerivedType(typeof(ChooseTechnologyTileDecisionViewModel))]
+	[JsonDerivedType(typeof(ChooseTinkeringTileDecisionViewModel))]
 	[JsonDerivedType(typeof(FreeTechnologyStepDecisionViewModel))]
 	[JsonDerivedType(typeof(ItarsBurnPowerForTechnologyTileDecisionViewModel))]
 	[JsonDerivedType(typeof(PerformConversionOrPassTurnDecisionViewModel))]

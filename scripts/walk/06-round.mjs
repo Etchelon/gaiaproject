@@ -13,6 +13,11 @@ const SETUP = 0, ROUNDS = 1, TWILIGHT = 0;
 // the game in the rounds, before any move of round 1
 let structuresChecked = prefix !== 'replay';
 const gameId = fs.readFileSync(W+'/game-id.txt','utf8').trim(); let done = 0;
+// WALK_EXPECT_TINKERING_DIALOG=1 (walk.mjs): once the API's game shows the Tinkeroids' tile of round 1, their player must
+// already have met the dialog "Choose a tinkering tile" (LF p.13: the tile is chosen at the start of the round). Checked once, by the
+// first call (prefix "replay"); tinkeringDialogs holds the tag of each player whose page showed the dialog
+const expectTinkeringDialog = process.env.WALK_EXPECT_TINKERING_DIALOG === '1' && prefix === 'replay';
+const tinkeringDialogs = []; let tinkeringDialogChecked = false;
 const gameSlug = fs.readFileSync(W+'/game-slug.txt','utf8').trim();
 // FULL=1: play until the game is over (at most `steps` steps): each player makes PER_ROUND moves a round, then passes;
 // each move is the kind of VARIETY played least so far among those offered
@@ -42,7 +47,7 @@ for (const tag of ['p1','p2']) {
 const status = async p => (await p.locator('#statusBar').innerText().catch(()=> '?')).replace(/\s+/g,' ').trim();
 const clickables = p => p.locator('polygon.clickable, .interactive-element.clickable').filter({visible:true});
 // the game's own dialogs (the Actions sheet is not one of them: it is opened by the walk)
-const DIALOGS = ['Sort power incomes', 'Convert power from Bowl 2', 'Conversions', 'Select a race'];
+const DIALOGS = ['Sort power incomes', 'Convert power from Bowl 2', 'Conversions', 'Select a race', 'Choose a tinkering tile'];
 const openDialog = async p => { for (const t of DIALOGS) if (await p.getByRole('dialog', {name:t, exact:true}).filter({visible:true}).count()) return t; return null; };
 const actionsBtn = p => p.locator('#statusBar button', {hasText:/^\s*Actions\s*$/}).filter({visible:true});
 // a command shown but not usable yet is disabled (the native attribute): never pressed, never counted
@@ -70,6 +75,29 @@ async function aim(a) {
   const twilight = g.boardState.map.sectors.flatMap(s => s.hexes).find(h => h.spaceship === TWILIGHT)?.id;
   const index = twilight ? ids.indexOf(twilight) : -1;
   return index >= 0 ? {index, why: 'the Twilight '+twilight} : null;
+}
+// Round 1 with the Tinkeroids' tile chosen, in the game read from the API: their state's currentTinkeringTile, which every
+// viewer sees (the game is read with p1's token, and the server shows p1 no other player's pending decision, so "no decision
+// pending" would read true while p2 still chooses). The first time it is seen, the Tinkeroids' player must have met the
+// tinkering dialog; an ERROR line otherwise. `wait` bounds the wait for the API's game to show it (0: one read); a wait that
+// runs out is no check yet, and the end of the walk reports it
+const TINKEROIDS = 16;
+async function checkTinkeringDialog(wait) {
+  let g = null;
+  const chosen = async () => {
+    g = await game();
+    if (g.currentPhase !== ROUNDS || g.currentRound !== 1) return false;
+    const t = g.players.find(pl => pl.raceId === TINKEROIDS);
+    return !t || 'currentTinkeringTile' in (t.state ?? {});
+  };
+  if (!await until(chosen, wait)) return false;
+  tinkeringDialogChecked = true;
+  const tinkeroids = g.players.find(pl => pl.raceId === TINKEROIDS);
+  const by = tinkeringDialogs.filter(t => userId(t) === tinkeroids?.id);
+  if (!tinkeroids) logs.push('ERROR tinkering dialog: the game has no Tinkeroids (WALK_EXPECT_TINKERING_DIALOG=1)');
+  else if (!by.length) logs.push('ERROR tinkering dialog: the tile of round 1 was chosen and '+tinkeroids.username+' (Tinkeroids) never met the dialog "Choose a tinkering tile" (dialogs met by '+JSON.stringify(tinkeringDialogs)+')');
+  else logs.push('tinkering dialog: '+by[0]+' ('+tinkeroids.username+', Tinkeroids) chose the tile of round 1 in the dialog');
+  return true;
 }
 const statuses = async () => 'p1="'+await status(P.p1.p)+'" p2="'+await status(P.p2.p)+'"';
 let prevSnap = null;
@@ -155,6 +183,7 @@ try {
   for (let i=1;i<=steps;i++){
     if (FULL) { const g = await game(); if (g.ended) { logs.push('ENDED after round '+g.currentRound+': '+g.players.map(p=>p.username+' '+p.state.points).join(', ')); break; } }
     if (!structuresChecked) { const g = await game(); if (g.currentPhase === ROUNDS) { structuresChecked = true; logs.push(checkStartingStructures(g)); } }
+    if (expectTinkeringDialog && !tinkeringDialogChecked) await checkTinkeringDialog(0);
     let active=null, k=null;
     for (let w=0;w<20 && !active;w++){ for (const t of ['p1','p2']) { k = await kind(P[t].p); if (k){ active=t; break; } } if(!active) await P.p1.p.waitForTimeout(500); }
     if (!active){ throw new Error('step '+i+': nobody can act; p1="'+await status(P.p1.p)+'" p2="'+await status(P.p2.p)+'"'); }
@@ -176,7 +205,9 @@ try {
         // the power to convert, as credits (the last conversion offered) while it can, then Confirm
         for (let j=0;j<20 && await dlg.locator('.rectangle.active').count();j++){ await dlg.locator('.rectangle.active').last().click(); await a.waitForTimeout(150); }
         await dlg.getByRole('button', {name:'Confirm'}).click();
-      } else if (title === 'Select a race') {
+      } else if (title === 'Select a race' || title === 'Choose a tinkering tile') {
+        // a race, or the Tinkeroids' tinkering tile of the round (LF p.13): the first one offered, then Confirm
+        if (title === 'Choose a tinkering tile') tinkeringDialogs.push(active);
         await dlg.locator('button[aria-pressed]').first().click(); await dlg.getByRole('button', {name:'Confirm'}).click();
       } else {
         // conversions: none; at the end of the round "Pass" ends the final conversions, otherwise Cancel
@@ -265,6 +296,10 @@ try {
   }
   // the last step may have been the setup's last move: the rounds then begin after the loop
   if (!structuresChecked) { const g = await game(); if (g.currentPhase === ROUNDS) { structuresChecked = true; logs.push(checkStartingStructures(g)); } else logs.push('starting structures: not checked, the rounds did not begin'); }
+  // the last step may have been the choice itself: the API gets 10 s to show round 1's tile; a walk whose steps ended before
+  // it never checked the dialog, which WALK_EXPECT_TINKERING_DIALOG=1 does not let pass
+  if (expectTinkeringDialog && !tinkeringDialogChecked && !(await checkTinkeringDialog(10000)))
+    logs.push('ERROR tinkering dialog: not checked, the steps ended before the tile of round 1 was chosen (STEPS allows more)');
   if (LIVE && (armed || liveChecks.length)) throw new Error('live checks not run: '+[...(armed ? [armed.n] : []), ...liveChecks].join(', '));
 } catch(e){ logs.push('ERROR '+e.stack); for (const t of ['p1','p2']) await P[t].p.screenshot({path:W+'/'+prefix+'-error-'+t+'.png'}); }
 if (examine) {

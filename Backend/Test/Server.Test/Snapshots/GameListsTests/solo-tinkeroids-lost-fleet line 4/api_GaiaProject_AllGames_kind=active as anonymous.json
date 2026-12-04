@@ -1,0 +1,64 @@
+{
+  "storage": {
+    "recording": "solo-tinkeroids-lost-fleet",
+    "line": 4,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/AllGames?kind=active",
+    "user": null,
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": {
+      "items": [
+        {
+          "players": [
+            {
+              "id": "0ad46f85-8b05-440b-a7c7-1efca7746a9d",
+              "username": "solo9ihv2v",
+              "avatarUrl": "https://lorempixel.com/150/150",
+              "raceId": 16,
+              "raceName": "Tinkeroids",
+              "color": "pink",
+              "points": 10,
+              "isActive": true,
+              "placement": null
+            },
+            {
+              "id": "Automa",
+              "username": "Automa",
+              "avatarUrl": null,
+              "raceId": 11,
+              "raceName": "Geodens",
+              "color": "orange",
+              "points": 10,
+              "isActive": false,
+              "placement": null
+            }
+          ],
+          "id": "70faeee704b5a219abfdc362",
+          "name": "Solo walk 9ihv2v",
+          "slug": "solo-walk-9ihv2v-079891",
+          "createdBy": {
+            "id": "0ad46f85-8b05-440b-a7c7-1efca7746a9d",
+            "username": "solo9ihv2v",
+            "avatar": null,
+            "firstName": "Walk",
+            "lastName": null,
+            "memberSince": "2026-12-04T21:44:55.861138+00:00"
+          },
+          "created": "2026-12-04T21:44:59.155+00:00",
+          "ended": null,
+          "currentPhase": 1,
+          "expansion": 1
+        }
+      ],
+      "hasMore": false
+    }
+  }
+}

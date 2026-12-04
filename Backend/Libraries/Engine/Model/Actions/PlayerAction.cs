@@ -49,6 +49,8 @@ namespace GaiaProject.Engine.Model.Actions
 	[JsonDerivedType(typeof(GleensBoostRangeAction), nameof(GleensBoostRangeAction))]
 	[JsonDerivedType(typeof(SpaceGiantsBuildMineAction), nameof(SpaceGiantsBuildMineAction))]
 	[JsonDerivedType(typeof(MoweydsPlacePowerRingAction), nameof(MoweydsPlacePowerRingAction))]
+	[JsonDerivedType(typeof(ChooseTinkeringTileAction), nameof(ChooseTinkeringTileAction))]
+	[JsonDerivedType(typeof(TinkeroidsUseTinkeringTileAction), nameof(TinkeroidsUseTinkeringTileAction))]
 	public abstract class PlayerAction
 	{
 		/// <summary>

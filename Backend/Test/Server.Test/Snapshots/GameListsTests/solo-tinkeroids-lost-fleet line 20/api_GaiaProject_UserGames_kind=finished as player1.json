@@ -1,0 +1,19 @@
+{
+  "storage": {
+    "recording": "solo-tinkeroids-lost-fleet",
+    "line": 20,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/UserGames?kind=finished",
+    "user": "0ad46f85-8b05-440b-a7c7-1efca7746a9d",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": []
+  }
+}
