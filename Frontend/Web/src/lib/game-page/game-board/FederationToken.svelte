@@ -1,7 +1,8 @@
 <script lang="ts" module>
 	import { FederationTokenType } from '#lib/dto/enums.js';
 
-	const WIDTH_TO_HEIGHT_RATIO = 0.816;
+	// the pictures are BGA's, 96 x 119
+	const WIDTH_TO_HEIGHT_RATIO = 96 / 119;
 	const federationTokenImages = new Map<FederationTokenType, string>([
 		[FederationTokenType.Knowledge, 'FEDknw'],
 		[FederationTokenType.Credits, 'FEDcre'],

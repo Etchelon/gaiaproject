@@ -553,8 +553,8 @@ namespace GaiaProject.Engine.Logic.Utils
 					{ Feature.BasePowerTokensIncome, 1 },
 				}
 			},
-			// LF art Races/Boards_original/Darkanians.webp: the picture is cut above the resource track, so the
-			// credits, ore and knowledge are the other implementation's, for the owner to confirm
+			// LF art Races/Boards_original/Darkanians.webp: BGA's picture of the board is cut above the resource track, so the
+			// credits, ore and knowledge are as the owner confirmed them (2026-12-05); the track drawn above it marks them
 			{
 				Race.Darkanians,
 				new Dictionary<Feature, byte>
@@ -610,8 +610,8 @@ namespace GaiaProject.Engine.Logic.Utils
 					{ Feature.BasePowerTokensIncome, 0 },
 				}
 			},
-			// LF art Races/Boards_original/Moweyds.webp: the picture is cut above the resource track, so the
-			// credits, ore and knowledge are the other implementation's, for the owner to confirm
+			// LF art Races/Boards_original/Moweyds.webp: BGA's picture of the board is cut above the resource track, so the
+			// credits, ore and knowledge are as the owner confirmed them (2026-12-05); the track drawn above it marks them
 			{
 				Race.Moweyds,
 				new Dictionary<Feature, byte>

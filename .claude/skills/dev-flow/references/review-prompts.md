@@ -54,8 +54,8 @@ Report, most severe first, each with the task number and a concrete fix:
 4. Repo rules the plan skips: a task touching an API route, a ViewModel, a
    Realtime channel or event, a C# model mapped to a table or the Supabase schema without
    the `api-contract` line; a last task other than running `local-ci`; a
-   commit message without the co-author line; a task that branches off
-   `develop/upgrade` or touches `main`.
+   commit message without the co-author line; a task that commits outside
+   the branch of `dev-flow`'s Stage 0 or touches `main`.
 5. Anything a subagent seeing only its task would misunderstand.
 End with what you verified and found correct.
 ```
@@ -64,7 +64,8 @@ End with what you verified and found correct.
 
 Use the template of superpowers:requesting-code-review
 (`code-reviewer.md`), with **Base** = the start commit recorded at Stage 0
-of `dev-flow` (`origin/main` would hand the reviewer the whole migration),
+of `dev-flow` (`origin/main` would hand the reviewer the base's own work
+too, when the branch was cut from another base),
 and append this block to "What to Check":
 
 ```

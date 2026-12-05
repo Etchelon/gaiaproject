@@ -1,7 +1,8 @@
 <script lang="ts" module>
 	import { RoundScoringTileType } from '#lib/dto/enums.js';
 
-	const WIDTH_TO_HEIGHT_RATIO = 0.876;
+	// the pictures are BGA's, 182 x 211
+	const WIDTH_TO_HEIGHT_RATIO = 182 / 211;
 	const roundScoringTileNames: Record<RoundScoringTileType, string> = {
 		[RoundScoringTileType.PointsPerTerraformingStep2]: 'RNDter',
 		[RoundScoringTileType.PointsPerResearchStep2]: 'RNDstp',

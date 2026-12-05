@@ -13,8 +13,6 @@
 
 	/** Where a board's printed spaces lie, in fractions of the board's width and height (the track's in % of the width) */
 	interface BoardLayout {
-		/** the folder of the board pictures under Races/ */
-		folder: 'Boards_rework' | 'Boards_original';
 		widthToHeightRatio: number;
 		/** a token on the space qty, moved by offset to keep two tokens on one space apart, is at base + offset * multiplier % */
 		resourceGeometry: Map<number, { base: number; multiplier: number }>;
@@ -29,59 +27,13 @@
 		gfgaSpacing: number;
 	}
 
-	// the base factions' reworked boards
-	const rework: BoardLayout = {
-		folder: 'Boards_rework',
-		widthToHeightRatio: 1.577,
-		resourceGeometry: new Map([
-			[0, { base: 5, multiplier: 1 }],
-			[1, { base: 13, multiplier: 0.5 }],
-			[2, { base: 19, multiplier: 0.5 }],
-			[3, { base: 25, multiplier: 0.5 }],
-			[4, { base: 32, multiplier: 0.5 }],
-			[5, { base: 38, multiplier: 0.5 }],
-			[6, { base: 44, multiplier: 0.5 }],
-			[7, { base: 50.5, multiplier: 0.5 }],
-			[8, { base: 56.5, multiplier: 0.5 }],
-			[9, { base: 62.5, multiplier: 0.5 }],
-			[10, { base: 69.5, multiplier: 0.5 }],
-			[11, { base: 75, multiplier: 0.5 }],
-			[12, { base: 80, multiplier: 0.5 }],
-			[13, { base: 85, multiplier: 0.5 }],
-			[14, { base: 89.5, multiplier: 0.5 }],
-			[15, { base: 94.5, multiplier: 0.5 }]
-		]),
-		resourcesH: 0.055,
-		tokenTop: 15,
-		buildingGeometries: {
-			mine: { w: 0.0381, h: 0.085, x: 0.1315, y: 0.865, spacing: 0.0502 },
-			ts: { w: 0.0381, h: 0.0984, x: 0.1315, y: 0.68, spacing: 0.0502 },
-			rl: { w: 0.0623, h: 0.0984, x: 0.4758, y: 0.68, spacing: 0.0727 },
-			pi: { w: 0.083, h: 0.1311, x: 0.1384, y: 0.459 },
-			piBescods: { w: 0.083, h: 0.1311, x: 0.45, y: 0.459 },
-			piAsAmbas: { w: 0.08, h: 0.098, x: 0.235, y: 0.4875 },
-			piAsFiraks: { w: 0.08, h: 0.098, x: 0.2075, y: 0.49 },
-			piAsIvits: { w: 0.07, h: 0.098, x: 0.2375, y: 0.48 },
-			acl: { w: 0.0692, h: 0.153, x: 0.4814, y: 0.4481 },
-			aclBescods: { w: 0.0692, h: 0.153, x: 0.11, y: 0.4481 },
-			acr: { w: 0.0692, h: 0.153, x: 0.5955, y: 0.4481 },
-			acrBescods: { w: 0.0692, h: 0.153, x: 0.22, y: 0.4481 },
-			acrAs: { w: 0.06, h: 0.098, x: 0.61, y: 0.5 },
-			acrAsBescods: { w: 0.06, h: 0.098, x: 0.24, y: 0.5 },
-			gf: { w: 0.0623, h: 0.0984, x: 0.75, y: 0.305, spacing: 0.0775 },
-			raceAsBescods: { w: 0.07, h: 0.098, x: 0.885, y: 0.1675 },
-			// the box of the planetary institute's ability on the Lantids' board, which their adjustment tile covers
-			lantidsInstitute: { w: 0.197, h: 0.16, x: 0.136, y: 0.446 }
-		},
-		gfgaX: 0.01,
-		gfgaY: 0.01,
-		gfgaSpacing: 0.085
-	};
-
-	// the original boards of the Lost Fleet's new factions, measured on Boards_original/Tinkeroids.webp (2000 x 1267)
-	const original: BoardLayout = {
-		folder: 'Boards_original',
-		widthToHeightRatio: 1.5785,
+	// Every faction's original board, Races/Boards_original/<Race>.webp (1132 x 717): BGA's picture of the printed board
+	// (1114 x 635, at x 10, y 75) under the resource track cut from the scan of the Tinkeroids' board, with the faction's own
+	// starting marks on it. The places were measured on the Tinkeroids' scan, which the pictures keep the shape of; the
+	// boxes that only some factions have were measured on their own pictures (an orange action octagon's box is centred on
+	// it and about 1.14 times as wide and 1.03 times as high, as piAsMoweyds is)
+	const layout: BoardLayout = {
+		widthToHeightRatio: 1132 / 717,
 		resourceGeometry: new Map([
 			[0, { base: 4.5, multiplier: 1 }],
 			[1, { base: 12.8, multiplier: 0.5 }],
@@ -106,21 +58,31 @@
 			mine: { w: 0.03, h: 0.075, x: 0.1365, y: 0.865, spacing: 0.05 },
 			ts: { w: 0.03, h: 0.08, x: 0.1375, y: 0.685, spacing: 0.05 },
 			rl: { w: 0.055, h: 0.085, x: 0.4775, y: 0.685, spacing: 0.075 },
-			// on the institute's income (4 power, 1 power token), as on the reworked boards
+			// on the institute's income (4 power, 1 power token)
 			pi: { w: 0.085, h: 0.11, x: 0.14, y: 0.475 },
 			acl: { w: 0.07, h: 0.14, x: 0.485, y: 0.445 },
 			acr: { w: 0.07, h: 0.14, x: 0.6025, y: 0.445 },
 			acrAs: { w: 0.05, h: 0.09, x: 0.611, y: 0.5 },
+			// the Bescods print their institute where the others print the academies, and the academies on the left
+			piBescods: { w: 0.085, h: 0.11, x: 0.4516, y: 0.475 },
+			aclBescods: { w: 0.07, h: 0.14, x: 0.1136, y: 0.445 },
+			acrBescods: { w: 0.07, h: 0.14, x: 0.227, y: 0.445 },
+			acrAsBescods: { w: 0.05, h: 0.09, x: 0.2364, y: 0.5 },
+			// the Bescods' race action, the orange octagon right of their portrait (x 0.809, y 0.156, w 0.097, h 0.107)
+			raceAsBescods: { w: 0.1108, h: 0.1106, x: 0.8024, y: 0.1546 },
+			// the institute actions, on the orange octagon of the institute's box (x 0.230, y 0.455, w 0.128, h 0.146 on
+			// the Ambas' board; the Firaks' and the Ivits' octagons lie in the same box)
+			piAsAmbas: { w: 0.146, h: 0.1508, x: 0.2207, y: 0.4525 },
+			piAsFiraks: { w: 0.146, h: 0.1508, x: 0.2207, y: 0.4525 },
+			piAsIvits: { w: 0.146, h: 0.1508, x: 0.2207, y: 0.4525 },
 			gf: { w: 0.05, h: 0.08, x: 0.781, y: 0.316, spacing: 0.0775 },
-			// the Moweyds' institute action (the orange octagon with a ring), measured on their cut picture and carried onto the
-			// pair's board through cutBoardBox: the octagon is at x 0.229, y 0.446, w 0.128, h 0.163 of the board. The box is
-			// centred on it and sized as the reworked boards' piAsAmbas box is to the Ambas' octagon (about 1.14 times as
-			// wide, 1.03 times as high). Checked on screen in slice 7c's look (game AA): the used action's token sits inside the
+			// the Moweyds' institute action (the orange octagon with a ring): the octagon is at x 0.229, y 0.446, w 0.128,
+			// h 0.163 of the board. Checked on screen in slice 7c's look (game AA): the used action's token sits inside the
 			// octagon, centred on it, the orange rim showing round it, so the values stay
 			piAsMoweyds: { w: 0.146, h: 0.168, x: 0.22, y: 0.444 },
 			// the Tinkeroids' tinkering tile (LF p.13, "Place it on your Faction board"), over the orange octagon of their
-			// institute's box, measured at x 0.2585-0.3575, y 0.4515-0.600 of the board: the tile's picture (322 x 285) has
-			// its orange part at x 54-290, y 45-257, so the picture drawn with that part over the octagon lies here. Checked on
+			// institute's box, measured at x 0.2585-0.3575, y 0.4515-0.600 of the board: the tile's picture (156 x 138) has
+			// its orange part at x 24-141, y 15-125, so the picture drawn with that part over the octagon lies here. Checked on
 			// screen in slice 7d's look (game AD): the tile lies on the institute's orange octagon and fills its box, so the
 			// values stay
 			tinkeringTile: { w: 0.135, h: 0.189, x: 0.236, y: 0.422 },
@@ -129,32 +91,17 @@
 			// action's token sits inside the tile's octagon, centred on it, the orange rim showing round it, so the values stay
 			piAsTinkeroids: { w: 0.113, h: 0.153, x: 0.252, y: 0.449 },
 			// the three square spaces of the terraforming column, where the Moweyds and the Tinkeroids put their 3-step types
-			threeStep: { w: 0.022, h: 0.035, x: 0.7458, y: 0.5705, spacing: 0.03275 }
+			threeStep: { w: 0.022, h: 0.035, x: 0.7458, y: 0.5705, spacing: 0.03275 },
+			// the box of the planetary institute's ability on the Lantids' board (x 0.137-0.359, its frame to 0.369; y 0.446 to
+			// 0.605), which their adjustment tile covers: as high as the box, as wide as the tile's picture (268 x 120) is for
+			// that height
+			lantidsInstitute: { w: 0.2263, h: 0.16, x: 0.136, y: 0.446 }
 		},
 		// the green Gaia area of the power cycle
 		gfgaX: 0.08,
 		gfgaY: 0.1,
 		gfgaSpacing: 0.06
 	};
-
-	// one table per board: the four new factions' printed spaces lie in the same places today, so they share one
-	const boardLayouts = new Map<Race, BoardLayout>([
-		[Race.Darkanians, original],
-		[Race.Tinkeroids, original],
-		[Race.Moweyds, original],
-		[Race.SpaceGiants, original]
-	]);
-	const boardLayoutOf = (race: Race) => boardLayouts.get(race) ?? rework;
-
-	// The Darkanians' and the Moweyds' pictures are cut above their name: until scans of the whole boards exist, they lie
-	// over the whole board of their pair, whose resource track shows above them. The box (fractions of the board) is where
-	// the cut picture's spaces fall on the pair's: it was fitted on both pairs alike, and its height follows from the
-	// picture's own ratio.
-	const cutBoardBox = { top: 0.1042, left: 0.009, width: 0.984 };
-	const cutBoards = new Map<Race, Race>([
-		[Race.Darkanians, Race.Tinkeroids],
-		[Race.Moweyds, Race.SpaceGiants]
-	]);
 
 	//#endregion
 
@@ -169,13 +116,13 @@
 		}
 	};
 
-	const resourceX = (layout: BoardLayout, qty: number, offset = 0) => {
+	const resourceX = (qty: number, offset = 0) => {
 		const { base, multiplier } = layout.resourceGeometry.get(qty) ?? { base: 0, multiplier: 0 };
 		return `${base + offset * multiplier}%`;
 	};
 
 	// no style for a space the layout does not have
-	const boardElementStyle = (layout: BoardLayout, type: string, left?: number) => {
+	const boardElementStyle = (type: string, left?: number) => {
 		const geometry = layout.buildingGeometries[type];
 		if (!geometry) {
 			return undefined;
@@ -189,17 +136,15 @@
 	};
 
 	// the n-th of the buildings still on the board, counted from the right (the board fills from the left)
-	const remainingBuildingStyle = (layout: BoardLayout, type: 'ts' | 'rl' | 'mine', max: number, n: number) =>
+	const remainingBuildingStyle = (type: 'ts' | 'rl' | 'mine', max: number, n: number) =>
 		boardElementStyle(
-			layout,
 			type,
 			(layout.buildingGeometries[type].x + (layout.buildingGeometries[type].spacing ?? 0) * (max - 1 - n)) * 100
 		);
 
 	// the n-th of the square spaces of the terraforming column
-	const threeStepStyle = (layout: BoardLayout, n: number) =>
+	const threeStepStyle = (n: number) =>
 		boardElementStyle(
-			layout,
 			'threeStep',
 			(layout.buildingGeometries.threeStep.x + (layout.buildingGeometries.threeStep.spacing ?? 0) * n) * 100
 		);
@@ -212,15 +157,16 @@
 	import ActionSpace from '../ActionSpace.svelte';
 	import Building from '../map/hex/Building.svelte';
 	import ResourceToken from '../ResourceToken.svelte';
+	import { getGamePageContext } from '../../GamePage.context.js';
 
 	let { player }: { player: PlayerInGameDto } = $props();
 
+	const { store } = getGamePageContext();
+
 	const isBescods = $derived(player?.raceId === Race.Bescods);
 	const race = $derived(player?.raceId ?? Race.None);
-	const layout = $derived(boardLayoutOf(race));
-	// the base factions' boards carry no data-faction-board: their markup stays as it was
+	// only the new factions' boards carry data-faction-board, which the walk checks
 	const newFaction = $derived(isNewFaction(race));
-	const pairBoard = $derived(cutBoards.get(race));
 	const piActionKey = $derived(
 		race === Race.Ambas
 			? 'piAsAmbas'
@@ -230,51 +176,40 @@
 					? 'piAsMoweyds'
 					: race === Race.Tinkeroids
 						? 'piAsTinkeroids'
-						: 'piAsIvits'
+						: race === Race.Ivits
+							? 'piAsIvits'
+							: 'none'
 	);
 </script>
 
 {#if player?.state}
 	<div style={withAspectRatioW(layout.widthToHeightRatio)}>
 		<div class="wh-full absolute top-0 left-0 flex items-center justify-center">
-			{#if pairBoard}
-				<img class="wh-full" src={assetUrl(`Races/${layout.folder}/${getRaceBoard(pairBoard)}`)} alt="" />
-				<img
-					class="cut-board"
-					style:top={`${cutBoardBox.top * 100}%`}
-					style:left={`${cutBoardBox.left * 100}%`}
-					style:width={`${cutBoardBox.width * 100}%`}
-					src={assetUrl(`Races/${layout.folder}/${getRaceBoard(race)}`)}
-					alt=""
-					data-faction-board={race}
-				/>
-			{:else}
-				<img
-					class="wh-full"
-					src={assetUrl(`Races/${layout.folder}/${getRaceBoard(player.raceId)}`)}
-					alt=""
-					data-faction-board={newFaction ? race : undefined}
-				/>
-			{/if}
+			<img
+				class="wh-full"
+				src={assetUrl(getRaceBoard(race, store.game.expansion))}
+				alt=""
+				data-faction-board={newFaction ? race : undefined}
+			/>
 			<div class="absolute top-0 left-0 w-full" style:height={`${layout.resourcesH * 100}%`}>
-				<div class="token" style:top={`${layout.tokenTop}%`} style:left={resourceX(layout, player.state.resources.ores, -1)}>
+				<div class="token" style:top={`${layout.tokenTop}%`} style:left={resourceX(player.state.resources.ores, -1)}>
 					<ResourceToken type="Ores" />
 				</div>
-				<div class="token" style:top={`${layout.tokenTop}%`} style:left={resourceX(layout, player.state.resources.knowledge)}>
+				<div class="token" style:top={`${layout.tokenTop}%`} style:left={resourceX(player.state.resources.knowledge)}>
 					<ResourceToken type="Knowledge" />
 				</div>
-				<div class="token" style:top={`${layout.tokenTop}%`} style:left={resourceX(layout, Math.min(player.state.resources.credits, 15), 1)}>
+				<div class="token" style:top={`${layout.tokenTop}%`} style:left={resourceX(Math.min(player.state.resources.credits, 15), 1)}>
 					<ResourceToken type="Credits" />
 				</div>
 				{#if player.state.resources.credits > 15}
-					<div class="token" style:top={`${layout.tokenTop}%`} style:left={resourceX(layout, player.state.resources.credits - 15, -2)}>
+					<div class="token" style:top={`${layout.tokenTop}%`} style:left={resourceX(player.state.resources.credits - 15, -2)}>
 						<ResourceToken type="Credits" />
 					</div>
 				{/if}
 			</div>
 			<!-- only the Bescods' race action lies on the faction board: the Gleens' and the Space Giants' are on their Exploration boards (Ships.svelte) -->
 			{#if player.state.raceActionSpace && isBescods}
-				<div class="action-space" style={boardElementStyle(layout, 'raceAsBescods')}>
+				<div class="action-space" style={boardElementStyle('raceAsBescods')}>
 					<ActionSpace space={player.state.raceActionSpace} />
 				</div>
 			{/if}
@@ -282,7 +217,7 @@
 			{#if player.state.lantidsInstituteTile != null}
 				<img
 					class="lantids-institute"
-					style={boardElementStyle(layout, 'lantidsInstitute')}
+					style={boardElementStyle('lantidsInstitute')}
 					src={assetUrl(lantidsInstituteTiles[player.state.lantidsInstituteTile].picture)}
 					alt=""
 					title={lantidsInstituteTiles[player.state.lantidsInstituteTile].title}
@@ -290,13 +225,13 @@
 				/>
 			{/if}
 			{#if !player.state.buildings.planetaryInstitute}
-				<div class="action-space" style={boardElementStyle(layout, isBescods ? 'piBescods' : 'pi')}>
+				<div class="action-space" style={boardElementStyle(isBescods ? 'piBescods' : 'pi')}>
 					<Building type={BuildingType.PlanetaryInstitute} raceId={race} />
 				</div>
 			{/if}
 			<!-- the Tinkeroids' tile of this round, under their institute's action; tile 0 is a tile like any other: != null -->
 			{#if player.state.currentTinkeringTile != null && layout.buildingGeometries.tinkeringTile}
-				<div class="tinkering-tile" style={boardElementStyle(layout, 'tinkeringTile')} data-tinkering-tile={player.state.currentTinkeringTile}>
+				<div class="tinkering-tile" style={boardElementStyle('tinkeringTile')} data-tinkering-tile={player.state.currentTinkeringTile}>
 					<img
 						class="wh-full"
 						src={assetUrl(`Races/Tinkering/${tinkeringTileFile(player.state.currentTinkeringTile)}.webp`)}
@@ -310,39 +245,39 @@
 				<!-- data-institute-action for the Moweyds and the Tinkeroids only, so that the base boards' markup stays as it was -->
 				<div
 					class="action-space"
-					style={boardElementStyle(layout, piActionKey)}
+					style={boardElementStyle(piActionKey)}
 					data-institute-action={race === Race.Moweyds || race === Race.Tinkeroids ? race : undefined}
 				>
 					<ActionSpace space={player.state.planetaryInstituteActionSpace} />
 				</div>
 			{/if}
 			{#if !player.state.buildings.academyLeft}
-				<div class="action-space" style={boardElementStyle(layout, isBescods ? 'aclBescods' : 'acl')}>
+				<div class="action-space" style={boardElementStyle(isBescods ? 'aclBescods' : 'acl')}>
 					<Building type={BuildingType.AcademyLeft} raceId={race} />
 				</div>
 			{/if}
 			{#if !player.state.buildings.academyRight}
-				<div class="action-space" style={boardElementStyle(layout, isBescods ? 'acrBescods' : 'acr')}>
+				<div class="action-space" style={boardElementStyle(isBescods ? 'acrBescods' : 'acr')}>
 					<Building type={BuildingType.AcademyRight} raceId={race} />
 				</div>
 			{/if}
 			{#if player.state.rightAcademyActionSpace}
-				<div class="action-space" style={boardElementStyle(layout, isBescods ? 'acrAsBescods' : 'acrAs')}>
+				<div class="action-space" style={boardElementStyle(isBescods ? 'acrAsBescods' : 'acrAs')}>
 					<ActionSpace space={player.state.rightAcademyActionSpace} />
 				</div>
 			{/if}
 			{#each { length: 4 - player.state.buildings.tradingStations }, n (n)}
-				<div class="building-wrapper" style={remainingBuildingStyle(layout, 'ts', 4, n)}>
+				<div class="building-wrapper" style={remainingBuildingStyle('ts', 4, n)}>
 					<Building type={BuildingType.TradingStation} raceId={race} />
 				</div>
 			{/each}
 			{#each { length: 3 - player.state.buildings.researchLabs }, n (n)}
-				<div class="building-wrapper" style={remainingBuildingStyle(layout, 'rl', 3, n)}>
+				<div class="building-wrapper" style={remainingBuildingStyle('rl', 3, n)}>
 					<Building type={BuildingType.ResearchLab} raceId={race} />
 				</div>
 			{/each}
 			{#each { length: 8 - player.state.buildings.mines }, n (n)}
-				<div class="building-wrapper" style={remainingBuildingStyle(layout, 'mine', 8, n)}>
+				<div class="building-wrapper" style={remainingBuildingStyle('mine', 8, n)}>
 					<Building type={BuildingType.Mine} raceId={race} />
 				</div>
 			{/each}
@@ -363,7 +298,7 @@
 				{#each player.state.threeStepPlanetTypes as type, n (n)}
 					<img
 						class="three-step-type"
-						style={threeStepStyle(layout, n)}
+						style={threeStepStyle(n)}
 						src={assetUrl(`Markers/Planets/${PlanetType[type]}.webp`)}
 						alt={PlanetType[type]}
 						title="3 terraforming steps (the terraforming board, LF p.8)"
@@ -379,13 +314,6 @@
 	.token {
 		position: absolute;
 		width: 3%;
-	}
-
-	/* a cut board over the whole board of its pair, its height following its picture */
-	.cut-board {
-		position: absolute;
-		height: auto;
-		pointer-events: none;
 	}
 
 	/* no pointer-events: none here, so that the title shows on hover */

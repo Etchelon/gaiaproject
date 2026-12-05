@@ -404,8 +404,8 @@ const NEW_FACTIONS = [DARKANIANS, TINKEROIDS, MOWEYDS, SPACE_GIANTS];
 export const holdsNewFaction = (game) => (game.players ?? []).some((pl) => NEW_FACTIONS.includes(pl.raceId));
 const RESEARCH_AREAS = ["terraformation", "navigation", "artificialIntelligence", "gaiaformation", "economy", "science"];
 // What the new factions' boards print, with the bonus of their starting levels (LF art Races/Boards_original/<faction>.webp;
-// Navigation 1 adds a Q.I.C., RB p.6). The Darkanians' and the Moweyds' credits, ore and knowledge are provisional: their
-// pictures are cut above the resource track, and these are the other implementation's values until the owner's scans come
+// Navigation 1 adds a Q.I.C., RB p.6). The Darkanians' and the Moweyds' credits, ore and knowledge are as the owner
+// confirmed them (2026-12-05): BGA's pictures of their boards are cut above the resource track
 const NEW_FACTION_START = {
   [DARKANIANS]: { credits: 15, ores: 7, knowledge: 3, qic: 2, bowl1: 4, bowl2: 2, levels: ["navigation", "economy"] },
   [TINKEROIDS]: { credits: 15, ores: 4, knowledge: 2, qic: 1, bowl1: 4, bowl2: 2, levels: ["science"] },

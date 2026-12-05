@@ -61,7 +61,7 @@ If applying a fix makes another comment moot (e.g., a structural change obsolete
 
 ## Phase 4 — Commit
 
-Make one bundled commit for all fixes, locally, before verifying: the `local-ci` skill refuses a dirty tree. Commit on the pull request's own branch (`develop/upgrade` for the migration's pull request), never on a new one. Commit message should describe the change in the code, not the review mechanics. Prefer "fix race in token refresh" over "address Copilot feedback". Follow the project's commit conventions (check recent `git log -3`, which shows the trailers too) and end with the co-author line the session's attribution gives.
+Make one bundled commit for all fixes, locally, before verifying: the `local-ci` skill refuses a dirty tree. Commit on the pull request's own branch, never on a new one. Commit message should describe the change in the code, not the review mechanics. Prefer "fix race in token refresh" over "address Copilot feedback". Follow the project's commit conventions (check recent `git log -3`, which shows the trailers too) and end with the co-author line the session's attribution gives.
 
 ## Phase 5 — Verify locally
 
@@ -108,9 +108,9 @@ Call out anything surprising: a bot that made the same mistake three times, a pa
 
 ## Edge cases
 
-- **No PR on the branch.** Stop and tell the user. Don't guess. While the migration runs there is usually none: work lands on `develop/upgrade` without a pull request, and the only one is the migration's own, opened at Stage 4 of `dev-flow`.
+- **No PR on the branch.** Stop and tell the user. Don't guess. A branch gets its pull request at Stage 4 of `dev-flow`, only when the user asks for it.
 - **Many comments (20+).** Ask the user whether to triage everything up front, or to batch it (e.g., file-by-file).
 - **Comments on stale commits.** GitHub marks these "outdated" — usually the underlying issue either got fixed by unrelated changes or still stands. Check the current code before deciding; don't blindly dismiss as stale.
 - **GitHub "suggested change" blocks.** Apply these via normal file edits — don't try to commit the suggestion through the web UI since you're not in a browser.
 - **The PR isn't yours.** You're still processing comments on behalf of whoever is. Don't impersonate; the replies go under the authenticated `gh` user. If that's wrong for the situation, surface it to the user first.
-- **CI checks diverge from local ones.** The `CI` workflow (jobs `Frontend` and `Backend`) runs on the pull request to `main`, and Vercel builds a preview; read their state with `gh pr checks`. `main`'s protection requires `Frontend` and `Backend`. Run `local-ci`, note what it does not cover, and let the user decide whether to wait on CI before you reply.
+- **CI checks diverge from local ones.** The `CI` workflow (jobs `Frontend` and `Backend`) runs only on a pull request to `main`, and Vercel builds a preview of it; a pull request into another base gets neither; read their state with `gh pr checks`. `main`'s protection requires `Frontend` and `Backend`. Run `local-ci`, note what it does not cover, and let the user decide whether to wait on CI before you reply.

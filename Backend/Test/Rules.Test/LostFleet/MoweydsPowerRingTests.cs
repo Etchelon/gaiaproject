@@ -411,8 +411,8 @@ namespace Rules.Test.LostFleet
 		public void ARollbackReplaysTheRing()
 		{
 			// A rollback replays the stored moves from the game's start without validation, and nothing Edit arranged is in
-			// that start: the Moweyds pay with what they start with, 15 credits and 6 ore (LF-FACTION-04, provisional: open
-			// question 1 of the notes; when the owner gives the real numbers, check this test first). Their starting mine on I4-0
+			// that start: the Moweyds pay with what they start with, 15 credits and 6 ore (LF-FACTION-04, as the owner
+			// confirmed them, 2026-12-05). Their starting mine on I4-0
 			// becomes a trading station (2 ore and at most 6 credits, RB p.13), then their institute (6 credits and 4 ore, LF
 			// art Races/Boards_original/Moweyds.webp), after the Terrans pass; then the ring
 			var g = RuleGame.StartLostFleet(Race.Moweyds, Race.Terrans).SkipSetupWithDefaults();
