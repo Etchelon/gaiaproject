@@ -92,8 +92,9 @@
 			piAsTinkeroids: { w: 0.113, h: 0.153, x: 0.252, y: 0.449 },
 			// the three square spaces of the terraforming column, where the Moweyds and the Tinkeroids put their 3-step types
 			threeStep: { w: 0.022, h: 0.035, x: 0.7458, y: 0.5705, spacing: 0.03275 },
-			// the box of the planetary institute's ability on the Lantids' board, which their adjustment tile covers
-			lantidsInstitute: { w: 0.197, h: 0.16, x: 0.136, y: 0.446 }
+			// the box of the planetary institute's ability on the Lantids' board (x 0.137-0.367, y 0.446-0.605), which their
+			// adjustment tile covers: as high as the box, as wide as the tile's picture (268 x 120) is for that height
+			lantidsInstitute: { w: 0.2263, h: 0.16, x: 0.136, y: 0.446 }
 		},
 		// the green Gaia area of the power cycle
 		gfgaX: 0.08,
@@ -163,7 +164,7 @@
 
 	const isBescods = $derived(player?.raceId === Race.Bescods);
 	const race = $derived(player?.raceId ?? Race.None);
-	// the base factions' boards carry no data-faction-board: their markup stays as it was
+	// only the new factions' boards carry data-faction-board, which the walk checks
 	const newFaction = $derived(isNewFaction(race));
 	const piActionKey = $derived(
 		race === Race.Ambas
