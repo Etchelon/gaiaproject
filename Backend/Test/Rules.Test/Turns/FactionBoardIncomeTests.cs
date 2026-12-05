@@ -13,10 +13,10 @@ namespace Rules.Test.Turns
 	/// <summary>
 	/// Phase I, the income each faction board prints (RB p.10, p.13, p.20), one Theory per family: base income, planetary
 	/// institute, trading stations, research labs, mines. The values are read on the scans of the printed faction boards,
-	/// Frontend/Web/static/assets/Resources/Races/Boards_original/&lt;Race&gt;.webp, and for the Firaks, who have no scan
-	/// there, on the redrawn Frontend/Web/static/assets/Resources/Races/Boards_rework/Firaks.webp. The standard board prints
-	/// a base income of 1 ore (left of the mines) and 1 knowledge (left of the research labs); 1, 1, nothing, then 1 ore
-	/// under each of the eight mines; 3, 4, 4 and 5 credits under the trading stations; 1 knowledge under each research lab;
+	/// Frontend/Web/static/assets/Resources/Races/Boards_original/&lt;Race&gt;.webp (BGA's pictures of them now), and for the
+	/// Firaks, who had no scan there, on the redrawn Races/Boards_rework/Firaks.webp (removed since; git history keeps
+	/// it). The standard board prints a base income of 1 ore (left of the mines) and 1 knowledge (left of the research
+	/// labs); 1, 1, nothing, then 1 ore under each of the eight mines; 3, 4, 4 and 5 credits under the trading stations; 1 knowledge under each research lab;
 	/// 4 power and 1 power token under the planetary institute. A 2-player game, the race's opponent of another colour, the
 	/// starting structures of the setup on the introductory map; structures are arranged on free planets.
 	/// </summary>
