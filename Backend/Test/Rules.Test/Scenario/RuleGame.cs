@@ -165,9 +165,9 @@ namespace Rules.Test.Scenario
 		/// <summary>
 		/// StartLostFleetSolo with more of the setup named: dictate changes the setup the helper would send (the person's
 		/// faction, the map of Boards.LostFleet(1), the Eclipse for the Automa, Boards.LostFleetShips(1), and the pieces of
-		/// StartLostFleet but the artifacts) before the game is created.
+		/// StartLostFleet but the artifacts) before the game is created. The Automa plays at the level named.
 		/// </summary>
-		public static RuleGame StartLostFleetSolo(Action<DictatedSetup> dictate, Race person, Race automa)
+		public static RuleGame StartLostFleetSolo(Action<DictatedSetup> dictate, Race person, Race automa, AutomaDifficulty difficulty = AutomaDifficulty.Automa)
 		{
 			var options = new GameOptions
 			{
@@ -178,7 +178,7 @@ namespace Rules.Test.Scenario
 				Auction = false,
 				RotateSectorsInSetup = false,
 				StartingVPs = 10,
-				Automa = new AutomaOptions { Faction = automa, Difficulty = AutomaDifficulty.Automa },
+				Automa = new AutomaOptions { Faction = automa, Difficulty = difficulty },
 			};
 			var command = new CreateGameCommand
 			{

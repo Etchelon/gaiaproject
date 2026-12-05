@@ -65,6 +65,16 @@ namespace Engine.Test.Logic.Automa
 			Assert.Equal(new[] { 2, 3 }, AutomaSelection.Prefer(new[] { 1, 2, 3 }, x => x >= 2));
 			Assert.Equal(new[] { 3, 3 }, AutomaSelection.Fewest(new[] { 5, 3, 3, 4 }, x => x));
 			Assert.Equal(new[] { 5, 3 }, AutomaSelection.Fewest(new[] { 5, 3 }, _ => (int?)null));
+			Assert.Empty(AutomaSelection.Fewest(new int[0], x => x));
+		}
+
+		[Fact]
+		public void MostKeepsTheLargestAndIgnoresNull()
+		{
+			int?[] keys = { 1, 3, 3, null };
+			Assert.Equal(new[] { 1, 2 }, AutomaSelection.Most(new[] { 0, 1, 2, 3 }, i => keys[i]));
+			Assert.Equal(new[] { 5, 3 }, AutomaSelection.Most(new[] { 5, 3 }, _ => (int?)null));
+			Assert.Empty(AutomaSelection.Most(new int[0], x => x));
 		}
 	}
 }

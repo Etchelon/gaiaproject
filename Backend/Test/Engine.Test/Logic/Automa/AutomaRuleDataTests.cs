@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Automa;
@@ -119,8 +120,12 @@ namespace Engine.Test.Logic.Automa
 			Assert.Equal(new[] { 1, 2, 4, 5, 7, 9, 13, 15 }, AutomaRules.StartingCards(AutomaDifficulty.Alptrauma));
 			Assert.Equal(new[] { 2 }, AutomaRules.RemovedCards(AutomaDifficulty.Automalein));
 			Assert.Empty(AutomaRules.RemovedCards(AutomaDifficulty.Ultoma));
-			Assert.Equal(0, AutomaRules.StartingVp(AutomaDifficulty.Automalein));
-			Assert.Equal(10, AutomaRules.StartingVp(AutomaDifficulty.Alptrauma));
+			Assert.Equal(0, AutomaRules.StartingVp(AutomaDifficulty.Automalein, Expansion.None));
+			Assert.Equal(10, AutomaRules.StartingVp(AutomaDifficulty.Alptrauma, Expansion.None));
+			// Automa spec §1: the base game's starting VP by level
+			Assert.Equal(new[] { 0, 10, 10, 10, 10 }, Enum.GetValues<AutomaDifficulty>().Select(d => AutomaRules.StartingVp(d, Expansion.None)));
+			// LF p.12: the Lost Fleet's
+			Assert.Equal(new[] { 0, 15, 20, 25, 10 }, Enum.GetValues<AutomaDifficulty>().Select(d => AutomaRules.StartingVp(d, Expansion.LostFleet)));
 			Assert.Equal(4, AutomaRules.WithDifficulty(3, AutomaDifficulty.Alptrauma));
 			Assert.Equal(0, AutomaRules.WithDifficulty(0, AutomaDifficulty.Alptrauma));
 			Assert.Equal(3, AutomaRules.WithDifficulty(3, AutomaDifficulty.Ultoma));

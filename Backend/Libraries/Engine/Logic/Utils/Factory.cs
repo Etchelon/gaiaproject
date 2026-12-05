@@ -111,13 +111,13 @@ namespace GaiaProject.Engine.Logic.Utils
 			return BaseFactionChanges.AtStart(race, state, expansion);
 		}
 
-		public static PlayerState InitialAutomaState(Race faction, AutomaDifficulty difficulty)
+		public static PlayerState InitialAutomaState(Race faction, AutomaDifficulty difficulty, Expansion expansion)
 		{
 			var setupTrack = AutomaFactions.Get(faction).SetupTrack;
 			return new PlayerState
 			{
 				CurrentRoundTurnOrder = 2,
-				Points = AutomaRules.StartingVp(difficulty),
+				Points = AutomaRules.StartingVp(difficulty, expansion),
 				ResearchAdvancements = Enum.GetValues<ResearchTrackType>()
 					.Select(track => new ResearchAdvancement { Track = track, Steps = track == setupTrack ? 1 : 0 })
 					.ToList(),

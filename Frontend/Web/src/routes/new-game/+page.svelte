@@ -67,13 +67,23 @@
 		{ race: Race.Taklons, label: 'Taklons' },
 		{ race: Race.Firaks, label: 'Firaks' }
 	];
-	const automaDifficulties: { level: AutomaDifficulty; label: string; hint: string }[] = [
+	const baseAutomaDifficulties: { level: AutomaDifficulty; label: string; hint: string }[] = [
 		{ level: AutomaDifficulty.Automalein, label: 'Automalein', hint: 'Easier: one card fewer, starts at 0 VP' },
 		{ level: AutomaDifficulty.Automa, label: 'Automa', hint: 'Standard' },
 		{ level: AutomaDifficulty.Automaechtig, label: 'Automaechtig', hint: 'One more card' },
 		{ level: AutomaDifficulty.Ultoma, label: 'Ultoma', hint: 'Two more cards' },
 		{ level: AutomaDifficulty.Alptrauma, label: 'Alptrauma', hint: 'Two more cards and +1 VP on every gain' }
 	];
+	// LF p.12: in a Lost Fleet game the Automa starts with 0, 15, 20, 25 and 10 VP by level; the decks change as in the base
+	// game. Same labels and order as the base list: the robot clicks a level by its label and reads "starts at <n> VP"
+	const lostFleetAutomaDifficulties: { level: AutomaDifficulty; label: string; hint: string }[] = [
+		{ level: AutomaDifficulty.Automalein, label: 'Automalein', hint: 'Easier: one card fewer, starts at 0 VP' },
+		{ level: AutomaDifficulty.Automa, label: 'Automa', hint: 'Standard, starts at 15 VP' },
+		{ level: AutomaDifficulty.Automaechtig, label: 'Automaechtig', hint: 'One more card, starts at 20 VP' },
+		{ level: AutomaDifficulty.Ultoma, label: 'Ultoma', hint: 'Two more cards, starts at 25 VP' },
+		{ level: AutomaDifficulty.Alptrauma, label: 'Alptrauma', hint: 'Two more cards and +1 VP on every gain, starts at 10 VP' }
+	];
+	const automaDifficulties = $derived(expansion === Expansion.LostFleet ? lostFleetAutomaDifficulties : baseAutomaDifficulties);
 	const automaFactionLabel = $derived(automaFactions.find((f) => f.race === automaFaction)?.label ?? 'Random');
 	const automaDifficultyLabel = $derived(automaDifficulties.find((x) => x.level === automaDifficulty)?.label ?? '');
 	function setSolo(on: boolean) {

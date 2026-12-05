@@ -782,3 +782,13 @@ Sources: `LF p.N` is the rulebook of the expansion (English, v1.0, 2024); `LF ar
 | LF-FACTION-20 | The Moweyds' planetary institute: once a round, as an action, one of their 6 power rings on a planet of theirs without one; the structure's power value rises by 2 | LF p.2; LF p.13 | tested |
 | LF-FACTION-21 | The Tinkeroids choose one of their tinkering tiles at the start of each round, three for rounds 1-3 and three for rounds 4-6, each used once and removed at the end of its round | LF p.2; LF p.13; LF art Races/Tinkering | tested |
 | LF-FACTION-22 | The Tinkeroids' planetary institute: once a round, the action of their current tinkering tile as an action | LF p.13 | tested |
+
+### Automa
+
+| Id | Rule | Source | Status |
+|----|------|--------|--------|
+| LF-AUTOMA-01 | In a Lost Fleet game the Automa starts with 0 VP at Automalein, 15 at Automa, 20 at Automächtig, 25 at Ultoma and 10 at Alptrauma; the levels change its deck as in the base game | LF p.12 | tested |
+| LF-AUTOMA-02 | When the support card names the final scoring tile "most asteroids", the Automa's mine prefers (i) asteroids, then (ii) the planets closest to an uncolonized asteroid, in its tiebreak 3b | LF p.12 | tested |
+| LF-AUTOMA-03 | When the support card names the final scoring tile "most deep space sectors", the Automa's mine prefers (i) planets in deep space sectors where it has no colonized planet, then (ii) the planets closest to an uncolonized planet in such a sector, in its tiebreak 3b | LF p.12 | tested |
+| LF-AUTOMA-04 | With the final scoring tile for the longest distance between the planetary institute and an academy in play, the Automa upgrading a mine to a trading station, once it has its planetary institute and no academy, takes the mine farthest from its institute, before the base game's tiebreaks; the Firaks' faction action too | LF p.12; author's call 3 | tested |
+| LF-AUTOMA-05 | With that tile in play, the Automa upgrading a trading station to a research lab takes the trading station farthest from its planetary institute, before the base game's tiebreaks; the Firaks' faction action too | LF p.12; author's call 3 | tested |

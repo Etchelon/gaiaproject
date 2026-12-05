@@ -1,6 +1,7 @@
 // The solo browser walk: one player signs in, creates a game against the Automa on the new-game form (Automa faction
-// Random, difficulty as preset, factions Random), then plays the setup and STEPS turns of the rounds (8 by default). The
-// server plays the Automa's turns itself, so after each move the walk waits until the turn comes back to the player.
+// Random, difficulty WALK_AUTOMA_DIFFICULTY, factions Random), then plays the setup and STEPS turns of the rounds (8 by
+// default). The server plays the Automa's turns itself, so after each move the walk waits until the turn comes back to the
+// player.
 // Needs what pnpm walk needs (walk.mjs: the local Supabase, the API on WALK_API_URL, the website on WALK_APP_URL).
 // Usage: pnpm walk:solo. WALK_EXPANSION=lost-fleet creates a Lost Fleet game. WALK_FULL=1 plays on until the game is over
 // (at most 400 turns) and prints the scores. Its turns are logged live to .walk/solo.log.
@@ -100,6 +101,14 @@
 // the walk checks, within 10 s, that the game's log holds the institute's "gains 2 credits, 1 knowledge (Planetary
 // Institute)" for that move, or else that the credits the mine left are 2 higher. It logs "darkanians institute: +2
 // credits +1 knowledge on <hex>"; a miss is an ERROR line, and the walk fails when no gain was ever seen.
+// WALK_AUTOMA_DIFFICULTY=<0..4> (an AutomaDifficulty number: 0 Automalein, 1 Automa, 2 Automaechtig, 3 Ultoma, 4 Alptrauma;
+// 1 without it; another value exits 2): the Automa's level, sent by the API with WALK_SETUP, else clicked on the form in the
+// radiogroup "Difficulty". On the form the walk then reads the hints of all five levels, each word for word: in a Lost Fleet
+// game the Lost Fleet's, which say "starts at <n> VP" with that level's VP (LF p.12), in a base game the base game's; it
+// logs "difficulty hint: 5 checked". Right after the game is created it checks that the Automa has that level and its
+// starting VP (Automa spec §1 in a base game, LF p.12 in a Lost Fleet game) and logs "automa start: <level>, <n> VP
+// checked". A miss of either is an ERROR line. At the end of a whole game it prints, for information only, the Automa's
+// counts on the two final tiles and its structures by kind.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -196,6 +205,30 @@ if (expectAutomaExplored !== null && !(Number.isInteger(expectAutomaExplored) &&
   console.error("walk:solo: WALK_EXPECT_AUTOMA_EXPLORED takes a number of ships, not " + JSON.stringify(process.env.WALK_EXPECT_AUTOMA_EXPLORED));
   process.exit(2);
 }
+// the Automa's level, an AutomaDifficulty number; 0 (Automalein) is a level, so the value is never read with ||. Only one
+// digit from 0 to 4 is taken: Number() alone would also take "1.0", "0x1" or "1e0"
+const automaDifficultyText = process.env.WALK_AUTOMA_DIFFICULTY === undefined ? "1" : process.env.WALK_AUTOMA_DIFFICULTY.trim();
+if (!/^[0-4]$/.test(automaDifficultyText)) {
+  console.error("walk:solo: WALK_AUTOMA_DIFFICULTY takes an AutomaDifficulty number (0 to 4), not " + JSON.stringify(process.env.WALK_AUTOMA_DIFFICULTY));
+  process.exit(2);
+}
+const automaDifficulty = Number(automaDifficultyText);
+// the levels' labels on the form, in AutomaDifficulty order
+const AUTOMA_LEVELS = ["Automalein", "Automa", "Automaechtig", "Ultoma", "Alptrauma"];
+// the Automa's starting VP by level: the base game's (Automa spec §1: 0 at Automalein, else 10) and the Lost Fleet's (LF p.12)
+const STARTING_VP = { base: [0, 10, 10, 10, 10], lostFleet: [0, 15, 20, 25, 10] };
+// the form's hints of a base game, by level, word for word
+const BASE_HINTS = ["Easier: one card fewer, starts at 0 VP", "Standard", "One more card", "Two more cards", "Two more cards and +1 VP on every gain"];
+// the form's hints of a Lost Fleet game, by level, word for word: each says that level's starting VP (LF p.12; the author's call 8)
+const LF_HINTS = [
+  "Easier: one card fewer, starts at 0 VP",
+  "Standard, starts at 15 VP",
+  "One more card, starts at 20 VP",
+  "Two more cards, starts at 25 VP",
+  "Two more cards and +1 VP on every gain, starts at 10 VP",
+];
+// FinalScoringTileType names, in order
+const FINAL_TILES = ["BuildingsInAFederation", "BuildingsOnTheMap", "KnownPlanetTypes", "GaiaPlanets", "Sectors", "Satellites", "Asteroids", "DeepSpaceSectors", "InstituteToAcademyDistance"];
 const unknown = preferences.filter((w) => !PREFERENCES.includes(w));
 if (unknown.length) {
   console.error("walk:solo: WALK_PREFER knows only " + PREFERENCES.map((w) => JSON.stringify(w)).join(", ") + ", not " + JSON.stringify(unknown.join(",")));
@@ -362,7 +395,7 @@ async function createByApi() {
     rotateSectorsInSetup: false,
     mapShape: 2,
     startingVPs,
-    automa: { faction: automaFaction, difficulty: 1 },
+    automa: { faction: automaFaction, difficulty: automaDifficulty },
     ...(lostFleet ? { expansion: 1 } : {}),
   };
   const made = await api("api/GaiaProject/CreateGame", { token, method: "POST", body: { playerIds: [], options, setup: sentSetup } });
@@ -380,13 +413,72 @@ async function byForm() {
   await p.waitForLoadState("networkidle");
   await p.getByRole("checkbox", { name: "Play solo against the Automa" }).check();
   await p.getByLabel("Game name").fill(name);
+  // the expansion first: the difficulty's hints depend on it
   if (lostFleet) await p.getByRole("radio", { name: "The Lost Fleet" }).click();
   // two groups offer "Random" in a solo game: the Automa's faction and the player's
   await p.getByRole("radiogroup", { name: "Automa faction" }).getByRole("radio", { name: "Random" }).click();
   await p.getByRole("radiogroup", { name: "Factions" }).getByRole("radio", { name: "Random" }).click();
+  // exact: "Automa" is a prefix of "Automaechtig"
+  await difficultyGroup().getByRole("radio", { name: AUTOMA_LEVELS[automaDifficulty], exact: true }).click({ timeout: 10000 });
+  await checkDifficultyHint();
   await p.screenshot({ path: W + "/solo-01-new-game-form.png" });
   await p.getByRole("button", { name: "Launch game" }).click();
   await p.waitForURL(/\/game\/[a-z0-9-]+-[0-9]{6}$/, { timeout: 15000 });
+}
+
+const difficultyGroup = () => p.getByRole("radiogroup", { name: "Difficulty", exact: true });
+
+// The hints of the five levels on the form, each read from the radio's description (aria-describedby; the Playwright
+// library has no toHaveAccessibleDescription), word for word: in a Lost Fleet game the Lost Fleet's, which say the level's
+// starting VP (LF p.12), in a base game the base game's. A miss is an ERROR line naming the level
+async function checkDifficultyHint() {
+  const hints = lostFleet ? LF_HINTS : BASE_HINTS;
+  const expected = (level, hint) => hint === hints[level];
+  let seen = [];
+  const ok = await until(async () => {
+    seen = [];
+    for (const label of AUTOMA_LEVELS) {
+      const id = await difficultyGroup().getByRole("radio", { name: label, exact: true }).getAttribute("aria-describedby", { timeout: 1000 }).catch(() => null);
+      const text = id ? await p.locator('[id="' + id + '"]').textContent({ timeout: 1000 }).catch(() => null) : null;
+      seen.push(text === null ? null : text.replace(/\s+/g, " ").trim());
+    }
+    return seen.every((hint, level) => hint !== null && expected(level, hint));
+  }, 10000);
+  if (ok) return logs.push("difficulty hint: " + AUTOMA_LEVELS.length + " checked");
+  seen.forEach((hint, level) => {
+    if (hint === null || !expected(level, hint)) {
+      logs.push("ERROR difficulty hint of " + AUTOMA_LEVELS[level] + ": " + JSON.stringify(hint) + ", expected " + JSON.stringify(hints[level]));
+    }
+  });
+}
+
+// The Automa of the game just created, before any move: the level asked for and that level's starting VP (Automa spec §1 in
+// a base game, LF p.12 in a Lost Fleet game). A miss is an ERROR line
+function checkAutomaStart(g) {
+  const automa = g.players.find((pl) => pl.id === AUTOMA);
+  const label = AUTOMA_LEVELS[automaDifficulty];
+  const want = STARTING_VP[lostFleet ? "lostFleet" : "base"][automaDifficulty];
+  const level = automa?.automa?.difficulty;
+  const points = automa?.state?.points;
+  if (level === automaDifficulty && points === want) return logs.push("automa start: " + label + ", " + want + " VP checked");
+  logs.push("ERROR automa start: the Automa has the level " + JSON.stringify(level) + " and " + JSON.stringify(points) + " VP, not " + automaDifficulty + " (" + label + ") and " + want + " VP");
+}
+
+// At the end of a whole game, for information only: each final tile's counts and VP for the player and the Automa, and the
+// Automa's structures by kind on the map. Answers the line printed at the end. The VP are the view's display VP: the view
+// ranks the seats without the neutral player, so they can differ from the VP the end of the game gave (RB p.7)
+async function finalTilesAtEnd() {
+  const g = await game();
+  const scoring = g.boardState.scoringBoard;
+  const entry = (tile, id) => tile.players.find((e) => e.player.id === id);
+  const tiles = [scoring.finalScoring1, scoring.finalScoring2].map((tile) => ({ name: FINAL_TILES[tile.tileId] ?? JSON.stringify(tile.tileId), automa: entry(tile, AUTOMA), player: entry(tile, me) }));
+  const both = (e) => (e ? e.count + " (" + e.points + " display VP)" : "none");
+  logs.push("   final tiles: " + tiles.map((t) => t.name + ": player " + both(t.player) + ", Automa " + both(t.automa)).join("; "));
+  const automaRace = g.players.find((pl) => pl.id === AUTOMA).raceId;
+  const kinds = {};
+  for (const h of hexesOf(g)) if (h.building?.raceId === automaRace) kinds[BUILDING_NAMES[h.building.type]] = (kinds[BUILDING_NAMES[h.building.type]] ?? 0) + 1;
+  logs.push("   automa structures: " + JSON.stringify(kinds));
+  return "automa final tiles: " + tiles.map((t) => t.name + " " + (t.automa ? t.automa.count : "none")).join(", ") + "\nwalk:solo: automa structures: " + JSON.stringify(kinds);
 }
 
 async function create() {
@@ -409,6 +501,7 @@ async function create() {
   const races = g.players.map((pl) => pl.raceId);
   if (sentSetup?.factions && races[0] !== sentSetup.factions[0]) throw new Error("the player has the faction " + races[0] + ", not the dictated " + sentSetup.factions[0]);
   if (setup && automaFaction !== null && races[1] !== automaFaction) throw new Error("the Automa has the faction " + races[1] + ", not " + automaFaction);
+  checkAutomaStart(g);
   const marked = (await p.getByText("Lost Fleet", { exact: true }).count()) > 0;
   if (marked !== lostFleet) throw new Error(lostFleet ? 'the game page does not show "Lost Fleet"' : 'the page of a base game shows "Lost Fleet"');
   logs.push("ships read back: " + checkShipPieces(g, lostFleet, setup));
@@ -1627,7 +1720,7 @@ async function play() {
   }
 }
 
-let newPlanets = null, shuttles = null, automaTiles = null, automaExplored = null, shipPieces = null, boardsLine = null;
+let newPlanets = null, shuttles = null, automaTiles = null, automaExplored = null, shipPieces = null, boardsLine = null, finalTilesLine = null;
 try {
   await create();
   await play();
@@ -1653,6 +1746,8 @@ try {
       logs.push(holdsNewFaction(g) ? "ERROR " + line : line);
     }
   }
+  // information only: a miss here never fails the walk
+  if (FULL && ended) finalTilesLine = await finalTilesAtEnd().catch((e) => "automa final tiles: not read (" + e.message + ")");
   if (lostFleet) {
     automaTiles = await checkAutomaTilesAtEnd();
     automaExplored = await automaShips();
@@ -1684,6 +1779,7 @@ if (expectDarkaniansGain) console.log("walk:solo: darkanians institute gains: " 
 if (automaTiles !== null) console.log("walk:solo: automa tiles: " + automaTiles);
 if (automaExplored !== null) console.log("walk:solo: automa: " + automaExplored + " ships explored");
 if (boardsLine !== null) console.log("walk:solo: boards: " + boardsLine);
+if (finalTilesLine !== null) console.log("walk:solo: " + finalTilesLine);
 if (shipPieces !== null) console.log("walk:solo: ship pieces: " + shipPieces.tiles + " tech tiles, " + shipPieces.tokens + " federation tokens, " + givenMines + " given mines built");
 if (process.exitCode) {
   console.error("walk:solo: failed (an ERROR line or a page error above)");

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using GaiaProject.Engine.Commands;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Logic.Automa;
 using GaiaProject.Engine.Model;
@@ -47,6 +48,50 @@ namespace Engine.Test.Logic.Automa
 			Assert.Equal(6, game.Rounds.CurrentRound);
 			Assert.All(game.Players, p => Assert.NotNull(p.Placement));
 			Assert.Contains(game.GameLogs, l => l.Message == "Final Scoring");
+		}
+
+		[Theory]
+		// Each of the Lost Fleet's final scoring tiles in both slots at least once, each level at least once
+		[InlineData(Race.Terrans, AutomaDifficulty.Automalein, Race.Geodens, FinalScoringTileType.Asteroids, FinalScoringTileType.InstituteToAcademyDistance)]
+		[InlineData(Race.Geodens, AutomaDifficulty.Automa, Race.Terrans, FinalScoringTileType.DeepSpaceSectors, FinalScoringTileType.InstituteToAcademyDistance)]
+		[InlineData(Race.HadschHallas, AutomaDifficulty.Automaechtig, Race.Gleens, FinalScoringTileType.Asteroids, FinalScoringTileType.DeepSpaceSectors)]
+		[InlineData(Race.Xenos, AutomaDifficulty.Ultoma, Race.Ambas, FinalScoringTileType.InstituteToAcademyDistance, FinalScoringTileType.Asteroids)]
+		[InlineData(Race.Itars, AutomaDifficulty.Alptrauma, Race.Bescods, FinalScoringTileType.DeepSpaceSectors, FinalScoringTileType.Asteroids)]
+		[InlineData(Race.Taklons, AutomaDifficulty.Automa, Race.Lantids, FinalScoringTileType.InstituteToAcademyDistance, FinalScoringTileType.DeepSpaceSectors)]
+		[InlineData(Race.Firaks, AutomaDifficulty.Ultoma, Race.HadschHallas, FinalScoringTileType.Asteroids, FinalScoringTileType.InstituteToAcademyDistance)]
+		public async Task EachFactionPlaysAWholeLostFleetGameWithTheNewFinalTiles(Race automa, AutomaDifficulty difficulty, Race person, FinalScoringTileType top, FinalScoringTileType bottom)
+		{
+			var command = SoloStore.Solo(automa, difficulty);
+			command.Options.Expansion = Expansion.LostFleet;
+			command.Setup = new DictatedSetup { FinalScoringTiles = new[] { top, bottom } };
+			var created = await _store.Manager.CreateGame(command, SoloStore.PersonId);
+			// LF p.12: the Automa's starting VP by level in a Lost Fleet game
+			var startingVp = difficulty switch
+			{
+				AutomaDifficulty.Automalein => 0,
+				AutomaDifficulty.Automa => 15,
+				AutomaDifficulty.Automaechtig => 20,
+				AutomaDifficulty.Ultoma => 25,
+				AutomaDifficulty.Alptrauma => 10,
+				_ => throw new ArgumentOutOfRangeException(nameof(difficulty), difficulty, "A level LF p.12 does not list")
+			};
+			Assert.Equal(startingVp, Automa(created).State.Points);
+			Assert.Equal((top, bottom), (created.BoardState.ScoringBoard.FinalScoring1.Id, created.BoardState.ScoringBoard.FinalScoring2.Id));
+
+			var game = await new ScriptedPerson(_store, created.Id, person).PlayToTheEnd();
+
+			Assert.NotNull(game.Ended);
+			Assert.Equal(6, game.Rounds.CurrentRound);
+			Assert.All(game.Players, p => Assert.NotNull(p.Placement));
+			Assert.Contains(game.GameLogs, l => l.Message == "Final Scoring");
+			// Both new tiles were scored: each one's card holds a row for the person and one for the Automa
+			foreach (var (slot, tile) in new[] { (1, top), (2, bottom) })
+			{
+				var card = Assert.Single(game.GameLogs, l => l.Message == $"Objective {slot}: {tile.ToDescription()}");
+				Assert.All(game.Players, p => Assert.Contains(card.SubLogs, row => row.PlayerId == p.Id));
+			}
+			// The Automa pays no VP for anything, so it ends with at least its starting VP
+			Assert.True(Automa(game).State.Points >= startingVp, $"The Automa ended with {Automa(game).State.Points} VP, below its starting {startingVp}");
 		}
 
 		[Fact]

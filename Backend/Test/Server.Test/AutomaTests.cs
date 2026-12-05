@@ -86,6 +86,22 @@ namespace Server.Test
 		}
 
 		[Fact]
+		public async Task TheAutomaStartsAtItsLevelsVictoryPoints()
+		{
+			// The same command at Ultoma, as a Lost Fleet game
+			var lostFleetCommand = SoloCommand.Replace("\"startingVPs\":10,", "\"startingVPs\":10,\"expansion\":1,");
+			Assert.NotEqual(SoloCommand, lostFleetCommand);
+			using var created = await server.Send(HttpMethod.Post, $"{Games}/CreateGame", creator, lostFleetCommand);
+			var body = await created.Content.ReadAsStringAsync();
+			Assert.True(created.StatusCode == HttpStatusCode.OK, $"CreateGame: {(int)created.StatusCode} {body}");
+			var lostFleetId = (string)JsonContract.Parse(body)["id"]!;
+
+			// Automa spec §1: 10 VP in a base game; LF p.12: 25 VP at Ultoma in a Lost Fleet game
+			Assert.Equal(10, await AutomaPoints(gameId));
+			Assert.Equal(25, await AutomaPoints(lostFleetId));
+		}
+
+		[Fact]
 		public async Task SoloGameIsViewableByEveryone()
 		{
 			await View($"{Games}/Game/{gameId}", null);
@@ -160,6 +176,13 @@ namespace Server.Test
 			var automa = (JObject)game["players"]!.Single(p => (string)p["id"]! == "Automa");
 			Assert.Equal("Automa", (string)automa["username"]!);
 			Assert.True(automa.TryGetValue("avatarUrl", out var avatar) && avatar.Type == JTokenType.Null, $"avatarUrl: {avatar}");
+		}
+
+		/// <summary>The Automa's points in the game's view.</summary>
+		private async Task<int> AutomaPoints(string id)
+		{
+			var (view, _) = await View($"{Games}/Game/{id}", creator);
+			return (int)((JArray)view["players"]!).Single(p => (string)p["id"]! == "Automa")["state"]!["points"]!;
 		}
 
 		/// <summary>GETs the path, which must answer 200; its body parsed and as text.</summary>

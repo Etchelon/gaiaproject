@@ -37,7 +37,7 @@ namespace Engine.Test.Logic.Automa
 				Username = PlayerInGame.AutomaId,
 				InitialOrder = 2,
 				RaceId = automaFaction,
-				State = Factory.InitialAutomaState(automaFaction, difficulty),
+				State = Factory.InitialAutomaState(automaFaction, difficulty, Expansion.None),
 				Automa = AutomaDecks.Deal(difficulty, new Random(1)),
 				Actions = new ActionState()
 			};

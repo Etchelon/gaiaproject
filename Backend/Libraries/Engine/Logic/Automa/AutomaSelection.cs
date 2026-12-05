@@ -43,5 +43,16 @@ namespace GaiaProject.Engine.Logic.Automa
 			var min = keys.Min();
 			return candidates.Where(c => key(c) == min).ToList();
 		}
+
+		public static IReadOnlyList<T> Most<T>(IReadOnlyList<T> candidates, Func<T, int?> key)
+		{
+			var keys = candidates.Select(key).Where(k => k.HasValue).ToList();
+			if (keys.Count == 0)
+			{
+				return candidates;
+			}
+			var max = keys.Max();
+			return candidates.Where(c => key(c) == max).ToList();
+		}
 	}
 }

@@ -43,7 +43,7 @@ namespace Engine.Test.DataAccess
 						Username = PlayerInGame.AutomaId,
 						InitialOrder = 2,
 						RaceId = Race.Firaks,
-						State = Factory.InitialAutomaState(Race.Firaks, AutomaDifficulty.Automa),
+						State = Factory.InitialAutomaState(Race.Firaks, AutomaDifficulty.Automa, Expansion.None),
 						Automa = AutomaDecks.Deal(AutomaDifficulty.Automa, new Random(1)),
 						Actions = new ActionState()
 					}

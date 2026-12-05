@@ -221,7 +221,8 @@ first such request after the stack is up. With the stack up the line is
   mid-game, and prints `walk: ENDED after round 6: <scores>`; its turns are
   logged live to `.walk/full.log`. The recording `full-2p-basic` came from it.
 - `pnpm walk:solo` (`scripts/walk/solo.mjs`) plays a solo game in one headless browser: one player signs in,
-  creates a game against the Automa on the form (Automa faction Random, factions Random), plays the setup and 8
+  creates a game against the Automa on the form (Automa faction Random, factions Random, the level of
+  `WALK_AUTOMA_DIFFICULTY`, below), plays the setup and 8
   turns of the rounds (`STEPS`; one more when the last is a race action or a mine tile of the Tinkeroids, so that the move it owes is played and checked),
   the server playing the Automa's turns, and prints `walk:solo: 8 steps` and
   `walk:solo: game <id>` (also in `.walk/game-id.txt`). It takes the walk's variables (`WALK_API_URL`,
@@ -530,6 +531,37 @@ first such request after the stack is up. With the stack up the line is
   `WALK_EXPANSION=lost-fleet WALK_SETUP=scripts/fixtures/setups/lost-fleet-solo-darkanians.json WALK_AUTOMA_FACTION=11
   WALK_START_HEXES=I2-0 WALK_FULL=1 WALK_PREFER=institute,new-planets WALK_EXPECT_DARKANIANS_GAIN=1 timeout 45m node
   scripts/walk/solo.mjs` (game AG: a whole game of the Darkanians with their institute's gain).
+- The Automa's level (slice 8; LF p.12, Automa spec §1). `WALK_AUTOMA_DIFFICULTY=<0..4>` (`solo.mjs`; an `AutomaDifficulty`
+  number: 0 Automalein, 1 Automa, 2 Automaechtig, 3 Ultoma, 4 Alptrauma; 1 without it; another value exits 2) is the level
+  sent by the API with `WALK_SETUP`, else clicked on the form in the radiogroup "Difficulty" (by its exact label), after "The
+  Lost Fleet" and the two "Random". On the form the walk then reads the hints of all five levels (each radio's
+  `aria-describedby`, then the text of that id), within 10 s, each word for word: in a Lost Fleet game its table
+  `LF_HINTS`, each saying `starts at <n> VP` with the level's VP ("Easier: one card fewer, starts at 0 VP", "Standard,
+  starts at 15 VP", "One more card, starts at 20 VP", "Two more cards, starts at 25 VP", "Two more cards and +1 VP on every
+  gain, starts at 10 VP"), in a base game its table `BASE_HINTS` ("Easier: one card fewer, starts at 0 VP",
+  "Standard", "One more card", "Two more cards", "Two more cards and +1 VP on every gain"); it logs `difficulty hint: 5
+  checked`, then takes the form's screenshot `.walk/solo-01-new-game-form.png`. Right after the game is created, before any
+  move, it checks the Automa's `automa.difficulty` and `state.points` against its table `STARTING_VP` (base `[0,10,10,10,10]`,
+  Automa spec §1; Lost Fleet `[0,15,20,25,10]`, LF p.12) and logs `automa start: <level>, <n> VP checked`. A miss of either
+  is an ERROR line, so the walk fails. At the end of a whole game it prints, for information only, `walk:solo: automa final
+  tiles: <tile> <count>, <tile> <count>` and `walk:solo: automa structures: {...}` (the Automa's structures on the map by
+  kind), and logs both tiles' counts and display VP for the player and the Automa (`final tiles: ...`; the view ranks the
+  seats without the neutral player, so these VP can differ from those the end of the game gave). Two fixtures, each
+  `lost-fleet-solo-tiles.json` with only `finalScoringTiles` changed (the same map of 8 asteroids):
+  `scripts/fixtures/setups/lost-fleet-solo-automa.json` `[6,8]` (the asteroid tile on top, the distance tile at the bottom)
+  and `lost-fleet-solo-automa-deep.json` `[7,8]` (the deep space tile on top, the distance tile at the bottom). The commands
+  (`WALK_API_URL`/`WALK_APP_URL` as needed; the Automa plays the Geodens in AI and AJ):
+  `WALK_EXPANSION=lost-fleet WALK_SETUP=scripts/fixtures/setups/lost-fleet-solo-automa.json WALK_AUTOMA_FACTION=11
+  WALK_AUTOMA_DIFFICULTY=3 WALK_START_HEXES=1-7,3-16 STEPS=10 timeout 15m node scripts/walk/solo.mjs` (game AI: Ultoma, 25
+  VP, the asteroid and distance tiles), the recording `solo-automa-lost-fleet` (its first view holds the Automa at 25 VP
+  and the final tiles 6 and 8; its Automa turns reach no new tiebreak: no mine, and its one mine-to-trading-station upgrade
+  comes before any institute);
+  `WALK_EXPANSION=lost-fleet WALK_SETUP=scripts/fixtures/setups/lost-fleet-solo-automa-deep.json WALK_AUTOMA_FACTION=11
+  WALK_AUTOMA_DIFFICULTY=2 WALK_START_HEXES=1-7,3-16 WALK_FULL=1 WALK_PREFER=new-planets,ships timeout 45m node
+  scripts/walk/solo.mjs` (game AJ: a whole game at Automaechtig, 20 VP, with the deep space and distance tiles; not
+  recorded); `WALK_EXPANSION=lost-fleet WALK_AUTOMA_DIFFICULTY=3 STEPS=2 timeout 15m node scripts/walk/solo.mjs` (game AK:
+  by the form, the Lost Fleet's hints and 25 VP; not recorded); `WALK_AUTOMA_DIFFICULTY=3 STEPS=2 timeout 15m node
+  scripts/walk/solo.mjs` (game AL: by the form, a base game, the base hints and 10 VP; not recorded).
 - `pnpm container:smoke`, from the repository root, builds the server image
   (`docker build Backend`, tagged `gaiaproject-server:smoke`) and runs it against the local stack: it needs
   Docker and the running Supabase stack, uses port 5081 (and 9090 inside one

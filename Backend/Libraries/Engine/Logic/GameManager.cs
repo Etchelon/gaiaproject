@@ -271,7 +271,7 @@ namespace GaiaProject.Engine.Logic
 					Username = PlayerInGame.AutomaId,
 					InitialOrder = ++index,
 					RaceId = faction,
-					State = Factory.InitialAutomaState(faction, solo.Difficulty),
+					State = Factory.InitialAutomaState(faction, solo.Difficulty, command.Options.Expansion),
 					Automa = AutomaDecks.Deal(solo.Difficulty, new Random(ThreadSafeRandom.ThisThreadsRandom.Next())),
 					Actions = new ActionState()
 				});

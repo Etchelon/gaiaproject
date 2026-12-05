@@ -42,7 +42,15 @@ namespace GaiaProject.Engine.Logic.Automa
 		public static IReadOnlyList<int> RemovedCards(AutomaDifficulty d) =>
 			d == AutomaDifficulty.Automalein ? new[] { 2 } : new int[0];
 
-		public static int StartingVp(AutomaDifficulty d) => d == AutomaDifficulty.Automalein ? 0 : 10;
+		// LF p.12: in a Lost Fleet game the levels' starting VP; Automalein and Alptrauma keep the base game's (Automa spec §1)
+		public static int StartingVp(AutomaDifficulty d, Expansion expansion) => (expansion, d) switch
+		{
+			(_, AutomaDifficulty.Automalein) => 0,
+			(Expansion.LostFleet, AutomaDifficulty.Automa) => 15,
+			(Expansion.LostFleet, AutomaDifficulty.Automaechtig) => 20,
+			(Expansion.LostFleet, AutomaDifficulty.Ultoma) => 25,
+			_ => 10
+		};
 
 		public static int WithDifficulty(int vp, AutomaDifficulty d) =>
 			d == AutomaDifficulty.Alptrauma && vp > 0 ? vp + 1 : vp;

@@ -68,12 +68,12 @@ namespace GaiaProject.Engine.Logic.Automa
 			candidates = tieBreak switch
 			{
 				MineTieBreak.TransdimPlanet => AutomaSelection.Prefer(candidates, h => h.PlanetType == PlanetType.Transdim),
-				MineTieBreak.NearestToPerson => AutomaSelection.Fewest(candidates, h => DistanceToPerson(h, personPlanets)),
+				MineTieBreak.NearestToPerson => AutomaSelection.Fewest(candidates, h => DistanceToNearest(h, personPlanets)),
 				_ => candidates
 			};
 			candidates = PreferForFinalTile(game, support.FinalTile, candidates, automa, automaPlanets);
 			candidates = AutomaSelection.Fewest(candidates, h => TerraformingSteps(automa.RaceId!.Value, h.PlanetType!.Value));
-			candidates = AutomaSelection.Fewest(candidates, h => DistanceToPerson(h, personPlanets));
+			candidates = AutomaSelection.Fewest(candidates, h => DistanceToNearest(h, personPlanets));
 			var chosen = AutomaSelection.Directional(AutomaSelection.BoardOrder(candidates), support.Direction);
 			return new BuildMineStep(chosen.Id);
 		}
@@ -96,7 +96,8 @@ namespace GaiaProject.Engine.Logic.Automa
 				{
 					continue;
 				}
-				candidates = AutomaSelection.Fewest(candidates, h => DistanceToPerson(h, personPlanets));
+				candidates = PreferForDistanceTile(game, automa, from, to, candidates);
+				candidates = AutomaSelection.Fewest(candidates, h => DistanceToNearest(h, personPlanets));
 				var chosen = AutomaSelection.Directional(AutomaSelection.BoardOrder(candidates), support.Direction);
 				return new UpgradeStep(chosen.Id, from, to);
 			}
@@ -189,11 +190,70 @@ namespace GaiaProject.Engine.Logic.Automa
 				FinalScoringTileType.Sectors => AutomaSelection.Prefer(candidates, h => h.TileKind == TileKind.SpaceSector && automaPlanets.All(a => a.SectorId != h.SectorId)),
 				FinalScoringTileType.KnownPlanetTypes => AutomaSelection.Prefer(candidates, h => !automa.State.KnownPlanetTypes.Contains(AsColonized(h.PlanetType!.Value))),
 				FinalScoringTileType.GaiaPlanets => AutomaSelection.Prefer(candidates, h => h.PlanetType is PlanetType.Gaia or PlanetType.Transdim),
-				// The Lost Fleet's final tiles (asteroids, deep space sectors, the distance from the institute to an academy) add
-				// their conditions to the Automa's tiebreaks in slice 8 (LF p.12): until then they prefer nothing
+				// LF p.12's table: (i) the asteroids, then (ii) the planets closest to an uncolonized asteroid
+				FinalScoringTileType.Asteroids => NearestTo(
+					AutomaSelection.Prefer(candidates, h => h.PlanetType == PlanetType.Asteroids),
+					UncolonizedPlanets(game, h => h.PlanetType == PlanetType.Asteroids)),
+				FinalScoringTileType.DeepSpaceSectors => PreferOpenDeepSpace(game, candidates),
+				// The distance from the institute to an academy adds nothing here (LF p.12's table names only the two tiles
+				// above): it acts on the Automa's upgrades
 				_ => candidates
 			};
 		}
+
+		/// <summary>
+		/// LF p.12: with the tile "longest distance between your planetary institute and one of your academies" in play, a
+		/// mine upgraded to a trading station (2b, once the institute is built and neither academy yet) and a trading station
+		/// upgraded to a research lab (2d) are the ones furthest from the Automa's institute, before the base tiebreaks.
+		/// "In play" is either slot, whatever the support card names (the author's call 5). The Firaks' list upgrades the same
+		/// way, so it is narrowed too (call 3). With no institute on the map nothing is narrowed (LF p.12's 2b condition; for
+		/// 2d, the author's call 4).
+		/// </summary>
+		private static IReadOnlyList<Hex> PreferForDistanceTile(GaiaProjectGame game, PlayerInGame automa, BuildingType from, BuildingType to, IReadOnlyList<Hex> candidates)
+		{
+			var scoring = game.BoardState.ScoringBoard;
+			var inPlay = scoring.FinalScoring1.Id == FinalScoringTileType.InstituteToAcademyDistance
+				|| scoring.FinalScoring2.Id == FinalScoringTileType.InstituteToAcademyDistance;
+			var buildings = automa.State.Buildings;
+			var applies = (from, to) switch
+			{
+				(BuildingType.Mine, BuildingType.TradingStation) => !buildings.AcademyLeft && !buildings.AcademyRight,
+				(BuildingType.TradingStation, BuildingType.ResearchLab) => true,
+				_ => false
+			};
+			if (!inPlay || !applies)
+			{
+				return candidates;
+			}
+			var institute = game.BoardState.Map.Hexes
+				.FirstOrDefault(h => h.Buildings.Any(b => b.PlayerId == automa.Id && b.Type == BuildingType.PlanetaryInstitute));
+			return institute == null ? candidates : AutomaSelection.Most(candidates, h => AutomaSelection.Distance(institute, h));
+		}
+
+		/// <summary>
+		/// LF p.12's table for "most deep space sectors": (i) the planets in deep space sectors where the Automa has no
+		/// colonized planet yet, then (ii) the planets closest to an uncolonized planet in such a sector.
+		/// </summary>
+		private static IReadOnlyList<Hex> PreferOpenDeepSpace(GaiaProjectGame game, IReadOnlyList<Hex> candidates)
+		{
+			var automaSectors = LostFleetRules.DeepSpaceSectorsOf(game, PlayerInGame.AutomaId);
+			bool Open(Hex h) => h.TileKind == TileKind.DeepSpace && !automaSectors.Contains(h.SectorId);
+			return NearestTo(AutomaSelection.Prefer(candidates, Open), UncolonizedPlanets(game, Open));
+		}
+
+		/// <summary>
+		/// The planet hexes with no building at all that the predicate keeps, anywhere on the map: the Automa's "empty"
+		/// (Automa spec §5). A planet holding a Gaiaformer is not one, since the Automa could not build there.
+		/// </summary>
+		private static IReadOnlyList<Hex> UncolonizedPlanets(GaiaProjectGame game, Func<Hex, bool> where) =>
+			game.BoardState.Map.Hexes
+				.Where(h => h.PlanetType.HasValue && h.Buildings.Count == 0 && where(h))
+				.ToList();
+
+		// (ii) decides only when (i) kept nothing: a candidate that meets (i) is a target itself, at distance 0. With no
+		// target on the map it narrows nothing
+		private static IReadOnlyList<Hex> NearestTo(IReadOnlyList<Hex> candidates, IReadOnlyList<Hex> targets) =>
+			AutomaSelection.Fewest(candidates, h => DistanceToNearest(h, targets));
 
 		private static PlanetType AsColonized(PlanetType type) => type == PlanetType.Transdim ? PlanetType.Gaia : type;
 
@@ -207,8 +267,8 @@ namespace GaiaProject.Engine.Logic.Automa
 			_ => (int)TerraformationUtils.GetBaseTerraformingCost(race, type)
 		};
 
-		private static int? DistanceToPerson(Hex hex, IReadOnlyList<Hex> personPlanets) =>
-			personPlanets.Count == 0 ? null : personPlanets.Min(p => AutomaSelection.Distance(hex, p));
+		private static int? DistanceToNearest(Hex hex, IReadOnlyList<Hex> targets) =>
+			targets.Count == 0 ? null : targets.Min(t => AutomaSelection.Distance(hex, t));
 
 		private static int Level(PlayerInGame player, ResearchTrackType track) =>
 			player.State.ResearchAdvancements.Single(a => a.Track == track).Steps;

@@ -1,0 +1,19 @@
+{
+  "storage": {
+    "recording": "solo-automa-lost-fleet",
+    "line": 27,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/UserGames?kind=finished&userId=6b296b06-ffbf-45b4-a262-b542678904f3",
+    "user": "6b296b06-ffbf-45b4-a262-b542678904f3",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": []
+  }
+}
