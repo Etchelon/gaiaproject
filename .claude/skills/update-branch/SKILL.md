@@ -50,8 +50,8 @@ In this order, and say which one was used and why:
 2. The pull request's `baseRefName`, as `origin/<baseRefName>`.
 3. `origin/main`: every branch is cut from it unless the human named
    another base (`dev-flow`, Stage 0). When `git log --oneline origin/main..HEAD`
-   shows commits that are not this branch's own, it was cut from another
-   base: ask which one.
+   lists commits this task did not write, it was cut from another base: ask
+   which one.
 
 Always the remote ref (`origin/main`), never the local `main`, which is only
 as fresh as the last time someone pulled it.
@@ -61,18 +61,17 @@ up to date: say so and stop. There is nothing to push.
 
 ## 3. Pick the method
 
-- **A branch that was pushed, or one that already has merge commits**
-  (`git log --merges --oneline <base>..HEAD`): **merge.** A merge never needs
-  a force push, and it leaves every existing commit and signature as it is.
-  The merge commit's message ends with the `Co-Authored-By:` line the
+- **Merge**, always, unless the user names another method. A merge never
+  needs a force push, and it leaves every existing commit and signature as it
+  is. The merge commit's message ends with the `Co-Authored-By:` line the
   session's attribution gives:
   `git merge <base> -m "Merge <base> into <branch>" -m "Co-Authored-By: ..."`.
   After a conflict, `git commit --no-edit --cleanup=strip` keeps that message
   and drops the `# Conflicts:` lines git adds below the co-author line.
-- **Any other branch:** ask: there is no habit to follow yet.
 - **Commits by someone other than the user**
   (`git log --format='%ae' <base>..HEAD | sort -u` shows an email other than
-  `git config user.email`): never rebase without asking.
+  `git config user.email`): never rebase without asking, even when asked for
+  a rebase in general terms.
 
 A method the user names wins. A rebase rewrites every commit of the branch
 and then needs a force push: say so once and go ahead only on a yes.

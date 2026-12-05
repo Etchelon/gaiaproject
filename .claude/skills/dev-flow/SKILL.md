@@ -16,16 +16,21 @@ remove a gate from it.
 
 ## Stage 0: before anything
 
-- Every new development gets a branch of its own, cut from `main`:
-  `git fetch origin && git switch -c <type>/<short-name> origin/main`, with
-  `<type>` the conventional commit type (`feat`, `fix`, `chore`, ...). When
-  the human names another base (an epic branch that collects several
-  changes, say), cut it from that base instead. The branch's **base** is the
-  branch it was cut from; its pull request goes back into it (Stage 4).
+- Every new development gets a branch of its own, cut from its **base**:
+  `main`, or the branch the human names (an epic branch that collects
+  several changes, say). Its pull request goes back into that base
+  (Stage 4). `<type>` is the conventional commit type (`feat`, `fix`,
+  `chore`, ...):
+  `git fetch origin && git switch -c <type>/<short-name> origin/<base>`.
+- Another session may be working in the same folder: switching its branch
+  under it sends its next commits to yours. When `git status` shows changes
+  you did not make, or the human says another session runs, cut the branch
+  in a worktree of its own instead
+  (`git worktree add <path> -b <type>/<short-name> <base>`) and work there.
 - `git status --short --branch` before cutting: uncommitted work there is
   someone's, so ask before carrying it over or leaving it behind. Already on
-  a branch that is not `main` and not a base: ask whether the task belongs
-  on it or on a new one.
+  a branch that is neither `main` nor the base the human named: ask whether
+  the task belongs on it or on a new one.
 - Never commit to, push to or merge into `main`: it is the branch the
   hosted website is built from (Vercel), and the owner alone decides what
   reaches it.
