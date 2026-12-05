@@ -1,4 +1,4 @@
-import { Race, TinkeringTileType } from "../dto/enums";
+import { Expansion, Race, TinkeringTileType } from "../dto/enums";
 import { getContrastColor } from "./colors";
 import type { Nullable } from "./miscellanea";
 
@@ -81,8 +81,13 @@ export function getRaceImage(raceId: Nullable<Race>): string {
 	return raceId === null ? "" : getRaceName(raceId) + ".webp";
 }
 
-export function getRaceBoard(raceId: Nullable<Race>): Nullable<string> {
-	return raceId === null ? null : getRaceName(raceId) + ".webp";
+/**
+ * The picture of a faction's board, under Resources/. The Bescods start with 3 knowledge in a Lost Fleet game (LF p.8, as
+ * BaseFactionChanges.AtStart says on the server), so their board marks it there: BescodsLF.webp
+ */
+export function getRaceBoard(raceId: Race, expansion: Expansion | undefined): string {
+	const lostFleetBescods = expansion === Expansion.LostFleet && raceId === Race.Bescods;
+	return `Races/Boards_original/${getRaceName(raceId)}${lostFleetBescods ? "LF" : ""}.webp`;
 }
 
 // The four factions of The Lost Fleet (LF p.13), as NewFactions.IsNew says on the server

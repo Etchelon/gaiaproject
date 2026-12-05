@@ -155,8 +155,11 @@
 	import ActionSpace from '../ActionSpace.svelte';
 	import Building from '../map/hex/Building.svelte';
 	import ResourceToken from '../ResourceToken.svelte';
+	import { getGamePageContext } from '../../GamePage.context.js';
 
 	let { player }: { player: PlayerInGameDto } = $props();
+
+	const { store } = getGamePageContext();
 
 	const isBescods = $derived(player?.raceId === Race.Bescods);
 	const race = $derived(player?.raceId ?? Race.None);
@@ -182,7 +185,7 @@
 		<div class="wh-full absolute top-0 left-0 flex items-center justify-center">
 			<img
 				class="wh-full"
-				src={assetUrl(`Races/Boards_original/${getRaceBoard(player.raceId)}`)}
+				src={assetUrl(getRaceBoard(race, store.game.expansion))}
 				alt=""
 				data-faction-board={newFaction ? race : undefined}
 			/>
