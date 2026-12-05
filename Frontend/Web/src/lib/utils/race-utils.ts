@@ -82,12 +82,13 @@ export function getRaceImage(raceId: Nullable<Race>): string {
 }
 
 /**
- * The picture of a faction's board, under Resources/. The Bescods start with 3 knowledge in a Lost Fleet game (LF p.8, as
- * BaseFactionChanges.AtStart says on the server), so their board marks it there: BescodsLF.webp
+ * The picture of a faction's board, under Resources/. Two factions start otherwise in a Lost Fleet game (LF p.8, as
+ * BaseFactionChanges.AtStart says on the server), so their board marks it there: the Bescods with 3 knowledge
+ * (BescodsLF.webp), the Ivits with 2 power tokens in area I and 2 in area II (IvitsLF.webp)
  */
 export function getRaceBoard(raceId: Race, expansion: Expansion | undefined): string {
-	const lostFleetBescods = expansion === Expansion.LostFleet && raceId === Race.Bescods;
-	return `Races/Boards_original/${getRaceName(raceId)}${lostFleetBescods ? "LF" : ""}.webp`;
+	const revised = expansion === Expansion.LostFleet && (raceId === Race.Bescods || raceId === Race.Ivits);
+	return `Races/Boards_original/${getRaceName(raceId)}${revised ? "LF" : ""}.webp`;
 }
 
 // The four factions of The Lost Fleet (LF p.13), as NewFactions.IsNew says on the server
