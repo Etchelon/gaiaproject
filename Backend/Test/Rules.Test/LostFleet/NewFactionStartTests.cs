@@ -21,7 +21,7 @@ namespace Rules.Test.LostFleet
 			// Economy, 4 power tokens in area I and 2 in area II. The Q.I.C. is the printed 1 and 1 from Navigation's level 1
 			var g = RuleGame.StartLostFleet(Race.Darkanians, Race.Terrans);
 
-			// the owner to confirm: the picture is cut above the resource track
+			// credits, ore and knowledge as the owner confirmed them (2026-12-05): BGA's picture is cut above the track
 			ExpectResources(g, Race.Darkanians, ore: 7, credits: 15, knowledge: 3, qic: 2);
 			ExpectStartingPower(g, Race.Darkanians, 4, 2, 0);
 			ExpectResearchLevels(g, Race.Darkanians, ResearchTrackType.Navigation, ResearchTrackType.Economy);
@@ -50,7 +50,7 @@ namespace Rules.Test.LostFleet
 			// tokens in area I and 4 in area II. Gaia Project's level 1 unlocks one Gaiaformer (RB p.6)
 			var g = RuleGame.StartLostFleet(Race.Moweyds, Race.Terrans);
 
-			// the owner to confirm: the picture is cut above the resource track
+			// credits, ore and knowledge as the owner confirmed them (2026-12-05): BGA's picture is cut above the track
 			ExpectResources(g, Race.Moweyds, ore: 6, credits: 15, knowledge: 5, qic: 2);
 			ExpectStartingPower(g, Race.Moweyds, 4, 4, 0);
 			ExpectResearchLevels(g, Race.Moweyds, ResearchTrackType.Gaiaformation);
