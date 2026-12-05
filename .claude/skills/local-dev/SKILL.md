@@ -428,9 +428,9 @@ first such request after the stack is up. With the stack up the line is
   `lost-fleet-solo-space-giants.json` (`"factions":[18]`), from `lost-fleet-solo-planets.json`; `lost-fleet-2p-new-factions.json`
   (`"factions":[16,17]`, `"terraformingRow":[0,1,2,3,4,5,6]`), from `lost-fleet-2p.json`.
   `checkFactions` (both walks, the game read back right after creating it) also checks each new faction's starting values:
-  the Darkanians 15 credits, 7 ore, 3 knowledge (the last three provisional: their board's picture is cut), 2 Q.I.C., power
-  4 / 2, level 1 in Navigation and Economy; the Tinkeroids 15, 4, 2, 1 Q.I.C., 4 / 2, Science 1; the Moweyds 15, 6, 5
-  (provisional), 2 Q.I.C., 4 / 4, Gaia Project 1; the Space Giants 15, 6, 3, 2 Q.I.C., 4 / 4, Navigation 1; every other area
+  the Darkanians 15 credits, 7 ore, 3 knowledge (as the owner confirmed them, 2026-12-05), 2 Q.I.C., power 4 / 2,
+  level 1 in Navigation and Economy; the Tinkeroids 15, 4, 2, 1 Q.I.C., 4 / 2, Science 1; the Moweyds 15, 6, 5 (as the
+  owner confirmed them), 2 Q.I.C., 4 / 4, Gaia Project 1; the Space Giants 15, 6, 3, 2 Q.I.C., 4 / 4, Navigation 1; every other area
   at 0. The Space Giants have a `raceActionSpace` with `kind` "race" and `type` 18 (their special action, LF p.11), the other
   new factions none. The Tinkeroids and the Moweyds have `threeStepPlanetTypes`, 3 different standard types holding the home type of every
   base faction in the game (the Automa's included); no other player has the key. The Tinkeroids have `tinkeringTiles`

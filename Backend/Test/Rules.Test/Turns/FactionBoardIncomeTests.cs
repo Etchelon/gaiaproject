@@ -17,8 +17,9 @@ namespace Rules.Test.Turns
 	/// Firaks, who had no scan there, on the redrawn Races/Boards_rework/Firaks.webp (removed since; git history keeps
 	/// it). The standard board prints a base income of 1 ore (left of the mines) and 1 knowledge (left of the research
 	/// labs); 1, 1, nothing, then 1 ore under each of the eight mines; 3, 4, 4 and 5 credits under the trading stations;
-	/// 1 knowledge under each research lab; 4 power and 1 power token under the planetary institute. A 2-player game, the race's opponent of another colour, the
-	/// starting structures of the setup on the introductory map; structures are arranged on free planets.
+	/// 1 knowledge under each research lab; 4 power and 1 power token under the planetary institute. A 2-player game, the
+	/// race's opponent of another colour, the starting structures of the setup on the introductory map; structures are
+	/// arranged on free planets.
 	/// </summary>
 	public class FactionBoardIncomeTests
 	{
