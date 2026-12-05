@@ -16,21 +16,25 @@ remove a gate from it.
 
 ## Stage 0: before anything
 
-- All work lands on `develop/upgrade`, the long-lived branch that moves the
-  app from Auth0 and MongoDB to Supabase. Commit straight to it: no branch
-  per change, no pull request per change. Its history is throwaway by the
-  owner's decision: `wip:` commits are fine, and nothing is squashed,
-  rebased or amended to look tidy.
-- `git status --short --branch` names `develop/upgrade`. On any other
-  branch, ask before going on.
+- Every new development gets a branch of its own, cut from `main`:
+  `git fetch origin && git switch -c <type>/<short-name> origin/main`, with
+  `<type>` the conventional commit type (`feat`, `fix`, `chore`, ...). When
+  the human names another base (an epic branch that collects several
+  changes, say), cut it from that base instead. The branch's **base** is the
+  branch it was cut from; its pull request goes back into it (Stage 4).
+- `git status --short --branch` before cutting: uncommitted work there is
+  someone's, so ask before carrying it over or leaving it behind. Already on
+  a branch that is not `main` and not a base: ask whether the task belongs
+  on it or on a new one.
 - Never commit to, push to or merge into `main`: it is the branch the
   hosted website is built from (Vercel), and the owner alone decides what
   reaches it.
-- Record `git rev-parse HEAD` as the task's **start commit**. Gate 3 and
-  `local-ci` measure the task from it.
-- Push (`git push origin develop/upgrade`) when the human asks. The `CI`
-  workflow runs only on pull requests to `main` and pushes to it, so a push
-  of this branch proves nothing by itself.
+- Record `git rev-parse HEAD` right after cutting the branch as the task's
+  **start commit**. Gate 3 and `local-ci` measure the task from it.
+- Push (`git push -u origin <branch>`) when the human asks or Stage 4 opens
+  the pull request. The `CI` workflow runs only on pull requests to `main`
+  and pushes to it, so a push of the branch, or a pull request into another
+  base, proves nothing by itself.
 - The repository has no CLAUDE.md. Its working rules are these skills:
   `local-dev` (running the apps), `local-ci` (the checks), `api-contract`
   (what the two sides and the database must agree on).
@@ -75,7 +79,7 @@ bounded, or architectural, and says so out loud.
   `dotnet test --filter`, `pnpm check` in `Frontend/Web`), not the whole run: that is the
   last task's job. A command listed under "Known red" in `local-ci` proves
   a task only by showing no failure beyond the listed one.
-- Every task commits to `develop/upgrade`, and every commit message in the
+- Every task commits to the task's branch (Stage 0), and every commit message in the
   plan ends with the `Co-Authored-By:` line for the Claude model in use, the
   one the session's attribution notice gives; never a model name copied from
   an older plan.
@@ -128,7 +132,8 @@ skips the plan and is implemented directly.
 **Gate 3:** a review of the task's commits by a fresh subagent, using the
 superpowers:requesting-code-review template plus the repository block of
 `references/review-prompts.md`, with Base = the start commit of Stage 0
-(never `origin/main`: that range is the whole migration). In
+(never `origin/main` when the branch was cut from another base: that range
+holds the base's own work too). In
 subagent-driven development this is its final review, dispatched with that
 block added; on the bounded path it is dispatched explicitly. Findings
 verified and folded in, then `local-ci` on every side the diff selects (the
@@ -136,10 +141,9 @@ plan's last task counts when nothing changed since). Then stop and report:
 what changed, the `local-ci` table, what was checked in the running app and
 what was not.
 
-## Stage 4: pull request (the migration's, once)
+## Stage 4: pull request (one per branch)
 
-Not per change. It starts only when the owner says the migration is ready
-for `main`.
+After Gate 3, when the human asks for the pull request.
 
 **Drives:** superpowers:finishing-a-development-branch, after the
 `update-branch` skill. Its "run the full test suite" step is the `local-ci`
@@ -147,8 +151,9 @@ run on this same HEAD. The answer to its menu is always "push and create a
 pull request", never a local merge.
 
 **Adds:**
-- Always a **draft**: `gh pr create --draft --base main`.
-- Opening it runs the `CI` workflow (jobs `Frontend` and `Backend`). Once Vercel is connected to the repository, it builds a preview of `Frontend/Web` for the pull request.
+- Always a **draft**, into the branch's base (Stage 0):
+  `gh pr create --draft --base <base>`.
+- A pull request into `main` runs the `CI` workflow (jobs `Frontend` and `Backend`), and once Vercel is connected to the repository, it builds a preview of `Frontend/Web`. One into another base runs neither: the `local-ci` run of Gate 3 is its only check.
 - Title in conventional commit form. Body ends with
   `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 - Copilot is never requested (`--reviewer` or otherwise).
@@ -156,7 +161,7 @@ pull request", never a local merge.
   two status checks of `CI`'s jobs, `Frontend` and `Backend`.
 
 **Gate 4:** stop. The owner does manual QA on the draft, decides when it is
-ready and merges. Merging deploys to production.
+ready and merges. Merging into `main` deploys to production.
 
 ## Stage 5: reviews
 
@@ -171,19 +176,19 @@ being asked, never pushes to `main`.
 
 | Stage | Drives | Repo adds | Gate |
 |---|---|---|---|
-| 0 | git | on `develop/upgrade`, start commit recorded, never `main` | none |
+| 0 | git | a branch per development, cut from `main` (or the base the human names), start commit recorded, never `main` | none |
 | 1 | brainstorming | what is architectural here, spec home | human approval; architectural: subagent spec review first |
 | 2 | writing-plans | api-contract line, local-ci last task, narrow per-task checks, co-author | subagent plan review, then SDD starts; no human plan review unless asked |
 | 3 | subagent-driven-development, always | api-contract inside tasks, TDD only for Engine | subagent review from the start commit, local-ci, report |
-| 4 | finishing-a-development-branch | once, for the whole migration: update-branch, draft PR to `main` | owner QA, owner merges |
+| 4 | finishing-a-development-branch | per branch, when asked: update-branch, draft PR into the branch's base | owner QA, owner merges |
 | 5 | handle-code-review | verify = local-ci | owner merges |
 
 ## Red flags
 
 | Thought | Reality |
 |---|---|
-| "Let me cut a feature branch for this" | Not while the migration runs: everything lands on `develop/upgrade`. |
-| "I'll squash these wip commits before going on" | The history is throwaway by decision. Rewriting it only risks losing work. |
+| "I'll just commit this on the branch I'm on" | Every new development gets its own branch, cut from `main` or the base the human names. |
+| "I'll squash these wip commits before going on" | Rewriting history only risks losing work, and a pushed branch then needs a force push. Leave the commits as they are. |
 | "It's one column, so it's bounded" | A column changes the generated types, the C# model and who may read it. That is architectural here, however small. |
 | "The spec is short, the subagent review is overkill" | Short specs hide the most assumptions. The review costs one subagent; a wrong table costs a migration. |
 | "I reviewed the diff myself, that counts as Gate 3" | The author's review comes first and does not replace the fresh reviewer. Both happen. |
@@ -191,4 +196,4 @@ being asked, never pushes to `main`.
 | "The plan is written, I'll wait for the human to approve it" | No human plan review unless they asked for one; their review was the spec. Start SDD in the same turn. |
 | "local-ci after each task, to be safe" | It proves nothing mid-plan. The last task runs it once. |
 | "It builds, so it works" | Nothing unit-tests the Core library or the website, and the Server's test only replays recorded games and compares snapshots. Start them with `local-dev` and look, or say it was not checked. |
-| "The work is done, I'll open the pull request" | One pull request, for the whole migration, when the owner says so. It deploys a preview on opening and production on merge. |
+| "The work is done, I'll open the pull request" | Gate 3 first, then the pull request when the human asks: a draft, into the branch's base. One into `main` deploys a preview on opening and production on merge. |

@@ -48,8 +48,10 @@ In this order, and say which one was used and why:
 
 1. The base the user named.
 2. The pull request's `baseRefName`, as `origin/<baseRefName>`.
-3. `origin/main`: `develop/upgrade` was cut from it, and it is the only
-   long-lived base here.
+3. `origin/main`: every branch is cut from it unless the human named
+   another base (`dev-flow`, Stage 0). When `git log --oneline origin/main..HEAD`
+   shows commits that are not this branch's own, it was cut from another
+   base: ask which one.
 
 Always the remote ref (`origin/main`), never the local `main`, which is only
 as fresh as the last time someone pulled it.
@@ -59,15 +61,15 @@ up to date: say so and stop. There is nothing to push.
 
 ## 3. Pick the method
 
-- **`develop/upgrade`: merge.** Its history is throwaway by the owner's
-  decision (`dev-flow`, Stage 0), a merge never needs a force push, and it
-  leaves every existing commit and signature as it is. The merge commit's
-  message ends with the `Co-Authored-By:` line the session's attribution gives:
+- **A branch that was pushed, or one that already has merge commits**
+  (`git log --merges --oneline <base>..HEAD`): **merge.** A merge never needs
+  a force push, and it leaves every existing commit and signature as it is.
+  The merge commit's message ends with the `Co-Authored-By:` line the
+  session's attribution gives:
   `git merge <base> -m "Merge <base> into <branch>" -m "Co-Authored-By: ..."`.
   After a conflict, `git commit --no-edit --cleanup=strip` keeps that message
   and drops the `# Conflicts:` lines git adds below the co-author line.
-- **Any other branch:** merge when `git log --merges --oneline <base>..HEAD`
-  already shows merge commits, otherwise ask: there is no habit to follow yet.
+- **Any other branch:** ask: there is no habit to follow yet.
 - **Commits by someone other than the user**
   (`git log --format='%ae' <base>..HEAD | sort -u` shows an email other than
   `git config user.email`): never rebase without asking.
@@ -133,7 +135,7 @@ landed in the base, otherwise lost work: stop, restore with
 `--creation-factor=100` before calling a small commit lost.
 
 **Signatures.** `main`'s protection asks for signed commits, so an unsigned
-commit written here can block the migration's pull request:
+commit written here can block the pull request that finally reaches `main`:
 
 ```bash
 git log --format='%h %G? %s' <base>..HEAD
