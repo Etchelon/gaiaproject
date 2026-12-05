@@ -1,8 +1,8 @@
 <script lang="ts" module>
 	import { ArtifactType } from '#lib/dto/enums.js';
 
-	// the pictures are 344 x 265
-	const WIDTH_TO_HEIGHT_RATIO = 344 / 265;
+	// the pictures are BGA's, 168 x 129
+	const WIDTH_TO_HEIGHT_RATIO = 168 / 129;
 	// a Record, not a Map: a missing artifact fails the type check
 	const artifactImages: Record<ArtifactType, string> = {
 		[ArtifactType.Income1Knowledge1Ore]: '1k1o',

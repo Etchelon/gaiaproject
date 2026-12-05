@@ -119,8 +119,8 @@
 			// octagon, centred on it, the orange rim showing round it, so the values stay
 			piAsMoweyds: { w: 0.146, h: 0.168, x: 0.22, y: 0.444 },
 			// the Tinkeroids' tinkering tile (LF p.13, "Place it on your Faction board"), over the orange octagon of their
-			// institute's box, measured at x 0.2585-0.3575, y 0.4515-0.600 of the board: the tile's picture (322 x 285) has
-			// its orange part at x 54-290, y 45-257, so the picture drawn with that part over the octagon lies here. Checked on
+			// institute's box, measured at x 0.2585-0.3575, y 0.4515-0.600 of the board: the tile's picture (156 x 138) has
+			// its orange part at x 24-141, y 15-125, so the picture drawn with that part over the octagon lies here. Checked on
 			// screen in slice 7d's look (game AD): the tile lies on the institute's orange octagon and fills its box, so the
 			// values stay
 			tinkeringTile: { w: 0.135, h: 0.189, x: 0.236, y: 0.422 },

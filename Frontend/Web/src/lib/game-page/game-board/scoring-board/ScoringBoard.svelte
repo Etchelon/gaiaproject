@@ -61,9 +61,10 @@
 		overflow: hidden;
 	}
 
+	/* as BGA lays it out: 609 px wide under the 1068 px round board, centred, tucked 20 px under its bottom edge */
 	.extension {
-		width: 60%;
-		margin: 0 auto;
+		width: calc(100% * 609 / 1068);
+		margin: calc(-100% * 20 / 1068) auto 0;
 	}
 
 	.round-boosters {

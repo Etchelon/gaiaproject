@@ -1,31 +1,26 @@
 <script lang="ts" module>
-	import type { ElementSize } from '#lib/utils/types.js';
+	import type { FinalScoringTrackGeometry } from './FinalScoringTrack.svelte';
 
-	const WIDTH_TO_HEIGHT_RATIO = 0.962;
+	// the picture is BGA's round board, 1068 x 1054; every place below is in its pixels, from BGA's own layout of it
+	const BOARD_WIDTH = 1068;
+	const BOARD_HEIGHT = 1054;
+	const ROUND_TILE_WIDTH = 182;
 
-	const roundTileCoordinates = new Map<number, { top: number; left: number; rotation: number }>([
-		[1, { top: 0.255, left: 0.075, rotation: -74 }],
-		[2, { top: 0.115, left: 0.159, rotation: -43 }],
-		[3, { top: 0.038, left: 0.305, rotation: -14 }],
-		[4, { top: 0.04, left: 0.4725, rotation: 15 }],
-		[5, { top: 0.12, left: 0.618, rotation: 45 }],
-		[6, { top: 0.26, left: 0.7, rotation: 75 }]
+	// each round's tile, its box before the turn (round 1 on the left of the arc, round 6 on the right), turned about its centre
+	const roundTiles = new Map<number, { x: number; y: number; rotation: number }>([
+		[1, { x: 189, y: 343, rotation: -75 }],
+		[2, { x: 256, y: 225, rotation: -45 }],
+		[3, { x: 373, y: 157, rotation: -15 }],
+		[4, { x: 510, y: 157, rotation: 15 }],
+		[5, { x: 627, y: 225, rotation: 45 }],
+		[6, { x: 694, y: 343, rotation: 75 }]
 	]);
 
-	const finalScoringTrackCoordinates = new Map<number, { top: number; left: number }>([
-		[0, { top: 0.495, left: 0.06 }],
-		[1, { top: 0.73, left: 0.06 }]
-	]);
-
-	const getRoundTileCoordinates = (round: number, width: number) => {
-		const coordinates = roundTileCoordinates.get(round)!;
-		return `top: ${coordinates.top * width}px; left: ${coordinates.left * width}px; transform: rotateZ(${coordinates.rotation}deg)`;
-	};
-
-	const getFinalScoringTrackCoordinates = (index: number, { width, height }: ElementSize) => {
-		const coordinates = finalScoringTrackCoordinates.get(index)!;
-		return `top: ${coordinates.top * height}px; left: ${coordinates.left * width}px`;
-	};
+	// the two final scoring tracks: their spaces 0 to 10 from x, the players' cubes in a band from y, the tile's box at the end
+	const finalTracks: FinalScoringTrackGeometry[] = [
+		{ x: 183, y: 530, tileX: 626, tileY: 530 },
+		{ x: 183, y: 716, tileX: 626, tileY: 730 }
+	];
 </script>
 
 <script lang="ts">
@@ -36,32 +31,26 @@
 
 	let { board, width }: { board: ScoringTrackDto; width: number } = $props();
 
-	const height = $derived(width * WIDTH_TO_HEIGHT_RATIO);
+	// screen pixels per pixel of the picture
+	const scale = $derived(width / BOARD_WIDTH);
 </script>
 
-<div class="scoring-track" style:width={`${width}px`} style:height={`${height}px`}>
+<div class="scoring-track" style:width={`${width}px`} style:height={`${BOARD_HEIGHT * scale}px`}>
 	<img class="image" src={assetUrl('Boards/ScoreTrack.webp')} alt="" />
 	{#each board.scoringTiles as roundTile (roundTile.roundNumber)}
-		<div class="round-tile" style={getRoundTileCoordinates(roundTile.roundNumber, width)}>
-			<RoundScoringTile tile={roundTile} width={width * 0.225} />
+		{@const place = roundTiles.get(roundTile.roundNumber)!}
+		<div class="round-tile" style:left={`${place.x * scale}px`} style:top={`${place.y * scale}px`} style:transform={`rotateZ(${place.rotation}deg)`}>
+			<RoundScoringTile tile={roundTile} width={ROUND_TILE_WIDTH * scale} />
 		</div>
 	{/each}
 	{#each [board.finalScoring1, board.finalScoring2] as finalScoring, index (finalScoring.tileId)}
-		<div class="final-scoring" style={getFinalScoringTrackCoordinates(index, { width, height })}>
-			<FinalScoringTrack scoring={finalScoring} width={width * 0.81} />
-		</div>
+		<FinalScoringTrack scoring={finalScoring} {scale} geometry={finalTracks[index]} />
 	{/each}
 </div>
 
 <style>
 	.scoring-track {
 		position: relative;
-		width: 100%;
-		background-color: black;
-		border-width: 3px;
-		border-style: solid;
-		border-color: lightgray;
-		border-radius: 10px;
 	}
 
 	.image {
@@ -74,10 +63,5 @@
 
 	.round-tile {
 		position: absolute;
-	}
-
-	.final-scoring {
-		position: absolute;
-		height: auto;
 	}
 </style>

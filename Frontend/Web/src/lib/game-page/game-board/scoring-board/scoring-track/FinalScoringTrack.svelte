@@ -1,8 +1,20 @@
 <script lang="ts" module>
 	import { FinalScoringTileType } from '#lib/dto/enums.js';
 
-	const WIDTH_TO_HEIGHT_RATIO = 4.85;
-	const TILE_WIDTH_TO_HEIGHT_RATIO = 1.6;
+	/** Where a final scoring track lies on the round board, in the board picture's pixels */
+	export interface FinalScoringTrackGeometry {
+		/** the left edge of space 0 */
+		x: number;
+		/** the top of the band the players' cubes sit in */
+		y: number;
+		tileX: number;
+		tileY: number;
+	}
+
+	// in the board picture's pixels, from BGA's layout of it: the band of cubes, the tile
+	const BAND_HEIGHT = 141;
+	const TILE_WIDTH = 199;
+	const TILE_HEIGHT = 128;
 
 	const finalScoringTileNames: Record<FinalScoringTileType, string> = {
 		[FinalScoringTileType.BuildingsInAFederation]: 'FINfed',
@@ -23,47 +35,42 @@
 	import { getGamePageContext } from '../../../GamePage.context.js';
 	import PlayerFinalScoringAdvancement from './PlayerFinalScoringAdvancement.svelte';
 
-	let { scoring, width }: { scoring: FinalScoringStateDto; width: number } = $props();
+	/** scale: screen pixels per pixel of the board picture */
+	let { scoring, scale, geometry }: { scoring: FinalScoringStateDto; scale: number; geometry: FinalScoringTrackGeometry } = $props();
 
 	const { store } = getGamePageContext();
-
-	const height = $derived(width / WIDTH_TO_HEIGHT_RATIO);
 </script>
 
-<div class="final-scoring-track" style:width={`${width}px`} style:height={`${height}px`}>
-	<div class="wrapper wh-full">
-		<div class="player-scorings" style:width={`${width}px`} style:height={`${height}px`}>
-			{#each scoring.players as playerAdvancement (playerAdvancement.player.id)}
-				<div class="player-scoring">
-					<PlayerFinalScoringAdvancement playerStatus={playerAdvancement} />
-				</div>
-			{/each}
-		</div>
-		<div class="tile" style:width={`${height * TILE_WIDTH_TO_HEIGHT_RATIO}px`}>
-			<img class="wh-full" src={assetUrl(`Boards/FinalScoring/${tilePicture(finalScoringTileNames[scoring.tileId], store.game.expansion)}.webp`)} alt="" />
-		</div>
-	</div>
+<div
+	class="player-scorings"
+	style:left={`${geometry.x * scale}px`}
+	style:top={`${geometry.y * scale}px`}
+	style:width={`${(geometry.tileX - geometry.x) * scale}px`}
+	style:height={`${BAND_HEIGHT * scale}px`}
+>
+	{#each scoring.players as playerAdvancement (playerAdvancement.player.id)}
+		<PlayerFinalScoringAdvancement playerStatus={playerAdvancement} {scale} />
+	{/each}
+</div>
+<div
+	class="tile"
+	style:left={`${geometry.tileX * scale}px`}
+	style:top={`${geometry.tileY * scale}px`}
+	style:width={`${TILE_WIDTH * scale}px`}
+	style:height={`${TILE_HEIGHT * scale}px`}
+>
+	<img class="wh-full" src={assetUrl(`Boards/FinalScoring/${tilePicture(finalScoringTileNames[scoring.tileId], store.game.expansion)}.webp`)} alt="" />
 </div>
 
 <style>
-	.wrapper {
-		display: flex;
-	}
-
 	.player-scorings {
-		flex: 1 1 auto;
+		position: absolute;
 		display: flex;
 		flex-direction: column;
-		justify-content: space-around;
-	}
-
-	.player-scoring {
-		height: 22.5%;
+		justify-content: space-evenly;
 	}
 
 	.tile {
-		height: 100%;
-		flex: 0 0 auto;
-		margin-left: auto;
+		position: absolute;
 	}
 </style>
