@@ -88,7 +88,7 @@ make such tests deterministic (Hadsch Hallas Automa, or an arranged deck), they 
 
 Author's calls where the rulebook is silent, listed in full in each plan ("Author's calls"): 4b's six, 4c's, and
 4d's ten (4d's call 1 is overruled above). Earlier ones still unanswered:
-- A Lost Fleet game is refused for 3 or 4 seats until slice 9.
+- ~~A Lost Fleet game is refused for 3 or 4 seats until slice 9.~~ Done in 9a: 3 and 4 seats are created on their boards.
 - The Nevlas and Itars discard the exploration token from area I first, then II, then III.
 - A ship's action space whose effect cannot be carried out at all is refused before anything is paid.
 - The Nevlas' and Taklons' special power payment applies to the power part of a ship action's cost.
@@ -111,8 +111,10 @@ Author's calls where the rulebook is silent, listed in full in each plan ("Autho
 - The engine's log text still says "TFMars" where a recording holds it.
 - Route the seven `gf.Unlocked && gf.Available` sites through `GaiaformingUtils.HasAvailableGaiaformer`.
 - `Ship.svelte` has no colour for pink and turquoise factions (slice 7).
-- `LostFleetMapBuilder` trusts the data counts: guard it before the 3-4 player data (slice 9; rulebook: no ship
-  within 3 spaces of another, two centre sectors).
+- ~~`LostFleetMapBuilder` trusts the data counts: guard it before the 3-4 player data (slice 9; rulebook: no ship
+  within 3 spaces of another, two centre sectors).~~ Done in 9a: `DrawInterspace` throws when `ShipHoleSets` finds
+  no ship set, `EnsureTheSetFillsTheHoles` checks the set's tiles against the holes, and `CentreSectorCount` places the
+  centres.
 - `scripts/walk/solo.mjs` copies about 375 lines of the walk's move loop: extract to `common.mjs`.
 - `GameCatalog` builds every expansion in a static initializer: a new `Expansion` member without a switch arm
   breaks every game.

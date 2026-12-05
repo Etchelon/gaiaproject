@@ -57,10 +57,52 @@ namespace Rules.Test.LostFleet
 		[Trait("Rule", "LF-BOARD-02")]
 		public void WithTwoPlayersAndSoloTheExtensionShowsItsSideOf25Vp()
 		{
-			// LF p.5: with 2 players always the 25 VP side; LF p.11: the solo game uses the 2-player setup
-			foreach (var board in LostFleetBoards())
+			// LF p.5: with 2 players always the 25 VP side; LF p.11: the solo game uses the 2-player setup. 100 games of each,
+			// so that the draw of the side at 3 and 4 players cannot leak into them
+			var games = Enumerable.Range(0, 100)
+				.SelectMany(_ => new[]
+				{
+					RuleGame.Create(2, new GameOptions { GameName = "Boards", Expansion = Expansion.LostFleet }),
+					RuleGame.Create(1, new GameOptions { GameName = "Boards", Expansion = Expansion.LostFleet, Automa = new AutomaOptions() }),
+				});
+			foreach (var g in games)
 			{
-				Assert.Equal(ExtensionSide.VictoryPoints, board.LostFleet.Extension.Side);
+				g.Expect("the extension's side", ExtensionSide.VictoryPoints, g.Game.BoardState.LostFleet.Extension.Side);
+			}
+		}
+
+		[Theory]
+		[Trait("Rule", "LF-BOARD-03")]
+		[InlineData(3)]
+		[InlineData(4)]
+		public void WithThreeOrFourPlayersTheExtensionsSideIsDrawnInEveryGame(int players)
+		{
+			// LF p.5: the side of 3 Exploration Shuttles for 3 or 4 players, "in later games ... at random"; the owner ruled a
+			// random side in every game (2026-12-02). Over 200 games a fair draw shows each side fewer than 40 times with a
+			// chance under 1e-15
+			var sides = Enumerable.Range(0, 200)
+				.Select(_ => RuleGame.Create(players, new GameOptions { GameName = "Boards", Expansion = Expansion.LostFleet }).Game.BoardState.LostFleet.Extension.Side)
+				.ToList();
+			foreach (var side in Enum.GetValues<ExtensionSide>())
+			{
+				var count = sides.Count(s => s == side);
+				Assert.True(count >= 40, $"games of {players} players with the extension on its {side} side: {count} of 200");
+			}
+		}
+
+		[Fact]
+		[Trait("Rule", "LF-BOARD-03")]
+		public void ADictatedExtensionSideIsLaid()
+		{
+			// The side is drawn at random with 3 players, so one game per side would catch a dropped dictation only half the
+			// time: 20 games per side miss it once in about a million runs
+			for (var i = 0; i < 20; i++)
+			{
+				var shuttles = RuleGame.StartLostFleet(setup => setup.ExtensionSide = ExtensionSide.Shuttles, Race.Xenos, Race.Terrans, Race.Bescods);
+				var victoryPoints = RuleGame.StartLostFleet(setup => setup.ExtensionSide = ExtensionSide.VictoryPoints, Race.Xenos, Race.Terrans, Race.Bescods);
+
+				shuttles.Expect($"the dictated Shuttles side, game {i + 1}", ExtensionSide.Shuttles, shuttles.Game.BoardState.LostFleet.Extension.Side);
+				victoryPoints.Expect($"the dictated 25 VP side, game {i + 1}", ExtensionSide.VictoryPoints, victoryPoints.Game.BoardState.LostFleet.Extension.Side);
 			}
 		}
 

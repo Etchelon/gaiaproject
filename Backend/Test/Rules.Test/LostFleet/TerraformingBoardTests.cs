@@ -32,7 +32,7 @@ namespace Rules.Test.LostFleet
 		[Trait("Rule", "LF-FACTION-16")]
 		public void TheRulebooksExample()
 		{
-			// LF p.8's example, as a pure function: a game of 3 cannot be created before slice 9. The colour order drawn is one
+			// LF p.8's example, as a pure function of the seating and the colours drawn. The colour order drawn is one
 			// that gives the example's outcome: blue, gray, yellow, red, white, brown, orange
 			var row = new[] { PlanetType.Terra, PlanetType.Titanium, PlanetType.Desert, PlanetType.Oxide, PlanetType.Ice, PlanetType.Swamp, PlanetType.Volcanic };
 			var players = new[]

@@ -171,6 +171,10 @@ namespace Rules.Test.Variants
 				new object[] { "a token on two ships", new DictatedSetup { Ships = ShipPieces(s => { s[0].FederationToken = FederationTokenType.ShipPoints; s[1].FederationToken = FederationTokenType.ShipPoints; }) }, LostFleetOptions(), 2, "The dictated ship pieces name ShipPoints twice." },
 				new object[] { "an Economy tile in a base game", new DictatedSetup { EconomyTile = EconomyTileSide.Power }, Options(), 2, "A dictated Economy tile needs a Lost Fleet game." },
 				new object[] { "an undefined side of the Economy tile", new DictatedSetup { EconomyTile = (EconomyTileSide)2 }, LostFleetOptions(), 2, "2 is not a side of the Economy tile." },
+				new object[] { "an extension side in a base game", new DictatedSetup { ExtensionSide = ExtensionSide.VictoryPoints }, Options(), 2, "A dictated extension side needs a Lost Fleet game." },
+				new object[] { "an undefined side of the extension", new DictatedSetup { ExtensionSide = (ExtensionSide)7 }, LostFleetOptions(), 3, "7 is not a side of the scoring board extension." },
+				new object[] { "the Shuttles side with 2 players", new DictatedSetup { ExtensionSide = ExtensionSide.Shuttles }, LostFleetOptions(), 2, "The extension shows its 25 VP side with 2 players and in the solo game." },
+				new object[] { "the Shuttles side in the solo game", new DictatedSetup { ExtensionSide = ExtensionSide.Shuttles }, SoloLostFleetOptions(), 1, "The extension shows its 25 VP side with 2 players and in the solo game." },
 				new object[] { "an extension tile in a base game", new DictatedSetup { ExtraAdvancedTile = AdvancedTechnologyTileType.ActionGain3Ores }, Options(), 2, "A dictated extension tile needs a Lost Fleet game." },
 				new object[] { "an undefined extension tile", new DictatedSetup { ExtraAdvancedTile = (AdvancedTechnologyTileType)99 }, LostFleetOptions(), 2, "99 is not one of the game's advanced tech tiles." },
 				new object[] { "the extension tile above a research area too", new DictatedSetup { ExtraAdvancedTile = AdvancedTechnologyTileType.ActionGain1Qic5Credits, AdvancedTiles = GameCatalog.InPlay<AdvancedTechnologyTileType>(Expansion.None).Take(6).ToArray() }, LostFleetOptions(), 2, "The dictated advanced tech tiles name ActionGain1Qic5Credits twice." },
@@ -379,7 +383,7 @@ namespace Rules.Test.Variants
 				new object[] { "tile 17", (Action<DictatedMap>)(m => m.DeepSpace[2] = "17a"), "the tiles 11 to 16, each once, with side a or b" },
 				new object[] { "both sides of tile 11", (Action<DictatedMap>)(m => m.DeepSpace[1] = m.DeepSpace[0][..^1] + "b"), "the tiles 11 to 16, each once" },
 				new object[] { "turn 3", (Action<DictatedMap>)(m => m.DeepSpaceTurns[4] = 3), "3 is not a turn of a deep space tile (0 to 2)" },
-				new object[] { "ships on neighbouring holes", (Action<DictatedMap>)(m => Swap(m.Interspace, 0, 1)), "with a ship on every second hole" },
+				new object[] { "ships on neighbouring holes", (Action<DictatedMap>)(m => Swap(m.Interspace, 0, 1)), "with every two ships at least 5 spaces apart" },
 				new object[] { "the Rebellion in a 2-player game", (Action<DictatedMap>)(m => m.Interspace[Array.IndexOf(m.Interspace, "Twilight")] = "Rebellion"), "The dictated interspace tiles must be" },
 				new object[] { "five interspace tiles", (Action<DictatedMap>)(m => m.Interspace = m.Interspace.Take(5).ToArray()), "exactly 6 interspace tiles" },
 				new object[] { "no turns", (Action<DictatedMap>)(m => m.DeepSpaceTurns = null!), "A dictated map names exactly 6" },
@@ -403,6 +407,87 @@ namespace Rules.Test.Variants
 		public void ADictatedMapInABaseGameIsRefused()
 		{
 			Assert.Contains("A dictated map needs a Lost Fleet game.", Assert.ThrowsAny<Exception>(() => Create(new DictatedSetup { Map = Boards.LostFleet(2) })).Message);
+		}
+
+		/// <summary>
+		/// The create command of a 3- or 4-player Lost Fleet game with the rule tests' pieces for that many players. Its setup is judged by
+		/// the validator directly, as in the class's other cases of the validator.
+		/// </summary>
+		private static CreateGameCommand LargerLostFleetCommand(int players, DictatedMap map) => new()
+		{
+			PlayerIds = Enumerable.Range(2, players - 1).Select(RuleGame.SeatId).ToArray(),
+			Options = LostFleetOptions(),
+			Setup = new DictatedSetup
+			{
+				Map = map,
+				Ships = Boards.LostFleetShips(players),
+				Artifacts = Boards.LostFleetArtifactsFor(players),
+				RoundBoosters = Boards.LostFleetBoostersFor(players),
+			},
+		};
+
+		public static IEnumerable<object[]> IllegalLargerMaps()
+		{
+			static void Swap<T>(T[] list, int i, int j) => (list[i], list[j]) = (list[j], list[i]);
+			return new[]
+			{
+				new object[] { "sector 8 at 3 players", 3, (Action<DictatedMap>)(m => m.Sectors[Array.IndexOf(m.Sectors, "10")] = "8"), "The dictated sectors must be" },
+				new object[] { "sector 5outlined in the centre at 3 players", 3, (Action<DictatedMap>)(m => Swap(m.Sectors, 0, Array.IndexOf(m.Sectors, "5outlined"))), "with one of 1, 2, 3, 4 in the centre" },
+				new object[] { "sector 5 on its solid side at 3 players", 3, (Action<DictatedMap>)(m => m.Sectors[Array.IndexOf(m.Sectors, "5outlined")] = "5"), "The dictated sectors must be" },
+				new object[] { "six deep space tiles at 3 players", 3, (Action<DictatedMap>)(m => m.DeepSpace = m.DeepSpace.Take(6).ToArray()), "names exactly 8 deep space tiles" },
+				// The ships on H1 and H2, 3 spaces apart
+				new object[] { "ships on neighbouring holes at 3 players", 3, (Action<DictatedMap>)(m => Swap(m.Interspace, 1, 2)), "with every two ships at least 4 spaces apart" },
+				new object[] { "a second blank tile for the protoplanet at 3 players", 3, (Action<DictatedMap>)(m => m.Interspace[Array.IndexOf(m.Interspace, "Protoplanet")] = "Empty"), "The dictated interspace tiles must be" },
+				new object[] { "centres 1 and 5 at 4 players", 4, (Action<DictatedMap>)(m => Swap(m.Sectors, 1, Array.IndexOf(m.Sectors, "5"))), "with two of 1, 2, 3, 4 in the centre" },
+				new object[] { "sector 5 on its outlined side at 4 players", 4, (Action<DictatedMap>)(m => m.Sectors[Array.IndexOf(m.Sectors, "5")] = "5outlined"), "The dictated sectors must be" },
+				// The Eclipse moved from H7 to H10, 3 spaces from the Twilight on H1 and 3 from the TFMars on H5
+				new object[] { "ships on H1 and H10 at 4 players", 4, (Action<DictatedMap>)(m => Swap(m.Interspace, Array.IndexOf(m.Interspace, "Eclipse"), 9)), "with every two ships at least 4 spaces apart" },
+			};
+		}
+
+		[Theory]
+		[Trait("Kind", "Other")]
+		[MemberData(nameof(IllegalLargerMaps))]
+		public void AThreeOrFourPlayerDictatedMapIsRefusedWhenItBreaksTheLayout(string name, int players, Action<DictatedMap> spoil, string reason)
+		{
+			Assert.False(string.IsNullOrEmpty(name));
+			Assert.Null(DictatedSetupValidator.Validate(LargerLostFleetCommand(players, Boards.LostFleet(players))));
+			var map = Boards.LostFleet(players);
+			spoil(map);
+			Assert.Contains(reason, DictatedSetupValidator.Validate(LargerLostFleetCommand(players, map)));
+		}
+
+		// Not a row of the theory above, whose setups name no final scoring tile. A 4-player board cannot fall short: its
+		// eight tiles hold at least 3 asteroids and its interspace set 4 (LF p.5), so no such case exists at 4 players.
+		[Fact]
+		[Trait("Kind", "Other")]
+		public void AThreePlayerDictatedMapShortOfAsteroidsIsRefusedWithTheAsteroidTile()
+		{
+			// Every tile on its "a" side: 11a, 13a and 14a hold one asteroid each, the others none, and the interspace set 2
+			var map = Boards.LostFleet(3);
+			map.DeepSpace = new[] { "11a", "12a", "13a", "14a", "15a", "16a", "17a", "18a" };
+			var command = LargerLostFleetCommand(3, map);
+			Assert.Null(DictatedSetupValidator.Validate(command));
+
+			command.Setup.FinalScoringTiles = new[] { FinalScoringTileType.Asteroids, FinalScoringTileType.Satellites };
+			Assert.Equal("The dictated map holds 5 asteroids: the final scoring tile for the most asteroids needs at least 6.", DictatedSetupValidator.Validate(command));
+		}
+
+		[Fact]
+		[Trait("Kind", "Other")]
+		public void ADictatedLostFleetSetupWithFiveSeatsIsRefusedWithAReason()
+		{
+			// The server judges the setup before the engine refuses the seats: the validator answers on the 4-player board
+			var command = new CreateGameCommand
+			{
+				PlayerIds = Enumerable.Range(2, 4).Select(RuleGame.SeatId).ToArray(),
+				Options = LostFleetOptions(),
+				Setup = new DictatedSetup { Map = Boards.LostFleet(4), Ships = Boards.LostFleetShips(4), Artifacts = Boards.LostFleetArtifactsFor(4) },
+			};
+			Assert.Equal("A dictated setup names exactly 5 artifacts.", DictatedSetupValidator.Validate(command));
+
+			// The engine gives its own reason first
+			Assert.Contains("at most 3 other players", Assert.ThrowsAny<Exception>(() => RuleGame.Create(command, RuleGame.SeatId(1))).Message);
 		}
 
 		[Fact]

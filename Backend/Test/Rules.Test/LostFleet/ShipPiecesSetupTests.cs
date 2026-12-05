@@ -29,6 +29,9 @@ namespace Rules.Test.LostFleet
 		private static List<RuleGame> TwoPlayerGames() =>
 			Enumerable.Range(0, Games).Select(_ => RuleGame.Create(2, new GameOptions { GameName = "Ship pieces", Expansion = Expansion.LostFleet })).ToList();
 
+		private static List<RuleGame> GamesOf(int players) =>
+			Enumerable.Range(0, Games).Select(_ => RuleGame.Create(players, new GameOptions { GameName = "Ship pieces", Expansion = Expansion.LostFleet })).ToList();
+
 		private static List<RuleGame> SoloGames() =>
 			Enumerable.Range(0, Games)
 				.Select(_ => RuleGame.Create(1, new GameOptions { GameName = "Ship pieces", Expansion = Expansion.LostFleet, Automa = new AutomaOptions() }))
@@ -77,6 +80,51 @@ namespace Rules.Test.LostFleet
 				g.Expect("ships", 3, tokens.Count);
 				g.Expect("every token is a new one", true, tokens.All(t => t.HasValue && NewTokens.Contains(t.Value)));
 				g.Expect("different tokens", 3, tokens.Distinct().Count());
+			}
+			var seen = games.SelectMany(g => g.Game.BoardState.LostFleet.Ships.Select(s => s.FederationToken)).Distinct().Count();
+			games[0].Expect("tokens seen across the games, dealt at random", true, seen >= 6);
+		}
+
+		[Theory]
+		[Trait("Rule", "LF-SHIP-38")]
+		[InlineData(3)]
+		[InlineData(4)]
+		public void WithThreeOrFourPlayersTheThreeShipsWithAPlaceHoldTheThreeKinds(int players)
+		{
+			// LF p.6: the three new tiles go onto the 3 spots of the Rebellion, the T F Mars and the Eclipse, so with all four
+			// ships every kind is dealt; LF p.2: 4 of each kind; LF art Boards/Ships: the Twilight has no spot for one
+			var games = GamesOf(players);
+			foreach (var g in games)
+			{
+				var ships = g.Game.BoardState.LostFleet.Ships;
+				g.Expect("tiles on the Twilight", null, ships.Single(s => s.Id == Spaceship.Twilight).TechTiles);
+				foreach (var id in new[] { Spaceship.Rebellion, Spaceship.TFMars, Spaceship.Eclipse })
+				{
+					var stack = ships.Single(s => s.Id == id).TechTiles;
+					g.Expect($"a stack on the {id}", true, stack != null);
+					g.Expect($"tiles of the stack on the {id}", (4, 4), (stack!.Total, stack.Remaining));
+				}
+				var dealt = ships.Where(s => s.TechTiles != null).Select(s => s.TechTiles.Type).OrderBy(t => t).ToList();
+				g.Expect("kinds dealt", string.Join(",", NewTiles.OrderBy(t => t)), string.Join(",", dealt));
+			}
+			var onTheRebellion = games.Select(g => g.Game.BoardState.LostFleet.Ships.Single(s => s.Id == Spaceship.Rebellion).TechTiles.Type).Distinct().Count();
+			games[0].Expect("kinds seen on the Rebellion across the games, dealt at random", true, onTheRebellion >= 2);
+		}
+
+		[Theory]
+		[Trait("Rule", "LF-SHIP-39")]
+		[InlineData(3)]
+		[InlineData(4)]
+		public void WithThreeOrFourPlayersEachOfTheFourShipsHoldsADifferentToken(int players)
+		{
+			// LF p.6: "Take 4 of the new Federation tokens and distribute them on the 4 spaceships at random"
+			var games = GamesOf(players);
+			foreach (var g in games)
+			{
+				var tokens = g.Game.BoardState.LostFleet.Ships.Select(s => s.FederationToken).ToList();
+				g.Expect("ships", 4, tokens.Count);
+				g.Expect("every token is a new one", true, tokens.All(t => t.HasValue && NewTokens.Contains(t.Value)));
+				g.Expect("different tokens", 4, tokens.Distinct().Count());
 			}
 			var seen = games.SelectMany(g => g.Game.BoardState.LostFleet.Ships.Select(s => s.FederationToken)).Distinct().Count();
 			games[0].Expect("tokens seen across the games, dealt at random", true, seen >= 6);

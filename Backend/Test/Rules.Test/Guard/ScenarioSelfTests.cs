@@ -232,6 +232,51 @@ namespace Rules.Test.Guard
 			Assert.Equal(3, g.Player(Race.Xenos).State.Buildings.Mines);
 		}
 
+		// The holes of the 3- and 4-player boards, H1 first, copied from the tables of the slice 9a plan ("The boards, in the
+		// app's coordinates"), not read from the engine's map data
+		private static readonly (int Row, int Column)[] ThreePlayerHoles = { (12, 9), (8, 11), (18, 13), (17, 10), (21, 8), (20, 5), (15, 4), (11, 6) };
+		private static readonly (int Row, int Column)[] FourPlayerHoles = { (8, 11), (9, 14), (14, 15), (18, 13), (17, 10), (21, 8), (20, 5), (15, 4), (11, 6), (12, 9) };
+
+		private static int Distance((int Row, int Column) a, (int Row, int Column) b)
+		{
+			var dr = Math.Abs(a.Row - b.Row);
+			var dc = Math.Abs(a.Column - b.Column);
+			return Math.Max(dc, (dr + dc) / 2);
+		}
+
+		[Theory]
+		[Trait("Kind", "Other")]
+		[InlineData(3)]
+		[InlineData(4)]
+		public void TheLostFleetBoardsOfTheRuleTestsAreLegalForThreeAndFourSeats(int players)
+		{
+			var map = Boards.LostFleet(players);
+			var command = new CreateGameCommand
+			{
+				PlayerIds = Enumerable.Range(2, players - 1).Select(RuleGame.SeatId).ToArray(),
+				Options = new GameOptions { GameName = "Lost Fleet", Expansion = Expansion.LostFleet, FactionSelectionMode = RaceSelectionMode.Random },
+				Setup = new DictatedSetup
+				{
+					Map = map,
+					Ships = Boards.LostFleetShips(players),
+					Artifacts = Boards.LostFleetArtifactsFor(players),
+					RoundBoosters = Boards.LostFleetBoostersFor(players),
+				},
+			};
+
+			Assert.Null(DictatedSetupValidator.Validate(command));
+			Assert.Equal(players == 3 ? 9 : 10, map.Sectors.Length);
+			Assert.Equal(8, map.DeepSpace.Length);
+			Assert.Equal(players == 3 ? 8 : 10, map.Interspace.Length);
+			// "A spaceship tile should not be within 3 spaces of another" (LF p.4-5)
+			var holes = players == 3 ? ThreePlayerHoles : FourPlayerHoles;
+			var ships = holes.Where((_, h) => Enum.IsDefined(typeof(Spaceship), map.Interspace[h])).ToList();
+			Assert.Equal(4, ships.Count);
+			Assert.All(ships.SelectMany((a, i) => ships.Skip(i + 1).Select(b => Distance(a, b))), distance => Assert.True(distance >= 4, $"two ships {distance} spaces apart"));
+			// ... and the engine lays it on the board of that many seats
+			Assert.Equal(players == 3 ? MapShape.LostFleet3P : MapShape.LostFleet4P, RandomBoards.Board(players, command.Options, command.Setup).Map.Shape);
+		}
+
 		[Fact]
 		public void CreateForPlayersInvitesTheOthers()
 		{

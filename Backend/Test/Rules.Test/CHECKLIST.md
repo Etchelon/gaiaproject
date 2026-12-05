@@ -592,14 +592,19 @@ Sources: `LF p.N` is the rulebook of the expansion (English, v1.0, 2024); `LF ar
 | LF-MAP-07 | On the assembled board two planets of the same standard type are never directly adjacent | RB p.19; LF p.4 | tested |
 | LF-MAP-08 | The solo game uses the 2-player layout with the solo interspace tiles: the Eclipse, the T F Mars and the Rebellion, two asteroid tiles and one protoplanet tile; the Twilight is not used | LF p.11 | tested |
 | LF-MAP-09 | In the solo game the board lies so that a straight line of 5 spaces runs along its top | LF p.11 | tested |
-| LF-MAP-10 | With 3 players the board uses sectors 01 to 10 without 08, eight interspace tiles and eight deep space sector tiles | LF p.4 | not-implemented |
-| LF-MAP-11 | With 4 players the board uses all ten sectors with two of the sectors 01 to 04 in the centre, ten interspace tiles and eight deep space sector tiles | LF p.5 | not-implemented |
+| LF-MAP-10 | With 3 players the board uses sectors 01 to 10 without 08, with 05, 06 and 07 on their outlined side and one of the sectors 01 to 04, drawn at random, in the centre; eight interspace tiles; and the eight deep space sector tiles 11 to 18, each with a random side up | LF p.2; LF p.4 | tested |
+| LF-MAP-11 | With 4 players the board uses all ten sectors, with 05, 06 and 07 on their solid side and two of the sectors 01 to 04, drawn at random, next to each other in the centre; ten interspace tiles; and the eight deep space sector tiles 11 to 18, each with a random side up | LF p.2; LF p.5 | tested |
 | LF-MAP-12 | When the final scoring tile for the most asteroids is in play and fewer than 6 asteroids are on the board, deep space sector tile 16 is turned over | LF p.4 | tested |
 | LF-MAP-13 | The last player may rotate the space sector tiles before factions are chosen, but not the deep space sector tiles or the interspace tiles | LF p.4 | tested |
 | LF-MAP-14 | A space with a spaceship is not empty space: no satellite, no lost planet and no space station can be placed on it | LF p.10 | tested |
 | LF-MAP-15 | The empty spaces of deep space sector tiles are empty space like any other | LF p.10 | tested |
-| LF-MAP-16 | A blank interspace tile is empty space like any other | LF p.10 | not-implemented |
+| LF-MAP-16 | A blank interspace tile is empty space like any other | LF p.10 | tested |
 | LF-MAP-17 | The base game's tiles that count sectors count space sectors only: a planet on a deep space sector tile or on an interspace tile adds no sector to them | LF p.13; LF p.14 | tested |
+| LF-MAP-18 | With 3 and 4 players every sector is slid one space along its neighbours, so that two touching sectors border each other along two spaces, and each hole of one space lies between three sectors: 8 holes with 3 players, 10 with 4, every one of them beside a centre sector with 4 | LF p.4; LF p.5 | tested |
+| LF-MAP-19 | With 3 players the interspace tiles are the four spaceships, two asteroid tiles, one protoplanet tile and one blank tile | LF p.2; LF p.4; LF art Sectors/Interspace | tested |
+| LF-MAP-20 | With 4 players the interspace tiles are the four spaceships, four asteroid tiles, one protoplanet tile and one blank tile | LF p.2; LF p.5; LF art Sectors/Interspace | tested |
+| LF-MAP-21 | With 3 and 4 players no spaceship tile lies within 3 spaces of another; the interspace tiles are otherwise placed at random | LF p.4; LF p.5 | tested |
+| LF-MAP-22 | With 3 players two deep space sector tiles lie next to each other in the larger gap, by the sector placed last | LF p.4 | tested |
 
 ### New planets
 
@@ -622,7 +627,7 @@ Sources: `LF p.N` is the rulebook of the expansion (English, v1.0, 2024); `LF ar
 
 | Id | Rule | Source | Status |
 |----|------|--------|--------|
-| LF-SHIP-01 | A game uses the spaceship boards of its spaceship tiles: with 2 players the Eclipse, the T F Mars and the Twilight; in the solo game the Eclipse, the T F Mars and the Rebellion | LF p.6; LF p.11 | tested |
+| LF-SHIP-01 | A game uses the spaceship boards of its spaceship tiles: with 2 players the Eclipse, the T F Mars and the Twilight; in the solo game the Eclipse, the T F Mars and the Rebellion; with 3 or 4 players all four | LF p.6; LF p.11 | tested |
 | LF-SHIP-02 | A player has 3 Exploration Shuttles, 2 in a 2-player game; the Automa has 3 | LF p.8; LF p.11 | tested |
 | LF-SHIP-03 | A spaceship can be explored when its space on the board is in range of one of the player's planets; Q.I.C. and range bonuses count as for a mine | LF p.9 | tested |
 | LF-SHIP-04 | Range is never measured from a spaceship | LF p.9 | tested |
@@ -703,7 +708,7 @@ Sources: `LF p.N` is the rulebook of the expansion (English, v1.0, 2024); `LF ar
 |----|------|--------|--------|
 | LF-BOARD-01 | The scoring board extension lies below the scoring board with one more advanced tech tile, drawn at random from the same tiles as the six of the research board: seven different tiles | LF p.5; LF p.3 | tested |
 | LF-BOARD-02 | With 2 players and in the solo game the extension shows its side of 25 victory points | LF p.5; LF p.10; LF p.11 | tested |
-| LF-BOARD-03 | With 3 or 4 players the extension's side, 25 victory points or 3 Exploration Shuttles, is drawn at random in every game | LF p.5; owner ruling 2026-12-02 | not-implemented |
+| LF-BOARD-03 | With 3 or 4 players the extension's side, 25 victory points or 3 Exploration Shuttles, is drawn at random in every game | LF p.5; owner ruling 2026-12-02 | tested |
 | LF-BOARD-04 | The adjusted Economy tile lies with a random side up over the income of levels 3 and 4 of the Economy area | LF p.6 | tested |
 | LF-BOARD-05 | The extension's advanced tech tile needs no level of a research area: on the side of 25 victory points the player needs at least 25 VP instead | LF p.10; LF art Boards/Overlays/AdvancedTileVP.webp | tested |
 | LF-BOARD-06 | On the side of 3 Exploration Shuttles the player needs to have explored 3 different spaceships instead | LF p.10; LF art Boards/Overlays/AdvancedTileShuttles.webp | tested |

@@ -51,6 +51,22 @@ namespace Rules.Test.Scenario
 			RoundBoosterType.TerraformActionGainCredits, RoundBoosterType.BoostRangeGainPower,
 		};
 
+		/// <summary>
+		/// The artifacts on the Twilight of a Lost Fleet game of the rule tests with this many players (LF p.6, one per player):
+		/// those of the 2-player game, then the others in the catalog's order. The catalog's list of the artifacts on the ships
+		/// is the one the dictated setup's validator accepts.
+		/// </summary>
+		public static ArtifactType[] LostFleetArtifactsFor(int players) =>
+			LostFleetArtifacts.Concat(GameCatalog.OnShips<ArtifactType>(Expansion.LostFleet).Except(LostFleetArtifacts)).Take(players).ToArray();
+
+		/// <summary>
+		/// The round boosters of a Lost Fleet game of the rule tests with this many players (players + 3): those of the
+		/// 2-player game, then the other base boosters in the order of the enumeration. The base game has only those five
+		/// boosters without VP for passing, so a 3- or 4-player game also has boosters that give some.
+		/// </summary>
+		public static RoundBoosterType[] LostFleetBoostersFor(int players) =>
+			LostFleetBoosters.Concat(GameCatalog.InPlay<RoundBoosterType>(Expansion.None).Except(LostFleetBoosters)).Take(players + 3).ToArray();
+
 		// The home-planet hexes of each planet type, in the order the default setup takes them: first the hexes where the
 		// rulebook's first game places its factions for that player count (RB p.7), then one hex per sector in the map's
 		// sector order, so that the other starting mines never stand next to each other.
@@ -126,12 +142,12 @@ namespace Rules.Test.Scenario
 		}
 
 		/// <summary>
-		/// A Lost Fleet map, the same every time, for a game created with a dictated setup (2 players, or 1 for the solo
-		/// set of interspace tiles). Every sector lies unrotated, so the hex ids of DefaultStartingHexes hold the planets
-		/// they hold on the introductory map. In the app's coordinates (rows down, columns across; a digit is a space of
-		/// that sector, 1 in the centre, 5 to 7 the outlined ones; a to f the deep space tiles in the notches N1 to N6;
-		/// T, M and E the Twilight, the TF Mars and the Eclipse, the Rebellion taking the Twilight's place in the solo set; * asteroids,
-		/// o a protoplanet):
+		/// A Lost Fleet map, the same every time, for a game created with a dictated setup: the boards of 2, 3 and 4 players
+		/// (LF p.4, p.5), and for 1 the solo set of interspace tiles on the 2-player board. Every sector lies unrotated, so the
+		/// hex ids of DefaultStartingHexes hold the planets they hold on the introductory map. In the app's coordinates (rows
+		/// down, columns across; a digit is a space of that sector tile, 0 for tile 10; a to h the deep space tiles in the
+		/// notches N1 to N8; T, R, M and E the Twilight, the Rebellion, the TF Mars and the Eclipse; * asteroids, o a
+		/// protoplanet, - the blank tile). 2 players, 1 in the centre, the Rebellion taking the Twilight's place in the solo set:
 		/// <code>
 		///                   2
 		///             f   2   2
@@ -161,42 +177,134 @@ namespace Rules.Test.Scenario
 		///             5   5   c
 		///               5
 		/// </code>
+		/// 3 players, 1 in the centre, 9 and 10 the two sectors placed after the ring, the larger gap holding b and c:
+		/// <code>
+		///                             9
+		///                       a   9   9
+		///                     a   9   9   9
+		///                   2   a   9   9
+		///             h   2   2   9   9   9
+		///           h   2   2   2   9   9
+		///         7   h   2   2   9   9   9
+		///       7   7   2   2   2   9   9
+		///     7   7   7   2   2   *   9   b
+		///       7   7   2   2   2   3   b
+		///     7   7   7   2   2   3   3   b
+		///       7   7   -   2   3   3   3
+		///     7   7   7   1   T   3   3   c
+		///   g   7   7   1   1   3   3   3   c
+		///     g   7   1   1   1   3   3   c
+		///   g   6   E   1   1   3   3   3   0
+		///     6   6   1   1   1   3   3   0   0
+		///   6   6   6   1   1   o   3   0   0   0
+		///     6   6   1   1   1   4   R   0   0
+		///   6   6   6   1   1   4   4   0   0   0
+		///     6   6   *   1   4   4   4   0   0
+		///   6   6   6   5   M   4   4   0   0   0
+		///     6   6   5   5   4   4   4   0   0
+		///       6   5   5   5   4   4   d   0
+		///         f   5   5   4   4   4   d
+		///       f   5   5   5   4   4   d
+		///         f   5   5   e   4
+		///           5   5   5   e
+		///             5   5   e
+		///               5
+		/// </code>
+		/// 4 players, 1 and 2 in the centre:
+		/// <code>
+		///                             3
+		///                       a   3   3
+		///                     a   3   3   3
+		///                   0   a   3   3   b
+		///             h   0   0   3   3   3   b
+		///           h   0   0   0   3   3   b
+		///         9   h   0   0   3   3   3   4
+		///       9   9   0   0   0   3   3   4   4
+		///     9   9   9   0   0   T   3   4   4   4
+		///       9   9   0   0   0   2   *   4   4
+		///     9   9   9   0   0   2   2   4   4   4
+		///       9   9   o   0   2   2   2   4   4
+		///     9   9   9   1   -   2   2   4   4   4
+		///   g   9   9   1   1   2   2   2   4   4
+		///     g   9   1   1   1   2   2   R   4   c
+		///   g   8   *   1   1   2   2   2   5   c
+		///     8   8   1   1   1   2   2   5   5   c
+		///   8   8   8   1   1   M   2   5   5   5
+		///     8   8   1   1   1   6   *   5   5
+		///   8   8   8   1   1   6   6   5   5   5
+		///     8   8   E   1   6   6   6   5   5
+		///   8   8   8   7   *   6   6   5   5   5
+		///     8   8   7   7   6   6   6   5   5
+		///       8   7   7   7   6   6   d   5
+		///         f   7   7   6   6   6   d
+		///       f   7   7   7   6   6   d
+		///         f   7   7   e   6
+		///           7   7   7   e
+		///             7   7   e
+		///               7
+		/// </code>
 		/// The deep space tiles, N1 to N6: 11a in turn 0, 12b in turn 1, 13a in turn 2, 14b in turn 0, 15a in turn 1, 16b
-		/// in turn 2.
+		/// in turn 2; with 3 and 4 players also 17a in turn 0 in N7 and 18b in turn 1 in N8. The ships lie on H1, H3 and H5
+		/// with 1 and 2 players, on H1, H3, H5 and H7 with 3 and 4.
 		/// </summary>
 		public static DictatedMap LostFleet(int players)
 		{
-			if (players is not (1 or 2))
+			return players switch
 			{
-				throw new ArgumentException("The Lost Fleet has boards for the solo game and for 2 players", nameof(players));
-			}
-			return new DictatedMap
-			{
-				Sectors = new[] { "1", "2", "3", "4", "5outlined", "6outlined", "7outlined" },
-				SectorRotations = new int[7],
-				DeepSpace = new[] { "11a", "12b", "13a", "14b", "15a", "16b" },
-				DeepSpaceTurns = new[] { 0, 1, 2, 0, 1, 2 },
-				// Ships on H1, H3 and H5, the other tiles between them (LF p.4)
-				Interspace = new[] { players == 1 ? "Rebellion" : "Twilight", "Asteroids", "TFMars", "Protoplanet", "Eclipse", "Asteroids" },
+				1 or 2 => new DictatedMap
+				{
+					Sectors = new[] { "1", "2", "3", "4", "5outlined", "6outlined", "7outlined" },
+					SectorRotations = new int[7],
+					DeepSpace = new[] { "11a", "12b", "13a", "14b", "15a", "16b" },
+					DeepSpaceTurns = new[] { 0, 1, 2, 0, 1, 2 },
+					// Ships on H1, H3 and H5, the other tiles between them (LF p.4)
+					Interspace = new[] { players == 1 ? "Rebellion" : "Twilight", "Asteroids", "TFMars", "Protoplanet", "Eclipse", "Asteroids" },
+				},
+				// Sector 8 is not used, and 5 to 7 lie on their outlined side (LF p.4)
+				3 => new DictatedMap
+				{
+					Sectors = new[] { "1", "2", "3", "4", "5outlined", "6outlined", "7outlined", "9", "10" },
+					SectorRotations = new int[9],
+					DeepSpace = new[] { "11a", "12b", "13a", "14b", "15a", "16b", "17a", "18b" },
+					DeepSpaceTurns = new[] { 0, 1, 2, 0, 1, 2, 0, 1 },
+					// No two ships within 3 spaces (LF p.4): on these holes every two are at least 4 apart
+					Interspace = new[] { "Twilight", "Asteroids", "Rebellion", "Protoplanet", "TFMars", "Asteroids", "Eclipse", "Empty" },
+				},
+				// All ten sectors, 5 to 7 on their solid side (LF p.5)
+				4 => new DictatedMap
+				{
+					Sectors = new[] { "1", "2", "3", "4", "5", "6", "7", "8", "9", "10" },
+					SectorRotations = new int[10],
+					DeepSpace = new[] { "11a", "12b", "13a", "14b", "15a", "16b", "17a", "18b" },
+					DeepSpaceTurns = new[] { 0, 1, 2, 0, 1, 2, 0, 1 },
+					// No two ships within 3 spaces (LF p.5): on these holes every two are at least 4 apart
+					Interspace = new[] { "Twilight", "Asteroids", "Rebellion", "Asteroids", "TFMars", "Asteroids", "Eclipse", "Asteroids", "Protoplanet", "Empty" },
+				},
+				_ => throw new ArgumentException("The Lost Fleet has boards for 1 to 4 players", nameof(players)),
 			};
 		}
 
-		/// <summary>The pieces on the ships of the rule tests' Lost Fleet boards (2 players, or 1 for the solo board).</summary>
+		/// <summary>
+		/// The pieces on the ships of the rule tests' Lost Fleet boards: three ships with 1 and 2 players, all four with 3 and 4
+		/// (LF p.6).
+		/// </summary>
 		public static DictatedShip[] LostFleetShips(int players)
 		{
-			if (players is not (1 or 2))
+			if (players is < 1 or > 4)
 			{
-				throw new ArgumentException("The Lost Fleet has boards for the solo game and for 2 players", nameof(players));
+				throw new ArgumentException("The Lost Fleet has boards for 1 to 4 players", nameof(players));
 			}
-			// The Rebellion of the solo board takes the Twilight's place, and with it a stack of the third kind of tile
-			var first = players == 1
-				? new DictatedShip { Ship = Spaceship.Rebellion, TechTile = StandardTechnologyTileType.Immediate1Ore3Knowledge, FederationToken = FederationTokenType.ShipPowerTokens }
-				: new DictatedShip { Ship = Spaceship.Twilight, FederationToken = FederationTokenType.ShipTechnologyTile };
-			return new[]
+			// The Rebellion takes the Twilight's place on the solo board; with 3 and 4 players both sail. The Rebellion always
+			// carries a stack of the third kind of tile
+			var twilight = new DictatedShip { Ship = Spaceship.Twilight, FederationToken = FederationTokenType.ShipTechnologyTile };
+			var rebellion = new DictatedShip { Ship = Spaceship.Rebellion, TechTile = StandardTechnologyTileType.Immediate1Ore3Knowledge, FederationToken = FederationTokenType.ShipPowerTokens };
+			var tfMars = new DictatedShip { Ship = Spaceship.TFMars, TechTile = StandardTechnologyTileType.ImmediateMineWith2Steps, FederationToken = FederationTokenType.ShipMineWith3Steps };
+			var eclipse = new DictatedShip { Ship = Spaceship.Eclipse, TechTile = StandardTechnologyTileType.PassiveRange1, FederationToken = FederationTokenType.ShipMineAnyRange };
+			return players switch
 			{
-				first,
-				new DictatedShip { Ship = Spaceship.TFMars, TechTile = StandardTechnologyTileType.ImmediateMineWith2Steps, FederationToken = FederationTokenType.ShipMineWith3Steps },
-				new DictatedShip { Ship = Spaceship.Eclipse, TechTile = StandardTechnologyTileType.PassiveRange1, FederationToken = FederationTokenType.ShipMineAnyRange },
+				1 => new[] { rebellion, tfMars, eclipse },
+				2 => new[] { twilight, tfMars, eclipse },
+				_ => new[] { twilight, rebellion, tfMars, eclipse },
 			};
 		}
 

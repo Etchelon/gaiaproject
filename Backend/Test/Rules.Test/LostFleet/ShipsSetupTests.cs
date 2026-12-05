@@ -41,6 +41,42 @@ namespace Rules.Test.LostFleet
 			}
 		}
 
+		[Theory]
+		[Trait("Rule", "LF-SHIP-01")]
+		[InlineData(3)]
+		[InlineData(4)]
+		public void WithThreeOrFourPlayersAllFourSpaceshipsAreInPlay(int players)
+		{
+			// LF p.6: with 3 or 4 players "place all 4 spaceships near the gameboard". Properties only: the board is drawn at random
+			var all = Names(new[] { Spaceship.Twilight, Spaceship.Rebellion, Spaceship.TFMars, Spaceship.Eclipse }.OrderBy(s => s).ToArray());
+			for (var i = 0; i < 20; i++)
+			{
+				var g = RuleGame.Create(players, new GameOptions { GameName = "Lost Fleet", Expansion = Expansion.LostFleet });
+				var onTheMap = g.Game.BoardState.Map.Hexes.Where(h => h.Spaceship.HasValue).Select(h => h.Spaceship!.Value).OrderBy(s => s).ToArray();
+
+				g.Expect($"ships of a {players}-player game", all, Names(ShipsOf(g).OrderBy(s => s).ToArray()));
+				g.Expect($"ships on the map of a {players}-player game", all, Names(onTheMap));
+			}
+		}
+
+		[Theory]
+		[Trait("Rule", "LF-SHIP-02")]
+		[InlineData(3)]
+		[InlineData(4)]
+		public void WithThreeOrFourPlayersEachPlayerHasThreeShuttles(int players)
+		{
+			// LF p.8: 3 Exploration Shuttles each, 2 only in a 2-player game. Base factions: the Moweyds' shuttles are not dealt
+			var races = new[] { Race.Terrans, Race.Itars, Race.Xenos, Race.Bescods }.Take(players).ToArray();
+			var g = RuleGame.StartLostFleet(races);
+
+			g.Expect("players", players, g.Game.Players.Count);
+			foreach (var player in g.Game.Players)
+			{
+				g.Expect($"shuttles of {player.Id}", 3, LostFleetRules.Shuttles(g.Game, player));
+				g.Expect($"shuttles left of {player.Id} before any move", 3, LostFleetRules.ShuttlesLeft(g.Game, player));
+			}
+		}
+
 		[Fact]
 		[Trait("Rule", "LF-SHIP-02")]
 		public void EveryoneHasTheirShuttles()

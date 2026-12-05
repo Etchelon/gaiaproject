@@ -83,12 +83,12 @@ namespace Rules.Test.Scenario
 		}
 
 		/// <summary>
-		/// A 2-player Lost Fleet game on the board of Boards.LostFleet, made by GameManager.CreateGame with these races in
-		/// this turn order, in the initial placement of the setup. The ships hold the pieces of Boards.LostFleetShips, the
-		/// Twilight the artifacts of Boards.LostFleetArtifacts, the Economy tile shows the side of Boards.LostFleetEconomyTile
-		/// and the scoring board extension holds Boards.LostFleetExtensionTile. The round scoring tiles, the final scoring tiles
-		/// and the round boosters are those of Boards.LostFleetRoundTiles, Boards.LostFleetFinalTiles and
-		/// Boards.LostFleetBoosters; the advanced tech tiles are drawn.
+		/// A Lost Fleet game of 2 to 4 players on the board of Boards.LostFleet for that many, made by GameManager.CreateGame
+		/// with these races in this turn order, in the initial placement of the setup. The ships hold the pieces of
+		/// Boards.LostFleetShips, the Twilight the artifacts of Boards.LostFleetArtifactsFor, the Economy tile shows the side of
+		/// Boards.LostFleetEconomyTile and the scoring board extension holds Boards.LostFleetExtensionTile. The round scoring
+		/// tiles, the final scoring tiles and the round boosters are those of Boards.LostFleetRoundTiles,
+		/// Boards.LostFleetFinalTiles and Boards.LostFleetBoostersFor; the advanced tech tiles are drawn.
 		/// </summary>
 		public static RuleGame StartLostFleet(params Race[] racesInTurnOrder)
 		{
@@ -102,16 +102,18 @@ namespace Rules.Test.Scenario
 		}
 
 		/// <summary>
-		/// StartLostFleet with more of the setup named: dictate changes the setup the helper would send (the factions, the map of
-		/// Boards.LostFleet(2), Boards.LostFleetShips(2), Boards.LostFleetEconomyTile, Boards.LostFleetExtensionTile,
-		/// Boards.LostFleetArtifacts, Boards.LostFleetRoundTiles, Boards.LostFleetFinalTiles, Boards.LostFleetBoosters) before
-		/// the game is created.
+		/// StartLostFleet with more of the setup named, for 2 to 4 races: dictate changes the setup the helper would send (the
+		/// factions, the map of Boards.LostFleet(n), Boards.LostFleetShips(n), Boards.LostFleetEconomyTile,
+		/// Boards.LostFleetExtensionTile, Boards.LostFleetArtifactsFor(n), Boards.LostFleetRoundTiles,
+		/// Boards.LostFleetFinalTiles, Boards.LostFleetBoostersFor(n), where n is the number of races) before the game is
+		/// created.
 		/// </summary>
 		public static RuleGame StartLostFleet(Action<DictatedSetup> dictate, params Race[] racesInTurnOrder)
 		{
-			if (racesInTurnOrder.Length != 2)
+			var players = racesInTurnOrder.Length;
+			if (players is < 2 or > 4)
 			{
-				throw new ArgumentException("The Lost Fleet board of the rule tests is for 2 players", nameof(racesInTurnOrder));
+				throw new ArgumentException("The Lost Fleet boards of the rule tests are for 2 to 4 players", nameof(racesInTurnOrder));
 			}
 			var options = new GameOptions
 			{
@@ -125,19 +127,19 @@ namespace Rules.Test.Scenario
 			};
 			var command = new CreateGameCommand
 			{
-				PlayerIds = new[] { SeatId(2) },
+				PlayerIds = Enumerable.Range(2, players - 1).Select(SeatId).ToArray(),
 				Options = options,
 				Setup = new DictatedSetup
 				{
 					Factions = racesInTurnOrder,
-					Map = Boards.LostFleet(2),
-					Ships = Boards.LostFleetShips(2),
+					Map = Boards.LostFleet(players),
+					Ships = Boards.LostFleetShips(players),
 					EconomyTile = Boards.LostFleetEconomyTile,
 					ExtraAdvancedTile = Boards.LostFleetExtensionTile,
-					Artifacts = Boards.LostFleetArtifacts,
+					Artifacts = Boards.LostFleetArtifactsFor(players),
 					RoundScoringTiles = Boards.LostFleetRoundTiles,
 					FinalScoringTiles = Boards.LostFleetFinalTiles,
-					RoundBoosters = Boards.LostFleetBoosters,
+					RoundBoosters = Boards.LostFleetBoostersFor(players),
 				},
 			};
 			dictate(command.Setup);

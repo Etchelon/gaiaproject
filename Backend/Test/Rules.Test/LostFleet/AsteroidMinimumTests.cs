@@ -27,6 +27,9 @@ namespace Rules.Test.LostFleet
 			["14a"] = 1, ["14b"] = 1, ["15a"] = 0, ["15b"] = 1, ["16a"] = 0, ["16b"] = 2,
 		};
 
+		/// <summary>"You must have at least 6 asteroids in play" (LF p.4).</summary>
+		private const int MinimumAsteroids = 6;
+
 		/// <summary>The asteroids of the interspace set of 2 players and of the solo game (LF p.4, p.11).</summary>
 		private const int InterspaceAsteroids = 2;
 
@@ -128,6 +131,86 @@ namespace Rules.Test.LostFleet
 			}
 			Assert.Equal(32, choices);
 			Assert.Equal(tile16 == "16a" ? 8 : 0, fives);
+		}
+
+		/// <summary>The asteroids of each side of the deep space tiles 17 and 18, which lie on the 3- and 4-player boards only.</summary>
+		private static readonly Dictionary<string, int> AsteroidsPerSideOfTheLargerBoards = new(AsteroidsPerSide)
+		{
+			["17a"] = 0, ["17b"] = 1, ["18a"] = 0, ["18b"] = 1,
+		};
+
+		/// <summary>The interspace tiles of 3 and 4 players (LF p.2, the spec's table), named as a dictated map names them.</summary>
+		private static readonly string[] ThreePlayerInterspace = { "Twilight", "Asteroids", "Rebellion", "Protoplanet", "TFMars", "Asteroids", "Eclipse", "Empty" };
+		private static readonly string[] FourPlayerInterspace = { "Twilight", "Asteroids", "Rebellion", "Asteroids", "TFMars", "Asteroids", "Eclipse", "Asteroids", "Protoplanet", "Empty" };
+
+		/// <summary>Every side up of the eight deep space tiles 11 to 18: 2^8 boards.</summary>
+		private static IEnumerable<string[]> EverySideOfTheEightTiles() =>
+			Enumerable.Range(0, 256).Select(sides => Enumerable.Range(0, 8).Select(t => $"{11 + t}{(((sides >> t) & 1) == 0 ? "a" : "b")}").ToArray());
+
+		private static int AsteroidsOn(MapShape shape, string[] faces, string[] interspace) =>
+			MapService.AsteroidsOf(shape, new DictatedMap { DeepSpace = faces, Interspace = interspace });
+
+		[Fact]
+		[Trait("Rule", "LF-MAP-12")]
+		public void OnEveryThreePlayerBoardTurningTile16ReachesSix()
+		{
+			var shortBoards = 0;
+			foreach (var faces in EverySideOfTheEightTiles())
+			{
+				var asteroids = AsteroidsOn(MapShape.LostFleet3P, faces, ThreePlayerInterspace);
+				Assert.Equal(faces.Sum(f => AsteroidsPerSideOfTheLargerBoards[f]) + 2, asteroids);
+				if (asteroids < MinimumAsteroids)
+				{
+					shortBoards++;
+					var turned = faces.Select(f => f == "16a" ? "16b" : f).ToArray();
+					Assert.True(AsteroidsOn(MapShape.LostFleet3P, turned, ThreePlayerInterspace) >= MinimumAsteroids, $"{string.Join(", ", turned)} holds fewer than 6 asteroids");
+				}
+			}
+			// Short with 12a, 15a, 16a, 17a and 18a, which hold none: tiles 11, 13 and 14 and the 2 interspace asteroids make 5
+			Assert.True(shortBoards > 0, "no 3-player board fell short of 6 asteroids");
+		}
+
+		[Fact]
+		[Trait("Rule", "LF-MAP-12")]
+		public void EveryFourPlayerBoardHoldsSixWithoutATurn()
+		{
+			foreach (var faces in EverySideOfTheEightTiles())
+			{
+				var asteroids = AsteroidsOn(MapShape.LostFleet4P, faces, FourPlayerInterspace);
+				Assert.Equal(faces.Sum(f => AsteroidsPerSideOfTheLargerBoards[f]) + 4, asteroids);
+				Assert.True(asteroids >= 7, $"{string.Join(", ", faces)} holds {asteroids} asteroids");
+			}
+		}
+
+		[Fact]
+		[Trait("Rule", "LF-MAP-12")]
+		public void AThreePlayerBoardWithTheAsteroidTileHoldsSix()
+		{
+			// A board whose other pieces hold fewer than 6 asteroids (about 1 in 16: tiles 12, 15, 17 and 18 all on their
+			// side without one) must show 16b. One such board catches a missing turn only half the time, since 16b may have
+			// been drawn, so the test waits for 20 of them: a missing turn passes unseen once in about a million runs.
+			const int ShortBoardsWanted = 20;
+			const int MostBoards = 2000;
+			var setup = new DictatedSetup { FinalScoringTiles = new[] { FinalScoringTileType.Asteroids, FinalScoringTileType.Satellites } };
+			var sides = new HashSet<string>();
+			var shortBoards = 0;
+			for (var i = 0; i < MostBoards && shortBoards < ShortBoardsWanted; i++)
+			{
+				var map = RandomBoards.Board(3, new GameOptions { GameName = "Asteroids", Expansion = Expansion.LostFleet }, setup).Map;
+				var asteroids = map.Hexes.Count(h => h.PlanetType == PlanetType.Asteroids);
+				var faces = map.Hexes.Where(h => h.TileKind == TileKind.DeepSpace).Select(h => h.SectorId).Distinct().ToList();
+				Assert.True(asteroids >= MinimumAsteroids, $"asteroids on the board {string.Join(", ", faces)}: {asteroids}");
+				var side = faces.Single(f => f.StartsWith("16"))[^1..];
+				sides.Add(side);
+				var withoutTile16 = asteroids - AsteroidsPerSideOfTheLargerBoards[$"16{side}"];
+				if (withoutTile16 < MinimumAsteroids)
+				{
+					shortBoards++;
+					Assert.True(side == "b", $"{string.Join(", ", faces)}: tile 16 not turned with {withoutTile16} asteroids on the rest of the board");
+				}
+			}
+			Assert.True(shortBoards == ShortBoardsWanted, $"{shortBoards} boards short of 6 asteroids without tile 16 in {MostBoards}, not {ShortBoardsWanted}");
+			Assert.Equal(new[] { "a", "b" }, sides.OrderBy(s => s));
 		}
 
 		[Fact]

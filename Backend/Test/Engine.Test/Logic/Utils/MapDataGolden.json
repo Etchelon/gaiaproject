@@ -492,10 +492,12 @@
       ],
       "CentreSector": 3,
       "CentreCandidates": null,
+      "CentreSectorCount": 1,
       "Holes": null,
       "Notches": null,
       "DeepSpaceTiles": null,
-      "Interspace": null
+      "Interspace": null,
+      "MinimumShipDistance": 0
     },
     {
       "ShapeId": 2,
@@ -540,10 +542,12 @@
       ],
       "CentreSector": 3,
       "CentreCandidates": null,
+      "CentreSectorCount": 1,
       "Holes": null,
       "Notches": null,
       "DeepSpaceTiles": null,
-      "Interspace": null
+      "Interspace": null,
+      "MinimumShipDistance": 0
     },
     {
       "ShapeId": 3,
@@ -593,10 +597,12 @@
       ],
       "CentreSector": null,
       "CentreCandidates": null,
+      "CentreSectorCount": 1,
       "Holes": null,
       "Notches": null,
       "DeepSpaceTiles": null,
-      "Interspace": null
+      "Interspace": null,
+      "MinimumShipDistance": 0
     },
     {
       "ShapeId": 4,
@@ -656,10 +662,12 @@
       ],
       "CentreSector": null,
       "CentreCandidates": null,
+      "CentreSectorCount": 1,
       "Holes": null,
       "Notches": null,
       "DeepSpaceTiles": null,
-      "Interspace": null
+      "Interspace": null,
+      "MinimumShipDistance": 0
     },
     {
       "ShapeId": 5,
@@ -704,10 +712,12 @@
       ],
       "CentreSector": 3,
       "CentreCandidates": null,
+      "CentreSectorCount": 1,
       "Holes": null,
       "Notches": null,
       "DeepSpaceTiles": null,
-      "Interspace": null
+      "Interspace": null,
+      "MinimumShipDistance": 0
     },
     {
       "ShapeId": 6,
@@ -767,10 +777,12 @@
       ],
       "CentreSector": null,
       "CentreCandidates": null,
+      "CentreSectorCount": 1,
       "Holes": null,
       "Notches": null,
       "DeepSpaceTiles": null,
-      "Interspace": null
+      "Interspace": null,
+      "MinimumShipDistance": 0
     },
     {
       "ShapeId": 7,
@@ -820,6 +832,7 @@
         "3",
         "4"
       ],
+      "CentreSectorCount": 1,
       "Holes": [
         {
           "Row": 9,
@@ -949,7 +962,8 @@
         "Asteroids": 2,
         "Protoplanets": 1,
         "Empty": 0
-      }
+      },
+      "MinimumShipDistance": 5
     },
     {
       "ShapeId": 8,
@@ -999,6 +1013,7 @@
         "3",
         "4"
       ],
+      "CentreSectorCount": 1,
       "Holes": [
         {
           "Row": 9,
@@ -1128,7 +1143,481 @@
         "Asteroids": 2,
         "Protoplanets": 1,
         "Empty": 0
-      }
+      },
+      "MinimumShipDistance": 5
+    },
+    {
+      "ShapeId": 9,
+      "UsedSectors": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5outlined",
+        "6outlined",
+        "7outlined",
+        "9",
+        "10"
+      ],
+      "SectorPositions": [
+        {
+          "Row": 12,
+          "Column": 5
+        },
+        {
+          "Row": 3,
+          "Column": 6
+        },
+        {
+          "Row": 9,
+          "Column": 10
+        },
+        {
+          "Row": 18,
+          "Column": 9
+        },
+        {
+          "Row": 21,
+          "Column": 4
+        },
+        {
+          "Row": 15,
+          "Column": 0
+        },
+        {
+          "Row": 6,
+          "Column": 1
+        },
+        {
+          "Row": 0,
+          "Column": 11
+        },
+        {
+          "Row": 15,
+          "Column": 14
+        }
+      ],
+      "CentreSector": 0,
+      "CentreCandidates": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "CentreSectorCount": 1,
+      "Holes": [
+        {
+          "Row": 12,
+          "Column": 9
+        },
+        {
+          "Row": 8,
+          "Column": 11
+        },
+        {
+          "Row": 18,
+          "Column": 13
+        },
+        {
+          "Row": 17,
+          "Column": 10
+        },
+        {
+          "Row": 21,
+          "Column": 8
+        },
+        {
+          "Row": 20,
+          "Column": 5
+        },
+        {
+          "Row": 15,
+          "Column": 4
+        },
+        {
+          "Row": 11,
+          "Column": 6
+        }
+      ],
+      "Notches": [
+        [
+          {
+            "Row": 2,
+            "Column": 9
+          },
+          {
+            "Row": 1,
+            "Column": 10
+          },
+          {
+            "Row": 3,
+            "Column": 10
+          }
+        ],
+        [
+          {
+            "Row": 9,
+            "Column": 14
+          },
+          {
+            "Row": 8,
+            "Column": 15
+          },
+          {
+            "Row": 10,
+            "Column": 15
+          }
+        ],
+        [
+          {
+            "Row": 12,
+            "Column": 15
+          },
+          {
+            "Row": 13,
+            "Column": 16
+          },
+          {
+            "Row": 14,
+            "Column": 15
+          }
+        ],
+        [
+          {
+            "Row": 23,
+            "Column": 14
+          },
+          {
+            "Row": 24,
+            "Column": 15
+          },
+          {
+            "Row": 25,
+            "Column": 14
+          }
+        ],
+        [
+          {
+            "Row": 26,
+            "Column": 9
+          },
+          {
+            "Row": 27,
+            "Column": 10
+          },
+          {
+            "Row": 28,
+            "Column": 9
+          }
+        ],
+        [
+          {
+            "Row": 25,
+            "Column": 2
+          },
+          {
+            "Row": 24,
+            "Column": 3
+          },
+          {
+            "Row": 26,
+            "Column": 3
+          }
+        ],
+        [
+          {
+            "Row": 13,
+            "Column": 0
+          },
+          {
+            "Row": 14,
+            "Column": 1
+          },
+          {
+            "Row": 15,
+            "Column": 0
+          }
+        ],
+        [
+          {
+            "Row": 5,
+            "Column": 4
+          },
+          {
+            "Row": 4,
+            "Column": 5
+          },
+          {
+            "Row": 6,
+            "Column": 5
+          }
+        ]
+      ],
+      "DeepSpaceTiles": [
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18"
+      ],
+      "Interspace": {
+        "Ships": [
+          "Twilight",
+          "Rebellion",
+          "TFMars",
+          "Eclipse"
+        ],
+        "Asteroids": 2,
+        "Protoplanets": 1,
+        "Empty": 1
+      },
+      "MinimumShipDistance": 4
+    },
+    {
+      "ShapeId": 10,
+      "UsedSectors": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ],
+      "SectorPositions": [
+        {
+          "Row": 12,
+          "Column": 5
+        },
+        {
+          "Row": 9,
+          "Column": 10
+        },
+        {
+          "Row": 0,
+          "Column": 11
+        },
+        {
+          "Row": 6,
+          "Column": 15
+        },
+        {
+          "Row": 15,
+          "Column": 14
+        },
+        {
+          "Row": 18,
+          "Column": 9
+        },
+        {
+          "Row": 21,
+          "Column": 4
+        },
+        {
+          "Row": 15,
+          "Column": 0
+        },
+        {
+          "Row": 6,
+          "Column": 1
+        },
+        {
+          "Row": 3,
+          "Column": 6
+        }
+      ],
+      "CentreSector": 0,
+      "CentreCandidates": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "CentreSectorCount": 2,
+      "Holes": [
+        {
+          "Row": 8,
+          "Column": 11
+        },
+        {
+          "Row": 9,
+          "Column": 14
+        },
+        {
+          "Row": 14,
+          "Column": 15
+        },
+        {
+          "Row": 18,
+          "Column": 13
+        },
+        {
+          "Row": 17,
+          "Column": 10
+        },
+        {
+          "Row": 21,
+          "Column": 8
+        },
+        {
+          "Row": 20,
+          "Column": 5
+        },
+        {
+          "Row": 15,
+          "Column": 4
+        },
+        {
+          "Row": 11,
+          "Column": 6
+        },
+        {
+          "Row": 12,
+          "Column": 9
+        }
+      ],
+      "Notches": [
+        [
+          {
+            "Row": 2,
+            "Column": 9
+          },
+          {
+            "Row": 1,
+            "Column": 10
+          },
+          {
+            "Row": 3,
+            "Column": 10
+          }
+        ],
+        [
+          {
+            "Row": 3,
+            "Column": 16
+          },
+          {
+            "Row": 4,
+            "Column": 17
+          },
+          {
+            "Row": 5,
+            "Column": 16
+          }
+        ],
+        [
+          {
+            "Row": 15,
+            "Column": 18
+          },
+          {
+            "Row": 14,
+            "Column": 19
+          },
+          {
+            "Row": 16,
+            "Column": 19
+          }
+        ],
+        [
+          {
+            "Row": 23,
+            "Column": 14
+          },
+          {
+            "Row": 24,
+            "Column": 15
+          },
+          {
+            "Row": 25,
+            "Column": 14
+          }
+        ],
+        [
+          {
+            "Row": 26,
+            "Column": 9
+          },
+          {
+            "Row": 27,
+            "Column": 10
+          },
+          {
+            "Row": 28,
+            "Column": 9
+          }
+        ],
+        [
+          {
+            "Row": 25,
+            "Column": 2
+          },
+          {
+            "Row": 24,
+            "Column": 3
+          },
+          {
+            "Row": 26,
+            "Column": 3
+          }
+        ],
+        [
+          {
+            "Row": 13,
+            "Column": 0
+          },
+          {
+            "Row": 14,
+            "Column": 1
+          },
+          {
+            "Row": 15,
+            "Column": 0
+          }
+        ],
+        [
+          {
+            "Row": 5,
+            "Column": 4
+          },
+          {
+            "Row": 4,
+            "Column": 5
+          },
+          {
+            "Row": 6,
+            "Column": 5
+          }
+        ]
+      ],
+      "DeepSpaceTiles": [
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18"
+      ],
+      "Interspace": {
+        "Ships": [
+          "Twilight",
+          "Rebellion",
+          "TFMars",
+          "Eclipse"
+        ],
+        "Asteroids": 4,
+        "Protoplanets": 1,
+        "Empty": 1
+      },
+      "MinimumShipDistance": 4
     }
   ],
   "DeepSpaceFaces": [

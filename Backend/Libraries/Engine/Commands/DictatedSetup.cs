@@ -31,6 +31,8 @@ namespace GaiaProject.Engine.Commands
 		public DictatedShip[] Ships { get; set; }
 		/// <summary>The side of the adjusted Economy tile. A Lost Fleet game only.</summary>
 		public EconomyTileSide? EconomyTile { get; set; }
+		/// <summary>The side of the scoring board extension (LF p.5): the Shuttles side only with 3 or 4 seats. Null: drawn. A Lost Fleet game only.</summary>
+		public ExtensionSide? ExtensionSide { get; set; }
 		/// <summary>The advanced tech tile on the scoring board extension: none of AdvancedTiles. A Lost Fleet game only.</summary>
 		public AdvancedTechnologyTileType? ExtraAdvancedTile { get; set; }
 		/// <summary>The artifacts on the Twilight, in the order of its places: as many as players, all different. A Lost Fleet game with the Twilight only.</summary>
@@ -51,17 +53,20 @@ namespace GaiaProject.Engine.Commands
 	/// <summary>A Lost Fleet map as it is laid, never repaired: it must be legal as it stands.</summary>
 	public class DictatedMap
 	{
-		/// <summary>Seven space sector ids: the centre first, then the outer positions clockwise from the top.</summary>
+		/// <summary>
+		/// The space sector ids of the board for the game's seats, the centre first (both centres with 4 players), then the
+		/// outer positions in the board's order: 7 for solo and 2 players, 9 for 3, 10 for 4.
+		/// </summary>
 		public string[] Sectors { get; set; }
-		/// <summary>Seven rotations, 0 to 5, one per sector.</summary>
+		/// <summary>One rotation, 0 to 5, per sector.</summary>
 		public int[] SectorRotations { get; set; }
-		/// <summary>Six deep space faces ("11a".."16b"), one per notch N1..N6.</summary>
+		/// <summary>One deep space face per notch, each tile once: 6 for solo and 2 players ("11a".."16b"), 8 for 3 and 4 ("11a".."18b").</summary>
 		public string[] DeepSpace { get; set; }
-		/// <summary>Six turns, 0 to 2, one per notch.</summary>
+		/// <summary>One turn, 0 to 2, per notch.</summary>
 		public int[] DeepSpaceTurns { get; set; }
 		/// <summary>
-		/// Six interspace tiles, one per hole H1..H6: "Twilight", "Rebellion", "TFMars", "Eclipse", "Asteroids", "Protoplanet"
-		/// or "Empty".
+		/// One interspace tile per hole, H1 first (6 for solo and 2 players, 8 for 3, 10 for 4): "Twilight", "Rebellion",
+		/// "TFMars", "Eclipse", "Asteroids", "Protoplanet" or "Empty".
 		/// </summary>
 		public string[] Interspace { get; set; }
 	}

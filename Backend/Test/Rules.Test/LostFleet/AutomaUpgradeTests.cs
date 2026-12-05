@@ -173,6 +173,19 @@ namespace Rules.Test.LostFleet
 			g.Expect("the Firaks' downgrade with the distance tile", Step(Near, BuildingType.ResearchLab, BuildingType.TradingStation), Upgrade(g, UpgradeList.Firaks));
 		}
 
+		/// <summary>
+		/// With no structure of the Automa's on the map no upgrade is chosen (the choice then falls to the next action of its card,
+		/// Automa spec §5): the returned null is not a step.
+		/// </summary>
+		[Fact]
+		[Trait("Rule", "LF-AUTOMA-04")]
+		public void WithNoStructureOnTheMapNoUpgradeIsChosen()
+		{
+			var g = RuleGame.StartLostFleetSolo(Race.Xenos, Race.Terrans);
+			g.Expect("the standard list", null, Upgrade(g));
+			g.Expect("the Firaks' list", null, Upgrade(g, UpgradeList.Firaks));
+		}
+
 		private static string Step(string hexId, BuildingType from, BuildingType to) => $"{hexId} {from} to {to}";
 
 		private static string? Upgrade(RuleGame g, UpgradeList list = UpgradeList.Standard)

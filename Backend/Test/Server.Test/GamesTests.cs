@@ -215,6 +215,45 @@ namespace Server.Test
 			}
 		}
 
+		/// <summary>
+		/// A Lost Fleet game of 3 or 4 seats is created on the board of that many players (LF p.4-5): the game view's map has
+		/// its shape, and at 4 seats 10 space sectors, 8 deep space tiles and 10 interspace tiles.
+		/// </summary>
+		[Theory]
+		[InlineData(3, 9, 9, 8)]
+		[InlineData(4, 10, 10, 10)]
+		public async Task CreateGame_WithTheLostFleetForThreeOrFourSeats_DrawsItsBoard(int seats, int shape, int spaceSectors, int interspaceTiles)
+		{
+			var recording = Recording.Load("opening-2p");
+			var (creator, other) = CreatorAndOther(recording);
+			// opening-2p has two players: the others are copies of its second one under new ids
+			var profiles = (JArray)recording.Created["players"]!.DeepClone();
+			var invited = new List<string> { other };
+			for (var seat = 3; seat <= seats; seat++)
+			{
+				var profile = (JObject)profiles.Single(p => (string)p["id"]! == other).DeepClone();
+				profile["id"] = $"00000000-0000-4000-8000-00000000000{seat}";
+				profile["username"] = $"seat{seat}";
+				profiles.Add(profile);
+				invited.Add((string)profile["id"]!);
+			}
+			using var server = new SnapshotServer(new InMemoryGameData(), new InMemoryUserData(profiles));
+			var command = LostFleetCommand(other).Replace($"\"playerIds\":[\"{other}\"]", $"\"playerIds\":[{string.Join(",", invited.Select(id => $"\"{id}\""))}]");
+			var (gameId, _) = await Create(server, creator, command);
+
+			using var view = await server.Send(HttpMethod.Get, $"{Games}/Game/{gameId}", creator);
+			var body = await view.Content.ReadAsStringAsync();
+			Assert.True(view.StatusCode == HttpStatusCode.OK, $"Game/{gameId}: {(int)view.StatusCode} {body}");
+			var map = JObject.Parse(body)["boardState"]!["map"]!;
+			Assert.Equal(seats, (await server.GameData.GetGame(gameId)).Players.Count);
+			Assert.Equal(shape, (int)map["shape"]!);
+			var sectors = (JArray)map["sectors"]!;
+			int Count(int? tileKind) => sectors.Count(s => (int?)s["tileKind"] == tileKind);
+			// The wire values of TileKind, DeepSpace 1 and Interspace 2, written out: the website reads these numbers
+			Assert.Equal((spaceSectors, 8, interspaceTiles), (Count(null), Count(1), Count(2)));
+			Assert.Equal(spaceSectors + 8 + interspaceTiles, sectors.Count);
+		}
+
 		[Fact]
 		public async Task CreateGame_BaseGame_NamesNoExpansionInAnyView()
 		{

@@ -1,0 +1,75 @@
+{
+  "storage": {
+    "recording": "opening-3p-lost-fleet",
+    "line": 8,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/AllGames?kind=active",
+    "user": "4953fee9-969c-494e-a3fb-ce6a20b96524",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": {
+      "items": [
+        {
+          "players": [
+            {
+              "id": "4953fee9-969c-494e-a3fb-ce6a20b96524",
+              "username": "alice9uucpn",
+              "avatarUrl": "https://lorempixel.com/150/150",
+              "raceId": 6,
+              "raceName": "Xenos",
+              "color": "yellow",
+              "points": 10,
+              "isActive": true,
+              "placement": null
+            },
+            {
+              "id": "51fd7e4f-19e9-4d29-85f0-3ed7aa5d9086",
+              "username": "carol9uucpn",
+              "avatarUrl": "https://lorempixel.com/150/150",
+              "raceId": 9,
+              "raceName": "Bescods",
+              "color": "gray",
+              "points": 10,
+              "isActive": false,
+              "placement": null
+            },
+            {
+              "id": "8fd60c25-e480-40d0-b6de-802443499912",
+              "username": "bob9uucpn",
+              "avatarUrl": "https://lorempixel.com/150/150",
+              "raceId": 2,
+              "raceName": "Lantids",
+              "color": "blue",
+              "points": 10,
+              "isActive": false,
+              "placement": null
+            }
+          ],
+          "id": "d13a010f1b722dacf79da4a4",
+          "name": "Walk game 9uucpn",
+          "slug": "walk-game-9uucpn-502872",
+          "createdBy": {
+            "id": "4953fee9-969c-494e-a3fb-ce6a20b96524",
+            "username": "alice9uucpn",
+            "avatar": null,
+            "firstName": "Walk",
+            "lastName": null,
+            "memberSince": "2026-12-05T03:30:31.570433+00:00"
+          },
+          "created": "2026-12-05T03:30:48.523+00:00",
+          "ended": null,
+          "currentPhase": 0,
+          "expansion": 1
+        }
+      ],
+      "hasMore": false
+    }
+  }
+}

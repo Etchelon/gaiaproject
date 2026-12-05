@@ -1,6 +1,8 @@
-import {chromium, open, W, APP, finish, api, accessToken, userId, checkShipPieces, checkBoardPieces, checkBoardPiecesOnPage, checkArtifacts, checkArtifactsOnPage, checkTiles, checkTilePicturesOnPage, checkFactions, checkFactionsOnPage} from './common.mjs';
+import {chromium, open, W, APP, finish, api, accessToken, userId, checkShipPieces, checkBoardPieces, checkBoardPiecesOnPage, checkArtifacts, checkArtifactsOnPage, checkTiles, checkTilePicturesOnPage, checkFactions, checkFactionsOnPage, checkMapOnPage, SEATS, TAGS} from './common.mjs';
 import fs from 'node:fs';
-const other = process.argv[2]; const gameName = process.argv[3];
+// 03-create.mjs <the other players' names, one per seat after p1's> <game name>
+const others = process.argv.slice(2, -1); const gameName = process.argv.at(-1);
+if (others.length !== SEATS - 1) { console.error('03-create: '+(SEATS - 1)+' other players named for '+SEATS+' seats (WALK_SEATS), not '+others.length); process.exit(2); }
 // WALK_EXPANSION=lost-fleet: a Lost Fleet game. WALK_SETUP=<a JSON file holding a setup>: the game is created by the API
 // with that setup (factions and tiles as named) instead of by the form.
 const lostFleet = process.env.WALK_EXPANSION === 'lost-fleet';
@@ -11,11 +13,14 @@ async function byForm() {
   await p.goto(APP+'/games'); await p.waitForLoadState('networkidle');
   await p.screenshot({path:W+'/p1-07-games.png'});
   await p.getByRole('link', {name:'New game'}).click(); await p.waitForURL(APP+'/new-game'); await p.waitForLoadState('networkidle');
-  await p.getByLabel('Search players').fill(other.slice(0,5));
-  const found = p.getByRole('button', {name: other, exact: true});
-  await found.waitFor({timeout:10000});
-  await p.screenshot({path:W+'/p1-08-search.png'});
-  await found.click();
+  // each other player in turn: the search is cleared once one is added, and offers no one already added
+  for (const other of others) {
+    await p.getByLabel('Search players').fill(other.slice(0,5));
+    const found = p.getByRole('button', {name: other, exact: true});
+    await found.waitFor({timeout:10000});
+    await p.screenshot({path:W+'/p1-08-search.png'});
+    await found.click();
+  }
   await p.getByLabel('Game name').fill(gameName);
   if (lostFleet) await p.getByRole('radio', {name:'The Lost Fleet'}).click();
   await p.getByRole('radio', {name:'Random'}).click();
@@ -24,7 +29,7 @@ async function byForm() {
 }
 async function byApi() {
   const options = {factionSelectionMode: 0, turnOrderSelectionMode: 0, auction: false, rotateSectorsInSetup: false, mapShape: 1, startingVPs: 10, gameName, ...(lostFleet ? {expansion: 1} : {})};
-  const made = await api('api/GaiaProject/CreateGame', {token: accessToken('p1'), method: 'POST', body: {playerIds: [userId('p2')], options, setup}});
+  const made = await api('api/GaiaProject/CreateGame', {token: accessToken('p1'), method: 'POST', body: {playerIds: TAGS.slice(1).map(userId), options, setup}});
   if (made.status !== 200 || !made.json?.slug) throw new Error('CreateGame with a setup answered '+JSON.stringify(made));
   logs.push('created with the setup of '+process.env.WALK_SETUP);
   await p.goto(APP+'/game/'+made.json.slug);
@@ -44,8 +49,10 @@ try {
   // the game read back is the one asked for: its expansion (no key for a base game), the dictated faction of each seat
   const game = bySlug.json;
   if (lostFleet ? game.expansion !== 1 : 'expansion' in game) throw new Error('the game read back has expansion '+JSON.stringify(game.expansion)+(lostFleet ? ', not 1' : ': a base game has none'));
+  // every seat asked for (WALK_SEATS), the creator's included
+  if (game.players?.length !== SEATS) throw new Error('the game read back has '+game.players?.length+' players, not the '+SEATS+' seats asked for (WALK_SEATS)');
   if (setup?.factions) {
-    const seats = [userId('p1'), userId('p2')];
+    const seats = TAGS.map(userId);
     const races = seats.map((id) => game.players.find((pl) => pl.id === id)?.raceId);
     if (races.some((r, i) => r !== setup.factions[i])) throw new Error('the players have the factions '+JSON.stringify(races)+', not the dictated '+JSON.stringify(setup.factions));
   }
@@ -84,5 +91,8 @@ try {
   // the Gleens' or the Space Giants' action on their Exploration board (tab "Ships") and the Lantids' tile in their player
   // area; neither in a base game; each new faction's original board and three-step types in its player area
   logs.push(...(await checkFactionsOnPage(p, game, lostFleet)));
+  // the board itself on the tab "Map": every hex of the API's map drawn once, inside the map, none on another, every tile's
+  // picture loaded (a miss is an ERROR line)
+  logs.push(await checkMapOnPage(p, game));
 } catch(e){ logs.push('ERROR '+e.stack); await p.screenshot({path:W+'/p1-error.png'}); }
 await finish(logs, browser);

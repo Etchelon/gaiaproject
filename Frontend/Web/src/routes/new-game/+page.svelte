@@ -127,9 +127,7 @@
 
 	const factionLabels = { 'turn-order': 'Free choice', random: 'Random' };
 	const balancingLabels = { '': 'None', auction: 'Auction', 'sector-rotation': 'Sector rotation' };
-	// only the boards for the solo game and for 2 players exist so far: the server refuses more seats
-	const tooManyForLostFleet = $derived(expansion === Expansion.LostFleet && !solo && selectedUsers.length > 1);
-	const canStart = $derived(!isCreating && (solo || selectedUsers.length >= 1) && !tooManyForLostFleet && startingVPs >= MIN_VPS);
+	const canStart = $derived(!isCreating && (solo || selectedUsers.length >= 1) && startingVPs >= MIN_VPS);
 
 	async function start() {
 		isCreating = true;
@@ -396,7 +394,6 @@
 						{selectedUsers.length + 1} of 4
 					{/if}
 					{#if !solo && selectedUsers.length === 0}<small class="block text-[11px] text-alert">Add at least 1 player</small>{/if}
-					{#if tooManyForLostFleet}<small class="block text-[11px] text-alert">The Lost Fleet is playable solo or with 2 players for now</small>{/if}
 				</dd>
 				{#if solo}
 					<dt class="text-nebula">Automa faction</dt>

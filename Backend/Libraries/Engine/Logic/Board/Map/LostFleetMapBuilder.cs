@@ -72,7 +72,8 @@ namespace GaiaProject.Engine.Logic.Board.Map
 
 		/// <summary>
 		/// A shape whose interspace set does not fill its holes would leave a hole bare or a tile without a hole. The number
-		/// of ships is not checked: the 3- and 4-player sets place ships differently.
+		/// of ships is not checked: ShipHoleSets finds the holes for as many ships as the set holds. A shape with ships but no
+		/// distance between them (a minimumShipDistance missing from MapData.json reads 0) would let any two ships touch.
 		/// </summary>
 		private static void EnsureTheSetFillsTheHoles(MapService.MapShapeData shape)
 		{
@@ -81,6 +82,10 @@ namespace GaiaProject.Engine.Logic.Board.Map
 			if (tiles != shape.Holes.Count)
 			{
 				throw new InvalidOperationException($"The interspace set of the map shape {shape.ShapeId} holds {tiles} tiles for {shape.Holes.Count} holes.");
+			}
+			if (set.Ships.Count > 0 && shape.MinimumShipDistance <= 0)
+			{
+				throw new InvalidOperationException($"The map shape {shape.ShapeId} has ships but no distance between them ({shape.MinimumShipDistance}).");
 			}
 		}
 
@@ -97,12 +102,13 @@ namespace GaiaProject.Engine.Logic.Board.Map
 		}
 
 		/// <summary>
-		/// The ships on every second hole (the odd ones or the even ones, at random) in a random order, the other tiles at
-		/// random on the holes between them: LF p.4 has ships and other tiles alternate round the ring.
+		/// The ships at random on one of the sets of holes that keep them apart, drawn at random, and the other tiles at
+		/// random on the other holes: LF p.4 puts each of the 2-player ships 5 spaces from the others, LF p.4-5 no ship
+		/// within 3 spaces of another with 3 or 4 players. A uniform draw over the sets gives what laying the tiles at random
+		/// until they are legal would give, and needs no retry.
 		/// </summary>
 		private static List<(Spaceship? Ship, PlanetType? Planet)> DrawInterspace(MapService.MapShapeData shape)
 		{
-			var random = ThreadSafeRandom.ThisThreadsRandom;
 			var interspace = shape.Interspace;
 			var ships = interspace.Ships.Select(Enum.Parse<Spaceship>).ToList();
 			ships.Shuffle();
@@ -111,14 +117,55 @@ namespace GaiaProject.Engine.Logic.Board.Map
 				.Concat(Enumerable.Repeat<PlanetType?>(null, interspace.Empty))
 				.ToList();
 			others.Shuffle();
+			var sets = ShipHoleSets(shape);
+			if (sets.Count == 0)
+			{
+				throw new InvalidOperationException($"The map shape {shape.ShapeId} has no holes that keep its ships {shape.MinimumShipDistance} spaces apart.");
+			}
+			var shipHoles = sets[ThreadSafeRandom.ThisThreadsRandom.Next(sets.Count)].ToHashSet();
 			var shipQueue = new Queue<Spaceship>(ships);
 			var otherQueue = new Queue<PlanetType?>(others);
-			var shipParity = random.Next(2);
 			return shape.Holes
-				.Select((_, h) => h % 2 == shipParity
+				.Select((_, h) => shipHoles.Contains(h)
 					? ((Spaceship?)shipQueue.Dequeue(), (PlanetType?)null)
 					: (null, otherQueue.Dequeue()))
 				.ToList();
+		}
+
+		/// <summary>Every set of hole indexes (from 0, ascending) that can hold the shape's ships: as many holes as ships, every two
+		/// at least MinimumShipDistance apart.</summary>
+		internal static IReadOnlyList<int[]> ShipHoleSets(MapService.MapShapeData shape)
+		{
+			// At most C(10, 4) = 210 sets on the boards of the Lost Fleet: listing them all is cheap
+			return Combinations(shape.Holes.Count, shape.Interspace.Ships.Count)
+				.Where(set => ShipsAreSpaced(shape, set))
+				.ToList();
+		}
+
+		/// <summary>True when these hole indexes keep every two ships at least the shape's distance apart.</summary>
+		internal static bool ShipsAreSpaced(MapService.MapShapeData shape, IReadOnlyCollection<int> shipHoles)
+		{
+			var holes = shipHoles.Select(h => shape.Holes[h]).ToList();
+			return holes
+				.SelectMany((a, i) => holes.Skip(i + 1).Select(b => MapService.Distance(a.Row, a.Column, b.Row, b.Column)))
+				.All(distance => distance >= shape.MinimumShipDistance);
+		}
+
+		/// <summary>Every set of k numbers out of 0 to n - 1, each ascending, in lexicographic order.</summary>
+		private static IEnumerable<int[]> Combinations(int n, int k)
+		{
+			if (k == 0)
+			{
+				yield return Array.Empty<int>();
+				yield break;
+			}
+			for (var first = 0; first <= n - k; first++)
+			{
+				foreach (var rest in Combinations(n - first - 1, k - 1))
+				{
+					yield return rest.Select(r => r + first + 1).Prepend(first).ToArray();
+				}
+			}
 		}
 
 		/// <summary>A dictated interspace tile by its name: a ship, a planet or, for "Empty", nothing.</summary>

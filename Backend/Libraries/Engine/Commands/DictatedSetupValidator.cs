@@ -41,11 +41,12 @@ namespace GaiaProject.Engine.Commands
 				?? ValidateList(setup.StandardTiles, StandardTiles, "standard tech tiles", expansion)
 				?? ValidateList(setup.AdvancedTiles, AdvancedTiles, "advanced tech tiles", expansion)
 				?? ValidateFactions(setup.Factions, seats, options)
-				?? ValidateMap(setup.Map, options)
-				?? ValidateAsteroidMinimum(setup.Map, setup.FinalScoringTiles, options)
+				?? ValidateMap(setup.Map, seats, options)
+				?? ValidateAsteroidMinimum(setup.Map, setup.FinalScoringTiles, seats, options)
 				?? ValidateAutomaShip(setup.AutomaShip, options)
-				?? ValidateShips(setup.Ships, options)
+				?? ValidateShips(setup.Ships, seats, options)
 				?? ValidateEconomyTile(setup.EconomyTile, options)
+				?? ValidateExtensionSide(setup.ExtensionSide, seats, options)
 				?? ValidateExtraAdvancedTile(setup.ExtraAdvancedTile, setup.AdvancedTiles, options)
 				?? ValidateArtifacts(setup.Artifacts, seats, options)
 				?? ValidateTerraformingRow(setup.TerraformingRow, options);
@@ -82,7 +83,7 @@ namespace GaiaProject.Engine.Commands
 			return null;
 		}
 
-		private static string ValidateMap(DictatedMap map, GameOptions options)
+		private static string ValidateMap(DictatedMap map, int seats, GameOptions options)
 		{
 			if (map == null)
 			{
@@ -92,7 +93,7 @@ namespace GaiaProject.Engine.Commands
 			{
 				return "A dictated map needs a Lost Fleet game.";
 			}
-			var shapeId = LostFleetShape(options);
+			var shapeId = LostFleetShape(options, seats);
 			var shape = MapService.ShapeDataOf(shapeId);
 			return ValidateMapLength(map.Sectors, shape.UsedSectors.Count, "sectors")
 				?? ValidateMapLength(map.SectorRotations, shape.UsedSectors.Count, "sector rotations")
@@ -111,25 +112,35 @@ namespace GaiaProject.Engine.Commands
 		/// The final scoring tile for the most asteroids needs at least 6 on the board (LF p.4). A legal dictated map is never
 		/// turned over to reach them, so one that falls short is refused with that tile.
 		/// </summary>
-		private static string ValidateAsteroidMinimum(DictatedMap map, FinalScoringTileType[] finalTiles, GameOptions options)
+		private static string ValidateAsteroidMinimum(DictatedMap map, FinalScoringTileType[] finalTiles, int seats, GameOptions options)
 		{
 			if (map == null || finalTiles?.Contains(FinalScoringTileType.Asteroids) != true)
 			{
 				return null;
 			}
-			var asteroids = MapService.AsteroidsOf(LostFleetShape(options), map);
+			var asteroids = MapService.AsteroidsOf(LostFleetShape(options, seats), map);
 			return asteroids < LostFleetMapBuilder.MinimumAsteroids
 				? $"The dictated map holds {asteroids} asteroids: the final scoring tile for the most asteroids needs at least {LostFleetMapBuilder.MinimumAsteroids}."
 				: null;
 		}
 
 		/// <summary>
-		/// The board of a Lost Fleet game: the engine refuses a Lost Fleet game of 3 or 4 seats itself; the solo board differs
-		/// from the 2-player one in its interspace tiles only.
+		/// The board of a Lost Fleet game, one for each count of seats (LF p.4, p.5); the solo board differs from the 2-player
+		/// one in its interspace tiles only. The server judges a setup before the engine refuses a count of seats it has no
+		/// game for, so such a count gets the nearest board here instead of an exception.
 		/// </summary>
-		private static MapShape LostFleetShape(GameOptions options)
+		private static MapShape LostFleetShape(GameOptions options, int seats)
 		{
-			return options.Automa != null ? MapShape.LostFleet1P : MapShape.LostFleet2P;
+			if (options.Automa != null)
+			{
+				return MapShape.LostFleet1P;
+			}
+			return seats switch
+			{
+				3 => MapShape.LostFleet3P,
+				>= 4 => MapShape.LostFleet4P,
+				_ => MapShape.LostFleet2P,
+			};
 		}
 
 		/// <summary>One of the solo board's ships (LF p.11): the Automa's shuttle stands on it from the start.</summary>
@@ -152,7 +163,7 @@ namespace GaiaProject.Engine.Commands
 		/// The pieces on the ships, dictated whole or not at all as the map is: every ship of the game once, with one of the
 		/// new federation tokens, and one kind of the new standard tech tiles on each ship with a place for one (LF p.6).
 		/// </summary>
-		private static string ValidateShips(DictatedShip[] ships, GameOptions options)
+		private static string ValidateShips(DictatedShip[] ships, int seats, GameOptions options)
 		{
 			if (ships == null)
 			{
@@ -162,7 +173,7 @@ namespace GaiaProject.Engine.Commands
 			{
 				return "Dictated ship pieces need a Lost Fleet game.";
 			}
-			var names = MapService.ShapeDataOf(LostFleetShape(options)).Interspace.Ships;
+			var names = MapService.ShapeDataOf(LostFleetShape(options, seats)).Interspace.Ships;
 			var expected = names.Select(Enum.Parse<Spaceship>).OrderBy(s => s);
 			if (ships.Any(s => s == null) || !ships.Select(s => s.Ship).OrderBy(s => s).SequenceEqual(expected))
 			{
@@ -209,6 +220,30 @@ namespace GaiaProject.Engine.Commands
 		}
 
 		/// <summary>
+		/// One of the two sides of the scoring board extension, which only a Lost Fleet game has (LF p.5). With 2 players the
+		/// extension always shows its 25 VP side, and the solo game uses the 2-player setup (LF p.11), so the Shuttles side
+		/// needs 3 or 4 seats.
+		/// </summary>
+		private static string ValidateExtensionSide(ExtensionSide? side, int seats, GameOptions options)
+		{
+			if (!side.HasValue)
+			{
+				return null;
+			}
+			if (options.Expansion != Expansion.LostFleet)
+			{
+				return "A dictated extension side needs a Lost Fleet game.";
+			}
+			if (!Enum.IsDefined(side.Value))
+			{
+				return $"{side.Value} is not a side of the scoring board extension.";
+			}
+			return side.Value == ExtensionSide.Shuttles && (options.Automa != null || seats < 3)
+				? "The extension shows its 25 VP side with 2 players and in the solo game."
+				: null;
+		}
+
+		/// <summary>
 		/// The advanced tech tile on the scoring board extension, which only a Lost Fleet game has (LF p.5): one of the game's
 		/// advanced tiles, and not one of those dictated above the research areas, as the seven are different tiles.
 		/// </summary>
@@ -243,7 +278,7 @@ namespace GaiaProject.Engine.Commands
 			{
 				return "Dictated artifacts need a Lost Fleet game.";
 			}
-			if (!MapService.ShapeDataOf(LostFleetShape(options)).Interspace.Ships.Contains(nameof(Spaceship.Twilight)))
+			if (!MapService.ShapeDataOf(LostFleetShape(options, seats)).Interspace.Ships.Contains(nameof(Spaceship.Twilight)))
 			{
 				return "This game has no Twilight: its artifacts cannot be dictated.";
 			}
@@ -286,14 +321,20 @@ namespace GaiaProject.Engine.Commands
 			return list?.Length == count ? null : $"A dictated map names exactly {count} {name}.";
 		}
 
+		/// <summary>
+		/// The board's sectors, each once, the first CentreSectorCount of them different candidates for the centre: one with 1
+		/// to 3 players (LF p.4), two side by side with 4 (LF p.5), as the map lays them on the positions 0 and 1.
+		/// </summary>
 		private static string ValidateSectors(string[] sectors, MapService.MapShapeData shape)
 		{
-			var centre = sectors[shape.CentreSector!.Value];
+			var centres = sectors.Take(shape.CentreSectorCount).ToList();
 			var legal = sectors.OrderBy(s => s, StringComparer.Ordinal).SequenceEqual(shape.UsedSectors.OrderBy(s => s, StringComparer.Ordinal))
-				&& shape.CentreCandidates.Contains(centre);
+				&& centres.All(shape.CentreCandidates.Contains)
+				&& centres.Distinct().Count() == centres.Count;
+			var howMany = shape.CentreSectorCount == 1 ? "one of" : "two of";
 			return legal
 				? null
-				: $"The dictated sectors must be {string.Join(", ", shape.UsedSectors)}, with one of {string.Join(", ", shape.CentreCandidates)} in the centre.";
+				: $"The dictated sectors must be {string.Join(", ", shape.UsedSectors)}, with {howMany} {string.Join(", ", shape.CentreCandidates)} in the centre.";
 		}
 
 		private static string ValidateRange(int[] values, int count, string what)
@@ -319,7 +360,10 @@ namespace GaiaProject.Engine.Commands
 				: $"The dictated deep space tiles must be the tiles {tiles.First()} to {tiles.Last()}, each once, with side a or b.";
 		}
 
-		/// <summary>The game's set of interspace tiles, its ships alternating with the other tiles round the ring (LF p.4).</summary>
+		/// <summary>
+		/// The game's set of interspace tiles, every two ships at least the board's distance apart: 5 with 1 and 2 players
+		/// (LF p.4), not within 3 spaces with 3 and 4 (LF p.4-5).
+		/// </summary>
 		private static string ValidateInterspace(string[] tiles, MapService.MapShapeData shape)
 		{
 			var set = shape.Interspace;
@@ -328,16 +372,16 @@ namespace GaiaProject.Engine.Commands
 				.Concat(Enumerable.Repeat(nameof(PlanetType.Protoplanet), set.Protoplanets))
 				.Concat(Enumerable.Repeat(LostFleetMapBuilder.EmptyInterspace, set.Empty))
 				.ToList();
-			var shipParities = tiles
+			var shipHoles = tiles
 				.Select((tile, hole) => (tile, hole))
 				.Where(o => set.Ships.Contains(o.tile))
-				.Select(o => o.hole % 2)
-				.Distinct();
+				.Select(o => o.hole)
+				.ToList();
 			var legal = tiles.OrderBy(t => t, StringComparer.Ordinal).SequenceEqual(expected.OrderBy(t => t, StringComparer.Ordinal))
-				&& shipParities.Count() == 1;
+				&& LostFleetMapBuilder.ShipsAreSpaced(shape, shipHoles);
 			return legal
 				? null
-				: $"The dictated interspace tiles must be {string.Join(", ", expected)}, with a ship on every second hole.";
+				: $"The dictated interspace tiles must be {string.Join(", ", expected)}, with every two ships at least {shape.MinimumShipDistance} spaces apart.";
 		}
 
 		private static string ValidateNeighbours(DictatedMap map, MapShape shape)

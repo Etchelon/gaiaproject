@@ -115,7 +115,7 @@ namespace Rules.Test.LostFleet
 			e.Expect("first person to place", Race.Moweyds, e.ActiveRace);
 			e.Expect("Moweyds asked to place", true, e.Player(Race.Moweyds).Actions.PossibleActions.Contains(ActionType.PlaceInitialStructure));
 
-			// (f) Four seats, as a pure function: no game of 4 seats can be created before slice 9. The Xenos place their
+			// (f) Four seats, as a pure function of the seating. The Xenos place their
 			// third mine at the end of stage 1
 			var fourSeats = new[]
 			{

@@ -9,6 +9,15 @@ fs.mkdirSync(W, { recursive: true });
 export const APP = (process.env.WALK_APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
 // The API the walk calls (Backend/Server): WALK_API_URL overrides the address.
 export const API = (process.env.WALK_API_URL ?? "http://localhost:5080").replace(/\/$/, "");
+// The seats of the walk's game (WALK_SEATS, 2 when unset or empty, 3 or 4): every script of the walk reads it, so a bad value stops
+// the first one. TAGS names each seat's browser, p1 the creator's.
+const seatsValue = process.env.WALK_SEATS || "2";
+export const SEATS = Number(seatsValue);
+if (!Number.isInteger(SEATS) || SEATS < 2 || SEATS > 4) {
+  console.error("walk: WALK_SEATS knows the values 2, 3 and 4 only, not " + JSON.stringify(seatsValue));
+  process.exit(2);
+}
+export const TAGS = ["p1", "p2", "p3", "p4"].slice(0, SEATS);
 // At most this many screenshots per walk (about 1.3 MB each); .walk/ is emptied when a walk starts.
 const MAX_SCREENSHOTS = Number(process.env.WALK_MAX_SCREENSHOTS ?? 120);
 const screenshots = () => fs.readdirSync(W).filter((f) => f.endsWith(".png")).length;
@@ -75,10 +84,12 @@ export function accessToken(tag) {
 // its game query (a GET to /_app/remote/.../getGameBySlug, which the pattern below matches); the browser never calls the API itself.
 export const isGameRequest = (r) => r.method() === "GET" && /\/_app\/remote\/[^?]*getGame/.test(r.url());
 export const userId = (tag) => JSON.parse(Buffer.from(accessToken(tag).split(".")[1], "base64url").toString()).sub;
-export async function api(path, { token, method = "GET", body } = {}) {
+// timeout (ms, optional): the call throws a TimeoutError when the API has not answered in full by then
+export async function api(path, { token, method = "GET", body, timeout } = {}) {
   const headers = { Authorization: "Bearer " + token };
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  const res = await fetch(API + "/" + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const signal = timeout === undefined ? undefined : AbortSignal.timeout(timeout);
+  const res = await fetch(API + "/" + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal });
   const text = await res.text();
   let json = text;
   try {
@@ -176,10 +187,11 @@ export function checkShipPieces(game, lostFleet, setup) {
   return seen;
 }
 // The scoring board extension and the adjusted Economy tile of a game just created (LF p.5, p.6): in a Lost Fleet game the
-// extension on its 25 VP side (side 0, the only one before the draw of slice 9) holding an advanced tile that none of the
-// research board's six areas holds, and the Economy tile on side 0 (power) or 1 (VP); with a setup that names
-// `economyTile` or `extraAdvancedTile`, those. A base game has neither key. Throws on a miss, as the walks' other creation
-// checks do; answers what it saw, for the log.
+// extension holding an advanced tile that none of the research board's six areas holds, on the side a setup names
+// (`extensionSide`), else on its 25 VP side (0) with 2 seats or solo and on side 0 or 1 (Shuttles), drawn, with 3 or 4 (the
+// seats counted as the API lists its players, the Automa included); and the Economy tile on side 0 (power) or 1 (VP); with
+// a setup that names `economyTile` or `extraAdvancedTile`, those. A base game has neither key. Throws on a miss, as the
+// walks' other creation checks do; answers what it saw, for the log.
 export function checkBoardPieces(game, lostFleet, setup) {
   const board = game.boardState ?? {};
   const research = board.researchBoard ?? {};
@@ -190,18 +202,22 @@ export function checkBoardPieces(game, lostFleet, setup) {
   const extension = board.extension;
   const onBoard = (research.tracks ?? []).map((t) => t.advancedTileType);
   const seen = JSON.stringify({ extension, economyTile: research.economyTile, researchBoardAdvancedTiles: onBoard });
-  if (extension?.side !== 0 || extension.advancedTile == null || onBoard.includes(extension.advancedTile))
-    throw new Error("the Lost Fleet game read back has no extension on its 25 VP side with a seventh advanced tile: " + seen);
+  // a side is a number, 0 among them: compared with includes, never by truthiness (null in a setup leaves the side drawn)
+  const named = setup?.extensionSide !== undefined && setup.extensionSide !== null;
+  const sides = named ? [setup.extensionSide] : (game.players ?? []).length >= 3 ? [0, 1] : [0];
+  if (!Number.isInteger(extension?.side) || !sides.includes(extension.side) || extension.advancedTile == null || onBoard.includes(extension.advancedTile))
+    throw new Error("the Lost Fleet game read back has no extension on side " + sides.join(" or ") + (named ? " (named by the setup)" : "") + " with a seventh advanced tile: " + seen);
   if (![0, 1].includes(research.economyTile)) throw new Error("the Lost Fleet game read back has no Economy tile of side 0 or 1: " + seen);
   if (setup?.economyTile !== undefined && research.economyTile !== setup.economyTile)
     throw new Error("the Economy tile read back is not the side " + setup.economyTile + " the setup names: " + seen);
   if (setup?.extraAdvancedTile !== undefined && extension.advancedTile !== setup.extraAdvancedTile)
     throw new Error("the extension's tile read back is not the tile " + setup.extraAdvancedTile + " the setup names: " + seen);
-  return seen;
+  return "extension side " + extension.side + (named ? " (named by the setup)" : " (drawn)") + ", " + seen;
 }
 // The same pieces on the page: in a Lost Fleet game the tab "Research Board" holds exactly one [data-economy-tile] of the
-// API's side, and the tab "Scoring Board" exactly one [data-scoring-extension] with one [data-extension-tile] of the API's
-// tile inside; a base game none of the three. Then back to "Map". Answers an ERROR line on a miss, else a line for the
+// API's side, and the tab "Scoring Board" exactly one [data-scoring-extension], it of the API's side ([data-side], so that
+// the Shuttles side is proven on the page too), with one [data-extension-tile] of the API's tile inside; a base game none
+// of the three. Then back to "Map". Answers an ERROR line on a miss, else a line for the
 // log. A tab is clicked by a dispatched event, as solo.mjs clicks them; only what is drawn counts (the map's minimap of the
 // research board is not drawn on the other tabs)
 export async function checkBoardPiecesOnPage(p, game, lostFleet) {
@@ -209,6 +225,7 @@ export async function checkBoardPiecesOnPage(p, game, lostFleet) {
   const drawn = (selector) => p.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length > 0).length, selector);
   const side = game.boardState.researchBoard?.economyTile;
   const tile = game.boardState.extension?.advancedTile;
+  const extensionSide = game.boardState.extension?.side;
   let economy = null, scoring = null;
   await tab("Research Board");
   // the board's own tracks first, so that a base game's count of 0 is not taken before the board is drawn
@@ -222,18 +239,24 @@ export async function checkBoardPiecesOnPage(p, game, lostFleet) {
   const scoringOk = await until(async () => {
     scoring = {
       extensions: await drawn("[data-scoring-extension]"),
+      ofSide: await drawn('[data-scoring-extension][data-side="' + extensionSide + '"]'),
       tiles: await drawn("[data-extension-tile]"),
       ofTileInside: await drawn('[data-scoring-extension] [data-extension-tile="' + tile + '"]'),
     };
-    return lostFleet ? scoring.extensions === 1 && scoring.tiles === 1 && scoring.ofTileInside === 1 : scoring.extensions + scoring.tiles === 0;
+    return lostFleet
+      ? scoring.extensions === 1 && scoring.ofSide === 1 && scoring.tiles === 1 && scoring.ofTileInside === 1
+      : scoring.extensions + scoring.tiles === 0;
   }, 10000);
   await tab("Map");
   const seen = "Economy tile " + JSON.stringify(economy) + ", scoring board " + JSON.stringify(scoring);
   if (economyOk && scoringOk) return "   boards on the page: " + seen;
-  return "ERROR the boards on the page: " + seen + "; expected " + (lostFleet ? "one Economy tile of side " + side + " and one extension holding the tile " + tile : "no Economy tile and no extension");
+  return (
+    "ERROR the boards on the page: " + seen + "; expected " +
+    (lostFleet ? "one Economy tile of side " + side + " and one extension of side " + extensionSide + " holding the tile " + tile : "no Economy tile and no extension")
+  );
 }
-// The Twilight's artifacts of a game just created (LF p.6, p.11): in a 2-player Lost Fleet game the Twilight (ship 0) holds
-// `artifacts` with 2 entries, none null, all different, each an ArtifactType of 0 to 12; in a solo Lost Fleet game (no
+// The Twilight's artifacts of a game just created (LF p.6, p.11): in a Lost Fleet game of 2 to 4 players the Twilight (ship 0)
+// holds `artifacts` with one entry per player, none null, all different, each an ArtifactType of 0 to 12; in a solo Lost Fleet game (no
 // Twilight) no ship has the key; no other ship and no player has it; with a setup that names `artifacts`, those in that
 // order. A base game has no ships. Throws on a miss, as the walks' other creation checks do; answers what it saw, for the log.
 export function checkArtifacts(game, lostFleet, setup) {
@@ -365,10 +388,16 @@ export async function checkTilePicturesOnPage(p, game, lostFleet) {
   if (misses.length) return "ERROR the tile pictures: " + misses.join("; ");
   return "tile pictures: " + addresses.length + " checked";
 }
-// Race numbers of the four base factions whose Exploration board changes them (LF p.8, p.11), and the side of the Lantids'
-// adjustment tile in the walks' games, which have 2 players with the Automa counted (LantidsInstituteSide.SoloAndTwoPlayers)
+// Race numbers of the four base factions whose Exploration board changes them (LF p.8, p.11)
 const LANTIDS = 2, GLEENS = 5, IVITS = 7, BESCODS = 9;
-const LANTIDS_SOLO_AND_TWO_PLAYERS = 0;
+// The side of the Lantids' adjustment tile in a Lost Fleet game, by its seats: the API's players, the Automa counted, as
+// BaseFactionChanges.LantidsInstituteTile(game) counts them (LF p.8). 0 (SoloAndTwoPlayers) with 2 seats or solo, 1
+// (ThreePlayers) with 3, null with 4, where the tile is not used and the board's own ability stands. Side 0 is a value:
+// the answer is compared with === null, never by truthiness. checkFactions and checkFactionsOnPage both ask it
+const lantidsSide = (game) => {
+  const seats = (game.players ?? []).length;
+  return seats <= 2 ? 0 : seats === 3 ? 1 : null;
+};
 // The four new factions of the Lost Fleet (Race numbers, LF p.13)
 const DARKANIANS = 15, TINKEROIDS = 16, MOWEYDS = 17, SPACE_GIANTS = 18;
 const NEW_FACTIONS = [DARKANIANS, TINKEROIDS, MOWEYDS, SPACE_GIANTS];
@@ -390,7 +419,8 @@ const HOME_TYPE = { 1: 0, 2: 0, 3: 1, 4: 1, 5: 2, 6: 2, 7: 3, 8: 3, 9: 4, 10: 4,
 const TINKERING_TILES = [0, 1, 2, 3, 4, 5];
 // The base factions' changes in a game just created, before any income is paid (LF p.8, p.11): in a Lost Fleet game the
 // Ivits start with 2 and 2 power tokens, the Bescods with 3 knowledge, the Lantids have 1 power token of income and their
-// adjustment tile on its solo/2-player side, the Gleens a race action space; in a base game the Ivits start with 2 and 4,
+// adjustment tile on the side of the game's seats (lantidsSide: 0 with 2 seats or solo, 1 with 3, no key with 4), the
+// Gleens a race action space; in a base game the Ivits start with 2 and 4,
 // the Bescods with 1 knowledge, the Lantids have no token income and no tile, the Gleens no action space, and no player has
 // the key lantidsInstituteTile. The new factions (LF p.13) start with what their boards print (NEW_FACTION_START), level 1
 // in their areas and 0 in the others, the Space Giants with a race action space (LF p.11) and the others without one; the
@@ -417,7 +447,10 @@ export function checkFactions(game, lostFleet) {
       want("knowledge", st.resources?.knowledge, lostFleet ? 3 : 1);
     } else if (pl.raceId === LANTIDS) {
       want("power token income", st.income?.powerTokens, lostFleet ? 1 : 0);
-      if (lostFleet) want("lantidsInstituteTile", hasTile ? st.lantidsInstituteTile : "no such key", LANTIDS_SOLO_AND_TWO_PLAYERS);
+      if (lostFleet) {
+        const side = lantidsSide(game);
+        want("lantidsInstituteTile", hasTile ? st.lantidsInstituteTile : "no such key", side === null ? "no such key" : side);
+      }
     } else if (pl.raceId === GLEENS) {
       const space = st.raceActionSpace ?? null;
       if (lostFleet ? !(space?.kind === "race" && space.type === GLEENS) : space !== null)
@@ -538,8 +571,10 @@ export async function checkTerraformingBoardOnPage(p, game, lostFleet) {
 }
 // The same changes on the page of a game just created: with the Gleens or the Space Giants in a Lost Fleet game the tab
 // "Ships" holds exactly one drawn [data-exploration-action="<raceId>"] for each of them (5, 18); with the Lantids their
-// player area, opened by a click on their box as a person opens it, holds exactly one drawn [data-lantids-institute="0"]
-// (in a Lost Fleet game) or none at all (in a base game); a base game has neither anywhere (it has no tab "Ships"). Each new faction's area, opened the same way, holds exactly one drawn
+// player area, opened by a click on their box as a person opens it, holds in a Lost Fleet game the tile of the side of the
+// game's seats, as checkFactions wants it (lantidsSide): exactly one drawn [data-lantids-institute="0"] with 2 seats or
+// solo, exactly one [data-lantids-institute="1"] with 3, and no [data-lantids-institute] at all with 4; in a base game none
+// at all; a base game has neither anywhere (it has no tab "Ships"). Each new faction's area, opened the same way, holds exactly one drawn
 // [data-faction-board="<raceId>"] (no other), its picture loaded, and, for the Tinkeroids and the Moweyds, exactly three drawn
 // [data-three-step-type], the API's threeStepPlanetTypes in its order (none for the other two). Then the area is closed and
 // the tab is "Map" again. Last, the terraforming board on the tab "Ships" (checkTerraformingBoardOnPage). Answers the lines for
@@ -575,11 +610,17 @@ export async function checkFactionsOnPage(p, game, lostFleet) {
     await box.click({ timeout: 10000 });
     // the board first, so that a base game's count of 0 is not taken before the area is drawn
     await p.locator('img[src*="/Races/Boards_"]').first().waitFor({ state: "visible", timeout: 10000 }).catch(() => {});
+    // null: no tile at all (a base game, or 4 seats); side 0 is a side like 1
+    const side = lostFleet ? lantidsSide(game) : null;
     const ok = await until(async () => {
-      seen.lantids = { tiles: await drawn("[data-lantids-institute]"), ofSide: await drawn('[data-lantids-institute="' + LANTIDS_SOLO_AND_TWO_PLAYERS + '"]') };
-      return lostFleet ? seen.lantids.tiles === 1 && seen.lantids.ofSide === 1 : seen.lantids.tiles === 0;
+      seen.lantids = { tiles: await drawn("[data-lantids-institute]"), ofSide: side === null ? 0 : await drawn('[data-lantids-institute="' + side + '"]') };
+      return side === null ? seen.lantids.tiles === 0 : seen.lantids.tiles === 1 && seen.lantids.ofSide === 1;
     }, 10000);
-    if (!ok) misses.push("the Lantids' area holds " + JSON.stringify(seen.lantids) + ", not " + (lostFleet ? "one tile of side " + LANTIDS_SOLO_AND_TWO_PLAYERS : "no tile"));
+    if (!ok)
+      misses.push(
+        "the Lantids' area holds " + JSON.stringify(seen.lantids) + ", not " +
+          (side !== null ? "one tile of side " + side : lostFleet ? "no tile (" + game.players.length + " seats)" : "no tile")
+      );
     // a second click on the box closes the area
     await box.click({ timeout: 10000 }).catch(() => {});
     await tab("Map");
@@ -625,6 +666,89 @@ export async function checkFactionsOnPage(p, game, lostFleet) {
   if (terraforming.startsWith("ERROR ")) misses.push(terraforming.slice("ERROR ".length));
   if (misses.length) return ["ERROR the factions on the page: " + misses.join("; ")];
   return ["   factions on the page: " + JSON.stringify(seen), terraforming];
+}
+// The deep space tiles a Lost Fleet board shows, by its MapShape number (LF p.2, p.4-5): 6 on the 1- and 2-player boards
+// (LostFleet1P, LostFleet2P), all 8 on the 3- and 4-player boards (LostFleet3P, LostFleet4P). TileKind.Interspace is 2
+const DEEP_SPACE_TILES = { 7: 6, 8: 6, 9: 8, 10: 8 };
+const INTERSPACE = 2;
+// The board drawn on the tab "Map" of a game just created, base or Lost Fleet (03-create.mjs, once per walk). Every selector
+// is scoped to the main map, the .map that Map.svelte draws in MainView.svelte's .main-view, never a minimap; and only a drawn
+// one counts (the mobile layout's map is not drawn on the walk's desktop page). Checked:
+// - the main map holds one hex ([data-hex-id], Hex.svelte's polygon) for each hex of the API's boardState.map, each id once;
+// - every hex's box lies inside the .map's box, with 1 pixel of tolerance;
+// - no two hex centres are closer than half the smallest hex width (neighbours are 0.866 widths apart), so tiles laid over
+//   each other or stacked at 0,0 fail;
+// - every picture inside a .sector has loaded (naturalWidth > 0), and no address holds "undefined";
+// - a Lost Fleet game shows Sectors/DeepSpace/ 8 times (6 on the 1- and 2-player boards) and Sectors/Interspace/ once per
+//   interspace sector of the API; a base game neither.
+// The page gets 10 s to draw and load it all. A page error (Map.svelte's "Shape <n> not handled") fails the script through
+// finish. Takes p1-11-map.png. Answers an ERROR line naming the first miss, else "map: <n> hexes, <s> tiles checked"
+export async function checkMapOnPage(p, game) {
+  const tab = (label) => p.locator("button.tab", { hasText: new RegExp("^\\s*" + label + "\\s*$") }).dispatchEvent("click");
+  const map = game.boardState.map;
+  const ids = map.sectors.flatMap((s) => s.hexes.map((h) => h.id));
+  const lostFleet = game.expansion === 1;
+  const wantDeepSpace = lostFleet ? DEEP_SPACE_TILES[map.shape] : 0;
+  const wantInterspace = map.sectors.filter((s) => s.tileKind === INTERSPACE).length;
+  const read = () =>
+    p.evaluate(() => {
+      const maps = [...document.querySelectorAll(".main-view .map")].filter((e) => e.getClientRects().length > 0);
+      if (maps.length !== 1) return { maps: maps.length };
+      const box = maps[0].getBoundingClientRect();
+      const hexes = [...maps[0].querySelectorAll("[data-hex-id]")].map((e) => {
+        const r = e.getBoundingClientRect();
+        return { id: e.getAttribute("data-hex-id"), left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width };
+      });
+      const sectors = maps[0].querySelectorAll(".sector").length;
+      const images = [...maps[0].querySelectorAll(".sector img")].map((e) => ({ src: e.getAttribute("src") ?? "", loaded: e.complete && e.naturalWidth > 0 }));
+      return { maps: 1, box: { left: box.left, top: box.top, right: box.right, bottom: box.bottom }, hexes, sectors, images };
+    });
+  // the misses of what the page shows, in the order of the list above: the first is the one reported
+  const judge = (shown) => {
+    if (shown.maps !== 1) return ["the tab Map draws " + shown.maps + " main maps, not 1"];
+    const misses = [];
+    const { box, hexes, images } = shown;
+    const drawnTimes = new Map();
+    for (const h of hexes) drawnTimes.set(h.id, (drawnTimes.get(h.id) ?? 0) + 1);
+    if (hexes.length !== ids.length) {
+      // name the first hex of the API's map that the page does not draw, so that a short count says where it falls short
+      const missing = ids.find((id) => !drawnTimes.has(id));
+      misses.push(hexes.length + " hexes drawn, the API's map has " + ids.length + (missing === undefined ? "" : "; the first not drawn: hex " + missing));
+    }
+    for (const id of ids) if (drawnTimes.get(id) !== 1) misses.push("hex " + id + " drawn " + (drawnTimes.get(id) ?? 0) + " times, not once");
+    for (const id of drawnTimes.keys()) if (!ids.includes(id)) misses.push("hex " + id + " drawn, not in the API's map");
+    const outside = hexes.find((h) => h.left < box.left - 1 || h.top < box.top - 1 || h.right > box.right + 1 || h.bottom > box.bottom + 1);
+    if (outside) misses.push("hex " + outside.id + " lies outside the map's box: " + JSON.stringify({ hex: outside, map: box }));
+    const centre = (h) => ({ x: (h.left + h.right) / 2, y: (h.top + h.bottom) / 2 });
+    const smallest = Math.min(...hexes.map((h) => h.width));
+    if (hexes.length && !(smallest > 0)) misses.push("hex " + hexes.find((h) => !(h.width > 0)).id + " is drawn with no width");
+    else
+      for (let i = 0; i < hexes.length && misses.length < 20; i++)
+        for (let j = i + 1; j < hexes.length; j++) {
+          const a = centre(hexes[i]), b = centre(hexes[j]);
+          const apart = Math.hypot(a.x - b.x, a.y - b.y);
+          if (apart < 0.5 * smallest) {
+            misses.push("hexes " + hexes[i].id + " and " + hexes[j].id + " have their centres " + apart.toFixed(1) + " px apart, under half the smallest hex width " + smallest.toFixed(1) + " px");
+            break;
+          }
+        }
+    for (const i of images) {
+      if (!i.loaded) misses.push("a tile picture has not loaded: " + i.src);
+      if (i.src.includes("undefined")) misses.push("a tile picture's address holds undefined: " + i.src);
+    }
+    const deepSpace = images.filter((i) => i.src.includes("Sectors/DeepSpace/")).length;
+    const interspace = images.filter((i) => i.src.includes("Sectors/Interspace/")).length;
+    if (lostFleet && wantDeepSpace === undefined) misses.push("the Lost Fleet game's map has the shape " + map.shape + ", not a Lost Fleet board");
+    else if (deepSpace !== wantDeepSpace) misses.push(deepSpace + " deep space pictures, not " + wantDeepSpace);
+    if (interspace !== wantInterspace) misses.push(interspace + " interspace pictures, not " + wantInterspace + " (the API's interspace sectors)");
+    return misses;
+  };
+  await tab("Map");
+  let shown = null, misses = [];
+  await until(async () => (misses = judge((shown = await read()))).length === 0, 10000);
+  await p.screenshot({ path: W + "/p1-11-map.png" });
+  if (misses.length) return "ERROR the map on the page: " + misses[0] + (misses.length > 1 ? " (and " + (misses.length - 1) + " more misses)" : "");
+  return "map: " + shown.hexes.length + " hexes, " + shown.sectors + " tiles checked";
 }
 export const gameId = () =>fs.readFileSync(W + "/game-id.txt", "utf8").trim();
 export const gameSlug = () => fs.readFileSync(W + "/game-slug.txt", "utf8").trim();

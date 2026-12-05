@@ -1,4 +1,4 @@
-import {chromium, open, W, APP, finish, api, accessToken, userId, watchRealtime, until, isAuthCookie, isGameRequest, expiredSessionCookies, checkStartingStructures} from './common.mjs';
+import {chromium, open, W, APP, finish, api, accessToken, userId, watchRealtime, until, isAuthCookie, isGameRequest, expiredSessionCookies, checkStartingStructures, SEATS, TAGS} from './common.mjs';
 import fs from 'node:fs';
 const steps = +process.argv[2]; const prefix = process.argv[3] || 'r';
 const prefer = (process.argv[4]||'').split(',').filter(Boolean);
@@ -26,6 +26,8 @@ const FULL = !!process.env.FULL, PER_ROUND = 3;
 // first move, 3 (Realtime unreachable) on the second, 6 (session cannot be read while offline) on the third; each logs a "live check"
 // line and throws on failure, and the round fails if one of them did not run
 const LIVE = !!process.env.LIVE, RT = {}, liveChecks = [1, 3, 6]; let armed = null, movedAt = 0;
+// the live checks test one page against the other one's moves: two seats (walk.mjs never asks for them with more)
+if (LIVE && SEATS > 2) { console.error('06-round: LIVE=1 runs with 2 seats only, not '+SEATS+' (WALK_SEATS)'); process.exit(2); }
 // no 'power action' and no 'booster': their terraforming kinds force a mine that often cannot be paid, and the game then offers only an ABORT that does nothing
 const VARIETY = ['upgrade','colonize','research','qic action','federation','tile','gaia project','ac - '];
 const moves = {}, used = {};
@@ -33,18 +35,19 @@ const game = async () => (await api('api/GaiaProject/Game/'+gameId, {token: acce
 const logs=[]; const browser = await chromium.launch();
 if (FULL) { const push = logs.push.bind(logs); logs.push = (...l) => { fs.appendFileSync(W+'/'+prefix+'.log', l.join('\n')+'\n'); return push(...l); }; }
 const P = {};
-for (const tag of ['p1','p2']) { P[tag] = await open(browser, tag, logs, W+'/'+tag+'-state.json'); }
+for (const tag of TAGS) { P[tag] = await open(browser, tag, logs, W+'/'+tag+'-state.json'); }
 // a page's game loads: the browser no longer calls the API's Game/{id}; it refreshes the page's game query, a GET to
 // the website's /_app/remote/.../getGame (whose server then calls Game/{id})
-const gameLoads = {p1:0,p2:0}, navs={p1:0,p2:0};
+const perSeat = () => Object.fromEntries(TAGS.map(t => [t, 0]));
+const gameLoads = perSeat(), navs = perSeat();
 // every call of a page to the website's remote functions (the game query included): live check 2 wants none on a tab switch
-const remoteCalls = {p1:0,p2:0};
-for (const tag of ['p1','p2']) {
+const remoteCalls = perSeat();
+for (const tag of TAGS) {
   const p = P[tag].p;
   p.on('request', r => { if (isGameRequest(r)) gameLoads[tag]++; if (r.url().includes('/_app/remote/')) remoteCalls[tag]++; });
   p.on('framenavigated', f => { if (f === p.mainFrame()) navs[tag]++; });
 }
-const status = async p => (await p.locator('#statusBar').innerText().catch(()=> '?')).replace(/\s+/g,' ').trim();
+const status = async p => (await p.locator('#statusBar').innerText({timeout: 2000}).catch(()=> '?')).replace(/\s+/g,' ').trim();
 const clickables = p => p.locator('polygon.clickable, .interactive-element.clickable').filter({visible:true});
 // the game's own dialogs (the Actions sheet is not one of them: it is opened by the walk)
 const DIALOGS = ['Sort power incomes', 'Convert power from Bowl 2', 'Conversions', 'Select a race', 'Choose a tinkering tile'];
@@ -99,7 +102,7 @@ async function checkTinkeringDialog(wait) {
   else logs.push('tinkering dialog: '+by[0]+' ('+tinkeroids.username+', Tinkeroids) chose the tile of round 1 in the dialog');
   return true;
 }
-const statuses = async () => 'p1="'+await status(P.p1.p)+'" p2="'+await status(P.p2.p)+'"';
+const statuses = async () => (await Promise.all(TAGS.map(async t => t+'="'+await status(P[t].p)+'"'))).join(' ');
 let prevSnap = null;
 // check 2: tab switches fire visibilitychange, and the page calls Connect each time: nothing new may be fetched or joined
 // while subscribed (no remote call at all: the old site started one more notification timer at every return to the tab);
@@ -167,12 +170,12 @@ async function verifyLive(a, o, before) {
   if (!back) throw new Error('live check 3 (Realtime unreachable): '+mover+' did not subscribe again within 30 s');
 }
 try {
-  if (LIVE) for (const t of ['p1','p2']) RT[t] = await watchRealtime(P[t].p);
-  await Promise.all(['p1','p2'].map(t => P[t].p.goto(APP+'/game/'+gameSlug)));
-  await Promise.all(['p1','p2'].map(t => P[t].p.locator('#statusBar').waitFor({timeout:15000})));
+  if (LIVE) for (const t of TAGS) RT[t] = await watchRealtime(P[t].p);
+  await Promise.all(TAGS.map(t => P[t].p.goto(APP+'/game/'+gameSlug)));
+  await Promise.all(TAGS.map(t => P[t].p.locator('#statusBar').waitFor({timeout:15000})));
   await P.p1.p.waitForTimeout(6000);
   prevSnap = await snap();
-  for (const t of ['p1','p2']) logs.push(t+' status: '+await status(P[t].p));
+  for (const t of TAGS) logs.push(t+' status: '+await status(P[t].p));
   if (LIVE) await tabSwitchCheck();
   if (process.env.RELOAD) { const t = process.env.RELOAD; const p = P[t].p;
     await p.screenshot({path:W+'/'+prefix+'-'+t+'-before-reload.png'}); const st0 = await status(p);
@@ -185,10 +188,12 @@ try {
     if (!structuresChecked) { const g = await game(); if (g.currentPhase === ROUNDS) { structuresChecked = true; logs.push(checkStartingStructures(g)); } }
     if (expectTinkeringDialog && !tinkeringDialogChecked) await checkTinkeringDialog(0);
     let active=null, k=null;
-    for (let w=0;w<20 && !active;w++){ for (const t of ['p1','p2']) { k = await kind(P[t].p); if (k){ active=t; break; } } if(!active) await P.p1.p.waitForTimeout(500); }
-    if (!active){ throw new Error('step '+i+': nobody can act; p1="'+await status(P.p1.p)+'" p2="'+await status(P.p2.p)+'"'); }
-    const other = active==='p1'?'p2':'p1'; const a=P[active].p, o=P[other].p;
-    const before = {loads: gameLoads[other], navs: navs[other], st: await status(o)};
+    for (let w=0;w<20 && !active;w++){ for (const t of TAGS) { k = await kind(P[t].p); if (k){ active=t; break; } } if(!active) await P.p1.p.waitForTimeout(500); }
+    if (!active){ throw new Error('step '+i+': nobody can act; '+await statuses()); }
+    // every other seat's page, each with its own snapshot from before the move; the live checks (2 seats) know the one other
+    const others = TAGS.filter(t => t !== active); const a=P[active].p;
+    const befores = {}; for (const t of others) befores[t] = {loads: gameLoads[t], navs: navs[t], st: await status(P[t].p)};
+    const other = others[0], o = P[other].p, before = befores[other];
     logs.push('step '+i+' '+active+' ['+k+'] status "'+await status(a)+'"');
     if (LIVE && !armed && liveChecks.length) await armLive(active, other);
     if (k==='dialog'){
@@ -291,8 +296,17 @@ try {
     attempt=0; guard=0; excluded.clear(); done++;
     if (armed) await verifyLive(a, o, before);
     await a.screenshot({path:W+'/'+prefix+i+'-'+active+'-mover.png'});
-    await o.screenshot({path:W+'/'+prefix+i+'-'+other+'-other.png'});
-    logs.push('   mover now "'+await status(a)+'"; other before "'+before.st+'" after "'+await status(o)+'"; other game query GETs '+before.loads+'->'+gameLoads[other]+', navs '+before.navs+'->'+navs[other]);
+    logs.push('   mover now "'+await status(a)+'"');
+    // each other seat's page shows the move without a reload: it did not navigate, and within 20 s its status changed or it
+    // fetched the game again; a miss is an ERROR line naming the seat and the step
+    for (const t of others) {
+      const b = befores[t], op = P[t].p;
+      const shown = await until(async () => (await status(op)) !== b.st || gameLoads[t] > b.loads, 20000);
+      const seen = t+' before "'+b.st+'" after "'+await status(op)+'"; game query GETs '+b.loads+'->'+gameLoads[t]+', navs '+b.navs+'->'+navs[t];
+      if (!shown || navs[t] !== b.navs) logs.push('ERROR step '+i+': '+t+"'s page did not show "+active+"'s move without a reload: "+seen);
+      else logs.push('   other '+seen);
+      await op.screenshot({path:W+'/'+prefix+i+'-'+t+'-other.png'});
+    }
   }
   // the last step may have been the setup's last move: the rounds then begin after the loop
   if (!structuresChecked) { const g = await game(); if (g.currentPhase === ROUNDS) { structuresChecked = true; logs.push(checkStartingStructures(g)); } else logs.push('starting structures: not checked, the rounds did not begin'); }
@@ -301,13 +315,13 @@ try {
   if (expectTinkeringDialog && !tinkeringDialogChecked && !(await checkTinkeringDialog(10000)))
     logs.push('ERROR tinkering dialog: not checked, the steps ended before the tile of round 1 was chosen (STEPS allows more)');
   if (LIVE && (armed || liveChecks.length)) throw new Error('live checks not run: '+[...(armed ? [armed.n] : []), ...liveChecks].join(', '));
-} catch(e){ logs.push('ERROR '+e.stack); for (const t of ['p1','p2']) await P[t].p.screenshot({path:W+'/'+prefix+'-error-'+t+'.png'}); }
+} catch(e){ logs.push('ERROR '+e.stack); for (const t of TAGS) await P[t].p.screenshot({path:W+'/'+prefix+'-error-'+t+'.png'}); }
 if (examine) {
   try {
     const g = await game(); const taken = tag => g.players.find(pl => pl.id === userId(tag))?.state?.artifacts?.length ?? 0;
-    const n1 = taken('p1'), n2 = taken('p2');
-    logs.push('artifacts: p1 '+n1+', p2 '+n2);
-    if (process.env.WALK_EXPECT_ARTIFACT === '1' && n1 + n2 === 0) logs.push('ERROR no player took an artifact (WALK_EXPECT_ARTIFACT=1)');
+    const counts = TAGS.map(taken);
+    logs.push('artifacts: '+TAGS.map((t, j) => t+' '+counts[j]).join(', '));
+    if (process.env.WALK_EXPECT_ARTIFACT === '1' && counts.every(c => c === 0)) logs.push('ERROR no player took an artifact (WALK_EXPECT_ARTIFACT=1)');
   } catch(e){ logs.push('ERROR reading the artifacts taken: '+e.stack); }
 }
 logs.push('DONE '+done);

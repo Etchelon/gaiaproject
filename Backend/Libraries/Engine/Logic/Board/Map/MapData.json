@@ -466,7 +466,8 @@
 				"asteroids": 2,
 				"protoplanets": 1,
 				"empty": 0
-			}
+			},
+			"minimumShipDistance": 5
 		},
 		{
 			"shapeId": 8,
@@ -621,7 +622,422 @@
 				"asteroids": 2,
 				"protoplanets": 1,
 				"empty": 0
-			}
+			},
+			"minimumShipDistance": 5
+		},
+		{
+			"shapeId": 9,
+			"usedSectors": ["1", "2", "3", "4", "5outlined", "6outlined", "7outlined", "9", "10"],
+			"sectorPositions": [
+				{
+					"row": 12,
+					"column": 5
+				},
+				{
+					"row": 3,
+					"column": 6
+				},
+				{
+					"row": 9,
+					"column": 10
+				},
+				{
+					"row": 18,
+					"column": 9
+				},
+				{
+					"row": 21,
+					"column": 4
+				},
+				{
+					"row": 15,
+					"column": 0
+				},
+				{
+					"row": 6,
+					"column": 1
+				},
+				{
+					"row": 0,
+					"column": 11
+				},
+				{
+					"row": 15,
+					"column": 14
+				}
+			],
+			"centreSector": 0,
+			"centreSectorCount": 1,
+			"centreCandidates": ["1", "2", "3", "4"],
+			"holes": [
+				{
+					"row": 12,
+					"column": 9
+				},
+				{
+					"row": 8,
+					"column": 11
+				},
+				{
+					"row": 18,
+					"column": 13
+				},
+				{
+					"row": 17,
+					"column": 10
+				},
+				{
+					"row": 21,
+					"column": 8
+				},
+				{
+					"row": 20,
+					"column": 5
+				},
+				{
+					"row": 15,
+					"column": 4
+				},
+				{
+					"row": 11,
+					"column": 6
+				}
+			],
+			"notches": [
+				[
+					{
+						"row": 2,
+						"column": 9
+					},
+					{
+						"row": 1,
+						"column": 10
+					},
+					{
+						"row": 3,
+						"column": 10
+					}
+				],
+				[
+					{
+						"row": 9,
+						"column": 14
+					},
+					{
+						"row": 8,
+						"column": 15
+					},
+					{
+						"row": 10,
+						"column": 15
+					}
+				],
+				[
+					{
+						"row": 12,
+						"column": 15
+					},
+					{
+						"row": 13,
+						"column": 16
+					},
+					{
+						"row": 14,
+						"column": 15
+					}
+				],
+				[
+					{
+						"row": 23,
+						"column": 14
+					},
+					{
+						"row": 24,
+						"column": 15
+					},
+					{
+						"row": 25,
+						"column": 14
+					}
+				],
+				[
+					{
+						"row": 26,
+						"column": 9
+					},
+					{
+						"row": 27,
+						"column": 10
+					},
+					{
+						"row": 28,
+						"column": 9
+					}
+				],
+				[
+					{
+						"row": 25,
+						"column": 2
+					},
+					{
+						"row": 24,
+						"column": 3
+					},
+					{
+						"row": 26,
+						"column": 3
+					}
+				],
+				[
+					{
+						"row": 13,
+						"column": 0
+					},
+					{
+						"row": 14,
+						"column": 1
+					},
+					{
+						"row": 15,
+						"column": 0
+					}
+				],
+				[
+					{
+						"row": 5,
+						"column": 4
+					},
+					{
+						"row": 4,
+						"column": 5
+					},
+					{
+						"row": 6,
+						"column": 5
+					}
+				]
+			],
+			"deepSpaceTiles": ["11", "12", "13", "14", "15", "16", "17", "18"],
+			"interspace": {
+				"ships": ["Twilight", "Rebellion", "TFMars", "Eclipse"],
+				"asteroids": 2,
+				"protoplanets": 1,
+				"empty": 1
+			},
+			"minimumShipDistance": 4
+		},
+		{
+			"shapeId": 10,
+			"usedSectors": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"],
+			"sectorPositions": [
+				{
+					"row": 12,
+					"column": 5
+				},
+				{
+					"row": 9,
+					"column": 10
+				},
+				{
+					"row": 0,
+					"column": 11
+				},
+				{
+					"row": 6,
+					"column": 15
+				},
+				{
+					"row": 15,
+					"column": 14
+				},
+				{
+					"row": 18,
+					"column": 9
+				},
+				{
+					"row": 21,
+					"column": 4
+				},
+				{
+					"row": 15,
+					"column": 0
+				},
+				{
+					"row": 6,
+					"column": 1
+				},
+				{
+					"row": 3,
+					"column": 6
+				}
+			],
+			"centreSector": 0,
+			"centreSectorCount": 2,
+			"centreCandidates": ["1", "2", "3", "4"],
+			"holes": [
+				{
+					"row": 8,
+					"column": 11
+				},
+				{
+					"row": 9,
+					"column": 14
+				},
+				{
+					"row": 14,
+					"column": 15
+				},
+				{
+					"row": 18,
+					"column": 13
+				},
+				{
+					"row": 17,
+					"column": 10
+				},
+				{
+					"row": 21,
+					"column": 8
+				},
+				{
+					"row": 20,
+					"column": 5
+				},
+				{
+					"row": 15,
+					"column": 4
+				},
+				{
+					"row": 11,
+					"column": 6
+				},
+				{
+					"row": 12,
+					"column": 9
+				}
+			],
+			"notches": [
+				[
+					{
+						"row": 2,
+						"column": 9
+					},
+					{
+						"row": 1,
+						"column": 10
+					},
+					{
+						"row": 3,
+						"column": 10
+					}
+				],
+				[
+					{
+						"row": 3,
+						"column": 16
+					},
+					{
+						"row": 4,
+						"column": 17
+					},
+					{
+						"row": 5,
+						"column": 16
+					}
+				],
+				[
+					{
+						"row": 15,
+						"column": 18
+					},
+					{
+						"row": 14,
+						"column": 19
+					},
+					{
+						"row": 16,
+						"column": 19
+					}
+				],
+				[
+					{
+						"row": 23,
+						"column": 14
+					},
+					{
+						"row": 24,
+						"column": 15
+					},
+					{
+						"row": 25,
+						"column": 14
+					}
+				],
+				[
+					{
+						"row": 26,
+						"column": 9
+					},
+					{
+						"row": 27,
+						"column": 10
+					},
+					{
+						"row": 28,
+						"column": 9
+					}
+				],
+				[
+					{
+						"row": 25,
+						"column": 2
+					},
+					{
+						"row": 24,
+						"column": 3
+					},
+					{
+						"row": 26,
+						"column": 3
+					}
+				],
+				[
+					{
+						"row": 13,
+						"column": 0
+					},
+					{
+						"row": 14,
+						"column": 1
+					},
+					{
+						"row": 15,
+						"column": 0
+					}
+				],
+				[
+					{
+						"row": 5,
+						"column": 4
+					},
+					{
+						"row": 4,
+						"column": 5
+					},
+					{
+						"row": 6,
+						"column": 5
+					}
+				]
+			],
+			"deepSpaceTiles": ["11", "12", "13", "14", "15", "16", "17", "18"],
+			"interspace": {
+				"ships": ["Twilight", "Rebellion", "TFMars", "Eclipse"],
+				"asteroids": 4,
+				"protoplanets": 1,
+				"empty": 1
+			},
+			"minimumShipDistance": 4
 		}
 	],
 	"sectors": [

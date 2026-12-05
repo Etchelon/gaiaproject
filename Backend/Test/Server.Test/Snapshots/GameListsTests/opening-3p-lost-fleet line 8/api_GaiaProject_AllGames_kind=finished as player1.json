@@ -1,0 +1,22 @@
+{
+  "storage": {
+    "recording": "opening-3p-lost-fleet",
+    "line": 8,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/AllGames?kind=finished",
+    "user": "4953fee9-969c-494e-a3fb-ce6a20b96524",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": {
+      "items": [],
+      "hasMore": false
+    }
+  }
+}

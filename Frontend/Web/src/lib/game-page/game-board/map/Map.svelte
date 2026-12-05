@@ -17,6 +17,8 @@
 			// The Lost Fleet's tiles lie against each other: their places come from the coordinates alone
 			case MapShape.LostFleet1P:
 			case MapShape.LostFleet2P:
+			case MapShape.LostFleet3P:
+			case MapShape.LostFleet4P:
 				return 0;
 			case 1:
 			case 2:
@@ -34,6 +36,8 @@
 				throw new Error(`Shape ${shape} not handled`);
 			case MapShape.LostFleet1P:
 			case MapShape.LostFleet2P:
+			case MapShape.LostFleet3P:
+			case MapShape.LostFleet4P:
 				return 0;
 			case 1:
 			case 2:
@@ -92,7 +96,7 @@
 		return { hexWidth, hexHeight, mapWidth, mapHeight };
 	};
 
-	const isDrawnFromCoordinates = (shape: MapShape) => shape === MapShape.LostFleet1P || shape === MapShape.LostFleet2P;
+	const isDrawnFromCoordinates = (shape: MapShape) => shape === MapShape.LostFleet1P || shape === MapShape.LostFleet2P || shape === MapShape.LostFleet3P || shape === MapShape.LostFleet4P;
 
 	// The map is as tall as its largest row plus a hex (half a hex per row) and as wide as its largest column plus a hex
 	// (three quarters of a hex per column).

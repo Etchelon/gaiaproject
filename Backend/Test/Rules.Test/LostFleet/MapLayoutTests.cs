@@ -11,7 +11,10 @@ using Xunit;
 
 namespace Rules.Test.LostFleet
 {
-	/// <summary>The board of a Lost Fleet game for 2 players and for the solo game (LF p.4, p.11).</summary>
+	/// <summary>
+	/// The board of a Lost Fleet game for 2 players and for the solo game (LF p.4, p.11), and that 3 and 4 seats are created
+	/// on their own boards (the layout of those is LargerMapLayoutTests').
+	/// </summary>
 	public class MapLayoutTests
 	{
 		private static readonly string[] TwoPlayerSectors = { "1", "2", "3", "4", "5outlined", "6outlined", "7outlined" };
@@ -236,14 +239,37 @@ namespace Rules.Test.LostFleet
 			Assert.Equal(new[] { 10, 12, 14, 16, 18 }, map.Hexes.Where(h => h.Column == 0).Select(h => h.Row).OrderBy(r => r));
 		}
 
+		[Theory]
+		[Trait("Kind", "Other")]
+		[InlineData(3, MapShape.LostFleet3P, 203)]
+		[InlineData(4, MapShape.LostFleet4P, 224)]
+		public void ALostFleetGameIsCreatedForThreeAndFourSeats(int players, MapShape shape, int hexes)
+		{
+			// The plan's counts: 171 + 8 + 24 hexes at 3 players, 190 + 10 + 24 at 4
+			var map = RuleGame.Create(players, new GameOptions { GameName = "Lost Fleet", Expansion = Expansion.LostFleet }).Game.BoardState.Map;
+
+			Assert.Equal(shape, map.Shape);
+			Assert.Equal(hexes, map.Hexes.Count);
+		}
+
 		[Fact]
 		[Trait("Kind", "Other")]
-		public void ALostFleetGameForThreeOrFourSeatsIsRefusedForNow()
+		public void TheRuleTestsStartALostFleetGameOfThreeAndOfFourPlayers()
 		{
-			foreach (var players in new[] { 3, 4 })
+			foreach (var races in new[] { new[] { Race.Xenos, Race.Terrans, Race.Bescods }, new[] { Race.Xenos, Race.Terrans, Race.Bescods, Race.HadschHallas } })
 			{
-				var ex = Assert.ThrowsAny<Exception>(() => RuleGame.Create(players, new GameOptions { GameName = "Lost Fleet", Expansion = Expansion.LostFleet }));
-				Assert.Contains("solo or with 2 players", ex.Message);
+				var g = RuleGame.StartLostFleet(races);
+				var dictated = Boards.LostFleet(races.Length);
+				var map = g.Game.BoardState.Map;
+
+				Assert.Equal(races, g.Game.Players.OrderBy(p => p.InitialOrder).Select(p => p.RaceId!.Value));
+				Assert.Equal(races.Length == 3 ? MapShape.LostFleet3P : MapShape.LostFleet4P, map.Shape);
+				Assert.Equal(dictated.Sectors, map.Hexes.Where(InSpaceSector).OrderBy(h => h.SectorNumber).Select(h => h.SectorId).Distinct());
+				// The deep space tiles and the interspace tiles are numbered in the order of their notches and holes
+				Assert.Equal(dictated.DeepSpace.Zip(dictated.DeepSpaceTurns), map.Hexes.Where(h => h.TileKind == TileKind.DeepSpace)
+					.OrderBy(h => h.SectorNumber).Select(h => (h.SectorId, h.SectorRotation)).Distinct());
+				Assert.Equal(dictated.Interspace, map.Hexes.Where(h => h.TileKind == TileKind.Interspace)
+					.OrderBy(h => h.SectorNumber).Select(h => h.Spaceship?.ToString() ?? h.PlanetType?.ToString() ?? "Empty"));
 			}
 		}
 

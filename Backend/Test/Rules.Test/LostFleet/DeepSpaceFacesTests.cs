@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using GaiaProject.Engine.Enums;
 using GaiaProject.Engine.Model;
@@ -37,14 +38,31 @@ namespace Rules.Test.LostFleet
 		[InlineData("16b", "A", "-", "A")]
 		public void ADeepSpaceFaceShowsItsPlanets(string face, string hex0, string hex1, string hex2)
 		{
+			AssertTheFace(() => RuleGame.Create(2, new GameOptions { GameName = "Lost Fleet", Expansion = Expansion.LostFleet }).Game.BoardState.Map, face, hex0, hex1, hex2);
+		}
+
+		// Tiles 17 and 18 lie on the 3- and 4-player boards only (LF p.4-5)
+		[Theory]
+		[Trait("Rule", "LF-MAP-06")]
+		[InlineData("17a", "X", "-", "-")]
+		[InlineData("17b", "-", "A", "-")]
+		[InlineData("18a", "P", "-", "-")]
+		[InlineData("18b", "-", "A", "-")]
+		public void ADeepSpaceFaceOfTheLargerBoardsShowsItsPlanets(string face, string hex0, string hex1, string hex2)
+		{
+			AssertTheFace(() => RandomBoards.LostFleet(3), face, hex0, hex1, hex2);
+		}
+
+		/// <summary>Draws boards until the face lies on one, then reads its planets tile hex by tile hex.</summary>
+		private static void AssertTheFace(Func<Map> board, string face, string hex0, string hex1, string hex2)
+		{
 			Hex[]? tile = null;
 			for (var i = 0; i < MaxGames && tile == null; i++)
 			{
-				var map = RuleGame.Create(2, new GameOptions { GameName = "Lost Fleet", Expansion = Expansion.LostFleet }).Game.BoardState.Map;
-				var hexes = map.Hexes.Where(h => h.TileKind == TileKind.DeepSpace && h.SectorId == face).ToArray();
+				var hexes = board().Hexes.Where(h => h.TileKind == TileKind.DeepSpace && h.SectorId == face).ToArray();
 				tile = hexes.Length > 0 ? hexes : null;
 			}
-			Assert.True(tile != null, $"face {face} never came up in {MaxGames} games");
+			Assert.True(tile != null, $"face {face} never came up on {MaxGames} boards");
 
 			Assert.Equal(3, tile!.Length);
 			var turn = tile[0].SectorRotation;

@@ -44,6 +44,30 @@ namespace Rules.Test.LostFleet
 			Assert.True(seen.Count >= 8, $"artifacts seen across the games, drawn at random: {seen.Count}");
 		}
 
+		[Theory]
+		[Trait("Rule", "LF-SHIP-55")]
+		[InlineData(3)]
+		[InlineData(4)]
+		public void WithThreeOrFourPlayersTheTwilightHoldsAsManyArtifactsAsPlayers(int players)
+		{
+			// LF p.6: "Take as many Artifact tokens at random as there are players"
+			var all = GameCatalog.OnShips<ArtifactType>(Expansion.LostFleet);
+			var seen = new HashSet<ArtifactType>();
+			for (var i = 0; i < 20; i++)
+			{
+				var g = RuleGame.Create(players, new GameOptions { GameName = "Artifacts", Expansion = Expansion.LostFleet });
+				var twilight = g.Game.BoardState.LostFleet.Ships.Single(s => s.Id == Spaceship.Twilight);
+				g.Expect("artifacts on the Twilight", players, twilight.Artifacts?.Count);
+				var places = twilight.Artifacts!;
+				g.Expect("every place holds an artifact", true, places.All(a => a.HasValue));
+				var artifacts = places.Select(a => a!.Value).ToList();
+				g.Expect("different artifacts", players, artifacts.Distinct().Count());
+				g.Expect("each one of the 13", true, artifacts.All(all.Contains));
+				seen.UnionWith(artifacts);
+			}
+			Assert.True(seen.Count >= 8, $"artifacts seen across the games, drawn at random: {seen.Count}");
+		}
+
 		[Fact]
 		[Trait("Rule", "LF-SHIP-56")]
 		public void TheSoloGameHasNoArtifacts()

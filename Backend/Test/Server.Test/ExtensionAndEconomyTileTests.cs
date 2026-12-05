@@ -92,6 +92,40 @@ namespace Server.Test
 			Assert.Equal((int)ExtensionSide.VictoryPoints, (int)extension["side"]!);
 		}
 
+		/// <summary>
+		/// A game of 3 seats created with a setup that names the extension's side of 3 Exploration Shuttles (LF p.5) shows that
+		/// side. opening-2p has two players: the third is a copy of its second one under a new id.
+		/// </summary>
+		[Fact]
+		public async Task ADictatedThreeSeatGameShowsTheShuttlesSide()
+		{
+			var (creator, invited) = GamesTests.CreatorAndOther(users);
+			var profiles = (JArray)users.Created["players"]!.DeepClone();
+			var third = (JObject)profiles.Single(p => (string)p["id"]! == invited).DeepClone();
+			third["id"] = "00000000-0000-4000-8000-000000000003";
+			third["username"] = "seat3";
+			profiles.Add(third);
+			using var threeSeats = new SnapshotServer(new InMemoryGameData(), new InMemoryUserData(profiles));
+			var command = $$$"""{"playerIds":["{{{invited}}}","{{{third["id"]}}}"],"options":{"factionSelectionMode":0,"turnOrderSelectionMode":0,"auction":false,"rotateSectorsInSetup":false,"mapShape":1,"startingVPs":10,"gameName":"extension","expansion":1},"setup":{"extensionSide":1}}""";
+			// The side is drawn at random with 3 seats, so one game would catch a dropped dictation only half the time
+			for (var i = 0; i < DictatedGames; i++)
+			{
+				using var created = await threeSeats.Send(HttpMethod.Post, $"{Games}/CreateGame", creator, command);
+				var body = await created.Content.ReadAsStringAsync();
+				Assert.True(created.StatusCode == HttpStatusCode.OK, $"CreateGame: {(int)created.StatusCode} {body}");
+				var id = (string)JsonContract.Parse(body)["id"]!;
+
+				using var response = await threeSeats.Send(HttpMethod.Get, $"{Games}/Game/{id}", creator);
+				var view = await response.Content.ReadAsStringAsync();
+				Assert.True(response.StatusCode == HttpStatusCode.OK, $"Game: {(int)response.StatusCode} {view}");
+				var game = JsonContract.Parse(view);
+				Assert.Equal(3, ((JArray)game["players"]!).Count);
+				Assert.True((int)ExtensionSide.Shuttles == (int)game["boardState"]!["extension"]!["side"]!, $"game {i + 1}: the side {game["boardState"]!["extension"]!["side"]}, not the dictated Shuttles side");
+			}
+		}
+
+		private const int DictatedGames = 20;
+
 		[Fact]
 		public async Task TheExtensionsTileIsOfferedWith25VpAndAcceptedWhenPosted()
 		{

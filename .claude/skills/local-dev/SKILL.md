@@ -123,8 +123,44 @@ first such request after the stack is up. With the stack up the line is
   by the mailed link, the server-rendered pages, the live game page) and `node scripts/web-play.mjs` (two
   browsers play the game page) are the quick ones.
 - `pnpm walk` plays the opening of a
-  two-player game in two headless browsers, with the 7 live-update checks. It prints `walk: 12 steps` and
-  `walk: game <id>`, and writes screenshots to `.walk/` (git-ignored).
+  two-player game in two headless browsers, with the 7 live-update checks. It prints `walk: game <id>` as soon as the
+  game is created (so that a walk stopped later still names it), then `walk: 12 steps` and `walk: game <id>` again at
+  the end, and writes screenshots to `.walk/` (git-ignored).
+- `WALK_SEATS=<2|3|4>` (default 2; another value exits 2, and since `common.mjs` checks it on import, `solo.mjs` exits 2
+  on a bad value too): the walk's game has that many seats, one headless browser
+  each (`p1` to `p4`, signed in as `walk<n>-<ts>@example.com` and named `alice`, `bob`, `carol`, `dave` and the same
+  `<ts>`); the form adds each other player in turn, `WALK_SETUP` sends all of them, and the game read back must have
+  that many players (an ERROR otherwise). Each round call watches every seat: after a move, every other seat's page must
+  show it without a reload (no navigation, and within 20 s its status changed or it fetched the game again), else an
+  ERROR line naming the seat and the step. With 3 or 4 seats the walk prints `walk: live checks and the refused move run
+  with 2 seats only` and skips the `LIVE=1` round, `12-live.mjs` and `13-refused.mjs` (`06-round.mjs` with `LIVE=1` and
+  more than 2 seats exits 2). `scripts/fixtures/setups/lost-fleet-3p.json` (Xenos, Lantids, Bescods; the extension's
+  Shuttles side, `"extensionSide":1`) and `lost-fleet-4p.json` (Xenos, Terrans, Bescods, Hadsch Hallas; `"extensionSide":0`)
+  dictate the rule tests' 3- and 4-player boards (`Boards.LostFleet(3)`, `(4)`) with all four ships' pieces, e.g.
+  `WALK_SEATS=3 WALK_EXPANSION=lost-fleet WALK_SETUP=scripts/fixtures/setups/lost-fleet-3p.json node scripts/walk/walk.mjs`.
+  The page offers a rollback in the rounds only, so a walk whose turns end still in the setup phase (3 or 4 seats with
+  few `STEPS`) prints `walk: rollback skipped, the game is still in its setup phase (the page offers it in the rounds
+  only)` instead of running `09-rollback.mjs`.
+- The openings of 3 and 4 seats (slice 9a, games AM to AR; `WALK_API_URL`/`WALK_APP_URL` as needed, each run as
+  `timeout 15m node scripts/walk/walk.mjs`, one at a time):
+  - `WALK_SEATS=4 WALK_EXPANSION=lost-fleet WALK_SETUP=scripts/fixtures/setups/lost-fleet-4p.json STEPS=16`: the dictated
+    4-player board (`map: 224 hexes, 28 tiles checked`, side 0), exit 0; the recording `opening-4p-lost-fleet` came from it.
+  - `WALK_SEATS=3 WALK_EXPANSION=lost-fleet WALK_SETUP=scripts/fixtures/setups/lost-fleet-3p.json STEPS=14`: the dictated
+    3-player board (`map: 203 hexes, 25 tiles checked`), the extension's Shuttles side (1) and the Lantids' 3-player tile
+    on the page, exit 0; the recording `opening-3p-lost-fleet` came from it. Both recordings hold the walk's rollback.
+  - `WALK_SEATS=4 WALK_EXPANSION=lost-fleet STEPS=4`: 4 seats by the form, a random board and side (not recorded).
+  - `WALK_SEATS=3 STEPS=4` and `WALK_SEATS=4 STEPS=4`: base games of 3 and 4 seats by the form, on the base shapes 3 and 4
+    (`map: 152 hexes` and `map: 190 hexes`; not recorded). These three end in the setup phase and skip the rollback.
+  - `WALK_EXPANSION=lost-fleet WALK_SETUP=scripts/fixtures/setups/lost-fleet-2p.json STEPS=12`: the two-seat walk, whose
+    12 steps and replay-reload round pass and whose live check 2 fails as on main (exit 1; not recorded).
+- Right after its other page checks the walk checks the board on the tab "Map" (`checkMapOnPage` in
+  `scripts/walk/common.mjs`), base or Lost Fleet, scoped to the main map (the `.map` inside `.main-view`, never a
+  minimap): one `[data-hex-id]` for each hex of the API's `boardState.map`, each id once; every hex inside the map's box
+  (1 pixel of tolerance); no two hex centres closer than half the smallest hex width (tiles laid over each other or
+  stacked at 0,0 fail); every `img` inside a `.sector` loaded, none with `undefined` in its address; in a Lost Fleet game
+  `Sectors/DeepSpace/` 8 times (6 on the 1- and 2-player boards) and `Sectors/Interspace/` once per interspace sector.
+  It waits up to 10 s; a miss is an ERROR line naming the first bad hex, else it logs `map: <n> hexes, <s> tiles
+  checked`, and it takes `.walk/p1-11-map.png`.
 - `WALK_API_URL` (default http://localhost:5080): the API the walk calls.
 - `WALK_EXPANSION=lost-fleet`: the walk creates a Lost Fleet game, and checks its mark on the game page and on its card.
   When the game is created it also checks the research board: the game read back has no Q.I.C. action in a Lost Fleet
@@ -134,15 +170,16 @@ first such request after the stack is up. With the stack up the line is
   the Twilight (ship 0) a `techTiles` stack with `total` 4 and a `type` of 9 to 11, all different (the named ones
   with a setup that names `ships`); a base game has no `ships` key. A miss stops the walk. Both walks also check the
   scoring board extension and the adjusted Economy tile of the game read back: in a Lost Fleet game `boardState.extension`
-  has `side` 0 (the 25 VP side) and an `advancedTile` that none of `boardState.researchBoard.tracks[].advancedTileType`
-  holds, and `boardState.researchBoard.economyTile` is 0 or 1 (the named ones with a setup that names `economyTile` or
+  has an `advancedTile` that none of `boardState.researchBoard.tracks[].advancedTileType` holds and a `side` that is the
+  one a setup names (`extensionSide`), else 0 (the 25 VP side) with 2 seats or solo and 0 or 1 (the Shuttles side, drawn)
+  with 3 or 4; and `boardState.researchBoard.economyTile` is 0 or 1 (the named ones with a setup that names `economyTile` or
   `extraAdvancedTile`); a base game has neither key. A miss stops the walk. Then on the page (`pnpm walk` after its page
   checks, `pnpm walk:solo` once when the rounds begin): in a Lost Fleet game the tab "Research Board" holds exactly one
-  `[data-economy-tile="<the API's side>"]` and the tab "Scoring Board" exactly one `[data-scoring-extension]` with one
-  `[data-extension-tile="<the API's tile>"]` inside; in a base game none of the three exists. A miss is an ERROR line.
+  `[data-economy-tile="<the API's side>"]` and the tab "Scoring Board" exactly one `[data-scoring-extension]`, it with
+  `data-side="<the API's side>"`, with one `[data-extension-tile="<the API's tile>"]` inside; in a base game none of the three exists. A miss is an ERROR line.
   Then back to "Map". Both walks also check the Twilight's artifacts of the game read back (`checkArtifacts` in
-  `scripts/walk/common.mjs`): in a 2-player Lost Fleet game the Twilight (ship 0) holds `artifacts` with 2 entries, none
-  null, different, each an `ArtifactType` of 0 to 12 (the named ones, in order, with a setup that names `artifacts`); in
+  `scripts/walk/common.mjs`): in a Lost Fleet game of 2 to 4 players the Twilight (ship 0) holds `artifacts` with one entry
+  per player, none null, different, each an `ArtifactType` of 0 to 12 (the named ones, in order, with a setup that names `artifacts`); in
   a solo Lost Fleet game (no Twilight, LF p.11) no ship has the key; no other ship and no player has it; a base game has
   no `ships`. A miss stops the walk. `pnpm walk` then checks them on the page, in a Lost Fleet game only, after its
   other page checks (`checkArtifactsOnPage`): the tab "Ships" holds one drawn `[data-artifact="<n>"]` for each artifact
@@ -183,16 +220,16 @@ first such request after the stack is up. With the stack up the line is
   and the revised planet-type tile), `"roundBoosters":[0,1,2,3,13]`, `"standardTiles":[2,0,1,3,4,5,6,7,8]` (the revised
   planet-type standard tile), `"advancedTiles":[15,16,17,18,19,20]` and `"extraAdvancedTile":11` (the revised planet-type
   advanced tile on the extension).
-- Three more variables aim the two-player walk (`pnpm walk`, `pnpm walk:full`; `scripts/walk/06-round.mjs` reads the
+- Three more variables aim the walk (any `WALK_SEATS`; `pnpm walk`, `pnpm walk:full`; `scripts/walk/06-round.mjs` reads the
   first and the last): `WALK_START_HEXES=<id,id,...>`: in the setup, the first hex of the list among the clickable ones
   (their `data-hex-id`) is clicked (each player is offered only hexes of its own planet type, so one list serves both
-  players); `WALK_PREFER=artifacts` (the only value the two-player walk knows; another one exits 2): every round call
+  players); `WALK_PREFER=artifacts` (the only value the walk (any `WALK_SEATS`) knows; another one exits 2): every round call
   prefers `end turn,examine,explore,colonize,research,charge` in place of `end turn,colonize,research,charge`, an
   "Explore" aims at the Twilight (the hex whose `spaceship` is 0) when it is offered, a whole game examines and
   explores before its other moves, and "Examine an artifact" takes the first artifact offered on the Ships view; each
-  round call then logs `artifacts: p1 <n>, p2 <m>` (the length of each player's `state.artifacts`, read from the API),
-  and the walk prints `walk: artifacts: p1 <n>, p2 <m>` after the first one. `WALK_EXPECT_ARTIFACT=1` with `WALK_PREFER=artifacts`
-  makes a round call fail with an ERROR line when both are 0 (without `WALK_PREFER=artifacts` the walk exits 2). An artifact taken in round 1:
+  round call then logs `artifacts: p1 <n>, p2 <m>` (the length of each player's `state.artifacts`, read from the API;
+  `, p3 <k>` and `, p4 <l>` with more seats), and the walk prints `walk: artifacts: p1 <n>, p2 <m>` after the first one.
+  `WALK_EXPECT_ARTIFACT=1` with `WALK_PREFER=artifacts` makes a round call fail with an ERROR line when all are 0 (without `WALK_PREFER=artifacts` the walk exits 2). An artifact taken in round 1:
   `WALK_EXPANSION=lost-fleet WALK_SETUP=scripts/fixtures/setups/lost-fleet-2p.json WALK_START_HEXES=1-7,3-16,1-8,2-10,3-18
   WALK_PREFER=artifacts WALK_EXPECT_ARTIFACT=1 STEPS=20 node scripts/walk/walk.mjs` (the Xenos first, the Terrans
   second, on the starting hexes of the rule tests' board, from which the Terrans reach the Twilight on `I1-0` with
@@ -332,14 +369,16 @@ first such request after the stack is up. With the stack up the line is
 - The base factions' changes of the Lost Fleet (LF p.8, p.11). Both walks check the game read back right after creating it,
   before any income is paid (`checkFactions` in `scripts/walk/common.mjs`, every player with a state, the Automa's included):
   in a Lost Fleet game the Ivits (7) have `resources.power.bowl1` 2 and `bowl2` 2, the Bescods (9) `resources.knowledge` 3,
-  the Lantids (2) `income.powerTokens` 1 and `lantidsInstituteTile` 0 (the solo/2-player side: the walks' games have 2
-  players, the Automa counted), the Gleens (5) a `raceActionSpace` with `kind` "race" and `type` 5; in a base game the Ivits
+  the Lantids (2) `income.powerTokens` 1 and `lantidsInstituteTile` of the game's seats (the API's players, the Automa
+  counted, as the engine counts them): 0 (the solo/2-player side) with 2 seats or solo, 1 (the 3-player side) with 3, and
+  no such key with 4, the Gleens (5) a `raceActionSpace` with `kind` "race" and `type` 5; in a base game the Ivits
   2 and 4, the Bescods 1, the Lantids 0 and no such key, the Gleens `raceActionSpace` null, and no player has the key
   `lantidsInstituteTile`. A miss stops the walk; else it logs `factions: <n> checked` (the players with a state). Then
   `pnpm walk`, after its other page checks (`checkFactionsOnPage`; `pnpm walk:solo` once when the rounds begin): with the
   Gleens or the Space Giants in a Lost Fleet game the tab "Ships" holds exactly one `[data-exploration-action="5"]` or
   `[data-exploration-action="18"]` for each of them; with the Lantids their player area, opened by a click on their box,
-  holds exactly one `[data-lantids-institute="0"]` (none in a base game); a base game has neither anywhere. A miss is an
+  holds, by the same seat rule, exactly one `[data-lantids-institute="0"]` with 2 seats or solo, exactly one
+  `[data-lantids-institute="1"]` with 3, and none with 4 (none in a base game); a base game has neither anywhere. A miss is an
   ERROR line; then the area is closed and the tab is "Map" again.
   The solo walk knows two more values of `WALK_PREFER`: `race-action` chooses the special action of the Gleens (the actions
   sheet's entry ending with `+2 Range`) or of the Space Giants (ending with `Mine with 2 free steps`) whenever it is

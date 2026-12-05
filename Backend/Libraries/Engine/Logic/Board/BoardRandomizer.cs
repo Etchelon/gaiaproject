@@ -82,14 +82,29 @@ namespace GaiaProject.Engine.Logic.Board
 			var left = GameCatalog.InPlay<AdvancedTechnologyTileType>(_expansion).Where(t => !onResearchBoard.Contains(t)).ToList();
 			Board.LostFleet.Extension = new ScoringBoardExtension
 			{
-				// Every game that can be created has 2 seats or is solo, which always use the 25 VP side (LF p.5, p.11);
-				// slice 9 adds the draw of the side for 3 and 4 players
-				Side = ExtensionSide.VictoryPoints,
+				Side = _setup?.ExtensionSide ?? DrawExtensionSide(),
 				AdvancedTile = _setup?.ExtraAdvancedTile ?? left[ThreadSafeRandom.ThisThreadsRandom.Next(left.Count)],
 				IsAdvancedTileAvailable = true,
 			};
 			var sides = Enum.GetValues<EconomyTileSide>();
 			Board.LostFleet.EconomyTile = _setup?.EconomyTile ?? sides[ThreadSafeRandom.ThisThreadsRandom.Next(sides.Length)];
+		}
+
+		// Named one by one, so that a member added to the enum later is never drawn by accident
+		private static readonly ExtensionSide[] ExtensionSides = { ExtensionSide.VictoryPoints, ExtensionSide.Shuttles };
+
+		/// <summary>
+		/// The side of the scoring board extension (LF p.5): always the 25 VP side with 2 players and in the solo game, which
+		/// uses the 2-player setup (LF p.11); with 3 or 4 a random side in every game (owner ruling, 2026-12-02). A solo game
+		/// counts the Automa's seat, so it is told apart by the Automa itself.
+		/// </summary>
+		private ExtensionSide DrawExtensionSide()
+		{
+			if (_nPlayers < 3 || _soloAgainstAutoma)
+			{
+				return ExtensionSide.VictoryPoints;
+			}
+			return ExtensionSides[ThreadSafeRandom.ThisThreadsRandom.Next(ExtensionSides.Length)];
 		}
 
 		/// <summary>
@@ -118,7 +133,7 @@ namespace GaiaProject.Engine.Logic.Board
 			}
 			else
 			{
-				// With 2 players only 2 ships have a place: the third kind goes back to the box
+				// With 2 players only 2 ships have a place: the third kind goes back to the box; with 3 or 4 players all three kinds are dealt
 				var tiles = new Queue<StandardTechnologyTileType>(Shuffled(GameCatalog.OnShips<StandardTechnologyTileType>(_expansion)));
 				var tokens = new Queue<FederationTokenType>(Shuffled(GameCatalog.OnShips<FederationTokenType>(_expansion)));
 				foreach (var ship in Board.LostFleet.Ships)
@@ -148,7 +163,10 @@ namespace GaiaProject.Engine.Logic.Board
 			Board.Map = mapService.Map;
 		}
 
-		/// <summary>A Lost Fleet game has its own board; the solo one (LF p.11) has the 2-player spaces with other interspace tiles.</summary>
+		/// <summary>
+		/// A Lost Fleet game has its own board for each player count (LF p.4, p.5); the solo one (LF p.11) has the 2-player
+		/// spaces with other interspace tiles.
+		/// </summary>
 		private MapShape MapShapeOfTheGame()
 		{
 			if (_expansion != Expansion.LostFleet)
@@ -159,9 +177,13 @@ namespace GaiaProject.Engine.Logic.Board
 			{
 				return MapShape.LostFleet1P;
 			}
-			return _nPlayers == 2
-				? MapShape.LostFleet2P
-				: throw new InvalidOperationException($"The Lost Fleet has no board for {_nPlayers} seats yet.");
+			return _nPlayers switch
+			{
+				2 => MapShape.LostFleet2P,
+				3 => MapShape.LostFleet3P,
+				4 => MapShape.LostFleet4P,
+				_ => throw new InvalidOperationException($"The Lost Fleet has no board for {_nPlayers} seats."),
+			};
 		}
 
 		private void RandomizeRounds()

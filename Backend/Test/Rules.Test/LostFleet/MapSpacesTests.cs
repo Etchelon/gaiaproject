@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using GaiaProject.Engine.Commands;
@@ -44,6 +45,34 @@ namespace Rules.Test.LostFleet
 			g.Expect("rotation of sector 3", 3, g.Game.BoardState.Map.Hexes.First(h => h.SectorId == "3").SectorRotation);
 			g.Expect("planets of sector 3 moved", true, before != PlanetsOf(g, "3"));
 		}
+
+		[Theory]
+		[Trait("Rule", "LF-MAP-13")]
+		[InlineData(MapShape.LostFleet3P, 3)]
+		[InlineData(MapShape.LostFleet4P, 4)]
+		public void OnTheLargerBoardsOnlySpaceSectorsRotate(MapShape shape, int players)
+		{
+			// LF p.4: the same rule on the 3- and 4-player boards. Sector 1 turns in its place; deep space tile 17, which
+			// lies on these boards only, and interspace tile I1 do not
+			var service = new MapService(players, shape);
+			var map = service.Map;
+			var sector = map.Hexes.First(h => h.TileKind == TileKind.SpaceSector && h.SectorNumber == 1);
+			var places = SpacesOf(map, sector.SectorId);
+			var rotation = sector.SectorRotation;
+
+			service.RotateSector(sector.SectorId, 1, false);
+
+			var turned = service.Map.Hexes.Where(h => h.SectorId == sector.SectorId).ToList();
+			Assert.Equal(places, SpacesOf(service.Map, sector.SectorId));
+			Assert.All(turned, h => Assert.Equal((rotation + 1) % MapService.MaxRotationSteps, h.SectorRotation));
+
+			var tile17 = map.Hexes.First(h => h.TileKind == TileKind.DeepSpace && h.SectorId.StartsWith("17")).SectorId;
+			Assert.Throws<InvalidOperationException>(() => service.RotateSector(tile17, 1, false));
+			Assert.Throws<InvalidOperationException>(() => service.RotateSector("I1", 1, false));
+		}
+
+		private static List<(int, int)> SpacesOf(Map map, string sectorId) =>
+			map.Hexes.Where(h => h.SectorId == sectorId).Select(h => (h.Row, h.Column)).OrderBy(p => p).ToList();
 
 		[Fact]
 		[Trait("Kind", "Other")]
@@ -136,6 +165,38 @@ namespace Rules.Test.LostFleet
 		}
 
 		[Fact]
+		[Trait("Rule", "LF-MAP-16")]
+		public void ABlankInterspaceTileIsEmptySpaceLikeAnyOther()
+		{
+			// LF p.10, the spec: "Empty interspace and deep-space hexes are space like any other". On Boards.LostFleet(3) the
+			// blank tile lies on I8-0, the hole H8 at (11, 6) between the sectors 1, 2 and 7outlined (space sectors 0, 1 and 6).
+			// The Ivits, their planetary institute on 1-18, get a mine on the Terra planet 1-7 of sector 1, 3 spaces from I8-0
+			// and 2 from the Twilight on I1-0, and 1 Q.I.C.: a range of 3 (RB p.11) reaches both. Their space station goes on
+			// the blank tile; on the Twilight's space it is refused, as LF-MAP-14 says
+			var g = PassUntilTurnOf(ThreePlayers()
+				.PlaceBuilding(Race.Ivits, "1-7", BuildingType.Mine)
+				.Edit(Race.Ivits, state => state.Resources.Qic = 1), Race.Ivits);
+			var blank = g.Hex("I8-0");
+			var twilight = g.Hex("I1-0");
+			var neighbours = g.Game.BoardState.Map.Hexes.Where(h => MapService.Distance(h, blank) == 1).Select(h => h.SectorId).Distinct().OrderBy(id => id);
+
+			g.Expect("place of the blank tile", (11, 6), (blank.Row, blank.Column));
+			g.Expect("sectors around the blank tile", "1,2,7outlined", string.Join(",", neighbours));
+			g.Expect("planet on the blank tile", null, blank.PlanetType);
+			g.Expect("ship on the blank tile", null, blank.Spaceship);
+			g.Expect("the blank tile is space", true, blank.IsSpace);
+			g.Expect("ship on I1-0", Spaceship.Twilight, twilight.Spaceship);
+			g.Expect("distance from 1-7 to the blank tile", 3, MapService.Distance(g.Hex("1-7"), blank));
+			g.Expect("distance from 1-7 to the Twilight", 2, MapService.Distance(g.Hex("1-7"), twilight));
+
+			var onTheTwilight = g.Refuses(Race.Ivits, new IvitsPlaceSpaceStationAction { HexId = "I1-0" }, "spaceship");
+			g.Expect("space station on the Twilight refused without an exception", true, onTheTwilight.Clean);
+			g.Play(Race.Ivits, new IvitsPlaceSpaceStationAction { HexId = "I8-0" });
+
+			g.Expect("structure on I8-0", BuildingType.IvitsSpaceStation, g.Hex("I8-0").Buildings.Single().Type);
+		}
+
+		[Fact]
 		[Trait("Rule", "LF-MAP-17")]
 		public void APlanetOnADeepSpaceTileAddsNoSector()
 		{
@@ -197,6 +258,28 @@ namespace Rules.Test.LostFleet
 		}
 
 		private static RuleGame Start() => RuleGame.StartLostFleet(Race.Terrans, Race.Ivits).SkipSetupWithDefaults();
+
+		/// <summary>
+		/// The Ivits, the Xenos and the Bescods on Boards.LostFleet(3) in round 1. The introductory map's default hexes include
+		/// some of sectors 5 to 7 on their solid side, which this board does not use, so the placements are named.
+		/// </summary>
+		private static RuleGame ThreePlayers()
+		{
+			var boosters = Boards.LostFleetBoostersFor(3);
+			return RuleGame.StartLostFleet(Race.Ivits, Race.Xenos, Race.Bescods).SkipSetup(
+				new Dictionary<Race, string[]>
+				{
+					[Race.Ivits] = new[] { "1-18" },
+					[Race.Xenos] = new[] { "1-8", "2-10", "3-18" },
+					[Race.Bescods] = new[] { "2-0", "3-10" },
+				},
+				new Dictionary<Race, RoundBoosterType>
+				{
+					[Race.Ivits] = boosters[0],
+					[Race.Xenos] = boosters[1],
+					[Race.Bescods] = boosters[2],
+				});
+		}
 
 		private static AdjustSectorsAction Rotate(string sectorId, int rotation) => new()
 		{

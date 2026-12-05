@@ -1,0 +1,83 @@
+{
+  "storage": {
+    "recording": "opening-4p-lost-fleet",
+    "line": 18,
+    "wallClockWritten": true
+  },
+  "request": {
+    "method": "GET",
+    "path": "api/GaiaProject/UserGames?kind=waiting",
+    "user": "92bafa26-a92e-4937-a126-06703a69a1db",
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "bodyCompared": "normal",
+    "body": [
+      {
+        "players": [
+          {
+            "id": "92bafa26-a92e-4937-a126-06703a69a1db",
+            "username": "carol9upq3c",
+            "avatarUrl": "https://lorempixel.com/150/150",
+            "raceId": 9,
+            "raceName": "Bescods",
+            "color": "gray",
+            "points": 10,
+            "isActive": true,
+            "placement": null
+          },
+          {
+            "id": "74887339-b463-4b3d-8b46-795b6938187c",
+            "username": "bob9upq3c",
+            "avatarUrl": "https://lorempixel.com/150/150",
+            "raceId": 1,
+            "raceName": "Terrans",
+            "color": "blue",
+            "points": 10,
+            "isActive": false,
+            "placement": null
+          },
+          {
+            "id": "7675d4d9-bf39-4aca-8cb0-7889ca526d63",
+            "username": "alice9upq3c",
+            "avatarUrl": "https://lorempixel.com/150/150",
+            "raceId": 6,
+            "raceName": "Xenos",
+            "color": "yellow",
+            "points": 10,
+            "isActive": false,
+            "placement": null
+          },
+          {
+            "id": "205c5866-1ebe-4e8f-9230-4379b055f59d",
+            "username": "dave9upq3c",
+            "avatarUrl": "https://lorempixel.com/150/150",
+            "raceId": 8,
+            "raceName": "HadschHallas",
+            "color": "red",
+            "points": 10,
+            "isActive": false,
+            "placement": null
+          }
+        ],
+        "id": "6585dcd5bde9a1f2be77faa1",
+        "name": "Walk game 9upq3c",
+        "slug": "walk-game-9upq3c-969306",
+        "createdBy": {
+          "id": "7675d4d9-bf39-4aca-8cb0-7889ca526d63",
+          "username": "alice9upq3c",
+          "avatar": null,
+          "firstName": "Walk",
+          "lastName": null,
+          "memberSince": "2026-12-05T03:26:57.23552+00:00"
+        },
+        "created": "2026-12-05T03:27:16.966+00:00",
+        "ended": null,
+        "currentPhase": 1,
+        "expansion": 1
+      }
+    ]
+  }
+}

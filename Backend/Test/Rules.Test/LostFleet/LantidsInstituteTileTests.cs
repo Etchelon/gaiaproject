@@ -16,8 +16,9 @@ namespace Rules.Test.LostFleet
 	/// tile allows them to charge 1 additional power when adding a mine to a colonized planet.)" LF art
 	/// Boards/Overlays/LantidsInstitute2P.webp and LantidsInstitute3P.webp.
 	///
-	/// No Lost Fleet game of 3 or 4 seats can be created before slice 9: the sides for 3 and 4 players are tested as
-	/// functions of the number of players and of what the mine is, the solo/2-player side in played games.
+	/// The side is tested as a function of the number of players and in created games: the solo/2-player side solo and with
+	/// 2 players, the 3-player side with 3, no tile with 4. What a mine gives is tested as a function of the side and of what
+	/// the mine is, and on the solo/2-player side also in played games.
 	///
 	/// The games: Boards.LostFleet(2), the Lantids first on 1-7 and 3-16, the Xenos on 1-8, 2-10 and 3-18. The Terra planet
 	/// 4-15 is 5 spaces from 3-16, the Desert planet 3-18 1 space, the Titanium planet 4-0 1 space (BaseFactionStartTests).
@@ -52,6 +53,20 @@ namespace Rules.Test.LostFleet
 
 			Assert.Equal(LantidsInstituteSide.SoloAndTwoPlayers, BaseFactionChanges.LantidsInstituteTile(Start().Game));
 			Assert.Null(BaseFactionChanges.LantidsInstituteTile(RuleGame.Start(Race.Lantids, Race.Xenos).Game));
+		}
+
+		[Fact]
+		[Trait("Rule", "LF-BASE-08")]
+		public void TheLantidsUseTheirThreePlayerTileWithThreePlayersAndNoneWithFour()
+		{
+			// LF p.8: the tile is for fewer than 4 players, its 3-player side with 3
+			var three = RuleGame.StartLostFleet(Race.Lantids, Race.Xenos, Race.Bescods).Game;
+			var four = RuleGame.StartLostFleet(Race.Lantids, Race.Xenos, Race.Bescods, Race.HadschHallas).Game;
+
+			Assert.Equal(3, three.Players.Count);
+			Assert.Equal(LantidsInstituteSide.ThreePlayers, BaseFactionChanges.LantidsInstituteTile(three));
+			Assert.Equal(4, four.Players.Count);
+			Assert.Null(BaseFactionChanges.LantidsInstituteTile(four));
 		}
 
 		[Fact]

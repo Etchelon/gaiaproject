@@ -55,12 +55,16 @@ namespace GaiaProject.Engine.Logic.Board.Map
 			public int? CentreSector { get; set; }
 			/// <summary>The sectors that may lie in the centre; null when any may.</summary>
 			public List<string> CentreCandidates { get; set; }
-			/// <summary>One interspace space each, clockwise from the top right of the centre sector.</summary>
+			/// <summary>How many of the CentreCandidates lie in the centre, on the positions 0 and 1 (2 with 4 players, LF p.5).</summary>
+			public int CentreSectorCount { get; set; } = 1;
+			/// <summary>One interspace space each, clockwise round the board from the top.</summary>
 			public List<ElementPosition> Holes { get; set; }
-			/// <summary>Three spaces each, in clockwise order, clockwise round the outer edge from the top right.</summary>
+			/// <summary>Three spaces each, in clockwise order, clockwise round the outer edge from the top.</summary>
 			public List<List<ElementPosition>> Notches { get; set; }
 			public List<string> DeepSpaceTiles { get; set; }
 			public InterspaceData Interspace { get; set; }
+			/// <summary>The smallest distance between two spaceship tiles: 5 with 1 or 2 players (LF p.4), 4 with 3 or 4 ("not within 3 spaces", LF p.4-5).</summary>
+			public int MinimumShipDistance { get; set; }
 		}
 
 		public class MapData
@@ -245,8 +249,9 @@ namespace GaiaProject.Engine.Logic.Board.Map
 		}
 
 		/// <summary>
-		/// LF p.4: one of the candidates, drawn at random, lies in the centre. The list is shuffled already, so its first
-		/// candidate is a random one, and the other sectors stay in random order.
+		/// LF p.4: one of the candidates, drawn at random, lies in the centre; LF p.5: with 4 players two of them, side by
+		/// side on the positions 0 and 1. The list is shuffled already, so its first candidates are a random choice in a
+		/// random order, and the other sectors stay in random order.
 		/// </summary>
 		private void PutACandidateInTheCentre(List<SectorData> sectorData)
 		{
@@ -254,9 +259,9 @@ namespace GaiaProject.Engine.Logic.Board.Map
 			{
 				return;
 			}
-			var centre = sectorData.First(s => _mapShapeData.CentreCandidates.Contains(s.Id));
-			sectorData.Remove(centre);
-			sectorData.Insert(_mapShapeData.CentreSector!.Value, centre);
+			var centres = sectorData.Where(s => _mapShapeData.CentreCandidates.Contains(s.Id)).Take(_mapShapeData.CentreSectorCount).ToList();
+			sectorData.RemoveAll(centres.Contains);
+			sectorData.InsertRange(0, centres);
 		}
 
 		/// <summary>
@@ -492,9 +497,15 @@ namespace GaiaProject.Engine.Logic.Board.Map
 		/// <summary>The number of spaces from one space to another, as range counts them: 1 for neighbours.</summary>
 		public static int Distance(Hex a, Hex b)
 		{
+			return Distance(a.Row, a.Column, b.Row, b.Column);
+		}
+
+		/// <summary>The number of spaces between two places of the grid, as range counts them: 1 for neighbours.</summary>
+		public static int Distance(int rowA, int columnA, int rowB, int columnB)
+		{
 			// The measure FindHexesWithinDistance bounds: a column apart is one space, two rows apart in one column too
-			var dColumn = Math.Abs(a.Column - b.Column);
-			var dRow = Math.Abs(a.Row - b.Row);
+			var dColumn = Math.Abs(columnA - columnB);
+			var dRow = Math.Abs(rowA - rowB);
 			return Math.Max(dColumn, (dRow + dColumn) / 2);
 		}
 
